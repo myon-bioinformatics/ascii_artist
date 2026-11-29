@@ -1,26 +1,34 @@
 {
   "schema": "btk-evidence-gif/2",
   "gif": "browser.gif",
-  "bytes": 165591,
-  "sha256": "cea76cc83f6d29b4db717702c394edf2b7957a24e9f279d32a08d3edcc92e588",
+  "bytes": 168434,
+  "sha256": "f629558566e10d04fa2de1669e29a370084525021c4176ba62967e644b5858d4",
   "frames": 7,
   "canvas": "720x512",
-  "browser": "chromium 153.0.8010.12",
-  "recorded": "2026-11-08",
-  "commit": "0c53561e98944c6638a89fad238f717a22d92055",
+  "browser": "chromium 158.0.8127.36",
+  "executable": {
+    "source": "playwright",
+    "path": null
+  },
+  "recorded": "2026-11-29",
+  "commit": null,
+  "stills": {
+    "dir": null,
+    "files": []
+  },
   "encoder": {
-    "module": "PySaiyanWeBoo web_ui gif.js",
-    "web_ui": "d55e14fcf3f088522259295e4a8cf9564beb5721",
-    "bytes": 165591,
+    "module": "PySaiyanWeBoo gif.js",
+    "web_ui": "a17a8be45d40b4796fbe5fdad57dffe2e19a211f",
+    "bytes": 168434,
     "frames": 7,
     "colors": 255,
     "thin": 0,
     "attempts": 1,
     "stored": 7,
     "merged": 0,
-    "buckets": 4231,
+    "buckets": 4174,
     "overBudget": false,
-    "encodeMs": 117,
+    "encodeMs": 163,
     "images": 7,
     "reused": 0,
     "patches": 0,
@@ -35,12 +43,12 @@
   },
   "transfer": {
     "screenshots": 7,
-    "png_bytes": 386770,
+    "png_bytes": 392805,
     "identical": 0,
     "patches": 0,
     "calls": 7,
-    "sent_bytes": 515700,
-    "gif_bytes": 165591
+    "sent_bytes": 523748,
+    "gif_bytes": 168434
   },
   "mapped": [],
   "summary": {
@@ -57,18 +65,18 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui 1854362d625279f4278f917cd18bacd151bc69b4"
+      "generator": "web_ui d5466dfd03bad9b557af6ee5a9e7ab28e04141bb"
     },
     {
       "label": "🩺 repository diagnostics",
-      "url": "/index.html",
+      "url": "/repository-diagnostics.html",
       "viewport": "1280x800",
       "steps": [],
       "status": "pass",
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui 1854362d625279f4278f917cd18bacd151bc69b4"
+      "generator": "web_ui d5466dfd03bad9b557af6ee5a9e7ab28e04141bb"
     },
     {
       "label": "🔀 flow github-like",
@@ -123,7 +131,7 @@
       "errors": [],
       "allowed": [],
       "external": [],
-      "generator": "web_ui 1854362d625279f4278f917cd18bacd151bc69b4"
+      "generator": "web_ui d5466dfd03bad9b557af6ee5a9e7ab28e04141bb"
     }
   ],
   "plan": [
@@ -134,7 +142,7 @@
     },
     {
       "label": "🩺 repository diagnostics",
-      "url": "/index.html",
+      "url": "/repository-diagnostics.html",
       "viewport": "1280x800"
     },
     {

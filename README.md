@@ -361,7 +361,7 @@ with the Python matrix; a missing leg cannot be replaced by an extra XML report.
 
 ![ASCII output, diagnostics and light/dark card flows at 1280 and 320 px in Chromium](docs/evidence/browser.gif)
 
-🗓️ 2026-11-07 · 🧭 Chromium 153 · 🐧 Linux · receipt [`docs/evidence/browser.json`](docs/evidence/browser.json)
+🗓️ 2026-11-07 · 🧭 Chromium 153 · 🐧 Linux · 🎞️ 2026-11-29 (Chromium 158) · receipt [`docs/evidence/browser.json`](docs/evidence/browser.json)
 
 | 🧪 Suite | Result |
 | --- | --- |
@@ -372,10 +372,14 @@ with the Python matrix; a missing leg cannot be replaced by an extra XML report.
 
 🚫 Firefox / WebKit not installed here.
 
-🔁 Re-record (after the Pages build and `capture_pages.py`; the evidence and diagnostics pages are built with PySaiyanWeBoo's `pysaiyanweboo` and embed their CSS, nothing is fetched from a CDN):
+🔁 Re-record (the Pages tree as CI builds it — 🩺 diagnostics, 📘 guide + ♻️ icons, 📸 `capture_pages.py` for the ASCII and card-flow pages; they embed their CSS, nothing is fetched from a CDN):
 
 ```sh
-uv run --project ../BrowserTestKit --group pages --group browser python ../BrowserTestKit/tools/evidence_gif.py docs/evidence/browser.gif --serve _site --plan docs/evidence/browser.json
+mkdir -p /tmp/site
+uv run --locked --group pages --group browser python scripts/ascii_artist_repository_diagnostics.py /tmp/site
+uv run --no-project --with git+https://github.com/myon-bioinformatics/PySaiyanWeBoo python -c "import pysaiyanweboo as p; p.guide_site('docs/guide.page.json', '/tmp/site', repository='myon-bioinformatics/ascii_artist', brand='ascii_artist', assets=['docs/evidence/browser.gif=demos/browser.gif'])"
+uv run --locked --group pages --group browser python scripts/capture_pages.py --site /tmp/site --results /tmp/pages --sha "$(git rev-parse HEAD)"
+uvx --from git+https://github.com/myon-bioinformatics/BrowserTestKit evidence-gif docs/evidence/browser.gif --serve /tmp/site --force   # 🧾 plan: browser.json
 ```
 
 ## Shared screenshot evidence
