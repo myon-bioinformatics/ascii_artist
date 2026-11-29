@@ -175,7 +175,7 @@ def test_locked_baseline_and_pages_venv_sync_are_preserved():
         block = fleet.workflow_job(ROOT, name, "pages.yml")
         sync = "uv sync --locked --group dev --python \"$(python -c 'import sys; print(sys.executable)')\""
         if name == "build":
-            sync = sync.replace("--group dev", "--group dev --group browser")
+            sync = sync.replace("--group dev", "--no-dev --group pages --group browser")
         assert "uv pip install" not in block
         path_export = "python -c \"import os; from pathlib import Path; print(Path('.venv').resolve() / ('Scripts' if os.name == 'nt' else 'bin'))\" >> \"$GITHUB_PATH\""
         assert sync in block and path_export in block
