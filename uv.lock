@@ -20,6 +20,9 @@ dev = [
     { name = "pytest" },
     { name = "pyyaml" },
 ]
+pages = [
+    { name = "pysaiyanweboo" },
+]
 
 [package.group-requires-python]
 dev = ">=3.11"
@@ -33,6 +36,7 @@ dev = [
     { name = "pytest", marker = "python_full_version >= '3.11'", specifier = ">=9.1.1" },
     { name = "pyyaml", marker = "python_full_version >= '3.11'", specifier = ">=6.0.3" },
 ]
+pages = [{ name = "pysaiyanweboo", git = "https://github.com/myon-bioinformatics/PySaiyanWeBoo?rev=main" }]
 
 [[package]]
 name = "colorama"

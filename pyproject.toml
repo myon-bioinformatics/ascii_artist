@@ -9,11 +9,12 @@ requires-python = ">=3.11"
 dependencies = []
 
 [dependency-groups]
+# The shared diagnostics page and bundled CSS (pysaiyanweboo); move the pin with: uv lock --upgrade-package pysaiyanweboo
+pages = ["pysaiyanweboo @ git+https://github.com/myon-bioinformatics/PySaiyanWeBoo@main"]
 dev = [
   "pytest>=9.1.1",
   "PyYAML>=6.0.3",
-  # The shared diagnostics page and bundled CSS (pysaiyanweboo); move the pin with: uv lock --upgrade-package pysaiyanweboo
-  "pysaiyanweboo @ git+https://github.com/myon-bioinformatics/PySaiyanWeBoo@main",
+  { include-group = "pages" },
 ]
 
 # Only Pages capture installs browser tools; default sync keeps them out.

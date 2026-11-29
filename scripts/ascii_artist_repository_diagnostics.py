@@ -58,28 +58,7 @@ def build_record(
     return record
 
 
-def build_payload(record: dict[str, Any], *, probe: bool = True) -> dict[str, Any]:
-    try:
-        resolver = RESOLVER.resolve_public_github(
-            record["repository"]["full_name"],
-            ref=record["head"]["branch"],
-            path="README.md",
-            probe=probe,
-        )
-    except ValueError as exc:
-        if "ref must be a simple Git ref" not in str(exc):
-            raise
-        resolver = {
-            "repository": record["repository"]["full_name"],
-            "ref": record["head"]["branch"],
-            "path": "README.md",
-            "auth": "anonymous",
-            "candidates": [],
-            "observations": [],
-            "status": "not_checked",
-            "reason": "unsupported_ref",
-        }
-    return {"metadata": record, "resolver": resolver}
+build_payload = RESOLVER.diagnostics_payload
 
 
 def page_html() -> str:

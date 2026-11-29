@@ -12,6 +12,7 @@ on:
       - "tests/test_tooling.py"
       - "vendor/gh_identity.py"
       - "vendor/github_public_resolver.py"
+      - "vendor/cli_args.py"
       - "vendor.lock.json"
       - ".github/workflows/pages.yml"
   pull_request:
@@ -24,6 +25,7 @@ on:
       - "tests/test_tooling.py"
       - "vendor/gh_identity.py"
       - "vendor/github_public_resolver.py"
+      - "vendor/cli_args.py"
       - "vendor.lock.json"
       - ".github/workflows/pages.yml"
 
@@ -85,10 +87,10 @@ jobs:
           # Pull requests restore the cache and never write it; only main saves it.
           save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           prune-cache: true
-      - name: Install browser test dependencies (the dev group pins PySaiyanWeBoo for the shared CSS and page)
+      - name: Install the Pages renderer and Chromium capture dependencies
         shell: bash
         run: |
-          uv sync --locked --group dev --group browser --python "$(python -c 'import sys; print(sys.executable)')"
+          uv sync --locked --no-dev --group pages --group browser --python "$(python -c 'import sys; print(sys.executable)')"
           python -c "import os; from pathlib import Path; print(Path('.venv').resolve() / ('Scripts' if os.name == 'nt' else 'bin'))" >> "$GITHUB_PATH"
           .venv/bin/python -m playwright install --with-deps --only-shell chromium
       - name: Check out CaChereCyCle (the icon store)
