@@ -12,6 +12,7 @@ on:
       - "tests/test_tooling.py"
       - "vendor/gh_identity.py"
       - "vendor/github_public_resolver.py"
+      - "vendor/cli_args.py"
       - "vendor.lock.json"
       - ".github/workflows/pages.yml"
   pull_request:
@@ -24,6 +25,7 @@ on:
       - "tests/test_tooling.py"
       - "vendor/gh_identity.py"
       - "vendor/github_public_resolver.py"
+      - "vendor/cli_args.py"
       - "vendor.lock.json"
       - ".github/workflows/pages.yml"
 
