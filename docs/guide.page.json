@@ -1,5 +1,5 @@
 {
-  "schema": "web-ui-page/1",
+  "schema": "pswb-page/1",
   "title": "ascii_artist 利用ガイド",
   "theme": "modern",
   "description": "テキストアートの生成と、テキスト図の変換（標準ライブラリのみ）。",
