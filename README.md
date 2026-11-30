@@ -24,6 +24,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `generate_triangle()`
 - `generate_diamond()`
 - `generate_box()`
+- `box_html()` returns an escaped, self-contained rounded HTML box for browser display.
 - `get_template()`
 - `list_templates()`
 - `banner()` / `banner_charset()`
