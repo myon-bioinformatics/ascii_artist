@@ -7,6 +7,7 @@
 [Icon](https://myon-bioinformatics.github.io/ascii_artist/icon.png) · [Favicon](https://myon-bioinformatics.github.io/ascii_artist/favicon.png)
 
 **Python compatibility:** supports Python 3.11+, declared in `pyproject.toml`; CI tests Python 3.11–3.14.
+✅ 3.12 confirmed by SHA comparison / 🧪 built and tested on the newest 3.x / ⭐ recommended: the newest 3.x.
 
 Documentation-only changes use the shared change detector and skip the multi-version Python test matrix; code and workflow changes still run the full matrix.
 Python utilities for ASCII art generation, conversion, layout, and text-based graphics, designed for lightweight and reusable workflows.
