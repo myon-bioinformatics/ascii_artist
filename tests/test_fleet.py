@@ -161,7 +161,7 @@ def test_vendor_staging_commands_stage_locked_bytes_and_fail_closed():
 
 def test_compatibility_matrix_and_required_report_identities_are_preserved():
     text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    assert 'python-version: ["3.11", "3.12", "3.13", "3.14"]' in text
+    assert 'python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]' in text
     match = re.search(r"expected-reports: '([^']+)'", fleet.workflow_job(ROOT, "failure-identity"))
     assert match is not None
     assert json.loads(match.group(1)) == EXPECTED_REPORTS
