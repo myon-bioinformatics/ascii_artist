@@ -28,6 +28,11 @@ class AsciiArtistTests(unittest.TestCase):
         expected = "┌───────┐\n│ Hello │\n└───────┘"
         self.assertEqual(ascii_artist.generate_box("Hello"), expected)
 
+    def test_box_html_preserves_multiline_text_and_escapes_markup(self):
+        box = ascii_artist.box_html("例えば\n<Format>&")
+        self.assertIn("例えば\n&lt;Format&gt;&amp;</div>", box)
+        self.assertIn("border:1px solid currentColor", box)
+
     def test_generate_box_styles(self):
         self.assertEqual(
             ascii_artist.generate_box("Hi", padding=0, style="single"),
