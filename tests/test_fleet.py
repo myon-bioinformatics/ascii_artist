@@ -38,7 +38,7 @@ JOBS = {
     ("runtime-compatibility.yml", "runtime"): "${{ matrix.python }}",
     ("runtime-compatibility.yml", "portability"): "3.11",
 }
-EXPECTED_REPORTS = [f"junit-py3.{v}/pytest-3.{v}.xml" for v in (11, 12, 13, 14)]
+EXPECTED_REPORTS = [f"junit-py3.{v}/pytest-3.{v}.xml" for v in (11, 12, 13, 14, 15)]
 TOOL, ENV_VAR = "ascii_artist.py", "ASCII_ARTIST_PYTHON"
 CASES = {
     **{f"tree-invalid-{i}-{charset}": (["tree", "Root", "valid", item, "--charset", charset], "", 2)
