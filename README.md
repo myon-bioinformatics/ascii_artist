@@ -6,7 +6,7 @@
 
 [Icon](https://myon-bioinformatics.github.io/ascii_artist/icon.png) · [Favicon](https://myon-bioinformatics.github.io/ascii_artist/favicon.png)
 
-**Python compatibility:** supports Python 3.11+, declared in `pyproject.toml`; CI tests Python 3.11–3.14.
+**Python compatibility:** supports Python 3.11+, declared in `pyproject.toml`; CI tests Python 3.11–3.15.
 ✅ 3.12 confirmed by SHA comparison / 🧪 built and tested on the newest 3.x / ⭐ recommended: the newest 3.x.
 
 Documentation-only changes use the shared change detector and skip the multi-version Python test matrix; code and workflow changes still run the full matrix.
@@ -323,7 +323,7 @@ CSS remains consumer-owned, so `ascii_artist.py` keeps its single-file,
 standard-library-only runtime contract.
 
 
-The stdlib runtime is CI-tested on Python **3.11–3.14** (`runtime-compatibility`). The full pytest matrix runs on **3.11–3.14**, and the Pages build runs on 3.15. Python versions outside these tested sets are not part of the default CI guarantee.
+The stdlib runtime is CI-tested on Python **3.11–3.14** (`runtime-compatibility`). The full pytest matrix runs on **3.11–3.15**, and the Pages build runs on 3.15. Python versions outside these tested sets are not part of the default CI guarantee.
 
 
 ## Repository diagnostics
@@ -355,7 +355,7 @@ JSONL and a collection completeness summary. Missing/invalid/truncated reports
 fail collection explicitly. Commit SHA stays null at this boundary; raw reports
 and compact evidence are not added to Pages. Docs-only runs skip collection.
 
-The collector requires the exact four matrix report paths (Python 3.11–3.14). Keep this set aligned
+The collector requires the exact five matrix report paths (Python 3.11–3.15). Keep this set aligned
 with the Python matrix; a missing leg cannot be replaced by an extra XML report.
 
 ## 🎞️ Browser evidence
