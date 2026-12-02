@@ -1,0 +1,40 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "checklist",
+  "data": {
+    "title": "横断更新の状況（サンプル）",
+    "caption": "架空の例・実リポジトリの進捗ではありません",
+    "sections": [
+      {
+        "heading": "マージ済み",
+        "items": [
+          {
+            "label": "親リポジトリ #10",
+            "state": "done",
+            "note": "運用ガイドを更新",
+            "url": "https://example.org/issues/10"
+          },
+          {
+            "label": "子リポジトリ #11",
+            "state": "done",
+            "note": "正規APIに統一"
+          }
+        ]
+      },
+      {
+        "heading": "検証待ち",
+        "items": [
+          {
+            "label": "互換層の整理",
+            "state": "doing",
+            "note": "利用側の検証を継続"
+          },
+          {
+            "label": "画面の表示確認",
+            "state": "todo"
+          }
+        ]
+      }
+    ]
+  }
+}
