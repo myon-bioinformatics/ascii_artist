@@ -26,6 +26,7 @@ __all__ = [
     "flow",
     "branch",
     "tree",
+    "json_tree",
     "to_json",
     "from_json",
     "to_edges",
@@ -87,6 +88,7 @@ SUPPORTED = {
         "edge-list and adjacency adapters",
         "Mermaid / DOT / Markdown-outline subset conversion",
         "Diagram inventory and topology statistics",
+        "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "web-ui HTML contract v1 document emission for Diagram or text art",
     ],
     "llm_adapter": [
@@ -1821,7 +1823,7 @@ FIGURE_KINDS = ("flow", "axis", "checklist")
 
 
 def _strict_json(source, *, name):
-    """Bounded JSON reader shared by direct axis and composed figures."""
+    """Bounded JSON reader shared by axis, composed figures and JSON previews."""
     if type(source) is bytes:
         if len(source) > AXIS_MAX_INPUT:
             raise ValueError(f"{name} input exceeds 256KiB")
@@ -1843,7 +1845,7 @@ def _strict_json(source, *, name):
         document = {}
         for key, value in pairs:
             if key in document:
-                raise ValueError(f"duplicate JSON key: {key}")
+                raise ValueError(f"duplicate JSON key: {key!r}")
             document[key] = value
         return document
 
@@ -1853,8 +1855,65 @@ def _strict_json(source, *, name):
             parse_constant=lambda c: (_ for _ in ()).throw(
                 ValueError(f"invalid JSON number: {c}")),
         )
-    except (UnicodeError, RecursionError, json.JSONDecodeError) as exc:
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"invalid {name} JSON at line {exc.lineno}, column {exc.colno}") from exc
+    except (UnicodeError, RecursionError) as exc:
         raise ValueError(f"invalid {name} JSON") from exc
+
+
+def json_tree(source: str | bytes, *, charset: str = "unicode",
+              validator: Callable[[Any], Any] | None = None) -> str:
+    """Preview parsed JSON as a tree with literal types, commas and array indices.
+
+    Reuse the bounded JSON reader and existing tree renderer. The optional
+    caller-owned validator must raise on rejection; its returned normalization
+    is deliberately not used for the preview. No JSON Schema engine or storage
+    is introduced. Preview the supplied values, not their original lexical
+    spelling; the source bytes are never replaced or rewritten.
+    """
+    _charset(charset)
+    if validator is not None and not callable(validator):
+        raise TypeError("validator must be callable")
+    value = _strict_json(source, name="tree")
+    seen = 0
+
+    def literal(item):
+        if isinstance(item, str) and any(0xD800 <= ord(c) <= 0xDFFF for c in item):
+            raise ValueError("unpaired surrogate in JSON preview")
+        if type(item) is float and not math.isfinite(item):
+            raise ValueError("non-finite JSON number in preview")
+        text = json.dumps(item, ensure_ascii=False, allow_nan=False)
+        # Keep line art single-line and do not emit terminal or bidi controls.
+        return "".join(
+            json.dumps(c, ensure_ascii=True)[1:-1]
+            if unicodedata.category(c) in ("Cc", "Cf", "Cs", "Zl", "Zp") else c
+            for c in text
+        )
+
+    def describe(item, depth):
+        nonlocal seen
+        seen += 1
+        if seen > 4096 or depth > 48:
+            raise ValueError("JSON tree exceeds 4096 values or 48 nested levels")
+        if type(item) not in (dict, list):
+            return literal(item), "", {}
+        obj = type(item) is dict
+        glyph = ("{...}" if item else "{}") if obj else ("[...]" if item else "[]")
+        kind = "object" if obj else "array"
+        children = {}
+        entries = item.items() if obj else enumerate(item)
+        for i, (key, child) in enumerate(entries):
+            name = literal(key) if obj else f"[{key}]"
+            body, annotation, descendants = describe(child, depth + 1)
+            comma = "," if i + 1 < len(item) else ""
+            children[f"{name}: {body}{comma}{annotation}"] = descendants
+        return glyph, f" ({kind}: {len(item)})", children
+
+    root, annotation, children = describe(value, 0)
+    preview = tree("JSON " + root + annotation, children, charset=charset)
+    if validator is not None:
+        validator(value)
+    return preview
 
 
 def _figure_fields(value, required, optional=()):
@@ -2171,6 +2230,12 @@ def _cli_parser() -> argparse.ArgumentParser:
                          help="charset for --to render (default: unicode)")
     convert.add_argument("--layout", choices=("adjacency", "layered"),
                          help="layout for --to render (default: adjacency)")
+    preview = commands.add_parser("json-tree", help="preview validated JSON as a text tree", allow_abbrev=False)
+    preview.add_argument("input", nargs="?", default="-", metavar="FILE",
+                         help="UTF-8 JSON file or - for stdin; cache files are paths")
+    preview.add_argument("--charset", choices=("unicode", "ascii"), default="unicode")
+    preview.add_argument("--figure", action="store_true",
+                         help="also check the existing typed-figure contract before emitting the preview")
     axis = commands.add_parser("axis-chart", help="draw a strict JSON number-line as static SVG HTML", allow_abbrev=False)
     axis.add_argument("input", nargs="?", default="-", metavar="FILE",
                       help="UTF-8 JSON file; - reads stdin (cache files may be passed by path)")
@@ -2203,6 +2268,9 @@ def main(argv: Iterable[str] | None = None) -> int:
             generate = {"square": generate_square, "triangle": generate_triangle,
                         "diamond": generate_diamond}[args.command]
             text = generate(args.size, args.char)
+        elif args.command == "json-tree":
+            text = json_tree(_cli_figure_bytes(args.input), charset=args.charset,
+                             validator=validate_figure if args.figure else None)
         elif args.command == "figure-template":
             text = json.dumps(figure_template(args.kind), ensure_ascii=False, indent=2)
         elif args.command == "figure":
@@ -2254,7 +2322,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         print(f"ascii_artist.py: error: {exc}", file=sys.stderr)
         return 2
     output = text if not text or text.endswith("\n") else text + "\n"
-    if args.command in ("flow-cards", "flow-patch", "axis-chart", "figure", "figure-template") and hasattr(sys.stdout, "buffer"):
+    if args.command in ("flow-cards", "flow-patch", "axis-chart", "figure", "figure-template", "json-tree") and hasattr(sys.stdout, "buffer"):
         # Card-flow JSON/HTML is UTF-8 even when redirected Windows stdout is not.
         sys.stdout.buffer.write(output.encode("utf-8"))
     else:

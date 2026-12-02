@@ -5,14 +5,13 @@ this module never fetches GitHub state or infers progress from links.
 """
 import copy
 import json
-import subprocess
-import sys
 import tempfile
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import run_cli
 
 ROOT = Path(__file__).resolve().parents[1]
 FENCE = chr(96) * 3
@@ -148,39 +147,36 @@ class FigureComposerTests(unittest.TestCase):
     def test_cli_stdin_file_and_scratch_templates(self):
         spec = progress_spec()
         source = json.dumps(spec, ensure_ascii=False)
+        script = ROOT / "ascii_artist.py"
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "cache.json"
+            path = Path(tmp) / "cache 日本語.json"
             path.write_text(source, encoding="utf-8")
             for args, inp in (
-                (["figure", "-"], source),
-                (["figure", str(path)], None),
-                (["figure", str(path), "--to", "markdown"], None),
-                (["figure", str(path), "--to", "json"], None),
+                (("figure", "-"), source),
+                (("figure", str(path)), None),
+                (("figure", str(path), "--to", "markdown"), None),
+                (("figure", str(path), "--to", "json"), None),
             ):
-                proc = subprocess.run([sys.executable, "-S", "ascii_artist.py", *args],
-                                      input=inp, text=True, encoding="utf-8",
-                                      cwd=ROOT, capture_output=True)
-                self.assertEqual(proc.returncode, 0, proc.stderr)
+                result = run_cli(script, *args, python_options=("-S",),
+                                 stdin=inp, cwd=ROOT, timeout=20)
+                self.assertEqual(result.returncode, 0, result.stderr)
                 if "markdown" in args:
-                    self.assertIn(FENCE + "ascii-figure", proc.stdout)
+                    self.assertIn(FENCE + "ascii-figure", result.stdout)
                 elif "json" in args:
-                    self.assertEqual(json.loads(proc.stdout), spec)
+                    self.assertEqual(result.json(), spec)
                 else:
-                    self.assertIn('<figure class="ascii-artist-checklist"', proc.stdout)
+                    self.assertIn('<figure class="ascii-artist-checklist"', result.stdout)
             for kind in aa.FIGURE_KINDS:
-                proc = subprocess.run([sys.executable, "-S", "ascii_artist.py",
-                                       "figure-template", kind], text=True, encoding="utf-8",
-                                      cwd=ROOT, capture_output=True)
-                self.assertEqual(proc.returncode, 0, proc.stderr)
-                self.assertEqual(json.loads(proc.stdout), aa.figure_template(kind))
+                result = run_cli(script, "figure-template", kind,
+                                 python_options=("-S",), cwd=ROOT, timeout=20)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.json(), aa.figure_template(kind))
             path.write_bytes(b" " * (256 * 1024 + 1))
-            oversize = subprocess.run([sys.executable, "-S", "ascii_artist.py",
-                                      "figure", str(path)], text=True, encoding="utf-8",
-                                     cwd=ROOT, capture_output=True)
-            self.assertEqual(oversize.returncode, 2)
-            self.assertIn("exceeds 256KiB", oversize.stderr)
-            self.assertFalse(oversize.stdout)
-
+            oversized = run_cli(script, "figure", str(path),
+                                python_options=("-S",), cwd=ROOT, timeout=20)
+            self.assertEqual(oversized.returncode, 2)
+            self.assertIn("exceeds 256KiB", oversized.stderr)
+            self.assertFalse(oversized.stdout)
 
 if __name__ == "__main__":
     unittest.main()
