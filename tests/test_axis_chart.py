@@ -1,0 +1,124 @@
+"""Strict number-line JSON, safe SVG and stdlib CLI regression tests."""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+from ascii_artist import AXIS_SCHEMA, axis_html, parse_axis_json, validate_axis
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def figure():
+    return {
+        "schema": AXIS_SCHEMA,
+        "title": '条件の図 <script>alert("x")</script>',
+        "caption": "記録済みの状態だけを表示",
+        "min": 0, "max": 150, "ticks": 3,
+        "rows": [
+            {"label": "条件付きの値域",
+             "segments": [{"from": 0, "to": 100, "closed_end": False}]},
+            {"label": "経験的な目安",
+             "segments": [{"from": 15, "to": 30, "style": "dashed", "arrow": "end"}]},
+            {"label": "候補値",
+             "markers": [
+                 {"value": 20, "symbol": "dot", "tone": "success", "label": "範囲内"},
+                 {"value": 70, "symbol": "ring", "tone": "warning", "label": "要確認"},
+                 {"value": 130, "symbol": "cross", "tone": "danger", "label": "除外"},
+             ]},
+        ],
+    }
+
+
+class AxisChartTests(unittest.TestCase):
+    def test_json_roundtrip_and_does_not_change_input(self):
+        original = figure()
+        encoded = json.dumps(original, ensure_ascii=False).encode()
+        self.assertEqual(validate_axis(original), parse_axis_json(encoded))
+        self.assertEqual(original["rows"][0]["segments"][0], {"from": 0, "to": 100, "closed_end": False})
+        self.assertEqual(parse_axis_json(encoded.decode())["direction"], "ltr")
+
+    def test_svg_escaped_accessible_and_script_free(self):
+        result = axis_html(figure())
+        self.assertIn("&lt;script&gt;", result)
+        self.assertNotIn("<script>", result)
+        self.assertIn('role="img"', result)
+        self.assertIn('stroke-dasharray=', result)
+        self.assertIn("範囲内", result)
+        self.assertEqual(ET.fromstring(result).tag, "figure")
+
+    def test_optional_rtl_and_alignment(self):
+        spec = figure()
+        spec["direction"] = "rtl"
+        spec["align"] = "right"
+        html = axis_html(spec)
+        self.assertIn("text-align:right", html)
+        self.assertIn('x1="766.000"', html)
+        self.assertNotEqual(html, axis_html(figure()))
+
+    def test_strict_invalid_fields_ranges_and_values(self):
+        cases = [
+            lambda s: s.update(extra=True),
+            lambda s: s.update(schema="unknown/1"),
+            lambda s: s.update(min=True),
+            lambda s: s.update(max=float("inf")),
+            lambda s: s.update(max=10**400),
+            lambda s: s.update(min=150),
+            lambda s: s.update(ticks=0),
+            lambda s: s.update(ticks=True),
+            lambda s: s.update(rows=[]),
+            lambda s: s["rows"][0].update(extra=1),
+            lambda s: s["rows"][0]["segments"][0].update(to=151),
+            lambda s: s["rows"][0]["segments"][0].update(closed_end=0),
+            lambda s: s["rows"][2]["markers"][0].update(value=float("nan")),
+            lambda s: s["rows"][2]["markers"][0].update(tone="javascript"),
+            lambda s: s["rows"][2]["markers"][0].update(symbol="<svg>"),
+            lambda s: s.update(direction="north"),
+            lambda s: s.update(align="justify"),
+            lambda s: s["rows"][0].update(label="bad\nline"),
+        ]
+        for change in cases:
+            spec = figure()
+            change(spec)
+            with self.subTest(spec=repr(spec)[:160]), self.assertRaises(ValueError):
+                validate_axis(spec)
+
+    def test_json_parser_is_bounded_and_rejects_duplicates(self):
+        for raw in (
+            '{"schema":"ascii-artist-axis/1","schema":"again"}',
+            '{"nested":{"a":1,"a":2}}',
+            '{"a":NaN}',
+            '{"a":Infinity}',
+            '{"a":-Infinity}',
+            '[]',
+            '{',
+            b'\xff',
+            b' ' * (256 * 1024 + 1),
+            '"\ud800"',
+        ):
+            with self.subTest(raw=repr(raw)[:60]), self.assertRaises(ValueError):
+                parse_axis_json(raw)
+
+    def test_cli_stdin_file_and_failure(self):
+        source = json.dumps(figure(), ensure_ascii=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cached.json"
+            path.write_text(source, encoding="utf-8")
+            for args, input_text in ((["-"], source), ([str(path)], None)):
+                run = subprocess.run([sys.executable, "-S", "ascii_artist.py",
+                                      "axis-chart", *args], cwd=ROOT, input=input_text,
+                                     capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertIn("<svg ", run.stdout)
+            invalid = subprocess.run([sys.executable, "-S", "ascii_artist.py",
+                                      "axis-chart", "-"], cwd=ROOT, input='{"rows":[]}',
+                                     capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(invalid.returncode, 2)
+            self.assertFalse(invalid.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
