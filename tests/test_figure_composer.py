@@ -1,0 +1,186 @@
+"""Generic JSON figure composition, scratch templates and status-list rendering.
+
+Stdlib-only and safe under python -S. All data is recorded/illustrative;
+this module never fetches GitHub state or infers progress from links.
+"""
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+import ascii_artist as aa
+
+ROOT = Path(__file__).resolve().parents[1]
+FENCE = chr(96) * 3
+
+
+def progress_spec():
+    return aa.make_figure(
+        "checklist", title="横断連携 <script> & 進捗", caption="作業の記録",
+        sections=[
+            {"heading": "完了した作業", "items": [
+                {"label": "共有API", "state": "done",
+                 "note": "使わない互換処理を削除", "url": "https://example.org/pull/123?x=1&y=2"},
+                {"label": "検証", "state": "doing", "note": "結果を確認する"},
+            ]},
+            {"heading": "未着手", "items": [
+                {"label": "表示確認", "state": "todo"},
+                {"label": "保留中", "state": "blocked"},
+                {"label": "根拠", "state": "info"},
+            ]},
+        ])
+
+
+class _Tags(HTMLParser):
+    def __init__(self, source):
+        super().__init__()
+        self.tags = []
+        self.feed(source)
+
+    def handle_starttag(self, name, attrs):
+        self.tags.append((name, dict(attrs)))
+
+
+class FigureComposerTests(unittest.TestCase):
+    def test_scratch_templates_are_valid_detached_and_have_three_kinds(self):
+        self.assertEqual(set(aa.FIGURE_KINDS), {"axis", "flow", "checklist"})
+        for kind in aa.FIGURE_KINDS:
+            with self.subTest(kind=kind):
+                first, second = aa.figure_template(kind), aa.figure_template(kind)
+                self.assertEqual(first, aa.validate_figure(first))
+                self.assertEqual(first["schema"], aa.FIGURE_SCHEMA)
+                self.assertEqual(first["kind"], kind)
+                self.assertIn("<figure", aa.figure_html(first))
+                first["data"]["title"] = "Edited"
+                self.assertNotEqual(first, second)
+                self.assertEqual(second, aa.validate_figure(second))
+
+    def test_composes_with_existing_renderers_no_alternate_engines(self):
+        axis = aa.figure_template("axis")
+        flow = aa.figure_template("flow")
+        self.assertEqual(aa.figure_html(axis), aa.axis_html(axis["data"]))
+        self.assertEqual(aa.figure_html(flow), aa.flow_html(flow["data"]))
+        for spec in (axis, flow):
+            self.assertEqual(aa.parse_figure_json(json.dumps(spec)), spec)
+
+    def test_checklist_rich_html_escapes_content_and_links(self):
+        spec = progress_spec()
+        before = copy.deepcopy(spec)
+        page = aa.figure_html(spec)
+        tags = _Tags(page).tags
+        self.assertEqual(spec, before)
+        self.assertIn("&lt;script&gt; &amp;", page)
+        self.assertNotIn("<script>", page)
+        self.assertEqual(sum(tag == "li" for tag, _ in tags), 5)
+        self.assertEqual(sum(tag == "script" for tag, _ in tags), 0)
+        self.assertEqual(sum(tag == "a" for tag, _ in tags), 1)
+        hrefs = [attrs["href"] for tag, attrs in tags if tag == "a"]
+        self.assertEqual(hrefs, ["https://example.org/pull/123?x=1&y=2"])
+        self.assertIn('rel="noopener noreferrer"', page)
+        self.assertEqual(page.count('data-state="done"'), 1)
+        self.assertIn('aria-label="done"', page)
+        self.assertIn("保留中", page)
+
+    def test_markdown_fence_exact_generic_contract(self):
+        spec = progress_spec()
+        source = aa.figure_markdown(spec)
+        self.assertTrue(source.startswith(FENCE + "ascii-figure\n"))
+        body = source.split("\n", 1)[1].rsplit("\n" + FENCE, 1)[0]
+        self.assertEqual(aa.figure_fence_html(body), aa.figure_html(spec))
+        self.assertEqual(aa.parse_figure_json(body), spec)
+        self.assertNotIn("<script>", aa.figure_fence_html(body))
+        self.assertIn("ascii-figure", source)
+
+    def test_unicode_line_separators_do_not_break_fence(self):
+        spec = progress_spec()
+        spec["data"]["sections"][0]["items"][0]["label"] = "A\u2028B"
+        source = aa.figure_markdown(spec)
+        self.assertIn("\\u2028", source)
+        self.assertNotIn("\u2028", source)
+        self.assertEqual(aa.parse_figure_json(source.split("\n", 1)[1].rsplit("\n" + FENCE, 1)[0]),
+                         aa.validate_figure(spec))
+
+    def test_strict_validation_and_no_mutation(self):
+        data = progress_spec()
+        changes = [
+            lambda s: s.update(extra="x"),
+            lambda s: s.update(schema="wrong"),
+            lambda s: s.update(kind="unknown"),
+            lambda s: s["data"].update(extra=True),
+            lambda s: s["data"].update(sections=[]),
+            lambda s: s["data"].update(align="justify"),
+            lambda s: s["data"]["sections"][0].update(extra=0),
+            lambda s: s["data"]["sections"][0]["items"][0].update(state="merged"),
+            lambda s: s["data"]["sections"][0]["items"][0].update(label="bad\nlabel"),
+            lambda s: s["data"]["sections"][0]["items"][0].update(note=5),
+            lambda s: s["data"]["sections"][0]["items"][0].update(url="javascript:alert(1)"),
+            lambda s: s["data"]["sections"][0]["items"][0].update(url="https://user:pass@host/x"),
+            lambda s: s["data"]["sections"][0]["items"][0].update(url="https://host:99999/x"),
+            lambda s: s["data"]["sections"][0]["items"][0].update(url="https://host/hi\nbye"),
+            lambda s: s["data"]["sections"][0]["items"][0].update(url="https://"),
+            lambda s: s["data"]["sections"][0]["items"][0].update(html="<script>"),
+            lambda s: s["data"]["sections"][0].update(items=[]),
+        ]
+        for change in changes:
+            target = copy.deepcopy(data)
+            change(target)
+            with self.subTest(change=repr(target)[:100]), self.assertRaises(ValueError):
+                aa.validate_figure(target)
+        self.assertEqual(data, progress_spec())
+
+    def test_json_negative_duplicate_nested_nonfinite_and_limits(self):
+        for source in (
+            b"\xff", "{", "[]", '"unknown"', '{"schema":"x","schema":"y"}',
+            '{"a":{"b":1,"b":2}}', '{"a":NaN}', '{"a":Infinity}',
+            '{"a":-Infinity}', '"\ud800"', b" " * (256 * 1024 + 1),
+        ):
+            with self.subTest(source=repr(source)[:90]), self.assertRaises(ValueError):
+                aa.parse_figure_json(source)
+        spec = progress_spec()
+        spec["data"]["sections"][0]["items"] *= 33
+        with self.assertRaises(ValueError):
+            aa.validate_figure(spec)
+
+    def test_cli_stdin_file_and_scratch_templates(self):
+        spec = progress_spec()
+        source = json.dumps(spec, ensure_ascii=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cache.json"
+            path.write_text(source, encoding="utf-8")
+            for args, inp in (
+                (["figure", "-"], source),
+                (["figure", str(path)], None),
+                (["figure", str(path), "--to", "markdown"], None),
+                (["figure", str(path), "--to", "json"], None),
+            ):
+                proc = subprocess.run([sys.executable, "-S", "ascii_artist.py", *args],
+                                      input=inp, text=True, encoding="utf-8",
+                                      cwd=ROOT, capture_output=True)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                if "markdown" in args:
+                    self.assertIn(FENCE + "ascii-figure", proc.stdout)
+                elif "json" in args:
+                    self.assertEqual(json.loads(proc.stdout), spec)
+                else:
+                    self.assertIn('<figure class="ascii-artist-checklist"', proc.stdout)
+            for kind in aa.FIGURE_KINDS:
+                proc = subprocess.run([sys.executable, "-S", "ascii_artist.py",
+                                       "figure-template", kind], text=True, encoding="utf-8",
+                                      cwd=ROOT, capture_output=True)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertEqual(json.loads(proc.stdout), aa.figure_template(kind))
+            path.write_bytes(b" " * (256 * 1024 + 1))
+            oversize = subprocess.run([sys.executable, "-S", "ascii_artist.py",
+                                      "figure", str(path)], text=True, encoding="utf-8",
+                                     cwd=ROOT, capture_output=True)
+            self.assertEqual(oversize.returncode, 2)
+            self.assertIn("exceeds 256KiB", oversize.stderr)
+            self.assertFalse(oversize.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

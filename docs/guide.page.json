@@ -222,17 +222,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "公開 API（__all__）は次のとおりです。generate_square / generate_triangle / generate_diamond / generate_box / box_html / get_template / list_templates / banner / banner_charset / render_table / render_prompt_ascii / to_web_ui_v1_html / SUPPORTED / UNSUPPORTED / Node / Edge / Diagram / diagram / to_dict / from_dict / render_diagram / flow / branch / tree / to_json / from_json / to_edges / from_edges / to_adjacency / from_adjacency / to_mermaid / from_mermaid / to_dot / from_dot / to_markdown_outline / from_markdown_outline / inventory / validate_flow / flow_html / flow_mermaid / flow_markdown / flow_fence_html / flow_fragment_css / flow_document / flow_css / patch_flow / import_flow_workspace / validate_flow_workspace / read_flow_workspace / flow_workspace_bytes / patch_flow_workspace / AXIS_SCHEMA / validate_axis / parse_axis_json / axis_html / axis_markdown / axis_fence_html"
-                }
-              ]
-            },
-            {
-              "type": "section",
-              "title": "📦 枠の拡張と分岐",
-              "blocks": [
-                {
-                  "type": "text",
-                  "text": "box に --align（left/center/right、全角幅を考慮）、--padding N または H,V（N は従来どおり横方向のみ）、--title、--style heavy、--width（最小幅＋折り返し）、--shadow を足しました。branch は既存の branch() を呼びます。"
+                  "text": "公開 API（__all__）は次のとおりです。generate_square / generate_triangle / generate_diamond / generate_box / box_html / get_template / list_templates / banner / banner_charset / render_table / render_prompt_ascii / to_web_ui_v1_html / SUPPORTED / UNSUPPORTED / Node / Edge / Diagram / diagram / to_dict / from_dict / render_diagram / flow / branch / tree / to_json / from_json / to_edges / from_edges / to_adjacency / from_adjacency / to_mermaid / from_mermaid / to_dot / from_dot / to_markdown_outline / from_markdown_outline / inventory / validate_flow / flow_html / flow_mermaid / flow_markdown / flow_fence_html / flow_fragment_css / flow_document / flow_css / patch_flow / import_flow_workspace / validate_flow_workspace / read_flow_workspace / flow_workspace_bytes / patch_flow_workspace / AXIS_SCHEMA / validate_axis / parse_axis_json / axis_html / axis_markdown / axis_fence_html / FIGURE_SCHEMA / FIGURE_KINDS / validate_checklist / checklist_html / make_figure / figure_template / validate_figure / parse_figure_json / figure_html / figure_markdown / figure_fence_html。branch は既存の branch() を呼びます。"
                 },
                 {
                   "type": "card",

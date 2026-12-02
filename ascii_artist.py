@@ -60,10 +60,21 @@ __all__ = [
     "axis_html",
     "axis_markdown",
     "axis_fence_html",
+    "FIGURE_SCHEMA",
+    "FIGURE_KINDS",
+    "validate_checklist",
+    "checklist_html",
+    "make_figure",
+    "figure_template",
+    "validate_figure",
+    "parse_figure_json",
+    "figure_html",
+    "figure_markdown",
+    "figure_fence_html",
 ]
 
 import argparse, csv, html, json, math, re, sys, unicodedata
-from collections import deque; from dataclasses import dataclass; from typing import Any, Callable, Iterable, Literal, Mapping, Protocol
+from collections import deque; from dataclasses import dataclass; from typing import Any, Callable, Iterable, Literal, Mapping, Protocol; from urllib.parse import urlsplit
 
 SUPPORTED = {
     "generation": [
@@ -1471,39 +1482,7 @@ def validate_axis(spec):
 
 def parse_axis_json(source):
     """Parse strict bounded JSON, rejecting duplicate keys and nonfinite literals."""
-    if type(source) is bytes:
-        if len(source) > AXIS_MAX_INPUT:
-            raise ValueError("axis input exceeds 256KiB")
-        try:
-            source = source.decode("utf-8")
-        except UnicodeError as exc:
-            raise ValueError("axis JSON is not valid UTF-8") from exc
-    elif type(source) is str:
-        try:
-            size = len(source.encode("utf-8"))
-        except UnicodeError as exc:
-            raise ValueError("axis JSON is not valid UTF-8") from exc
-        if size > AXIS_MAX_INPUT:
-            raise ValueError("axis input exceeds 256KiB")
-    else:
-        raise ValueError("axis input must be UTF-8 JSON")
-
-    def unique_pairs(pairs):
-        result = {}
-        for key, value in pairs:
-            if key in result:
-                raise ValueError(f"duplicate JSON key: {key}")
-            result[key] = value
-        return result
-
-    try:
-        value = json.loads(source, object_pairs_hook=unique_pairs,
-                           parse_constant=lambda c: (_ for _ in ()).throw(
-                               ValueError(f"invalid JSON number: {c}")))
-    except (UnicodeError, RecursionError, json.JSONDecodeError) as exc:
-        raise ValueError("invalid axis JSON") from exc
-    return validate_axis(value)
-
+    return validate_axis(_strict_json(source, name="axis"))
 
 def axis_markdown(spec):
     """Produce a portable fenced number-line, with validated deterministic JSON."""
@@ -1870,6 +1849,212 @@ def patch_flow_workspace(workspace, operations):
 
 
 
+
+# Generic, finite figure composition. This is the lightweight authoring
+# contract; every concrete figure continues to use its canonical validator
+# and renderer. Neither Markdown nor consumers need to duplicate layout code.
+FIGURE_SCHEMA = "ascii-artist-figure/1"
+FIGURE_KINDS = ("flow", "axis", "checklist")
+
+
+def _strict_json(source, *, name):
+    """Bounded JSON reader shared by direct axis and composed figures."""
+    if type(source) is bytes:
+        if len(source) > AXIS_MAX_INPUT:
+            raise ValueError(f"{name} input exceeds 256KiB")
+        try:
+            source = source.decode("utf-8")
+        except UnicodeError as exc:
+            raise ValueError(f"{name} JSON is not valid UTF-8") from exc
+    elif type(source) is str:
+        try:
+            size = len(source.encode("utf-8"))
+        except UnicodeError as exc:
+            raise ValueError(f"{name} JSON is not valid UTF-8") from exc
+        if size > AXIS_MAX_INPUT:
+            raise ValueError(f"{name} input exceeds 256KiB")
+    else:
+        raise ValueError(f"{name} input must be UTF-8 JSON")
+
+    def unique_pairs(pairs):
+        document = {}
+        for key, value in pairs:
+            if key in document:
+                raise ValueError(f"duplicate JSON key: {key}")
+            document[key] = value
+        return document
+
+    try:
+        return json.loads(
+            source, object_pairs_hook=unique_pairs,
+            parse_constant=lambda c: (_ for _ in ()).throw(
+                ValueError(f"invalid JSON number: {c}")),
+        )
+    except (UnicodeError, RecursionError, json.JSONDecodeError) as exc:
+        raise ValueError(f"invalid {name} JSON") from exc
+
+
+def _figure_fields(value, required, optional=()):
+    if (type(value) is not dict or not set(required) <= value.keys()
+            or set(value) - set(required) - set(optional)):
+        raise ValueError("unexpected or missing figure fields")
+
+
+def _figure_url(value):
+    if type(value) is not str or len(value) > 2048 or not value:
+        raise ValueError("figure URL must be a bounded HTTPS string")
+    if any(c.isspace() or ord(c) < 32 or ord(c) == 127 or 0xD800 <= ord(c) <= 0xDFFF
+           for c in value):
+        raise ValueError("figure URL contains whitespace or control characters")
+    try:
+        parsed = urlsplit(value)
+        if (parsed.scheme != "https" or not parsed.hostname
+                or parsed.username is not None or parsed.password is not None
+                or parsed.port is not None and not 1 <= parsed.port <= 65535):
+            raise ValueError("figure links must use absolute HTTPS URLs without credentials")
+    except ValueError as exc:
+        raise ValueError("figure link is not an allowed HTTPS URL") from exc
+    return value
+
+
+def validate_checklist(spec):
+    """Validate a domain-neutral, grouped list of recorded statuses."""
+    _figure_fields(spec, ("title", "sections"), ("caption", "align"))
+    groups = spec["sections"]
+    if type(groups) is not list or not 1 <= len(groups) <= 12:
+        raise ValueError("checklist needs 1..12 sections")
+    align = _axis_choice(spec.get("align", "left"),
+                         ("left", "center", "right"), "align")
+    result = {
+        "title": _flow_label(spec["title"], length=120),
+        "caption": _flow_label(spec.get("caption", ""), required=False, length=240),
+        "align": align,
+        "sections": [],
+    }
+    total = 0
+    for group in groups:
+        _figure_fields(group, ("heading", "items"))
+        items = group["items"]
+        if type(items) is not list or not 1 <= len(items) <= 32:
+            raise ValueError("checklist section needs 1..32 entries")
+        total += len(items)
+        if total > 120:
+            raise ValueError("checklist has too many entries")
+        block = {"heading": _flow_label(group["heading"], length=120), "items": []}
+        for item in items:
+            _figure_fields(item, ("label", "state"), ("note", "url"))
+            status = _axis_choice(item["state"], ("done", "doing", "todo", "blocked", "info"),
+                                  "checklist state")
+            row = {
+                "label": _flow_label(item["label"], length=160),
+                "state": status,
+                "note": _flow_label(item.get("note", ""), required=False, length=400),
+            }
+            if "url" in item:
+                row["url"] = _figure_url(item["url"])
+            block["items"].append(row)
+        result["sections"].append(block)
+    return result
+
+
+def checklist_html(spec):
+    """Escaped, accessible status-list fragment; never infer completion."""
+    data = validate_checklist(spec)
+    esc = lambda x: html.escape(x, quote=True)
+    colors = {"done": ("✓", "#228466"), "doing": ("◐", "#b17b2b"),
+              "todo": ("○", "#777"), "blocked": ("×", "#c44747"),
+              "info": ("•", "#607ea7")}
+    parts = [
+        '<figure class="ascii-artist-checklist" '
+        'style="max-width:52rem;min-width:0;margin:1rem auto;overflow-wrap:anywhere;'
+        f'text-align:{data["align"]}">',
+        f'<figcaption style="font-weight:700;font-size:1.2em">{esc(data["title"])}</figcaption>',
+    ]
+    for group in data["sections"]:
+        parts.append('<section style="margin:1em 0">')
+        parts.append(f'<h3 style="margin:.4em 0">{esc(group["heading"])}</h3>')
+        parts.append('<ul style="padding:0;list-style:none;display:grid;gap:.8em">')
+        for item in group["items"]:
+            symbol, color = colors[item["state"]]
+            label = esc(item["label"])
+            if "url" in item:
+                label = (f'<a href="{esc(item["url"])}" rel="noopener noreferrer">'
+                         + label + '</a>')
+            parts.append('<li data-state="' + item["state"]
+                         + '" style="display:flex;align-items:flex-start;gap:.6rem;text-align:left">')
+            parts.append('<span aria-label="' + item["state"]
+                         + '" style="flex:none;font-weight:700;color:' + color + '">'
+                         + symbol + '</span>')
+            parts.append('<div style="min-width:0">')
+            parts.append('<strong>' + label + '</strong>')
+            if item["note"]:
+                parts.append('<p style="margin:.12em 0 0">' + esc(item["note"]) + '</p>')
+            parts.append('</div></li>')
+        parts.append('</ul></section>')
+    if data["caption"]:
+        parts.append('<p>' + esc(data["caption"]) + '</p>')
+    parts.append('</figure>')
+    return ''.join(parts)
+
+
+def validate_figure(spec):
+    """Normalize one typed figure; uses existing flow/axis owners."""
+    _figure_fields(spec, ("schema", "kind", "data"))
+    if spec["schema"] != FIGURE_SCHEMA:
+        raise ValueError("unsupported figure schema")
+    kind = _axis_choice(spec["kind"], FIGURE_KINDS, "figure kind")
+    validators = {"flow": validate_flow, "axis": validate_axis,
+                  "checklist": validate_checklist}
+    return {"schema": FIGURE_SCHEMA, "kind": kind,
+            "data": validators[kind](spec["data"])}
+
+
+def make_figure(kind, **data):
+    """Small Python authoring entry point; no separate JSON handcrafting."""
+    return validate_figure({"schema": FIGURE_SCHEMA, "kind": kind, "data": data})
+
+
+def figure_template(kind):
+    """Return an independent, valid scratch template to edit or fill."""
+    _axis_choice(kind, FIGURE_KINDS, "figure kind")
+    if kind == "flow":
+        return make_figure("flow", title="Untitled flow",
+                           sources=[{"title": "Input"}], steps=[{"title": "Step"}])
+    if kind == "axis":
+        return make_figure("axis", schema=AXIS_SCHEMA, title="Untitled axis",
+                           min=0, max=100, rows=[
+                               {"label": "Values", "markers": [{"value": 50}]}])
+    return make_figure("checklist", title="Untitled checklist", sections=[
+        {"heading": "Section", "items": [{"label": "Item", "state": "todo"}]}])
+
+
+def parse_figure_json(source):
+    """Strict UTF-8/duplicate-key checking before figure-kind validation."""
+    return validate_figure(_strict_json(source, name="figure"))
+
+
+def figure_html(spec):
+    """Render the validated figure using its canonical renderer only."""
+    normalized = validate_figure(spec)
+    renderers = {"flow": flow_html, "axis": axis_html, "checklist": checklist_html}
+    return renderers[normalized["kind"]](normalized["data"])
+
+
+def figure_markdown(spec):
+    """Portable Markdown source for generic future figure requests."""
+    normalized = validate_figure(spec)
+    raw = json.dumps(normalized, ensure_ascii=False, allow_nan=False, indent=2)
+    for char in ("\u0085", "\u2028", "\u2029"):
+        raw = raw.replace(char, "\\u%04x" % ord(char))
+    fence = "\x60" * 3
+    return fence + "ascii-figure\n" + raw + "\n" + fence + "\n"
+
+
+def figure_fence_html(source):
+    """Optional callback supplied to markdown's generic fence_renderers."""
+    return figure_html(parse_figure_json(source))
+
+
 def _cli_flow(args):
     budget = FLOW_MAX_INPUT + (FLOW_MAX_PATCH if args.command == "flow-patch" else 0)
     raw = sys.stdin.buffer.read(budget + 1)
@@ -1899,14 +2084,16 @@ def _cli_read(path: str) -> str:
         return handle.read()
 
 
-def _cli_axis(path: str) -> str:
-    """Read only the allowed JSON budget from stdin or a file/cache path."""
+def _cli_figure_bytes(path):
+    """Use the same bounded stdin/file/cache transport for every JSON figure."""
     if path == "-":
-        raw = sys.stdin.buffer.read(AXIS_MAX_INPUT + 1)
-    else:
-        with open(path, "rb") as handle:
-            raw = handle.read(AXIS_MAX_INPUT + 1)
-    return axis_html(parse_axis_json(raw))
+        return sys.stdin.buffer.read(AXIS_MAX_INPUT + 1)
+    with open(path, "rb") as handle:
+        return handle.read(AXIS_MAX_INPUT + 1)
+
+
+def _cli_axis(path: str) -> str:
+    return axis_html(parse_axis_json(_cli_figure_bytes(path)))
 
 
 def _cli_convert(args: argparse.Namespace) -> str:
@@ -2024,6 +2211,12 @@ def _cli_parser() -> argparse.ArgumentParser:
     axis = commands.add_parser("axis-chart", help="draw a strict JSON number-line as static SVG HTML", allow_abbrev=False)
     axis.add_argument("input", nargs="?", default="-", metavar="FILE",
                       help="UTF-8 JSON file; - reads stdin (cache files may be passed by path)")
+    figure = commands.add_parser("figure", help="render a typed JSON figure", allow_abbrev=False)
+    figure.add_argument("input", nargs="?", default="-", metavar="FILE",
+                        help="JSON source, - reads stdin; cache files are paths")
+    figure.add_argument("--to", choices=("html", "json", "markdown"), default="html")
+    scratch = commands.add_parser("figure-template", help="create a valid scratch JSON figure", allow_abbrev=False)
+    scratch.add_argument("kind", choices=FIGURE_KINDS)
     cards = commands.add_parser("flow-cards", help="render bounded JSON cards from stdin", allow_abbrev=False)
     cards.add_argument("--format", choices=("html", "fragment", "mermaid", "markdown"), default="html",help="full page, HTML fragment, Mermaid, or ascii-flow Markdown (default: %(default)s)")
     cards.add_argument("--theme", choices=FLOW_THEMES, default="github-like",help="color theme (default: %(default)s)")
@@ -2047,6 +2240,16 @@ def main(argv: Iterable[str] | None = None) -> int:
             generate = {"square": generate_square, "triangle": generate_triangle,
                         "diamond": generate_diamond}[args.command]
             text = generate(args.size, args.char)
+        elif args.command == "figure-template":
+            text = json.dumps(figure_template(args.kind), ensure_ascii=False, indent=2)
+        elif args.command == "figure":
+            spec = parse_figure_json(_cli_figure_bytes(args.input))
+            if args.to == "html":
+                text = figure_html(spec)
+            elif args.to == "markdown":
+                text = figure_markdown(spec)
+            else:
+                text = json.dumps(spec, ensure_ascii=False, indent=2, allow_nan=False)
         elif args.command == "axis-chart":
             text = _cli_axis(args.input)
         elif args.command in ("flow-cards", "flow-patch"):
@@ -2088,7 +2291,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         print(f"ascii_artist.py: error: {exc}", file=sys.stderr)
         return 2
     output = text if not text or text.endswith("\n") else text + "\n"
-    if args.command in ("flow-cards", "flow-patch", "axis-chart") and hasattr(sys.stdout, "buffer"):
+    if args.command in ("flow-cards", "flow-patch", "axis-chart", "figure", "figure-template") and hasattr(sys.stdout, "buffer"):
         # Card-flow JSON/HTML is UTF-8 even when redirected Windows stdout is not.
         sys.stdout.buffer.write(output.encode("utf-8"))
     else:
