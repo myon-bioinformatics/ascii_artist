@@ -52,6 +52,29 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `axis_html()`
 - `axis_markdown()`
 - `axis_fence_html()`
+- `FIGURE_SCHEMA`
+- `FIGURE_KINDS`
+- `validate_checklist()`
+- `checklist_html()`
+- `make_figure()`
+- `figure_template()`
+- `validate_figure()`
+- `parse_figure_json()`
+- `figure_html()`
+- `figure_markdown()`
+- `figure_fence_html()`
+
+## 汎用図表の組み立て / Figure composition
+
+状況報告のチェックリスト・既存のフロー図・数値軸を、共通 JSON `ascii-artist-figure/1` で表現できます。`figure_template(kind)` でスクラッチ雛形を得て、`make_figure(kind, **fields)` でPythonから簡単に構築できます。`figure_html` は既存の描画関数を呼び出し、専用エンジンを増やしません。`figure_markdown` は `ascii-figure` フェンスを生成します。`markdown` 側に登録するのは `figure_fence_html` だけです。
+
+```sh
+python -S ascii_artist.py figure-template checklist > draft.json
+python -S ascii_artist.py figure draft.json --to html > preview.html
+python -S ascii_artist.py figure draft.json --to markdown > article.md
+```
+
+[仕様と責務・不正入力のルール](docs/figure-composer.md) · [架空の進捗図例](examples/figure-checklist.json)
 
 ## Design
 
