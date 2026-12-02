@@ -42,7 +42,7 @@
                 {
                   "type": "card",
                   "title": "⬛ 図形",
-                  "text": "square / triangle / diamond を描きます。引数はトークンの繰り返し回数で、--char の省略時は * です。",
+                  "text": "square / triangle / diamond を描きます。引数はトークンの繰り返し回数で、--char の省略時は * です。 最初は square 3 だけで試せます。出力の星が横に3個、縦に3行あるかを数えると、表示の幅に頼らず形を確かめられます。",
                   "blocks": [
                     {
                       "type": "output",
