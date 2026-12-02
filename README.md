@@ -36,6 +36,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `to_dict()` / `from_dict()`
 - `render_diagram()`
 - `flow()` / `branch()` / `tree()`
+- `json_tree()` — JSON input preview and optional receiver validation
 - `to_json()` / `from_json()`
 - `to_edges()` / `from_edges()`
 - `to_adjacency()` / `from_adjacency()`
@@ -75,6 +76,52 @@ python -S ascii_artist.py figure draft.json --to markdown > article.md
 ```
 
 [仕様と責務・不正入力のルール](docs/figure-composer.md) · [架空の進捗図例](examples/figure-checklist.json)
+
+## JSONの引き渡し前プレビュー
+
+JSONの波括弧・角括弧・カンマ・リテラルを既存の樹形図で表現する。
+構文と重複キーを確認し、必要なら受け取り側の既存バリデーターを明示的に呼ぶ。
+
+```sh
+python -S ascii_artist.py json-tree payload.json
+python -S ascii_artist.py figure-template flow > draft.json
+python -S ascii_artist.py json-tree draft.json --figure
+python -S ascii_artist.py json-tree --charset ascii < draft.json
+```
+
+```python
+from ascii_artist import json_tree, validate_figure
+from markdown import code_block
+preview = json_tree(source, validator=validate_figure)
+document = code_block(preview, lang='text')
+```
+
+`source` はUTF-8 JSONの文字列またはbytes。ファイル、標準入力、QueRyuの
+検証済み一時キャッシュから渡せる。Markdownは既存コードフェンスを使い、
+構造の解釈や描画を再実装しない。
+
+見本（架空データ）:
+
+```text
+JSON {...} (object: 3)
+├─→ "title": "処理状況",
+├─→ "counts": [...], (array: 3)
+│  ├─→ [0]: 24,
+│  ├─→ [1]: 21,
+│  └─→ [2]: 3
+└─→ "verified": true
+```
+
+入力順、空のコンテナ、配列の添字、JSONリテラル型を表示する。
+これはパースした値の構造表示であり、空白や数値の元の字面・浮動小数精度を
+保存する可逆コーデックではない。入力は書き換えない。元のJSONを引き渡す。
+受け取り側の検査を指定しなければ、構文とプレビュー上の制約だけを検査する。
+validator は不正時に例外を送出する既存関数を渡す。返された正規化結果を
+プレビューに混ぜない。`--figure` は既存のvalidate_figureを使い、
+データが受理されることを確認するが、HTML描画や業務上の正しさの証明ではない。
+構文・重複キー・非有限値・不正UTF-8・入力256KiB超・深さ48超・値4096超は
+拒否し、CLIは終了コード2、stdoutなし。構文エラーには行・列を示す。
+値を省略しないため、実データの秘密や個人情報はログに出す前に呼び出し側で伏せる。
 
 ## Design
 

@@ -1,12 +1,11 @@
 """Strict number-line JSON, safe SVG and stdlib CLI regression tests."""
 import json
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from ascii_artist_cli_test_support import run_cli
 from ascii_artist import (AXIS_SCHEMA, axis_html, axis_markdown, axis_fence_html,
                           parse_axis_json, validate_axis)
 
@@ -114,28 +113,26 @@ class AxisChartTests(unittest.TestCase):
 
     def test_cli_stdin_file_and_failure(self):
         source = json.dumps(figure(), ensure_ascii=False)
+        script = ROOT / "ascii_artist.py"
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "cached.json"
             path.write_text(source, encoding="utf-8")
-            for args, input_text in ((["-"], source), ([str(path)], None)):
-                run = subprocess.run([sys.executable, "-S", "ascii_artist.py",
-                                      "axis-chart", *args], cwd=ROOT, input=input_text,
-                                     capture_output=True, text=True, encoding="utf-8")
+            for args, input_text in ((("-",), source), ((str(path),), None)):
+                run = run_cli(script, "axis-chart", *args, python_options=("-S",),
+                              cwd=ROOT, stdin=input_text, timeout=20)
                 self.assertEqual(run.returncode, 0, run.stderr)
                 self.assertIn("<svg ", run.stdout)
-            invalid = subprocess.run([sys.executable, "-S", "ascii_artist.py",
-                                      "axis-chart", "-"], cwd=ROOT, input='{"rows":[]}',
-                                     capture_output=True, text=True, encoding="utf-8")
+                self.assertFalse(run.timed_out)
+            invalid = run_cli(script, "axis-chart", "-", python_options=("-S",),
+                              cwd=ROOT, stdin='{"rows":[]}', timeout=20)
             self.assertEqual(invalid.returncode, 2)
             self.assertFalse(invalid.stdout)
             path.write_bytes(b" " * (256 * 1024 + 1))
-            oversized = subprocess.run([sys.executable, "-S", "ascii_artist.py",
-                                        "axis-chart", str(path)], cwd=ROOT,
-                                       capture_output=True, text=True, encoding="utf-8")
+            oversized = run_cli(script, "axis-chart", str(path),
+                                python_options=("-S",), cwd=ROOT, timeout=20)
             self.assertEqual(oversized.returncode, 2)
             self.assertIn("exceeds 256KiB", oversized.stderr)
             self.assertFalse(oversized.stdout)
-
 
 if __name__ == "__main__":
     unittest.main()
