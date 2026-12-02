@@ -54,9 +54,13 @@ __all__ = [
     "read_flow_workspace",
     "flow_workspace_bytes",
     "patch_flow_workspace",
+    "AXIS_SCHEMA",
+    "validate_axis",
+    "parse_axis_json",
+    "axis_html",
 ]
 
-import argparse, csv, html, json, re, sys, unicodedata
+import argparse, csv, html, json, math, re, sys, unicodedata
 from collections import deque; from dataclasses import dataclass; from typing import Any, Callable, Iterable, Literal, Mapping, Protocol
 
 SUPPORTED = {
@@ -1361,6 +1365,212 @@ _CLI_READERS: dict[str, Callable[[str], Diagram]] = {
 }
 
 
+# Bounded, self-contained SVG number-line figures. The data producer owns all
+# domain judgements; this module validates coordinates and draws them as given.
+AXIS_SCHEMA = "ascii-artist-axis/1"
+AXIS_MAX_INPUT = 256 * 1024
+
+
+def _axis_fields(value, required, optional=()):
+    if type(value) is not dict or not set(required) <= value.keys() or set(value) - set(required) - set(optional):
+        raise ValueError("invalid axis figure fields")
+
+
+def _axis_number(value, name):
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError(f"{name} must be finite numeric")
+    return value
+
+
+def _axis_choice(value, options, name):
+    if value not in options or type(value) is not str:
+        raise ValueError(f"invalid {name}")
+    return value
+
+
+def validate_axis(spec):
+    """Copy and strictly validate one recorded number-line diagram (no inference)."""
+    _axis_fields(spec, ("schema", "title", "min", "max", "rows"),
+                 ("caption", "direction", "align", "ticks"))
+    if spec["schema"] != AXIS_SCHEMA:
+        raise ValueError("unsupported axis schema")
+    minimum = _axis_number(spec["min"], "min")
+    maximum = _axis_number(spec["max"], "max")
+    if minimum >= maximum or not math.isfinite(maximum - minimum):
+        raise ValueError("invalid axis span")
+    ticks = spec.get("ticks", 3)
+    if type(ticks) is not int or not 1 <= ticks <= 10:
+        raise ValueError("ticks must be 1..10")
+    rows = spec["rows"]
+    if type(rows) is not list or not 1 <= len(rows) <= 12:
+        raise ValueError("rows must contain 1..12 entries")
+    result = {
+        "schema": AXIS_SCHEMA,
+        "title": _flow_label(spec["title"], length=120),
+        "caption": _flow_label(spec.get("caption", ""), required=False, length=240),
+        "min": minimum, "max": maximum, "ticks": ticks,
+        "direction": _axis_choice(spec.get("direction", "ltr"), ("ltr", "rtl"), "direction"),
+        "align": _axis_choice(spec.get("align", "center"),
+                              ("left", "center", "right"), "align"),
+        "rows": [],
+    }
+    for row in rows:
+        _axis_fields(row, ("label",), ("segments", "markers"))
+        segments, markers = row.get("segments", []), row.get("markers", [])
+        if type(segments) is not list or type(markers) is not list or (
+            not segments and not markers
+        ) or len(segments) > 16 or len(markers) > 32:
+            raise ValueError("each row needs at most 16 segments and 32 markers")
+        checked = {"label": _flow_label(row["label"], length=80),
+                   "segments": [], "markers": []}
+        for seg in segments:
+            _axis_fields(seg, ("from", "to"), ("style", "closed_start", "closed_end", "arrow"))
+            start = _axis_number(seg["from"], "segment from")
+            end = _axis_number(seg["to"], "segment to")
+            if not minimum <= start < end <= maximum:
+                raise ValueError("segment must lie within axis and have positive width")
+            closed_start, closed_end = seg.get("closed_start", True), seg.get("closed_end", True)
+            if type(closed_start) is not bool or type(closed_end) is not bool:
+                raise ValueError("segment endpoint closure must be boolean")
+            checked["segments"].append({
+                "from": start, "to": end,
+                "style": _axis_choice(seg.get("style", "solid"),
+                                      ("solid", "dashed"), "segment style"),
+                "closed_start": closed_start, "closed_end": closed_end,
+                "arrow": _axis_choice(seg.get("arrow", "none"),
+                                      ("none", "start", "end", "both"), "arrow"),
+            })
+        for mark in markers:
+            _axis_fields(mark, ("value",), ("label", "symbol", "tone"))
+            val = _axis_number(mark["value"], "marker value")
+            if not minimum <= val <= maximum:
+                raise ValueError("marker outside axis")
+            checked["markers"].append({
+                "value": val,
+                "label": _flow_label(mark.get("label", ""), required=False, length=80),
+                "symbol": _axis_choice(mark.get("symbol", "dot"),
+                                        ("dot", "ring", "cross", "diamond"), "symbol"),
+                "tone": _axis_choice(mark.get("tone", "neutral"),
+                                      ("neutral", "success", "warning", "danger"), "tone"),
+            })
+        result["rows"].append(checked)
+    return result
+
+
+def parse_axis_json(source):
+    """Parse strict bounded JSON, rejecting duplicate keys and nonfinite literals."""
+    if type(source) is bytes:
+        if len(source) > AXIS_MAX_INPUT:
+            raise ValueError("axis input exceeds 256KiB")
+        source = source.decode("utf-8")
+    elif type(source) is str:
+        if len(source.encode("utf-8")) > AXIS_MAX_INPUT:
+            raise ValueError("axis input exceeds 256KiB")
+    else:
+        raise ValueError("axis input must be UTF-8 JSON")
+
+    def unique_pairs(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"duplicate JSON key: {key}")
+            result[key] = value
+        return result
+
+    try:
+        value = json.loads(source, object_pairs_hook=unique_pairs,
+                           parse_constant=lambda c: (_ for _ in ()).throw(
+                               ValueError(f"invalid JSON number: {c}")))
+    except (UnicodeError, RecursionError, json.JSONDecodeError) as exc:
+        raise ValueError("invalid axis JSON") from exc
+    return validate_axis(value)
+
+
+def axis_html(spec):
+    """Render an escaped, responsive SVG figure; no scripts or external assets."""
+    data = validate_axis(spec)
+    height = 118 + 76 * len(data["rows"])
+    left, right = 190, 766
+    low, high = data["min"], data["max"]
+    span = high - low
+    direction = data["direction"]
+    e = lambda value: html.escape(str(value), quote=True)
+
+    def x(value):
+        frac = (value - low) / span
+        if direction == "rtl":
+            frac = 1 - frac
+        return left + (right - left) * frac
+
+    def num(value):
+        return format(value, ".6g")
+
+    colors = {"neutral": "#617083", "success": "#329b83",
+              "warning": "#c18d31", "danger": "#c64b4b"}
+    parts = [
+        f'<figure class="ascii-artist-axis" style="text-align:{data["align"]};max-width:100%;margin:1em auto">',
+        f'<figcaption>{e(data["title"])}</figcaption>',
+        f'<svg viewBox="0 0 800 {height}" xmlns="http://www.w3.org/2000/svg" '
+        f'role="img" aria-label="{e(data["title"])}" '
+        'style="width:100%;height:auto;max-width:800px;overflow:visible">',
+    ]
+    axis_y = 65 + 76 * len(data["rows"])
+    for t in range(data["ticks"] + 1):
+        value = low + span * t / data["ticks"]
+        pos = x(value)
+        parts.append(f'<line x1="{pos:.3f}" x2="{pos:.3f}" y1="28" y2="{axis_y}" '
+                     'stroke="#9aa3ae" stroke-width=".8" opacity=".35"/>')
+        parts.append(f'<text x="{pos:.3f}" y="{axis_y+26}" text-anchor="middle" '
+                     f'fill="currentColor" font-size="15">{e(num(value))}</text>')
+    parts.append(f'<line x1="{left}" x2="{right}" y1="{axis_y}" y2="{axis_y}" '
+                 'stroke="#9aa3ae" stroke-width="1.5"/>')
+    for index, row in enumerate(data["rows"]):
+        y = 53 + index * 76
+        parts.append(f'<text x="12" y="{y-17}" fill="currentColor" '
+                     f'font-size="17" font-weight="600">{e(row["label"])}</text>')
+        for seg in row["segments"]:
+            xa, xb = x(seg["from"]), x(seg["to"])
+            parts.append(f'<line x1="{xa:.3f}" y1="{y}" x2="{xb:.3f}" y2="{y}" '
+                         f'stroke="#5285bb" stroke-width="9" stroke-linecap="round"'
+                         + (' stroke-dasharray="5 12"' if seg["style"] == "dashed" else "")
+                         + '/>')
+            for coord, closed in ((xa, seg["closed_start"]), (xb, seg["closed_end"])):
+                parts.append(f'<circle cx="{coord:.3f}" cy="{y}" r="5" '
+                             'stroke="#5285bb" stroke-width="2" '
+                             f'fill={"#5285bb" if closed else "none"}/>')
+            for endname, coord in (("start", xa), ("end", xb)):
+                if seg["arrow"] not in (endname, "both"):
+                    continue
+                lower_side = endname == "start"
+                points_left = lower_side == (direction == "ltr")
+                arrow = "←" if points_left else "→"
+                parts.append(f'<text x="{coord:.3f}" y="{y-14}" text-anchor="middle" '
+                             f'fill="#5285bb" font-size="17">{arrow}</text>')
+        for mark in row["markers"]:
+            pos, color = x(mark["value"]), colors[mark["tone"]]
+            shape = mark["symbol"]
+            if shape in ("dot", "ring"):
+                parts.append(f'<circle cx="{pos:.3f}" cy="{y}" r="8" '
+                             f'stroke="{color}" stroke-width="3" '
+                             f'fill={chr(34)}{color if shape == "dot" else "none"}{chr(34)}/>')
+            elif shape == "cross":
+                parts.append(f'<path d="M{pos-7:.3f},{y-7} L{pos+7:.3f},{y+7} '
+                             f'M{pos+7:.3f},{y-7} L{pos-7:.3f},{y+7}" '
+                             f'stroke="{color}" stroke-width="4"/>')
+            else:
+                parts.append(f'<path d="M{pos:.3f},{y-9} L{pos+9:.3f},{y} '
+                             f'L{pos:.3f},{y+9} L{pos-9:.3f},{y} Z" '
+                             f'fill="none" stroke="{color}" stroke-width="3"/>')
+            if mark["label"]:
+                parts.append(f'<text x="{pos:.3f}" y="{y+27}" text-anchor="middle" '
+                             f'font-size="14" fill="currentColor">{e(mark["label"])}</text>')
+    parts.append('</svg>')
+    if data["caption"]:
+        parts.append(f'<p>{e(data["caption"])}</p>')
+    parts.append('</figure>')
+    return "".join(parts)
+
+
 # Card-flow implementation adapted from web-ui (MIT, Copyright (c) 2026 myon).
 # Source and behavioral provenance: docs/card-flows.md.
 FLOW_MAX_INPUT = 256 * 1024
@@ -1768,6 +1978,9 @@ def _cli_parser() -> argparse.ArgumentParser:
                          help="charset for --to render (default: unicode)")
     convert.add_argument("--layout", choices=("adjacency", "layered"),
                          help="layout for --to render (default: adjacency)")
+    axis = commands.add_parser("axis-chart", help="draw a strict JSON number-line as static SVG HTML", allow_abbrev=False)
+    axis.add_argument("input", nargs="?", default="-", metavar="FILE",
+                      help="UTF-8 JSON file; - reads stdin (cache files may be passed by path)")
     cards = commands.add_parser("flow-cards", help="render bounded JSON cards from stdin", allow_abbrev=False)
     cards.add_argument("--format", choices=("html", "fragment", "mermaid", "markdown"), default="html",help="full page, HTML fragment, Mermaid, or ascii-flow Markdown (default: %(default)s)")
     cards.add_argument("--theme", choices=FLOW_THEMES, default="github-like",help="color theme (default: %(default)s)")
@@ -1791,6 +2004,8 @@ def main(argv: Iterable[str] | None = None) -> int:
             generate = {"square": generate_square, "triangle": generate_triangle,
                         "diamond": generate_diamond}[args.command]
             text = generate(args.size, args.char)
+        elif args.command == "axis-chart":
+            text = axis_html(parse_axis_json(_cli_read(args.input)))
         elif args.command in ("flow-cards", "flow-patch"):
             text = _cli_flow(args)
         elif args.command == "box":
@@ -1830,7 +2045,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         print(f"ascii_artist.py: error: {exc}", file=sys.stderr)
         return 2
     output = text if not text or text.endswith("\n") else text + "\n"
-    if args.command in ("flow-cards", "flow-patch") and hasattr(sys.stdout, "buffer"):
+    if args.command in ("flow-cards", "flow-patch", "axis-chart") and hasattr(sys.stdout, "buffer"):
         # Card-flow JSON/HTML is UTF-8 even when redirected Windows stdout is not.
         sys.stdout.buffer.write(output.encode("utf-8"))
     else:
