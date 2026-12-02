@@ -128,6 +128,13 @@ class AxisChartTests(unittest.TestCase):
                                      capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(invalid.returncode, 2)
             self.assertFalse(invalid.stdout)
+            path.write_bytes(b" " * (256 * 1024 + 1))
+            oversized = subprocess.run([sys.executable, "-S", "ascii_artist.py",
+                                        "axis-chart", str(path)], cwd=ROOT,
+                                       capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(oversized.returncode, 2)
+            self.assertIn("exceeds 256KiB", oversized.stderr)
+            self.assertFalse(oversized.stdout)
 
 
 if __name__ == "__main__":
