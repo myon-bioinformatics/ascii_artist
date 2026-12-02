@@ -1899,6 +1899,16 @@ def _cli_read(path: str) -> str:
         return handle.read()
 
 
+def _cli_axis(path: str) -> str:
+    """Read only the allowed JSON budget from stdin or a file/cache path."""
+    if path == "-":
+        raw = sys.stdin.buffer.read(AXIS_MAX_INPUT + 1)
+    else:
+        with open(path, "rb") as handle:
+            raw = handle.read(AXIS_MAX_INPUT + 1)
+    return axis_html(parse_axis_json(raw))
+
+
 def _cli_convert(args: argparse.Namespace) -> str:
     if args.layout is not None and args.target_format != "render":
         raise ValueError("--layout requires --to render")
@@ -2038,7 +2048,7 @@ def main(argv: Iterable[str] | None = None) -> int:
                         "diamond": generate_diamond}[args.command]
             text = generate(args.size, args.char)
         elif args.command == "axis-chart":
-            text = axis_html(parse_axis_json(_cli_read(args.input)))
+            text = _cli_axis(args.input)
         elif args.command in ("flow-cards", "flow-patch"):
             text = _cli_flow(args)
         elif args.command == "box":
