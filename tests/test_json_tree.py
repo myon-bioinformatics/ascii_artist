@@ -1,0 +1,102 @@
+"""JSON handoff preview reuses strict parsing and the existing tree layout."""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import ascii_artist as aa
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class JSONTreeTests(unittest.TestCase):
+    def test_exact_punctuation_and_layout(self):
+        source = '{"title":"処理状況","counts":[24,21,3],"verified":true}'
+        expected = "\n".join([
+            "JSON {...} (object: 3)",
+            '├─→ "title": "処理状況",',
+            '├─→ "counts": [...], (array: 3)',
+            "│  ├─→ [0]: 24,",
+            "│  ├─→ [1]: 21,",
+            "│  └─→ [2]: 3",
+            '└─→ "verified": true',
+        ])
+        self.assertEqual(aa.json_tree(source), expected)
+        self.assertEqual(aa.json_tree(source.encode()), expected)
+        ascii_view = aa.json_tree(source, charset="ascii")
+        self.assertIn('+-> "title": "処理状況",', ascii_view)
+        self.assertIn("|  \\-> [2]: 3", ascii_view)
+
+    def test_types_and_order(self):
+        source = '[24,"24",true,false,null,{},[],1.0,{"z":1,"a":2}]'
+        tree = aa.json_tree(source)
+        self.assertIn("[0]: 24,", tree)
+        self.assertIn('[1]: "24",', tree)
+        self.assertIn("[2]: true,", tree)
+        self.assertIn("[3]: false,", tree)
+        self.assertIn("[4]: null,", tree)
+        self.assertIn("[5]: {}, (object: 0)", tree)
+        self.assertIn("[6]: [], (array: 0)", tree)
+        self.assertIn("[7]: 1.0,", tree)
+        self.assertLess(tree.index('"z": 1'), tree.index('"a": 2'))
+        for source in ("null", "false", "0", '"text"', "{}", "[]"):
+            self.assertTrue(aa.json_tree(source).startswith("JSON "))
+
+    def test_reuses_existing_receiver_validator_without_normalizing_preview(self):
+        spec = {"schema": aa.FIGURE_SCHEMA, "kind": "flow", "data": {
+            "title": "Draft", "sources": [{"title": "A"}], "steps": [{"title": "B"}]}}
+        source = json.dumps(spec)
+        result = aa.json_tree(source, validator=aa.validate_figure)
+        self.assertEqual(result, aa.json_tree(source))
+        self.assertNotIn('"sources_label"', result)
+        invalid = json.dumps({**spec, "kind": "not-a-figure"})
+        self.assertIn("not-a-figure", aa.json_tree(invalid))
+        with self.assertRaises(ValueError):
+            aa.json_tree(invalid, validator=aa.validate_figure)
+
+    def test_control_text_cannot_inject_tree_rows(self):
+        text = json.dumps({"x\u2028y": "\r\n\u001b\u202e\u0085 <script> , { }"}, ensure_ascii=False)
+        preview = aa.json_tree(text)
+        self.assertEqual(len(preview.splitlines()), 2)
+        for ch in ("\u2028", "\u202e", "\u0085", "\x1b", "\r"):
+            self.assertNotIn(ch, preview)
+        self.assertIn("\\u2028", preview)
+        self.assertIn("\\u202e", preview)
+        self.assertIn("<script>", preview)  # text only, not HTML
+
+    def test_rejects_bad_input_and_limits(self):
+        for source in ('{"a":1,"a":2}', '{"a":{"b":1,"b":2}}', 'NaN', '1e999',
+                       'Infinity', '"\\ud800"', b"\xff", b"\xef\xbb\xbf{}",
+                       " " * (256 * 1024 + 1), "[" * 49 + "0" + "]" * 49,
+                       json.dumps([0]*4096), '{"a":1,}'):
+            with self.subTest(source=repr(source)[:80]), self.assertRaises(ValueError):
+                aa.json_tree(source)
+        with self.assertRaisesRegex(ValueError, "line 2, column"):
+            aa.json_tree('{\n"a": 1 "b": 2}')
+
+    def test_cli_file_stdin_and_figure_gate(self):
+        source = json.dumps(aa.figure_template("flow"), ensure_ascii=False).encode()
+        expected = (aa.json_tree(source, validator=aa.validate_figure) + "\n").encode()
+        cmd = [sys.executable, "-I", "-S", str(ROOT / "ascii_artist.py"), "json-tree"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cached.json"
+            path.write_bytes(source)
+            for args, data in ((["--figure"], source), ([str(path), "--figure"], None)):
+                result = subprocess.run(cmd+args, input=data, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, expected)
+            self.assertEqual(path.read_bytes(), source)
+            bad = subprocess.run(cmd+["--figure"], input=b'{"valid_json":true}', capture_output=True)
+            self.assertEqual(bad.returncode, 2)
+            self.assertEqual(bad.stdout, b"")
+            malformed = subprocess.run(cmd, input=b'{\n"a":1 "b":2}', capture_output=True)
+            self.assertEqual(malformed.returncode, 2)
+            self.assertEqual(malformed.stdout, b"")
+            self.assertIn(b"line 2, column", malformed.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
