@@ -1377,8 +1377,13 @@ def _axis_fields(value, required, optional=()):
 
 
 def _axis_number(value, name):
-    if type(value) not in (int, float) or not math.isfinite(value):
+    if type(value) not in (int, float):
         raise ValueError(f"{name} must be finite numeric")
+    try:
+        if not math.isfinite(value):
+            raise ValueError(f"{name} must be finite numeric")
+    except OverflowError as exc:
+        raise ValueError(f"{name} exceeds finite numeric range") from exc
     return value
 
 
@@ -1396,8 +1401,13 @@ def validate_axis(spec):
         raise ValueError("unsupported axis schema")
     minimum = _axis_number(spec["min"], "min")
     maximum = _axis_number(spec["max"], "max")
-    if minimum >= maximum or not math.isfinite(maximum - minimum):
+    if minimum >= maximum:
         raise ValueError("invalid axis span")
+    try:
+        if not math.isfinite(maximum - minimum):
+            raise ValueError("invalid axis span")
+    except OverflowError as exc:
+        raise ValueError("invalid axis span") from exc
     ticks = spec.get("ticks", 3)
     if type(ticks) is not int or not 1 <= ticks <= 10:
         raise ValueError("ticks must be 1..10")
@@ -1462,9 +1472,16 @@ def parse_axis_json(source):
     if type(source) is bytes:
         if len(source) > AXIS_MAX_INPUT:
             raise ValueError("axis input exceeds 256KiB")
-        source = source.decode("utf-8")
+        try:
+            source = source.decode("utf-8")
+        except UnicodeError as exc:
+            raise ValueError("axis JSON is not valid UTF-8") from exc
     elif type(source) is str:
-        if len(source.encode("utf-8")) > AXIS_MAX_INPUT:
+        try:
+            size = len(source.encode("utf-8"))
+        except UnicodeError as exc:
+            raise ValueError("axis JSON is not valid UTF-8") from exc
+        if size > AXIS_MAX_INPUT:
             raise ValueError("axis input exceeds 256KiB")
     else:
         raise ValueError("axis input must be UTF-8 JSON")
