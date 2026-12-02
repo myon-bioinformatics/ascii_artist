@@ -362,11 +362,17 @@ def test_sample_uses_real_renderer_and_escapes_html(tmp_path):
     assert not (tmp_path / "icon.png").exists() and not (tmp_path / "favicon.png").exists()
 
 
-def test_generic_export_does_not_inherit_pages_branding():
-    html = capture_pages.art.to_web_ui_v1_html("Consumer output", title="Consumer page")
-    assert 'rel="icon"' not in html
-    assert "docs/brand" not in html
-    assert "favicon.png" not in html
+def test_diagram_fragment_does_not_embed_page_branding():
+    artist = capture_pages.art
+    spec = capture_pages.card_sample()
+    fence = artist.flow_markdown(spec)
+    body = "\n".join(fence.splitlines()[1:-1])
+    fragment = artist.flow_fence_html(body)
+    assert "<figure" in fragment
+    assert "<html" not in fragment and "<body" not in fragment
+    assert 'rel="icon"' not in fragment
+    assert "docs/brand" not in fragment
+    assert "favicon.png" not in fragment
 
 
 @pytest.mark.parametrize("box", [None, {"x": 0, "y": 0, "width": 0, "height": 10},
