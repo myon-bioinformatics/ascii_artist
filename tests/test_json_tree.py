@@ -1,12 +1,11 @@
 """JSON handoff preview reuses strict parsing and the existing tree layout."""
 import json
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import run_cli
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -105,25 +104,30 @@ class JSONTreeTests(unittest.TestCase):
         self.assertTrue(receipt["passed"], receipt)
 
     def test_cli_file_stdin_and_figure_gate(self):
-        source = json.dumps(aa.figure_template("flow"), ensure_ascii=False).encode()
-        expected = (aa.json_tree(source, validator=aa.validate_figure) + "\n").encode()
-        cmd = [sys.executable, "-I", "-S", str(ROOT / "ascii_artist.py"), "json-tree"]
+        source = json.dumps(aa.figure_template("flow"), ensure_ascii=False).encode("utf-8")
+        expected = aa.json_tree(source, validator=aa.validate_figure) + "\n"
+        script = ROOT / "ascii_artist.py"
+        options = ("-I", "-S")
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "cached.json"
+            path = Path(tmp) / "cached 日本語.json"
             path.write_bytes(source)
-            for args, data in ((["--figure"], source), ([str(path), "--figure"], None)):
-                result = subprocess.run(cmd+args, input=data, capture_output=True)
+            for args, data in ((("--figure",), source),
+                               ((str(path), "--figure"), None)):
+                result = run_cli(script, "json-tree", *args, python_options=options,
+                                 stdin=data, cwd=ROOT, timeout=20)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, expected)
+                self.assertFalse(result.timed_out)
             self.assertEqual(path.read_bytes(), source)
-            bad = subprocess.run(cmd+["--figure"], input=b'{"valid_json":true}', capture_output=True)
+            bad = run_cli(script, "json-tree", "--figure", python_options=options,
+                          stdin=b'{"valid_json":true}', cwd=ROOT, timeout=20)
             self.assertEqual(bad.returncode, 2)
-            self.assertEqual(bad.stdout, b"")
-            malformed = subprocess.run(cmd, input=b'{\n"a":1 "b":2}', capture_output=True)
+            self.assertEqual(bad.stdout, "")
+            malformed = run_cli(script, "json-tree", python_options=options,
+                                stdin=b'{\n"a":1 "b":2}', cwd=ROOT, timeout=20)
             self.assertEqual(malformed.returncode, 2)
-            self.assertEqual(malformed.stdout, b"")
-            self.assertIn(b"line 2, column", malformed.stderr)
-
+            self.assertEqual(malformed.stdout, "")
+            self.assertIn("line 2, column", malformed.stderr)
 
 if __name__ == "__main__":
     unittest.main()
