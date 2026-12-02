@@ -44,6 +44,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `to_markdown_outline()` / `from_markdown_outline()`
 - `inventory()`
 - `validate_flow()` / `flow_html()` / `flow_mermaid()` / `flow_document()` / `flow_css()` / `patch_flow()`
+- `import_flow_workspace()` / `validate_flow_workspace()` / `read_flow_workspace()` / `flow_workspace_bytes()` / `patch_flow_workspace()`
 
 ## Design
 
