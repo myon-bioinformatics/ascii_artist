@@ -1570,7 +1570,7 @@ def axis_html(spec):
             for coord, closed in ((xa, seg["closed_start"]), (xb, seg["closed_end"])):
                 parts.append(f'<circle cx="{coord:.3f}" cy="{y}" r="5" '
                              'stroke="#5285bb" stroke-width="2" '
-                             f'fill={"#5285bb" if closed else "none"}/>')
+                             f'fill="{ "#5285bb" if closed else "none" }"/>')
             for endname, coord in (("start", xa), ("end", xb)):
                 if seg["arrow"] not in (endname, "both"):
                     continue
