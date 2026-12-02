@@ -1511,7 +1511,7 @@ def _apply_flow_patch_document(document):
 
 # Card-flow workspace retention and patching transferred from Ironmate's flow_workspace.py.
 FLOW_WORKSPACE_SCHEMA = "ascii-artist-flow-workspace/1"
-_FLOW_WORKSPACE_SCHEMAS = frozenset({FLOW_WORKSPACE_SCHEMA, "ironmate-flow-workspace/1"})
+_FLOW_WORKSPACE_SCHEMAS = frozenset({FLOW_WORKSPACE_SCHEMA, "ironmate-flow/1"})
 FLOW_MAX_WORKSPACE = 2 * 1024 * 1024
 
 

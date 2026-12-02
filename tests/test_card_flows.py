@@ -300,15 +300,26 @@ class FlowWorkspaceTests(unittest.TestCase):
         reloaded = read_flow_workspace(encoded)
         self.assertEqual(reloaded, updated)
 
-    def test_accepts_legacy_ironmate_schema_and_detaches(self):
-        raw = json.dumps(SPEC, ensure_ascii=False).encode("utf-8")
-        legacy = {
-            "schema": "ironmate-flow-workspace/1",
-            "original_json": raw.decode("utf-8"),
-            "spec": copy.deepcopy(SPEC),
-        }
-        checked = validate_flow_workspace(legacy)
-        self.assertEqual(checked["schema"], "ironmate-flow-workspace/1")
+    def test_reads_and_patches_ironmate_cli_workspace(self):
+        # Produced by Ironmate flow_workspace.py import examples/flow.json
+        # at de2dcf7d684a0dfc354b8f2d9a75d25e35f1ba77.
+        path = ROOT / "tests/fixtures/ironmate-flow-workspace.json"
+        raw = path.read_bytes()
+        legacy = json.loads(raw)
+        original = legacy["original_json"].encode("utf-8")
+        self.assertIn("画像入力".encode("utf-8"), original)
+        self.assertTrue(original.endswith(b"\n"))
+
+        checked = read_flow_workspace(raw)
+        self.assertEqual(checked["schema"], "ironmate-flow/1")
+        self.assertEqual(checked, legacy)
+        updated = patch_flow_workspace(checked, [{"path": "/title", "value": "変更後"}])
+        self.assertEqual(checked, legacy)
+        self.assertEqual(updated["spec"]["title"], "変更後")
+        reloaded = read_flow_workspace(flow_workspace_bytes(updated))
+        self.assertEqual(reloaded, updated)
+        self.assertEqual(reloaded["original_json"].encode("utf-8"), original)
+
         checked["spec"]["sources"][0]["title"] = "mutated"
         self.assertNotEqual(legacy["spec"]["sources"][0]["title"], "mutated")
 
