@@ -102,3 +102,20 @@ This is actual browser coverage, not a substitution with DOM-string tests.
 It runs on matching pull requests and main pushes through the existing Pages
 workflow. Local browserless tests verify fixtures/wiring; hosted browser results
 must still pass for the published candidate before integration is declared ready.
+
+## Rich Markdown transport
+
+The structure stays in ascii_artist. `connector="both"` renders bidirectional arrows (also `<-->` in Mermaid); `align="start"` aligns card contents at the reading start. Defaults stay downward/centered. `flow_markdown(spec)` emits one `ascii-flow` fenced JSON block. `flow_fence_html(body)` validates the JSON and delegates to the existing escaped `flow_html()`; `flow_fragment_css(theme=...)` returns the same component styles scoped to the figure without setting the host page/body palette. No Markdown parser or cache implementation is copied here.
+
+```sh
+python -S ascii_artist.py flow-cards --format markdown < examples/responsibility-flow.json > flow.md
+```
+
+```python
+from ascii_artist import flow_markdown, flow_fence_html, flow_fragment_css
+# The caller supplies a dict (or decodes JSON from its temporary/cache stream).
+source = flow_markdown(spec)
+# Host Markdown renderer receives the fence body and calls flow_fence_html.
+```
+
+CLI stdin works with a pipe, ordinary file or a seekable temporary/cache stream; this tool does not manage the lifetime. Generic Markdown renderers may show the fenced source; Mermaid output remains an alternative for Mermaid-capable platforms. Arbitrary nested UI or graphs beyond the existing card-flow topology are not claimed.

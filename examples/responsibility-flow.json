@@ -1,0 +1,21 @@
+{
+  "title": "圧縮の責務分離",
+  "connector": "both",
+  "align": "start",
+  "sources": [
+    {
+      "title": "🌊 QueRyu",
+      "note": "取得・保管の管理"
+    }
+  ],
+  "steps": [
+    {
+      "title": "♻️ CCCC",
+      "note": "バイト変換・検証"
+    },
+    {
+      "title": "🗜️ TalkCompress",
+      "note": "圧縮方法の判断"
+    }
+  ]
+}

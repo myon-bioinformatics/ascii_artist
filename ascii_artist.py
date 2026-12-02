@@ -43,6 +43,9 @@ __all__ = [
     "validate_flow",
     "flow_html",
     "flow_mermaid",
+    "flow_markdown",
+    "flow_fence_html",
+    "flow_fragment_css",
     "flow_document",
     "flow_css",
     "patch_flow",
@@ -1389,12 +1392,18 @@ def _flow_cards(value, kind):
 
 def validate_flow(spec):
     """Return a detached canonical source/step card flow; reject unknown fields."""
-    if not isinstance(spec, dict) or set(spec) - {"title", "sources_label", "sources", "steps"}:
+    if not isinstance(spec, dict) or set(spec) - {"title", "sources_label", "sources", "steps", "connector", "align"}:
         raise ValueError("expected flow object")
-    return {"title": _flow_label(spec.get("title", ""), length=120),
-            "sources_label": _flow_label(spec.get("sources_label", "Sources"), length=120),
-            "sources": _flow_cards(spec.get("sources"), "sources"),
-            "steps": _flow_cards(spec.get("steps"), "steps")}
+    result = {"title": _flow_label(spec.get("title", ""), length=120),
+              "sources_label": _flow_label(spec.get("sources_label", "Sources"), length=120),
+              "sources": _flow_cards(spec.get("sources"), "sources"),
+              "steps": _flow_cards(spec.get("steps"), "steps")}
+    for key, choices in (("connector", ("down", "both")), ("align", ("center", "start"))):
+        if key in spec:
+            if spec[key] not in choices:
+                raise ValueError(f"unsupported flow {key}")
+            result[key] = spec[key]
+    return result
 
 def _card_html(card):
     title = '<strong class="ui-flow-card-title">' + html.escape(card["title"]) + '</strong>'
@@ -1406,10 +1415,14 @@ def flow_html(spec):
     data = validate_flow(spec)
     sources = "".join('<li class="ui-flow-source">' + _card_html(c) + '</li>' for c in data["sources"])
     steps = "".join('<li class="ui-flow-step">' + _card_html(c) + '</li>' for c in data["steps"])
-    return ('<figure class="ui-flow" aria-label="' + html.escape(data["title"], quote=True) + '">'
+    connector, align = data.get("connector", "down"), data.get("align", "center")
+    attrs = (' data-flow-connector="both"' if connector == "both" else "")
+    attrs += ' data-flow-align="start"' if align == "start" else ""
+    arrow = "↓↑" if connector == "both" else "↓"
+    return ('<figure class="ui-flow"' + attrs + ' aria-label="' + html.escape(data["title"], quote=True) + '">'
             '<figcaption class="ui-flow-caption">' + html.escape(data["title"]) + '</figcaption>'
             '<ul class="ui-flow-sources" aria-label="' + html.escape(data["sources_label"], quote=True) + '">'
-            + sources + '</ul><div class="ui-flow-arrow" aria-hidden="true">↓</div>'
+            + sources + '</ul><div class="ui-flow-arrow" aria-hidden="true">' + arrow + '</div>'
             '<ol class="ui-flow-steps">' + steps + '</ol></figure>')
 
 def _mermaid_label(value):
@@ -1430,11 +1443,37 @@ def flow_mermaid(spec):
     lines += [f'        S{i}["{_card_mermaid(card)}"]' for i, card in enumerate(data["sources"])]
     lines.append("    end")
     lines += [f'    T{i}["{_card_mermaid(card)}"]' for i, card in enumerate(data["steps"])]
+    edge = "<-->" if data.get("connector") == "both" else "-->"
     for i in range(len(data["sources"])):
-        lines.append(f"    S{i} --> T0")
+        lines.append(f"    S{i} {edge} T0")
     for i in range(1, len(data["steps"])):
-        lines.append(f"    T{i-1} --> T{i}")
+        lines.append(f"    T{i-1} {edge} T{i}")
     return "\n".join(lines + ["```", ""])
+
+def flow_markdown(spec):
+    """Return a portable ascii-flow fenced JSON block; the spec owns the layout.
+
+    Plain Markdown viewers can display the source. Render the fence using
+    flow_fence_html for a rich, validated diagram, without enabling raw HTML.
+    """
+    data = validate_flow(spec)
+    source = json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)
+    # Markdown readers split on Unicode line boundaries as well as LF.
+    for char in ("\u0085", "\u2028", "\u2029"):
+        source = source.replace(char, "\\u%04x" % ord(char))
+    return "\x60\x60\x60ascii-flow\n" + source + "\n\x60\x60\x60\n"
+
+
+def flow_fence_html(source):
+    """Render only the JSON body of an ascii-flow fence with the canonical renderer."""
+    if not isinstance(source, str):
+        raise ValueError("flow fence must be text")
+    try:
+        raw = source.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError("flow fence must be valid UTF-8") from exc
+    return flow_html(_read_flow_spec_bytes(raw))
+
 
 def flow_document(spec, *, asset_base=".", theme="github-like", embed_css=True):
     """Build standalone HTML in memory; linked mode expects exported flow.css."""
@@ -1457,7 +1496,7 @@ def flow_document(spec, *, asset_base=".", theme="github-like", embed_css=True):
             + flow_html(data) + '</main></body></html>\n')
 
 # Canonical stylesheet stays in this file: vendoring requires no runtime assets.
-_FLOW_CSS = '*{box-sizing:border-box}body{margin:0;font:16px/1.6 Meiryo,メイリオ,sans-serif;background:var(--ui-bg);color:var(--ui-fg)}.ui-page{max-width:960px;margin:auto;padding:1.25rem}\n/* Optional flow diagram component: no JS and no changes to contract/v1. */\n@layer components {\n.ui-flow{padding:clamp(.8rem,3vw,1.8rem);margin:1.25rem 0;border:1px solid var(--ui-border);border-radius:1.5rem;background:var(--ui-bg);color:var(--ui-fg)}\n.ui-flow-caption{margin:0 0 1.25rem;font-size:clamp(1rem,2.25vw,1.25rem);font-weight:700;text-align:center}\n.ui-flow-sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr));gap:.85rem;list-style:none;margin:0;padding:0}\n.ui-flow-steps{list-style:none;padding:0;margin:0}\n.ui-flow-source,.ui-flow-step{min-width:0}\n.ui-flow-card{border:1px solid var(--ui-border);border-radius:1.2rem;background:var(--ui-panel);padding:clamp(1rem,3vw,1.7rem);text-align:center;overflow-wrap:anywhere}\n.ui-flow-card-title{display:block;font-weight:750;font-size:clamp(1.15rem,2.5vw,1.9rem);line-height:1.4}\n.ui-flow-card-note{display:block;margin-top:.5rem;color:var(--ui-muted);line-height:1.5}\n.ui-flow-arrow,.ui-flow-step+.ui-flow-step::before{display:block;content:"↓";margin:.85rem auto;width:fit-content;color:var(--ui-muted);font-size:1.8rem;line-height:1.4;font-weight:700;text-align:center}\n@media(max-width:520px){.ui-flow-sources{grid-template-columns:1fr}.ui-flow-card{padding:.85rem}}\n@media print{.ui-flow,.ui-flow-card{break-inside:avoid}}\n}\n'
+_FLOW_CSS = '*{box-sizing:border-box}body{margin:0;font:16px/1.6 Meiryo,メイリオ,sans-serif;background:var(--ui-bg);color:var(--ui-fg)}.ui-page{max-width:960px;margin:auto;padding:1.25rem}\n/* Optional flow diagram component: no JS and no changes to contract/v1. */\n@layer components {\n.ui-flow{padding:clamp(.8rem,3vw,1.8rem);margin:1.25rem 0;border:1px solid var(--ui-border);border-radius:1.5rem;background:var(--ui-bg);color:var(--ui-fg)}\n.ui-flow-caption{margin:0 0 1.25rem;font-size:clamp(1rem,2.25vw,1.25rem);font-weight:700;text-align:center}\n.ui-flow-sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr));gap:.85rem;list-style:none;margin:0;padding:0}\n.ui-flow-steps{list-style:none;padding:0;margin:0}\n.ui-flow-source,.ui-flow-step{min-width:0}\n.ui-flow-card{border:1px solid var(--ui-border);border-radius:1.2rem;background:var(--ui-panel);padding:clamp(1rem,3vw,1.7rem);text-align:center;overflow-wrap:anywhere}\n.ui-flow-card-title{display:block;font-weight:750;font-size:clamp(1.15rem,2.5vw,1.9rem);line-height:1.4}\n.ui-flow-card-note{display:block;margin-top:.5rem;color:var(--ui-muted);line-height:1.5}\n.ui-flow-arrow,.ui-flow-step+.ui-flow-step::before{display:block;content:"↓";margin:.85rem auto;width:fit-content;color:var(--ui-muted);font-size:1.8rem;line-height:1.4;font-weight:700;text-align:center}\n.ui-flow[data-flow-align="start"] .ui-flow-card{text-align:start}\n.ui-flow[data-flow-connector="both"] .ui-flow-step+.ui-flow-step::before{content:"↓↑"}\n@media(max-width:520px){.ui-flow-sources{grid-template-columns:1fr}.ui-flow-card{padding:.85rem}}\n@media print{.ui-flow,.ui-flow-card{break-inside:avoid}}\n}\n'
 _FLOW_PALETTES = {
     "github-like": "--ui-bg:#fff;--ui-fg:#1f2328;--ui-border:#d0d7de;--ui-panel:#f6f8fa;--ui-muted:#59636e",
     "modern": "--ui-bg:#0d1117;--ui-fg:#d1f7c4;--ui-border:#58a6ff;--ui-panel:#101820;--ui-muted:#8b949e;color-scheme:dark",
@@ -1469,6 +1508,16 @@ def flow_css(*, theme="github-like"):
     if theme not in FLOW_THEMES:
         raise ValueError("unknown theme")
     return ":root{" + _FLOW_PALETTES[theme] + "}\n" + _FLOW_CSS
+
+
+def flow_fragment_css(*, theme="github-like"):
+    """Return the same component CSS with a scoped palette, not page/body styles."""
+    if theme not in FLOW_THEMES:
+        raise ValueError("unknown theme")
+    component = _FLOW_CSS.split("/* Optional flow diagram component", 1)[1]
+    return (".ui-flow{" + _FLOW_PALETTES[theme] + ";box-sizing:border-box}\n"
+            ".ui-flow *{box-sizing:border-box}\n"
+            "/* Optional flow diagram component" + component)
 
 
 FLOW_MAX_PATCH = 64 * 1024
@@ -1487,7 +1536,7 @@ def patch_flow(spec, operations):
         path = operation["path"]
         if not isinstance(path, str):
             raise ValueError("patch path must be a string")
-        if path in ("/title", "/sources_label"):
+        if path in ("/title", "/sources_label", "/connector", "/align"):
             result[path[1:]] = operation["value"]
             continue
         parts = path.split("/")
@@ -1590,6 +1639,8 @@ def _cli_flow(args):
     if args.command == "flow-patch":
         return json.dumps(_apply_flow_patch_document(document), ensure_ascii=False,
                           indent=2 if args.pretty else None)
+    if args.format == "markdown":
+        return flow_markdown(document)
     if args.format == "mermaid":
         return flow_mermaid(document)
     if args.format == "fragment":
@@ -1718,7 +1769,7 @@ def _cli_parser() -> argparse.ArgumentParser:
     convert.add_argument("--layout", choices=("adjacency", "layered"),
                          help="layout for --to render (default: adjacency)")
     cards = commands.add_parser("flow-cards", help="render bounded JSON cards from stdin", allow_abbrev=False)
-    cards.add_argument("--format", choices=("html", "fragment", "mermaid"), default="html",help="full page, HTML fragment, or Mermaid (default: %(default)s)")
+    cards.add_argument("--format", choices=("html", "fragment", "mermaid", "markdown"), default="html",help="full page, HTML fragment, Mermaid, or ascii-flow Markdown (default: %(default)s)")
     cards.add_argument("--theme", choices=FLOW_THEMES, default="github-like",help="color theme (default: %(default)s)")
     cards.add_argument("--asset-base", default=".",help="local path prefix for linked assets (default: %(default)s)")
     cards.add_argument("--no-embed-css", action="store_true",help="link the stylesheet instead of embedding it")
