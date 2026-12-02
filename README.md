@@ -46,6 +46,12 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `validate_flow()` / `flow_html()` / `flow_mermaid()` / `flow_document()` / `flow_css()` / `patch_flow()`
 - `flow_markdown()` / `flow_fence_html()` / `flow_fragment_css()` — rich diagram transport in Markdown, with layout owned by ascii_artist. See [card flows](docs/card-flows.md#rich-markdown-transport).
 - `import_flow_workspace()` / `validate_flow_workspace()` / `read_flow_workspace()` / `flow_workspace_bytes()` / `patch_flow_workspace()`
+- `AXIS_SCHEMA`
+- `validate_axis()`
+- `parse_axis_json()`
+- `axis_html()`
+- `axis_markdown()`
+- `axis_fence_html()`
 
 ## Design
 
