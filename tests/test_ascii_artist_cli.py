@@ -195,9 +195,12 @@ def test_public_api_unchanged():
     # Existing exports remain; card-flow migration adds six APIs, banner/table add three.
     original = {'from_dict', 'to_markdown_outline', 'to_adjacency', 'to_dot', 'UNSUPPORTED', 'to_edges', 'from_dot', 'to_web_ui_v1_html', 'to_mermaid', 'Node', 'Diagram', 'from_edges', 'from_mermaid', 'SUPPORTED', 'inventory', 'from_markdown_outline', 'render_diagram', 'generate_diamond', 'from_adjacency', 'diagram', 'to_dict', 'branch', 'render_prompt_ascii', 'flow', 'from_json', 'generate_triangle', 'to_json', 'generate_box', 'list_templates', 'get_template', 'Edge', 'generate_square', 'tree'}
     additions = {"validate_flow", "flow_html", "flow_mermaid", "flow_document", "flow_css", "patch_flow",
+                 "flow_markdown", "flow_fence_html", "flow_fragment_css",
                  "import_flow_workspace", "validate_flow_workspace", "read_flow_workspace",
                  "flow_workspace_bytes", "patch_flow_workspace",
-                 "banner", "banner_charset", "render_table", "box_html"}
+                 "banner", "banner_charset", "render_table", "box_html",
+                 "AXIS_SCHEMA", "validate_axis", "parse_axis_json", "axis_html",
+                 "axis_markdown", "axis_fence_html"}
     assert set(aa.__all__) == original | additions
     assert len(aa.__all__) == len(original) + len(additions)
 
