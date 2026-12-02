@@ -58,6 +58,8 @@ __all__ = [
     "validate_axis",
     "parse_axis_json",
     "axis_html",
+    "axis_markdown",
+    "axis_fence_html",
 ]
 
 import argparse, csv, html, json, math, re, sys, unicodedata
@@ -1501,6 +1503,20 @@ def parse_axis_json(source):
     except (UnicodeError, RecursionError, json.JSONDecodeError) as exc:
         raise ValueError("invalid axis JSON") from exc
     return validate_axis(value)
+
+
+def axis_markdown(spec):
+    """Produce a portable fenced number-line, with validated deterministic JSON."""
+    data = validate_axis(spec)
+    source = json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)
+    for char in ("\u0085", "\u2028", "\u2029"):
+        source = source.replace(char, "\\u%04x" % ord(char))
+    return "\x60\x60\x60ascii-axis\n" + source + "\n\x60\x60\x60\n"
+
+
+def axis_fence_html(source):
+    """Adapter for markdown.markdown_to_html(fence_renderers=...)."""
+    return axis_html(parse_axis_json(source))
 
 
 def axis_html(spec):
