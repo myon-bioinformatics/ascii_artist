@@ -7,7 +7,8 @@ import unittest
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from ascii_artist import AXIS_SCHEMA, axis_html, parse_axis_json, validate_axis
+from ascii_artist import (AXIS_SCHEMA, axis_html, axis_markdown, axis_fence_html,
+                          parse_axis_json, validate_axis)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -49,6 +50,15 @@ class AxisChartTests(unittest.TestCase):
         self.assertIn('stroke-dasharray=', result)
         self.assertIn("範囲内", result)
         self.assertEqual(ET.fromstring(result).tag, "figure")
+
+    def test_markdown_producer_and_fence_bridge(self):
+        spec = figure()
+        source = axis_markdown(spec)
+        fence = chr(96) * 3
+        self.assertTrue(source.startswith(fence + "ascii-axis\n"))
+        body = source.split("\n", 1)[1].rsplit("\n" + fence, 1)[0]
+        self.assertEqual(axis_fence_html(body), axis_html(spec))
+        self.assertNotIn("<script>", axis_fence_html(body))
 
     def test_optional_rtl_and_alignment(self):
         spec = figure()
