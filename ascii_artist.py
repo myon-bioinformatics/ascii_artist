@@ -14,7 +14,6 @@ __all__ = [
     "banner_charset",
     "render_table",
     "render_prompt_ascii",
-    "to_web_ui_v1_html",
     "SUPPORTED",
     "UNSUPPORTED",
     "Node",
@@ -870,42 +869,6 @@ def _sanitize_ascii_output(text: str) -> str:
     return "\n".join(filtered)
 
 
-
-def to_web_ui_v1_html(
-    value: Diagram | str,
-    *,
-    title: str = "ASCII art",
-    theme: Literal["modern", "github-like"] = "modern",
-    charset: Literal["unicode", "ascii"] = "unicode",
-) -> str:
-    """Render Diagram/text art inside the stable web-ui HTML contract v1.
-
-    Semantic HTML only is emitted; CSS remains consumer-owned. Diagram values
-    are rendered with ``render_diagram`` first. Text and title are escaped so
-    ASCII characters such as ``<`` and ``&`` remain text rather than markup.\n    ``charset`` is passed to ``render_diagram`` and is currently limited to\n    ``unicode`` or ``ascii`` for Diagram input.
-    """
-    if theme not in {"modern", "github-like"}:
-        raise ValueError("theme must be 'modern' or 'github-like'")
-    if isinstance(value, Diagram):
-        rendered = render_diagram(value, charset=charset)
-    elif isinstance(value, str):
-        rendered = value
-    else:
-        raise TypeError("value must be Diagram or str")
-    return "\n".join([
-        "<!doctype html>",
-        '<html lang="en">',
-        '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>',
-        f'<body data-ui-theme="{theme}">',
-        '<main class="ui-page">',
-        f'<h1 class="ui-title">{html.escape(title)}</h1>',
-        '<section class="ui-panel">',
-        f'<pre class="ui-output">{html.escape(rendered)}</pre>',
-        "</section>",
-        "</main>",
-        "</body>",
-        "</html>",
-    ])
 
 def generate_square(size: int, char: str = "*") -> str:
     """Generate a square by repeating a non-empty single-line token.

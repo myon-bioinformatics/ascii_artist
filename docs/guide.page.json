@@ -210,19 +210,8 @@
                   ]
                 },
                 {
-                  "type": "card",
-                  "title": "to_web_ui_v1_html()（ライブラリのみ）",
-                  "text": "Diagram または文字列を web-ui HTML contract v1 の文書にします。theme は modern / github-like、Diagram の charset は unicode / ascii です。",
-                  "blocks": [
-                    {
-                      "type": "output",
-                      "text": "$ python -c 'import ascii_artist; print(ascii_artist.to_web_ui_v1_html(\"hi\", title=\"Demo\"))'\n<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>\n<body data-ui-theme=\"modern\">\n<main class=\"ui-page\">\n<h1 class=\"ui-title\">Demo</h1>\n<section class=\"ui-panel\">\n<pre class=\"ui-output\">hi</pre>\n</section>\n</main>\n</body>\n</html>"
-                    }
-                  ]
-                },
-                {
                   "type": "text",
-                  "text": "公開 API（__all__）は次のとおりです。generate_square / generate_triangle / generate_diamond / generate_box / box_html / get_template / list_templates / banner / banner_charset / render_table / render_prompt_ascii / to_web_ui_v1_html / SUPPORTED / UNSUPPORTED / Node / Edge / Diagram / diagram / to_dict / from_dict / render_diagram / flow / branch / tree / json_tree / to_json / from_json / to_edges / from_edges / to_adjacency / from_adjacency / to_mermaid / from_mermaid / to_dot / from_dot / to_markdown_outline / from_markdown_outline / inventory / validate_flow / flow_html / flow_mermaid / flow_markdown / flow_fence_html / flow_fragment_css / flow_document / flow_css / patch_flow / import_flow_workspace / validate_flow_workspace / read_flow_workspace / flow_workspace_bytes / patch_flow_workspace / AXIS_SCHEMA / validate_axis / parse_axis_json / axis_html / axis_markdown / axis_fence_html / FIGURE_SCHEMA / FIGURE_KINDS / validate_checklist / checklist_html / make_figure / figure_template / validate_figure / parse_figure_json / figure_html / figure_markdown / figure_fence_html"
+                  "text": "公開 API（__all__）は次のとおりです。generate_square / generate_triangle / generate_diamond / generate_box / box_html / get_template / list_templates / banner / banner_charset / render_table / render_prompt_ascii / SUPPORTED / UNSUPPORTED / Node / Edge / Diagram / diagram / to_dict / from_dict / render_diagram / flow / branch / tree / json_tree / to_json / from_json / to_edges / from_edges / to_adjacency / from_adjacency / to_mermaid / from_mermaid / to_dot / from_dot / to_markdown_outline / from_markdown_outline / inventory / validate_flow / flow_html / flow_mermaid / flow_markdown / flow_fence_html / flow_fragment_css / flow_document / flow_css / patch_flow / import_flow_workspace / validate_flow_workspace / read_flow_workspace / flow_workspace_bytes / patch_flow_workspace / AXIS_SCHEMA / validate_axis / parse_axis_json / axis_html / axis_markdown / axis_fence_html / FIGURE_SCHEMA / FIGURE_KINDS / validate_checklist / checklist_html / make_figure / figure_template / validate_figure / parse_figure_json / figure_html / figure_markdown / figure_fence_html。branch は既存の branch() を呼びます。"
                 },
                 {
                   "type": "card",
