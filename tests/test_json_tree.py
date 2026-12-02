@@ -77,6 +77,33 @@ class JSONTreeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "line 2, column"):
             aa.json_tree('{\n"a": 1 "b": 2}')
 
+    def test_shared_xprobe_boundaries(self):
+        # The fleet CI already stages xprobe for its JUnit importer. No second
+        # downloader, vendored copy, or runtime dependency is needed.
+        try:
+            import xprobe
+        except ModuleNotFoundError as exc:
+            if exc.name != "xprobe":
+                raise
+            self.skipTest("xprobe is not on this local test import path")
+        cases = []
+        for row in xprobe.boundary_cases("text"):
+            encoded = json.dumps(row["value"], ensure_ascii=False)
+            cases.append({"name": "json-string-" + row["name"], "value": encoded,
+                          "expected": "JSON " + encoded})
+        for row in xprobe.boundary_cases("number"):
+            encoded = json.dumps(row["value"], ensure_ascii=False)
+            cases.append({"name": "json-number-" + row["name"], "value": encoded,
+                          "expected": "JSON " + encoded})
+        cases += [
+            {"name": "duplicate", "value": '{"x":1,"x":2}', "raises": ValueError},
+            {"name": "trailing-comma", "value": "[1,]", "raises": ValueError},
+            {"name": "overflow", "value": "1e999", "raises": ValueError},
+        ]
+        receipt = xprobe.run_cases(aa.json_tree, cases)
+        self.assertEqual(len(receipt["results"]), len(cases))
+        self.assertTrue(receipt["passed"], receipt)
+
     def test_cli_file_stdin_and_figure_gate(self):
         source = json.dumps(aa.figure_template("flow"), ensure_ascii=False).encode()
         expected = (aa.json_tree(source, validator=aa.validate_figure) + "\n").encode()
