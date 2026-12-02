@@ -30,7 +30,6 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `banner()` / `banner_charset()`
 - `render_table()`
 - `render_prompt_ascii()`
-- `to_web_ui_v1_html()`
 - `SUPPORTED` / `UNSUPPORTED`
 - `diagram()` / `Node` / `Edge` / `Diagram`
 - `to_dict()` / `from_dict()`
@@ -303,8 +302,8 @@ flow-cards [--format html|fragment|mermaid] [--theme modern|github-like] [--asse
 flow-patch [--pretty]
 ```
 
-Nested `tree()` mappings and `to_web_ui_v1_html()` are library-only (no CLI
-subcommand). The `branch` command exposes `branch()`. The `tree` command places
+Nested `tree()` mappings are library-only (no CLI subcommand).
+The `branch` command exposes `branch()`. The `tree` command places
 each ITEM as a direct child of ROOT. Card-flow details are in [card-flow API, migration and tests](docs/card-flows.md).
 
 Exit codes: 0 success; 1 input file could not be read; 2 usage error or invalid
@@ -331,32 +330,22 @@ Ironmate uses this repository as the upstream source for its vendored ASCII-art 
 Planned improvements include richer conversion and layout helpers and text-based graphics while keeping the public API small and practical. Sanitization, generator adapters, edge cases, and the single-file contract are covered by the initial test suite.
 
 
-## Web UI contract v1
+## Markdown is the HTML document owner
 
-`to_web_ui_v1_html()` renders either a `Diagram` or plain text art into the
-stable semantic surface defined by [`myon-bioinformatics/PySaiyanWeBoo/contract/v1`](https://github.com/myon-bioinformatics/PySaiyanWeBoo/tree/4f43617465a92c912efcd441208e1789b3508d32/contract/v1) (pinned reference: `4f436174`).
+This single file owns text art, diagram structures, validation, and escaped
+static diagram fragments, **not the HTML document shell**. The former
+`to_web_ui_v1_html()` document wrapper has been removed, not aliased.
 
-The emitted document uses:
+To display text art in a Web UI document, consumers render a diagram with
+`render_diagram()` (or use the original text) and pass a fenced code block
+to the canonical [markdown](https://github.com/myon-bioinformatics/markdown)
+renderer. For card-flow diagrams and axes, use `flow_markdown()` /
+`axis_markdown()` and register the corresponding fence renderer explicitly.
+Markdown owns document/HTML conversion; PySaiyanWeBoo owns themes, components
+and the host surface. No Markdown/PSWB dependency is added to this module.
 
-- `body[data-ui-theme]`
-- `ui-page`
-- `ui-title`
-- `ui-panel`
-- `ui-output`
-
-Text and titles are HTML-escaped, including multi-line art. For `Diagram`
-inputs, `charset` currently accepts `unicode` or `ascii`; future charset
-extensions can be additive without changing the v1 HTML surface.
-
-The default title remains `ASCII art`; callers can pass an empty string or a
-domain-specific title when they want different presentation.
-
-CSS remains consumer-owned, so `ascii_artist.py` keeps its single-file,
-standard-library-only runtime contract.
-
-
-The stdlib runtime is CI-tested on Python **3.11–3.14** (`runtime-compatibility`). The full pytest matrix runs on **3.11–3.15**, and the Pages build runs on 3.15. Python versions outside these tested sets are not part of the default CI guarantee.
-
+Consumers of the retired wrapper must migrate their calls instead of
+depending on a deprecated alias or fallback.
 
 ## Repository diagnostics
 
@@ -417,8 +406,7 @@ uvx --from git+https://github.com/myon-bioinformatics/BrowserTestKit evidence-gi
 
 ## Shared screenshot evidence
 
-The Pages build now renders actual `branch()` and `get_template()` output through
-`to_web_ui_v1_html()` at `ascii-output.html`, preserving escaping and whitespace.
+The Pages build now renders actual `branch()` and `get_template()` output in `ascii-output.html` via the existing PSWB page renderer, preserving escaping and whitespace.
 The Chromium desktop lane asserts exact preformatted output, viewport bounds,
 computed dark-text/grey-background colors, and canonical repository/commit/time in the existing diagnostics page before
 capturing `ascii-output.png` and `repository-diagnostics.png`. Shared CSS/JS are
