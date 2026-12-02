@@ -1,5 +1,5 @@
 # ascii_artist.py
-# metadata: __all__=43 | base_sha=7c21bacfac7b60327b77f9b31a87869ef7838a7e | updated_at=2026-09-23T05:39:43Z
+# metadata: __all__=48 | base_sha=7c21bacfac7b60327b77f9b31a87869ef7838a7e | updated_at=2026-09-23T05:39:43Z
 """ASCII art generation, conversion, layout and text-based diagrams in one standard-library file."""
 
 __all__ = [
@@ -46,6 +46,11 @@ __all__ = [
     "flow_document",
     "flow_css",
     "patch_flow",
+    "import_flow_workspace",
+    "validate_flow_workspace",
+    "read_flow_workspace",
+    "flow_workspace_bytes",
+    "patch_flow_workspace",
 ]
 
 import argparse, csv, html, json, re, sys, unicodedata
@@ -1502,6 +1507,74 @@ def _apply_flow_patch_document(document):
     if not isinstance(document, dict) or set(document) != {"spec", "patch"}:
         raise ValueError("expected spec and patch")
     return patch_flow(document["spec"], document["patch"])
+
+
+# Card-flow workspace retention and patching transferred from Ironmate's flow_workspace.py.
+FLOW_WORKSPACE_SCHEMA = "ascii-artist-flow-workspace/1"
+_FLOW_WORKSPACE_SCHEMAS = frozenset({FLOW_WORKSPACE_SCHEMA, "ironmate-flow/1"})
+FLOW_MAX_WORKSPACE = 2 * 1024 * 1024
+
+
+def _flow_json_bytes(value):
+    return json.dumps(value, ensure_ascii=False, allow_nan=False).encode("utf-8")
+
+
+def _read_flow_spec_bytes(raw):
+    if not isinstance(raw, bytes) or len(raw) > FLOW_MAX_INPUT:
+        raise ValueError("flow JSON must be UTF-8 bytes, at most 256KiB")
+    try:
+        document = json.loads(raw.decode("utf-8"))
+    except RecursionError as exc:
+        raise ValueError("flow JSON nesting is too deep") from exc
+    return validate_flow(document)
+
+
+def import_flow_workspace(raw):
+    """Store validated original flow bytes verbatim alongside the working spec."""
+    spec = _read_flow_spec_bytes(raw)
+    return {"schema": FLOW_WORKSPACE_SCHEMA, "original_json": raw.decode("utf-8"), "spec": spec}
+
+
+def validate_flow_workspace(workspace):
+    """Return detached workspace state; neither original_json nor spec aliases the caller."""
+    if not isinstance(workspace, dict) or set(workspace) != {"schema", "original_json", "spec"}:
+        raise ValueError("expected schema, original_json and spec")
+    schema = workspace["schema"]
+    if schema not in _FLOW_WORKSPACE_SCHEMAS or not isinstance(workspace["original_json"], str):
+        raise ValueError("unsupported flow workspace")
+    _read_flow_spec_bytes(workspace["original_json"].encode("utf-8"))
+    spec = _read_flow_spec_bytes(_flow_json_bytes(workspace["spec"]))
+    return {"schema": schema, "original_json": workspace["original_json"], "spec": spec}
+
+
+def read_flow_workspace(raw):
+    """Parse and validate a bounded UTF-8 flow workspace JSON payload."""
+    if not isinstance(raw, bytes) or len(raw) > FLOW_MAX_WORKSPACE:
+        raise ValueError("workspace must be UTF-8 bytes, at most 2MiB")
+    try:
+        document = json.loads(raw.decode("utf-8"))
+    except RecursionError as exc:
+        raise ValueError("flow workspace JSON nesting is too deep") from exc
+    return validate_flow_workspace(document)
+
+
+def flow_workspace_bytes(workspace):
+    """Serialize a validated flow workspace to canonical UTF-8 JSON bytes."""
+    raw = _flow_json_bytes(validate_flow_workspace(workspace)) + b"\n"
+    if len(raw) > FLOW_MAX_WORKSPACE:
+        raise ValueError("workspace exceeds 2MiB")
+    return raw
+
+
+def patch_flow_workspace(workspace, operations):
+    """Apply patch_flow atomically to workspace['spec'] while keeping original_json untouched."""
+    result = validate_flow_workspace(workspace)
+    document = _flow_json_bytes({"spec": result["spec"], "patch": operations})
+    if len(document) > FLOW_MAX_INPUT + FLOW_MAX_PATCH:
+        raise ValueError("patch document exceeds 320KiB")
+    patched = patch_flow(result["spec"], operations)
+    result["spec"] = _read_flow_spec_bytes(_flow_json_bytes(patched))
+    return result
 
 
 

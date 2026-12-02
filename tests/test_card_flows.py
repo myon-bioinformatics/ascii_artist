@@ -7,8 +7,10 @@ import importlib.util
 import copy, json, os, subprocess, sys, tempfile, unittest
 from html.parser import HTMLParser; from pathlib import Path
 
-from ascii_artist import (FLOW_MAX_INPUT, FLOW_MAX_PATCH, flow_css, flow_document,
-                          flow_html, flow_mermaid, from_dict, patch_flow, validate_flow)
+from ascii_artist import (FLOW_MAX_INPUT, FLOW_MAX_PATCH, FLOW_MAX_WORKSPACE, FLOW_WORKSPACE_SCHEMA,
+                          flow_css, flow_document, flow_html, flow_mermaid, flow_workspace_bytes,
+                          from_dict, import_flow_workspace, patch_flow, patch_flow_workspace,
+                          read_flow_workspace, validate_flow, validate_flow_workspace)
 
 
 def load_vendored(name, relpath):
@@ -280,6 +282,57 @@ class CardFlowContractTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 expected = flow_document(SPEC) if command == "flow-cards" else json.dumps(validate_flow(SPEC), ensure_ascii=False) + "\n"
                 self.assertEqual(result.stdout, expected.encode("utf-8"))
+
+
+class FlowWorkspaceTests(unittest.TestCase):
+    def test_import_preserves_original_json_and_patches_atomically(self):
+        raw = json.dumps(SPEC, ensure_ascii=False, indent=2).encode("utf-8")
+        ws = import_flow_workspace(raw)
+        self.assertEqual(ws["schema"], FLOW_WORKSPACE_SCHEMA)
+        self.assertEqual(ws["original_json"], raw.decode("utf-8"))
+
+        updated = patch_flow_workspace(ws, [{"path": "/title", "value": "Updated flow"}])
+        self.assertEqual(updated["spec"]["title"], "Updated flow")
+        self.assertEqual(updated["original_json"], raw.decode("utf-8"))
+        self.assertEqual(ws["spec"]["title"], SPEC["title"])
+
+        encoded = flow_workspace_bytes(updated)
+        reloaded = read_flow_workspace(encoded)
+        self.assertEqual(reloaded, updated)
+
+    def test_reads_and_patches_ironmate_cli_workspace(self):
+        # Produced by Ironmate flow_workspace.py import examples/flow.json
+        # at de2dcf7d684a0dfc354b8f2d9a75d25e35f1ba77.
+        path = ROOT / "tests/fixtures/ironmate-flow-workspace.json"
+        raw = path.read_bytes()
+        legacy = json.loads(raw)
+        original = legacy["original_json"].encode("utf-8")
+        self.assertIn("画像入力".encode("utf-8"), original)
+        self.assertTrue(original.endswith(b"\n"))
+
+        checked = read_flow_workspace(raw)
+        self.assertEqual(checked["schema"], "ironmate-flow/1")
+        self.assertEqual(checked, legacy)
+        updated = patch_flow_workspace(checked, [{"path": "/title", "value": "変更後"}])
+        self.assertEqual(checked, legacy)
+        self.assertEqual(updated["spec"]["title"], "変更後")
+        reloaded = read_flow_workspace(flow_workspace_bytes(updated))
+        self.assertEqual(reloaded, updated)
+        self.assertEqual(reloaded["original_json"].encode("utf-8"), original)
+
+        checked["spec"]["sources"][0]["title"] = "mutated"
+        self.assertNotEqual(legacy["spec"]["sources"][0]["title"], "mutated")
+
+    def test_rejects_invalid_workspace_and_byte_budget(self):
+        with self.assertRaises(ValueError):
+            validate_flow_workspace({"schema": "other/1", "original_json": "{}", "spec": SPEC})
+        with self.assertRaises(ValueError):
+            read_flow_workspace(b" " * (FLOW_MAX_WORKSPACE + 1))
+        with self.assertRaises(ValueError):
+            import_flow_workspace(b" " * (FLOW_MAX_INPUT + 1))
+        ws = import_flow_workspace(json.dumps(SPEC).encode("utf-8"))
+        with self.assertRaises(ValueError):
+            patch_flow_workspace(ws, [{"path": "/steps/99/title", "value": "oops"}])
 
 
 if __name__ == "__main__":
