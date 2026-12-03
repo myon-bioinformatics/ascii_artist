@@ -1,0 +1,121 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "差分検証と証跡の引継ぎ（概念図）",
+    "layout": "cards",
+    "connections": "lines",
+    "appearance": "tinted",
+    "caption": "設計上の概念図。証跡の継承・再検証・成功を実際に判定したものではない。",
+    "nodes": [
+      {
+        "id": "start",
+        "label": "検証開始",
+        "note": "GitHub Actions",
+        "tone": "neutral"
+      },
+      {
+        "id": "fetch",
+        "label": "直近の有効な検証実績を取得",
+        "note": "gh_identity · QueRyu · CCCC",
+        "tone": "neutral"
+      },
+      {
+        "id": "classify",
+        "label": "差分・影響範囲の判定",
+        "note": "OnTautoLogy · NagoyAction",
+        "tone": "info"
+      },
+      {
+        "id": "reuse",
+        "label": "変化なし",
+        "note": "証跡継承の候補",
+        "tone": "success"
+      },
+      {
+        "id": "rerun",
+        "label": "変更あり",
+        "note": "再テスト",
+        "tone": "warning"
+      },
+      {
+        "id": "unknown",
+        "label": "失敗・不明",
+        "note": "必ず再検証",
+        "tone": "danger"
+      },
+      {
+        "id": "integrate",
+        "label": "検証証跡の統合",
+        "note": "Err-o-RoadRunner",
+        "tone": "neutral"
+      },
+      {
+        "id": "result",
+        "label": "新しいCI実績",
+        "note": "次回の検証で参照可能",
+        "tone": "neutral"
+      }
+    ],
+    "edges": [
+      {
+        "source": "start",
+        "target": "fetch"
+      },
+      {
+        "source": "fetch",
+        "target": "classify"
+      },
+      {
+        "source": "classify",
+        "target": "reuse"
+      },
+      {
+        "source": "classify",
+        "target": "rerun"
+      },
+      {
+        "source": "classify",
+        "target": "unknown"
+      },
+      {
+        "source": "reuse",
+        "target": "integrate"
+      },
+      {
+        "source": "rerun",
+        "target": "integrate"
+      },
+      {
+        "source": "unknown",
+        "target": "integrate"
+      },
+      {
+        "source": "integrate",
+        "target": "result"
+      }
+    ],
+    "rows": [
+      [
+        "start"
+      ],
+      [
+        "fetch"
+      ],
+      [
+        "classify"
+      ],
+      [
+        "reuse",
+        "rerun",
+        "unknown"
+      ],
+      [
+        "integrate"
+      ],
+      [
+        "result"
+      ]
+    ]
+  }
+}
