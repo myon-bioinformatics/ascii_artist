@@ -203,7 +203,8 @@ def test_public_api_unchanged():
                  "axis_markdown", "axis_fence_html",
                  "FIGURE_SCHEMA", "FIGURE_KINDS", "validate_checklist", "checklist_html",
                  "make_figure", "figure_template", "validate_figure", "parse_figure_json",
-                 "figure_html", "figure_markdown", "figure_fence_html", "json_tree"}
+                 "figure_html", "figure_markdown", "figure_fence_html", "json_tree",
+                 "diagram_diff", "compare_diagram_figures"}
     assert set(aa.__all__) == original | additions
     assert len(aa.__all__) == len(original) + len(additions)
 
