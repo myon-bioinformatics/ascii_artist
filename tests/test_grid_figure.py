@@ -110,6 +110,33 @@ class GridTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 aa.make_figure("panel", **args)
 
+    def test_standalone_grid_svg_reuses_exact_cell_projection(self):
+        import xml.etree.ElementTree as ET
+        data = {"matrix": [[0, 1], [2, 3]], "items": ITEMS, "title": "<script>"}
+        before = copy.deepcopy(data)
+        svg = aa.grid_svg(data)
+        self.assertIn(svg, aa.grid_html(data))
+        self.assertEqual(data, before)
+        self.assertEqual(Cells(svg).cells, Cells(aa.grid_html(data)).cells)
+        large = {"matrix": [[(x + y) % 4 for x in range(128)] for y in range(128)],
+                 "items": ITEMS}
+        root = ET.fromstring(aa.grid_svg(large, pixel_width=512, pixel_height=512))
+        self.assertEqual(root.attrib["viewBox"], "0 0 128 128")
+        self.assertEqual(root.attrib["width"], "512")
+        self.assertEqual(root.attrib["height"], "512")
+        rects = list(root.iter("{http://www.w3.org/2000/svg}rect"))
+        self.assertEqual(len(rects), 128 * 128)
+        self.assertEqual(rects[-1].get("data-grid-value"), "2")
+        with self.assertRaises(ValueError):
+            aa.validate_grid(large)
+        for bad in ({"matrix": [[0] * 129]}, {"matrix": [[True]]},
+                    {"matrix": [[4]], "items": ITEMS}):
+            with self.assertRaises(ValueError):
+                aa.grid_svg(bad)
+        for bad_size in (True, 0, 8193):
+            with self.assertRaises(ValueError):
+                aa.grid_svg(data, pixel_width=bad_size)
+
     def test_cli(self):
         spec = aa.make_figure("grid", matrix=[[0, 1], [2, 3]], items=ITEMS)
         result = run_cli(ROOT / "ascii_artist.py", "figure", "-", "--to", "text",

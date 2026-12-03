@@ -64,7 +64,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `figure_markdown()`
 - `figure_fence_html()`
 - `diagram_diff()` / `compare_diagram_figures()` — compare saved card figures and render the result through the existing figure API.
-- `validate_grid()` / `grid_from_text()` / `grid_text()` / `grid_html()` — row-major numeric grid and explicit ASCII/cell projections.
+- `validate_grid()` / `grid_from_text()` / `grid_text()` / `grid_html()` / `grid_svg()` — row-major numeric grid and explicit ASCII/cell projections.
 
 ## 汎用図表の組み立て / Figure composition
 

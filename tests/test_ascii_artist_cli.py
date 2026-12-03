@@ -205,7 +205,7 @@ def test_public_api_unchanged():
                  "make_figure", "figure_template", "validate_figure", "parse_figure_json",
                  "figure_html", "figure_markdown", "figure_fence_html", "json_tree",
                  "diagram_diff", "compare_diagram_figures", "validate_grid", "grid_from_text",
-                 "grid_text", "grid_html"}
+                 "grid_text", "grid_html", "grid_svg"}
     assert set(aa.__all__) == original | additions
     assert len(aa.__all__) == len(original) + len(additions)
 
