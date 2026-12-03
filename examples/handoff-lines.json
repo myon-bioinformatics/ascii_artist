@@ -1,0 +1,116 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "救急申し送り・責務配置",
+    "layout": "cards",
+    "connections": "lines",
+    "appearance": "tinted",
+    "caption": "設計上の概念図。実行順序や実測済み依存関係を示すものではない。",
+    "nodes": [
+      {
+        "id": "setup",
+        "label": "環境準備",
+        "note": "vendor・setup",
+        "tone": "neutral"
+      },
+      {
+        "id": "tests",
+        "label": "テスト実行",
+        "note": "JUnit",
+        "tone": "neutral"
+      },
+      {
+        "id": "checks",
+        "label": "その他の検査",
+        "note": "先行ジョブ",
+        "tone": "neutral"
+      },
+      {
+        "id": "parent",
+        "label": "親・共通ワークフロー",
+        "note": "producer-failed / 証跡収集",
+        "tone": "warning"
+      },
+      {
+        "id": "xprobe",
+        "label": "xprobe",
+        "note": "JUnit・失敗識別",
+        "tone": "info"
+      },
+      {
+        "id": "err",
+        "label": "Err-o-RoadRunner",
+        "note": "トリアージ・障害診断",
+        "tone": "info"
+      },
+      {
+        "id": "handoff",
+        "label": "修正担当への救急申し送り",
+        "note": "handoff・診断結果・復旧用証跡",
+        "tone": "success"
+      }
+    ],
+    "edges": [
+      {
+        "source": "setup",
+        "target": "parent",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "tests",
+        "target": "parent",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "checks",
+        "target": "parent",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "parent",
+        "target": "xprobe",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "parent",
+        "target": "err",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "xprobe",
+        "target": "handoff",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "err",
+        "target": "handoff",
+        "tone": "neutral",
+        "style": "solid"
+      }
+    ],
+    "rows": [
+      [
+        "setup",
+        "tests",
+        "checks"
+      ],
+      [
+        "parent"
+      ],
+      [
+        "xprobe",
+        "err"
+      ],
+      [
+        "handoff"
+      ]
+    ]
+  }
+}

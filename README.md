@@ -562,3 +562,6 @@ and `examples/grouped-diagram.json` / `examples/branch-diagram.json`.
 For a numbered procedure with final outcome branches, see
 [`examples/lifecycle-diagram.json`](examples/lifecycle-diagram.json). Set `step`
 on each numbered card; the presentation does not infer execution or progress.
+
+For simple explicit adjacent-row connectors, dashed edges, comparison groups,
+and compact icon-led cards, see [grouped card diagrams](docs/grouped-diagrams.md#adjacent-row-connectors-compact-cards-and-comparisons).

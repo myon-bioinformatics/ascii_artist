@@ -135,6 +135,44 @@ def assert_card_diagrams(page):
                             assert marker["y"] > previous
                         previous = marker["y"]
                     expect(page.locator("[aria-current]")).to_have_count(0)
+    for filename in ("handoff-lines.json", "parallel-lanes.json",
+                     "mutation-comparison.json", "batch-comparison.json", "compact-roles.json"):
+        spec = art.parse_figure_json((ROOT / "examples" / filename).read_bytes())
+        fragment = art.figure_html(spec)
+        for theme in ("github-like", "modern"):
+            for width in (320, 1280):
+                page.set_viewport_size({"width": width, "height": 900})
+                page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                                 '<style>' + art.flow_css(theme=theme) + '</style>'
+                                 '<main class="ui-page">' + fragment + '</main>')
+                expect(page.locator("[data-diagram-node]")).to_have_count(len(spec["data"]["nodes"]))
+                expect(page.locator("[data-diagram-edge-source]")).to_have_count(len(spec["data"]["edges"]))
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                if filename == "compact-roles.json":
+                    expect(page.locator("[data-diagram-icon-marker]")).to_have_count(6)
+                    continue
+                paths = page.locator("[data-diagram-line-source]")
+                expect(paths).to_have_count(len(spec["data"]["edges"]))
+                # Local arrows remain present/accessibly named even when the
+                # wide connector is shown. Check actual SVG endpoints against
+                # the centers and adjoining boundaries of each source/target.
+                errors = paths.evaluate_all("""paths => paths.flatMap(p => {
+                    const node = id => [...document.querySelectorAll('[data-diagram-node]')]
+                        .find(n => n.dataset.diagramNode === id).getBoundingClientRect();
+                    const svg = p.ownerSVGElement;
+                    const visible = getComputedStyle(svg).display !== 'none';
+                    if (!visible) return [{visible:false}];
+                    const a = node(p.dataset.diagramLineSource), b = node(p.dataset.diagramLineTarget);
+                    const map = pt => new DOMPoint(pt.x, pt.y).matrixTransform(p.getScreenCTM());
+                    const start = map(p.getPointAtLength(0)), end = map(p.getPointAtLength(p.getTotalLength()));
+                    return [{visible:true, x1:Math.abs(start.x-a.x-a.width/2),
+                        y1:Math.abs(start.y-a.bottom), x2:Math.abs(end.x-b.x-b.width/2),
+                        y2:Math.abs(end.y-b.top)}];
+                })""")
+                assert all(e["visible"] == (width == 1280) for e in errors), (filename, errors)
+                if width == 1280:
+                    assert all(max(e[k] for k in ("x1", "y1", "x2", "y2")) <= 2
+                               for e in errors), (filename, errors)
     page.set_viewport_size({"width": 1280, "height": 900})
 
 

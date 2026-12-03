@@ -1,0 +1,217 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "構造と責務",
+    "layout": "cards",
+    "connections": "lines",
+    "appearance": "tinted",
+    "caption": "設計上の概念図。実行順序や実測済み依存関係を示すものではない。",
+    "nodes": [
+      {
+        "id": "platform",
+        "label": "GitHub Actions",
+        "note": "実行基盤・脊椎",
+        "tone": "neutral"
+      },
+      {
+        "id": "declare0",
+        "label": "宣言",
+        "note": "YAML",
+        "tone": "accent"
+      },
+      {
+        "id": "observe0",
+        "label": "実行観測",
+        "note": "GitHub API",
+        "tone": "info"
+      },
+      {
+        "id": "evidence0",
+        "label": "証跡",
+        "note": "既存記録",
+        "tone": "warning"
+      },
+      {
+        "id": "declare1",
+        "label": "Workflow",
+        "note": "",
+        "tone": "accent"
+      },
+      {
+        "id": "observe1",
+        "label": "Run ID",
+        "note": "",
+        "tone": "info"
+      },
+      {
+        "id": "evidence1",
+        "label": "Fleet records",
+        "note": "",
+        "tone": "warning"
+      },
+      {
+        "id": "declare2",
+        "label": "Job / needs",
+        "note": "",
+        "tone": "accent"
+      },
+      {
+        "id": "observe2",
+        "label": "Attempt",
+        "note": "",
+        "tone": "info"
+      },
+      {
+        "id": "evidence2",
+        "label": "Artifact",
+        "note": "",
+        "tone": "warning"
+      },
+      {
+        "id": "declare3",
+        "label": "Reusable calls",
+        "note": "",
+        "tone": "accent"
+      },
+      {
+        "id": "observe3",
+        "label": "Job ID",
+        "note": "",
+        "tone": "info"
+      },
+      {
+        "id": "evidence3",
+        "label": "Handoff",
+        "note": "",
+        "tone": "warning"
+      },
+      {
+        "id": "display",
+        "label": "ONTO → DRAgoWing → Portfolio",
+        "note": "グラフ構成・描画・既存パネル表示",
+        "tone": "neutral"
+      }
+    ],
+    "edges": [
+      {
+        "source": "platform",
+        "target": "declare0",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "platform",
+        "target": "observe0",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "platform",
+        "target": "evidence0",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "declare0",
+        "target": "declare1",
+        "tone": "accent",
+        "style": "solid"
+      },
+      {
+        "source": "observe0",
+        "target": "observe1",
+        "tone": "info",
+        "style": "solid"
+      },
+      {
+        "source": "evidence0",
+        "target": "evidence1",
+        "tone": "warning",
+        "style": "solid"
+      },
+      {
+        "source": "declare1",
+        "target": "declare2",
+        "tone": "accent",
+        "style": "solid"
+      },
+      {
+        "source": "observe1",
+        "target": "observe2",
+        "tone": "info",
+        "style": "solid"
+      },
+      {
+        "source": "evidence1",
+        "target": "evidence2",
+        "tone": "warning",
+        "style": "solid"
+      },
+      {
+        "source": "declare2",
+        "target": "declare3",
+        "tone": "accent",
+        "style": "solid"
+      },
+      {
+        "source": "observe2",
+        "target": "observe3",
+        "tone": "info",
+        "style": "solid"
+      },
+      {
+        "source": "evidence2",
+        "target": "evidence3",
+        "tone": "warning",
+        "style": "solid"
+      },
+      {
+        "source": "declare3",
+        "target": "display",
+        "tone": "neutral",
+        "style": "dashed"
+      },
+      {
+        "source": "observe3",
+        "target": "display",
+        "tone": "neutral",
+        "style": "dashed"
+      },
+      {
+        "source": "evidence3",
+        "target": "display",
+        "tone": "neutral",
+        "style": "dashed"
+      }
+    ],
+    "rows": [
+      [
+        "platform"
+      ],
+      [
+        "declare0",
+        "observe0",
+        "evidence0"
+      ],
+      [
+        "declare1",
+        "observe1",
+        "evidence1"
+      ],
+      [
+        "declare2",
+        "observe2",
+        "evidence2"
+      ],
+      [
+        "declare3",
+        "observe3",
+        "evidence3"
+      ],
+      [
+        "display"
+      ]
+    ]
+  }
+}

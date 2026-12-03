@@ -1,0 +1,201 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "リンク検証の一括化・改善前後",
+    "layout": "cards",
+    "connections": "lines",
+    "appearance": "tinted",
+    "caption": "概念比較。削減時間や実行結果を測定したものではない。",
+    "nodes": [
+      {
+        "id": "before",
+        "label": "現行",
+        "note": "個別の処理を反復",
+        "tone": "neutral",
+        "rows": [
+          [
+            "b1",
+            "b2",
+            "b3",
+            "b4"
+          ],
+          [
+            "p1",
+            "p2",
+            "p3",
+            "p4"
+          ]
+        ]
+      },
+      {
+        "id": "after",
+        "label": "改善案",
+        "note": "共有できる処理を先に一度だけ",
+        "tone": "neutral",
+        "rows": [
+          [
+            "tree"
+          ],
+          [
+            "shared"
+          ],
+          [
+            "a1",
+            "a2",
+            "a3",
+            "a4"
+          ]
+        ]
+      },
+      {
+        "id": "b1",
+        "label": "パス 1",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "p1",
+        "label": "API通信",
+        "note": "",
+        "tone": "warning"
+      },
+      {
+        "id": "a1",
+        "label": "パス 1",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "b2",
+        "label": "パス 2",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "p2",
+        "label": "API通信",
+        "note": "",
+        "tone": "warning"
+      },
+      {
+        "id": "a2",
+        "label": "パス 2",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "b3",
+        "label": "パス 3",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "p3",
+        "label": "API通信",
+        "note": "",
+        "tone": "warning"
+      },
+      {
+        "id": "a3",
+        "label": "パス 3",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "b4",
+        "label": "パス 4",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "p4",
+        "label": "API通信",
+        "note": "",
+        "tone": "warning"
+      },
+      {
+        "id": "a4",
+        "label": "パス 4",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "tree",
+        "label": "GitHub Tree 一括取得",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "shared",
+        "label": "固定SHAのパスインデックス",
+        "note": "",
+        "tone": "success"
+      }
+    ],
+    "edges": [
+      {
+        "source": "b1",
+        "target": "p1",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "shared",
+        "target": "a1",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "b2",
+        "target": "p2",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "shared",
+        "target": "a2",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "b3",
+        "target": "p3",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "shared",
+        "target": "a3",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "b4",
+        "target": "p4",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "shared",
+        "target": "a4",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "tree",
+        "target": "shared",
+        "tone": "neutral",
+        "style": "solid"
+      }
+    ],
+    "rows": [
+      [
+        "before"
+      ],
+      [
+        "after"
+      ]
+    ]
+  }
+}
