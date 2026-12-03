@@ -1592,11 +1592,11 @@ def validate_flow(spec):
             result[key] = spec[key]
     return result
 
-def _card_html(card, *, embedded=False):
+def _card_html(card, *, embedded=False, align="center"):
     # The composed diagram owns the outer border and layout. Reuse the same
     # escaped title/note markup, with local styles when no flow CSS is present.
     body_style = (' style="border:0;padding:0;background:transparent;'
-                  'text-align:center;overflow-wrap:anywhere"' if embedded else "")
+                  f'text-align:{align};overflow-wrap:anywhere"' if embedded else "")
     title_style = ' style="display:block;font-weight:750;line-height:1.4"' if embedded else ""
     note_style = ' style="display:block;margin-top:.35em;color:var(--ui-muted,inherit)"' if embedded else ""
     title = '<strong class="ui-flow-card-title"' + title_style + '>' + html.escape(card["title"]) + '</strong>'
@@ -2047,7 +2047,7 @@ def _validate_card_diagram(spec):
         raise ValueError("diagram allows at most 256 edges")
     nodes, edges, groups = [], [], {}
     for raw in raw_nodes:
-        _figure_fields(raw, ("id", "label"), ("note", "tone", "icon", "rows"))
+        _figure_fields(raw, ("id", "label"), ("note", "tone", "icon", "rows", "step"))
         node = {
             "id": _flow_label(raw["id"], length=120),
             "label": _flow_label(raw["label"], length=240),
@@ -2055,6 +2055,10 @@ def _validate_card_diagram(spec):
             "tone": _axis_choice(raw.get("tone", "neutral"), tuple(_CARD_DIAGRAM_TONES), "diagram tone"),
             "icon": _flow_label(raw.get("icon", ""), required=False, length=16),
         }
+        if "step" in raw:
+            if type(raw["step"]) is not int or not 1 <= raw["step"] <= 999:
+                raise ValueError("diagram step must be an integer in 1..999")
+            node["step"] = raw["step"]
         if "rows" in raw:
             groups[node["id"]] = raw["rows"]
         nodes.append(node)
@@ -2153,6 +2157,26 @@ def _card_diagram_html(data):
             )
         group = "rows" in n
         title = (n["icon"] + " " if n["icon"] else "") + name(n)
+        # Step numbers are presentation supplied by the caller, not progress,
+        # inferred ordering, or a new relation. Reuse the existing card body.
+        step = n.get("step")
+        card = _card_html({"title": title, "note": n["note"]},
+                          embedded=True, align="start" if step is not None else "center")
+        label = name(n)
+        step_attr = ""
+        if step is not None:
+            label = f"{step}. {label}"
+            step_attr = f' data-diagram-step="{step}"'
+            card = (
+                '<div style="display:flex;align-items:flex-start;gap:.7rem;min-width:0">'
+                '<span data-diagram-step-marker="" aria-hidden="true" '
+                'style="display:grid;place-items:center;flex:0 0 2.7em;'
+                'min-height:2.7em;box-sizing:border-box;border-radius:50%;'
+                'border:1px solid var(--ui-border,currentColor);'
+                'background:var(--ui-panel,transparent);font-weight:750;line-height:1">'
+                + str(step) + '</span><div style="flex:1;min-width:0">'
+                + card + '</div></div>'
+            )
         # All style fragments are constants or selected from the tone allowlist.
         return (
             '<div style="display:flex;flex-direction:column;min-width:0;gap:.25rem">'
@@ -2160,12 +2184,12 @@ def _card_diagram_html(data):
             + '<section data-diagram-node="' + esc(identity, quote=True)
             + '" data-diagram-kind="' + ("group" if group else "card")
             + '" data-diagram-tone="' + n["tone"]
-            + '" aria-label="' + esc(name(n), quote=True)
+            + '"' + step_attr + ' aria-label="' + esc(label, quote=True)
             + '" style="box-sizing:border-box;min-width:0;flex:1;'
             'overflow-wrap:anywhere;border:1px solid ' + _CARD_DIAGRAM_TONES[n["tone"]]
             + ';border-radius:.85rem;padding:.65rem;'
             'background:var(--ui-panel,transparent)">'
-            + _card_html({"title": title, "note": n["note"]}, embedded=True)
+            + card
             + (render_rows(n["rows"]) if group else "") + "</section></div>"
         )
 

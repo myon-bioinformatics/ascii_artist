@@ -115,6 +115,55 @@ class CardDiagramTests(unittest.TestCase):
             aa.make_figure("diagram", title="Deep", layout="cards",
                            nodes=nodes, edges=[], rows=[["0"]])
 
+    def test_numbered_steps_and_outcomes_reuse_same_card_diagram(self):
+        raw = load_example("lifecycle-diagram.json")
+        before = copy.deepcopy(raw)
+        spec = aa.validate_figure(raw)
+        self.assertEqual(raw, before)
+        fragment = aa.figure_html(spec)
+        tags = Tags(fragment).tags
+        steps = [attrs["data-diagram-step"] for _, attrs in tags
+                 if "data-diagram-step" in attrs]
+        self.assertEqual(steps, ["1", "2", "3", "4", "5"])
+        self.assertEqual(sum("data-diagram-step-marker" in attrs for _, attrs in tags), 5)
+        self.assertIn('aria-label="1. 受付済み"', fragment)
+        self.assertIn("text-align:start", fragment)
+        self.assertIn('data-diagram-tone="success"', fragment)
+        self.assertIn('data-diagram-tone="danger"', fragment)
+        self.assertCountEqual(
+            [(a["data-diagram-edge-source"], a["data-diagram-edge-target"])
+             for _, a in tags if "data-diagram-edge-source" in a],
+            [(e["source"], e["target"]) for e in spec["data"]["edges"]],
+        )
+        body = "\n".join(aa.figure_markdown(spec).splitlines()[1:-1])
+        self.assertEqual(aa.figure_fence_html(body), fragment)
+        self.assertEqual(aa.parse_figure_json(body), spec)
+
+    def test_step_marker_is_not_an_edge_or_progress_claim(self):
+        spec = aa.make_figure(
+            "diagram", title="Labels", layout="cards",
+            nodes=[{"id": "a", "label": "<script>", "step": 9},
+                   {"id": "b", "label": "B", "step": 2},
+                   {"id": "c", "label": "C"}],
+            edges=[], rows=[["a"], ["b", "c"]],
+        )
+        fragment = aa.figure_html(spec)
+        self.assertNotIn("data-diagram-edge-source", fragment)
+        self.assertNotIn("aria-current", fragment)
+        self.assertNotIn("<script>", fragment)
+        self.assertIn('aria-label="9. &lt;script&gt;"', fragment)
+        self.assertIn('data-diagram-step="2"', fragment)
+
+    def test_step_bounds(self):
+        for invalid in (0, -1, 1000, True, False, 1.0, "1", None, [], {}):
+            raw = load_example("lifecycle-diagram.json")
+            raw["data"]["nodes"][0]["step"] = invalid
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                aa.validate_figure(raw)
+        raw = load_example("lifecycle-diagram.json")
+        raw["data"]["nodes"][0]["step"] = 999
+        self.assertIn('data-diagram-step="999"', aa.figure_html(raw))
+
     def test_existing_cli_and_invalid_input(self):
         source = (ROOT / "examples" / "grouped-diagram.json").read_bytes()
         for output in ("html", "markdown", "json"):
