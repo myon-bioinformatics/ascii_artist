@@ -45,8 +45,8 @@ class _Tags(HTMLParser):
 
 
 class FigureComposerTests(unittest.TestCase):
-    def test_scratch_templates_are_valid_detached_and_have_three_kinds(self):
-        self.assertEqual(set(aa.FIGURE_KINDS), {"axis", "flow", "checklist"})
+    def test_scratch_templates_are_valid_detached(self):
+        self.assertEqual(set(aa.FIGURE_KINDS), {"axis", "flow", "checklist", "diagram"})
         for kind in aa.FIGURE_KINDS:
             with self.subTest(kind=kind):
                 first, second = aa.figure_template(kind), aa.figure_template(kind)
@@ -65,6 +65,27 @@ class FigureComposerTests(unittest.TestCase):
         self.assertEqual(aa.figure_html(flow), aa.flow_html(flow["data"]))
         for spec in (axis, flow):
             self.assertEqual(aa.parse_figure_json(json.dumps(spec)), spec)
+
+    def test_diagram_delegates_existing_dag_and_preserves_branch_identity(self):
+        import html
+        value = aa.diagram([aa.Node("a", "判定"), aa.Node("b", "同名"),
+                            aa.Node("c", "同名"), aa.Node("d", "<script>")],
+                           [("a", "b"), ("a", "c"), ("b", "d"), ("c", "d")])
+        spec = aa.make_figure("diagram", title="分岐", **aa.to_dict(value))
+        before = copy.deepcopy(spec)
+        self.assertIn(html.escape(aa.render_diagram(value, layout="layered")), aa.figure_html(spec))
+        self.assertNotIn("<script>", aa.figure_html(spec))
+        body = aa.figure_markdown(spec).split("\n", 1)[1].rsplit("\n" + FENCE, 1)[0]
+        self.assertEqual(aa.figure_fence_html(body), aa.figure_html(spec))
+        self.assertEqual(aa.parse_figure_json(body), spec)
+        self.assertEqual(spec, before)
+        for edges in ([{"source":"a","target":"absent"}],
+                      [*spec["data"]["edges"], {"source":"d","target":"a"}]):
+            with self.assertRaises(ValueError):
+                aa.make_figure("diagram", title="invalid", nodes=spec["data"]["nodes"], edges=edges)
+        for extra in ({"layout":"unknown"}, {"charset":"unknown"}):
+            with self.assertRaises(ValueError):
+                aa.make_figure("diagram", title="invalid", **aa.to_dict(value), **extra)
 
     def test_checklist_rich_html_escapes_content_and_links(self):
         spec = progress_spec()

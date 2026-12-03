@@ -66,7 +66,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 
 ## 汎用図表の組み立て / Figure composition
 
-状況報告のチェックリスト・既存のフロー図・数値軸を、共通 JSON `ascii-artist-figure/1` で表現できます。`figure_template(kind)` でスクラッチ雛形を得て、`make_figure(kind, **fields)` でPythonから簡単に構築できます。`figure_html` は既存の描画関数を呼び出し、専用エンジンを増やしません。`figure_markdown` は `ascii-figure` フェンスを生成します。`markdown` 側に登録するのは `figure_fence_html` だけです。
+状況報告のチェックリスト・既存のフロー図・数値軸・分岐DAGを、共通 JSON `ascii-artist-figure/1` で表現できます。`figure_template(kind)` でスクラッチ雛形を得て、`make_figure(kind, **fields)` でPythonから簡単に構築できます。`figure_html` は既存の描画関数を呼び出し、専用エンジンを増やしません。`figure_markdown` は `ascii-figure` フェンスを生成します。`markdown` 側に登録するのは `figure_fence_html` だけです。
 
 ```sh
 python -S ascii_artist.py figure-template checklist > draft.json
@@ -537,3 +537,17 @@ For Python imports in another project, use `uv add /absolute/path/to/ascii_artis
 `uv run python -c 'import ascii_artist'`. `uv tool install` uses a separate environment.
 Use a reviewed full commit SHA instead of `main` when reproducibility is required.
 Only `ascii_artist.py` is installed; development dependency groups are not runtime requirements.
+
+
+### 分岐DAGをMarkdownの図として利用
+
+```python
+value = diagram(["申請", "判定", "承認", "差戻し"],
+                [("申請", "判定"), ("判定", "承認"), ("判定", "差戻し")])
+source = figure_markdown(make_figure("diagram", title="分岐", **to_dict(value)))
+```
+
+既存の `render_diagram(layout="layered")` に委譲する静的テキスト図です。
+同じ表示名の節点も番号で区別し、Markdown側の `ascii-figure` 登録は増やしません。
+循環する関係グラフはDAGに変換せず、ONTO/DRAgoWingなどの既存APIを使用します。
+Mermaidの完全な構文や描画、実行条件、JSエディターは追加しません。
