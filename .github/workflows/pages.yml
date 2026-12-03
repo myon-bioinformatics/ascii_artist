@@ -1,6 +1,16 @@
 name: Pages
 
 on:
+  workflow_call:
+    inputs:
+      checkout-ref:
+        description: Exact resulting commit from follow-main
+        type: string
+        required: true
+      checkout-tree:
+        description: Exact resulting tree from follow-main
+        type: string
+        required: true
   push:
     branches: [main]
     paths:
@@ -43,8 +53,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
+      - name: Reject mismatched scheduled Pages checkout
+        if: (inputs.checkout-ref != '' || inputs.checkout-tree != '') && (inputs.checkout-ref == '' || inputs.checkout-tree == '' || steps.checkout.outputs.commit != inputs.checkout-ref)
+        run: exit 1
+      - name: Verify scheduled Pages checkout tree
+        if: inputs.checkout-tree != ''
+        env:
+          EXPECTED_TREE: ${{ inputs.checkout-tree }}
+        run: git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: "latest"
@@ -68,9 +87,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
+      - name: Reject mismatched scheduled Pages checkout
+        if: (inputs.checkout-ref != '' || inputs.checkout-tree != '') && (inputs.checkout-ref == '' || inputs.checkout-tree == '' || steps.checkout.outputs.commit != inputs.checkout-ref)
+        run: exit 1
+      - name: Verify scheduled Pages checkout tree
+        if: inputs.checkout-tree != ''
+        env:
+          EXPECTED_TREE: ${{ inputs.checkout-tree }}
+        run: git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'
       - name: Check out pinned BrowserTestKit validators
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,11 +143,11 @@ jobs:
           mkdir -p _site/demos && cp docs/evidence/browser.gif _site/demos/   # 🎞 the guide's GIF tab
       - name: Assert ASCII, card flows and diagnostics, then capture
         env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_SHA: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
         run: python scripts/capture_pages.py --sha "$EXPECTED_SHA"
       - name: Validate required images and canonical receipt
         env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_SHA: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
         run: |
           python3 -S .browser-test-kit/tools/btk.py check-capture-evidence test-results/pages \
             --expect chromium --captures ascii-output.png,repository-diagnostics.png,flow-github-like-320.png,flow-github-like-1280.png,flow-modern-320.png,flow-modern-1280.png \
