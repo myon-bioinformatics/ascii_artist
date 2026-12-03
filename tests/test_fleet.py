@@ -35,8 +35,7 @@ JOBS = {
     ("ci.yml", "vendor-locked"): "${{ matrix.python-version }}",
     ("pages.yml", "checks"): "3.15",
     ("pages.yml", "build"): "3.15",
-    ("runtime-compatibility.yml", "runtime"): "${{ matrix.python }}",
-    ("runtime-compatibility.yml", "portability"): "3.11",
+    ("ci.yml", "portability"): "3.11",
 }
 EXPECTED_REPORTS = [f"junit-py3.{v}/pytest-3.{v}.xml" for v in (12, 15)]
 TOOL, ENV_VAR = "ascii_artist.py", "ASCII_ARTIST_PYTHON"
@@ -52,7 +51,7 @@ CASES = {
     "bad-input": (["convert", "--from", "json", "--to", "dot"], "{", 2),
     "missing-file": (["box", "no-such-file.txt"], "", 1),
 }
-# Both primary CI jobs provision Node 26; runtime-compatibility jobs deliberately lack it and skip.
+# Both primary CI jobs provision Node 26; standalone runtime/portability jobs deliberately lack it and skip.
 needs_node = pytest.mark.skipif(fleet.node(ci_jobs=("test", "vendor-locked")) is None, reason="Node 26+ not available")
 
 
@@ -125,24 +124,27 @@ def test_parent_workflow_references_use_reviewed_rollout_commit():
 def test_project_and_lock_declare_python311_without_runtime_dependencies():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     # pyproject and uv.lock agree on the floor, and the runtime matrix starts there (shared check).
-    assert fleet.python_floor(ROOT) == ("3.11", ["3.11", "3.12", "3.13", "3.14"])
+    assert fleet.python_floor(ROOT, job="test", workflow="ci.yml") == ("3.11", ["3.12", "3.15"])
     assert project["project"]["dependencies"] == []
     assert project["tool"]["uv"].get("package") is not False
     assert project["tool"]["uv"]["dependency-groups"]["dev"]["requires-python"] == ">=3.11"
 
 
 def test_supported_runtime_versions_keep_existing_os_coverage():
-    block = fleet.workflow_job(ROOT, "runtime", "runtime-compatibility.yml")
-    matrix = re.search(r"(?ms)^      matrix:\n(.*?)(?=^    steps:)", block)
-    assert matrix is not None
-    assert matrix.group(1) == '''        os: [ubuntu-latest]
-        python: ["3.11", "3.12", "3.13", "3.14"]
-        include: ${{ github.event_name == 'pull_request' && fromJSON('[]') || fromJSON('[{"os":"windows-latest","python":"3.11"},{"os":"windows-latest","python":"3.14"},{"os":"macos-latest","python":"3.11"},{"os":"macos-latest","python":"3.14"}]') }}
-        exclude: ${{ github.event_name == 'pull_request' && fromJSON('[{"os":"ubuntu-latest","python":"3.11"},{"os":"ubuntu-latest","python":"3.12"},{"os":"ubuntu-latest","python":"3.13"}]') || fromJSON('[]') }}
-'''
-    assert "runs-on: ${{ matrix.os }}" in block
-    assert "fail-fast: false" in block
-    assert "python -S -m unittest discover -s tests -p test_ascii_artist.py -v" in block
+    block = fleet.workflow_job(ROOT, "runtime")
+    assert "reusable-stdlib-runtime.yml@main" in block
+    assert "github.event_name != 'pull_request'" in block
+    assert """'["3.11"]'""" in block
+    assert """'["3.11","3.15"]'""" in block
+    assert '{"os":"windows-latest","python":"3.15"}' in block
+    assert '{"os":"macos-latest","python":"3.15"}' in block
+    for job in ("runtime", "portability", "test"):
+        assert "python -S -m unittest discover -s tests -p test_ascii_artist.py -v" in fleet.workflow_job(ROOT, job)
+    portability = fleet.workflow_job(ROOT, "portability")
+    assert "os: [windows-latest, macos-latest]" in portability
+    assert 'python-version: "3.11"' in portability
+    assert portability.index("python -S -m unittest") < portability.index("uv sync --locked")
+    assert not (ROOT / ".github/workflows/runtime-compatibility.yml").exists()
 
 
 @pytest.mark.parametrize("workflow,name", JOBS, ids=["/".join(key) for key in JOBS])
@@ -162,9 +164,19 @@ def test_vendor_staging_commands_stage_locked_bytes_and_fail_closed():
 def test_compatibility_matrix_and_required_report_identities_are_preserved():
     text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     assert 'python-version: ["3.12", "3.15"]' in text
-    match = re.search(r"expected-reports: '([^']+)'", fleet.workflow_job(ROOT, "failure-identity"))
-    assert match is not None
-    assert json.loads(match.group(1)) == EXPECTED_REPORTS
+    block = fleet.workflow_job(ROOT, "failure-identity")
+    line = next(line for line in block.splitlines() if "expected-reports:" in line)
+    scopes = [json.loads(value) for value in re.findall(r"'(\[[^']*\])'", line)]
+    portability = [
+        "junit-portability-windows-latest/portability-windows-latest.xml",
+        "junit-portability-macos-latest/portability-macos-latest.xml",
+    ]
+    assert scopes == [EXPECTED_REPORTS, portability, EXPECTED_REPORTS + portability]
+    assert "github.event_name == 'pull_request'" in line
+    assert "github.event_name == 'schedule'" in line
+    assert "needs.changes.result == 'success'" in line
+    assert "needs.changes.outputs.product_changed == 'false'" in line
+    assert 'artifact-pattern: "junit-*"' in block
 
 
 def test_locked_baseline_and_pages_venv_sync_are_preserved():
@@ -260,40 +272,33 @@ def test_parity_and_actionlint_have_only_the_automatic_ci_entry():
     assert "compare-python-results@main" in parity
     lint = fleet.workflow_job(ROOT, "actionlint")
     assert "needs.changes.result != 'success'" in lint
-    assert "needs.changes.outputs.workflow_changed == 'true'" in lint
+    assert "needs.changes.outputs.workflow_changed != 'false'" in lint
     assert "reusable-actionlint.yml@main" in lint
 
 
 def test_shared_failure_handoff_declarations():
     # Repository-specific expectations using the existing shared job reader.
     job = fleet.workflow_job(ROOT, "failure-identity")
-    assert "    needs: [changes, resolve-vendor, test, vendor-locked, actionlint, python-result-parity]" in job
-    assert "    if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}" in job
+    assert "    needs: [changes, resolve-vendor, test, vendor-locked, actionlint, python-result-parity, runtime, portability]" in job
+    assert "    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}" in job
     assert "      producer-failed: ${{ contains(needs.*.result, 'failure') }}" in job
     assert "      contents: read" in job
     assert "      actions: read" in job
 
 
-class PortabilityFailureHandoffTests(unittest.TestCase):
-    def test_portability_collector_keeps_real_report_scope(self):
-        job = fleet.workflow_job(ROOT, "portability-identity", "runtime-compatibility.yml")
-        self.assertIn("needs: [runtime, portability]", job)
-        self.assertIn("if: ${{ !cancelled() && github.event_name != 'pull_request' }}", job)
-        self.assertIn("producer-failed: ${{ contains(needs.*.result, 'failure') }}", job)
-        self.assertIn("reusable-junit-identity.yml@main", job)
-        self.assertIn("contents: read", job)
-        self.assertIn("actions: read", job)
-        self.assertNotIn(": write", job)
-        self.assertIn("junit-portability-windows-latest/portability-windows-latest.xml", job)
-        self.assertIn("junit-portability-macos-latest/portability-macos-latest.xml", job)
-
-
-def test_pull_request_runtime_handoff_is_log_only_on_real_failure():
-    job = fleet.workflow_job(ROOT, "runtime-log-handoff", "runtime-compatibility.yml")
-    assert "    needs: runtime" in job
-    assert "    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.runtime.result == 'failure' }}" in job
-    assert "      log-only: true" in job
-    assert "      expected-reports: '[]'" in job
-    assert "      producer-failed: ${{ needs.runtime.result == 'failure' }}" in job
-    assert "      contents: read" in job and "      actions: read" in job
-    assert ": write" not in job and "artifact-pattern:" not in job
+def test_canonical_ci_keeps_schedule_and_failure_evidence():
+    import yaml
+    ci = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+    jobs = ci["jobs"]
+    assert ci["on"]["schedule"] == [{"cron": "25 19 * * *"}]
+    assert "workflow_dispatch" not in ci["on"]
+    assert jobs["changes"]["if"] == "github.event_name != 'schedule'"
+    assert "github.event_name != 'schedule'" in jobs["actionlint"]["if"]
+    assert jobs["follow-main"]["if"] == "github.event_name == 'schedule'"
+    assert jobs["follow-main"]["permissions"] == {"contents": "write"}
+    assert "PYTHONPATH=build/shared uv run --locked python -m pytest -q" in jobs["follow-main"]["with"]["check"]
+    assert {"runtime", "portability"} <= set(jobs["failure-identity"]["needs"])
+    assert jobs["failure-identity"]["permissions"] == {"contents": "read", "actions": "read"}
+    assert "runtime-log-handoff" not in jobs and "portability-identity" not in jobs
+    assert jobs["failure-identity"]["with"]["producer-failed"] == "${{ contains(needs.*.result, 'failure') }}"
+    assert jobs["failure-identity"]["with"]["commit-sha"] == "${{ github.event.pull_request.head.sha || github.sha }}"

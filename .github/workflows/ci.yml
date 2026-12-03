@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "25 19 * * *" # Existing follow-main schedule
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -81,6 +83,7 @@ jobs:
 
   changes:
     name: Change detection
+    if: github.event_name != 'schedule'
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-change-detection.yml@main
 
   test:
@@ -159,6 +162,8 @@ jobs:
         run: python -m py_compile ascii_artist.py
       - name: Verify stdlib runtime isolation
         run: python -S -c "import ascii_artist; assert ascii_artist.__name__ == 'ascii_artist'"
+      - name: Exercise stdlib behavior without site-packages
+        run: python -S -m unittest discover -s tests -p test_ascii_artist.py -v
       - name: Test with JUnit
         env:
           PYTHONPATH: build/shared
@@ -200,14 +205,14 @@ jobs:
 
   actionlint:
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.workflow_changed == 'true') }}
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.changes.result != 'success' || needs.changes.outputs.workflow_changed != 'false') }}
     permissions:
       contents: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-actionlint.yml@main
 
   failure-identity:
-    needs: [changes, resolve-vendor, test, vendor-locked, actionlint, python-result-parity]
-    if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}
+    needs: [changes, resolve-vendor, test, vendor-locked, actionlint, python-result-parity, runtime, portability]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
       actions: read
@@ -215,8 +220,8 @@ jobs:
     with:
       producer-failed: ${{ contains(needs.*.result, 'failure') }}
       commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}
-      expected-reports: '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml"]'
-      artifact-pattern: "junit-py*"
+      expected-reports: ${{ github.event_name == 'pull_request' && '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml"]' || (github.event_name == 'schedule' || (needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false')) && '["junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-latest/portability-macos-latest.xml"]' || '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-latest/portability-macos-latest.xml"]' }}
+      artifact-pattern: "junit-*"
       output-artifact: "failure-identity"
 
   vendor-locked:
@@ -331,3 +336,80 @@ jobs:
         retention-days: 14
     name: Vendor locked baseline
     timeout-minutes: 20
+
+  runtime:
+    needs: changes
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    permissions:
+      contents: read
+    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-stdlib-runtime.yml@main
+    with:
+      # Main product CI already exercises 3.12/3.15 without site-packages.
+      python-versions: ${{ needs.changes.outputs.product_changed == 'true' && '["3.11"]' || '["3.11","3.15"]' }}
+      extra-runners: '[{"os":"windows-latest","python":"3.15"},{"os":"macos-latest","python":"3.15"}]'
+      commands: python -S -m unittest discover -s tests -p test_ascii_artist.py -v
+
+  portability:
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+    name: Locked development (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: "latest"
+          python-version: "3.11"
+          activate-environment: true
+          enable-cache: true
+          # Pull requests restore the cache and never write it; only main saves it.
+          save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          prune-cache: true
+      - name: Exercise stdlib behavior without site-packages
+        run: python -S -m unittest discover -s tests -p test_ascii_artist.py -v
+      - name: Sync locked development environment
+        run: uv sync --locked --python "$(python -c 'import sys; print(sys.executable)')"
+      - name: Fetch xprobe JUnit importer from main
+        env:
+          XPROBE_COMMIT: main  # 🔁 own sources follow main
+        run: |
+          set -euo pipefail
+          mkdir -p build/shared
+          rm -f build/shared/xprobe.py
+          curl -fsSLo build/shared/xprobe.py.tmp "https://raw.githubusercontent.com/myon-bioinformatics/xprobe/$XPROBE_COMMIT/xprobe.py"
+          mv build/shared/xprobe.py.tmp build/shared/xprobe.py
+      - name: Run portability tests with raw JUnit
+        env:
+          PYTHONPATH: build/shared
+        run: uv run --locked python -m pytest -q --junitxml=reports/portability-${{ matrix.os }}.xml
+      - name: Preserve raw JUnit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-portability-${{ matrix.os }}
+          path: reports/portability-${{ matrix.os }}.xml
+          if-no-files-found: error
+          retention-days: 14
+
+  # 🔁 own sources follow main: on schedule, take main of own repositories and push to main
+  follow-main:
+    if: github.event_name == 'schedule'
+    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-follow-main.yml@main
+    permissions:
+      contents: write
+    with:
+      node-version: "26"
+      check: |
+        mkdir -p build/shared && curl -fsSLo build/shared/xprobe.py https://raw.githubusercontent.com/myon-bioinformatics/xprobe/main/xprobe.py
+        PYTHONPATH=build/shared uv run --locked python -m pytest -q
