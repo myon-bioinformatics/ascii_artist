@@ -68,3 +68,34 @@ fence, validation and responsive layout are unchanged. Narrow rows may stack.
 ~~~sh
 python -S ascii_artist.py figure examples/lifecycle-diagram.json --to markdown
 ~~~
+
+## Adjacent-row connectors, compact cards and comparisons
+
+Set `connections: "lines"` to draw static SVG connectors in the spaces between
+rows of the existing responsive card grid. The renderer draws **only explicit
+edges** for simple adjacent-row cases: one-to-many, many-to-one, or independent
+matching columns (up to four cards in either row). Edges may have `style`
+(solid/dashed) and an allowlisted `tone`. Mixed styles on shared segments,
+nonadjacent/cross-group relations, crossing or labelled edges fall back to
+source-named local arrows; arbitrary routing is deliberately not implemented.
+At narrow container widths (<40rem), or if container queries are unavailable,
+the same local arrows remain visible. At wider widths they remain in the DOM
+and accessibility tree while SVG is decorative. No edges are derived from
+containment, parallel position, or a comparison panel.
+
+`appearance: "tinted"` adds a tint using the existing tone palette;
+`appearance: "compact"` uses the same title/note markup with unboxed
+leaf cards and a left icon. Optional `caption` states the basis or limitation
+of the illustration. Default presentation is unchanged. The inline style is
+scoped to the card diagram's named container; no JS or external assets.
+
+Examples (all illustrative):
+- `examples/handoff-lines.json` fan-in/fan-out/fan-in
+- `examples/parallel-lanes.json` three lanes and dashed convergence
+- `examples/mutation-comparison.json` independent before/after groups
+- `examples/batch-comparison.json` four independent paths versus shared input
+- `examples/compact-roles.json` icon-led compact explanation
+
+The existing Chromium lane checks the wide SVG endpoints against the actual
+card centers and vertical boundaries, mobile fallback and no viewport overflow.
+No change to the Markdown fence, CLI, dependency list or screenshot manifest.

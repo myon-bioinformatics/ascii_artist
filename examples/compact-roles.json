@@ -1,0 +1,107 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "性能改善の責務分担",
+    "layout": "cards",
+    "connections": "local",
+    "appearance": "compact",
+    "caption": "説明上の並び。実際の呼出順序や実行済み関係の主張ではない。",
+    "nodes": [
+      {
+        "id": "gh",
+        "label": "GitHub Actions",
+        "note": "ジョブ・ステップ・実行時間",
+        "tone": "neutral",
+        "icon": "▧"
+      },
+      {
+        "id": "nagoya",
+        "label": "NagoyAction",
+        "note": "実行順序・待ち時間・検証範囲",
+        "tone": "neutral",
+        "icon": "⇄"
+      },
+      {
+        "id": "err",
+        "label": "Err-o-RoadRunner",
+        "note": "JUnit収集・実行時間の集計",
+        "tone": "neutral",
+        "icon": "⚕"
+      },
+      {
+        "id": "query",
+        "label": "QueRyu / CCCC",
+        "note": "取得・キャッシュ・同一性確認",
+        "tone": "neutral",
+        "icon": "▤"
+      },
+      {
+        "id": "onto",
+        "label": "OnTautoLogy / PythDRagoras",
+        "note": "検査の同一性・条件判定",
+        "tone": "neutral",
+        "icon": "◇"
+      },
+      {
+        "id": "dragon",
+        "label": "DRAgoWing",
+        "note": "ボトルネックと推移の可視化",
+        "tone": "neutral",
+        "icon": "↗"
+      }
+    ],
+    "edges": [
+      {
+        "source": "gh",
+        "target": "nagoya",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "nagoya",
+        "target": "err",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "err",
+        "target": "query",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "query",
+        "target": "onto",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "onto",
+        "target": "dragon",
+        "tone": "neutral",
+        "style": "solid"
+      }
+    ],
+    "rows": [
+      [
+        "gh"
+      ],
+      [
+        "nagoya"
+      ],
+      [
+        "err"
+      ],
+      [
+        "query"
+      ],
+      [
+        "onto"
+      ],
+      [
+        "dragon"
+      ]
+    ]
+  }
+}

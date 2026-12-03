@@ -2038,8 +2038,16 @@ _CARD_DIAGRAM_TONES = {
 
 
 def _validate_card_diagram(spec):
-    _figure_fields(spec, ("title", "nodes", "edges", "layout"), ("rows",))
+    _figure_fields(spec, ("title", "nodes", "edges", "layout"),
+                   ("rows", "connections", "appearance", "caption"))
     title = _flow_label(spec["title"], length=120)
+    presentation = {}
+    for key, choices in (("connections", ("local", "lines")),
+                         ("appearance", ("cards", "tinted", "compact"))):
+        if key in spec:
+            presentation[key] = _axis_choice(spec[key], choices, "diagram " + key)
+    if "caption" in spec:
+        presentation["caption"] = _flow_label(spec["caption"], required=False)
     raw_nodes, raw_edges = spec["nodes"], spec["edges"]
     if type(raw_nodes) is not list or not 1 <= len(raw_nodes) <= 64:
         raise ValueError("diagram needs 1..64 nodes")
@@ -2064,12 +2072,16 @@ def _validate_card_diagram(spec):
         nodes.append(node)
     seen_edges = set()
     for raw in raw_edges:
-        _figure_fields(raw, ("source", "target"), ("label",))
+        _figure_fields(raw, ("source", "target"), ("label", "style", "tone"))
         edge = {
             "source": _flow_label(raw["source"], length=120),
             "target": _flow_label(raw["target"], length=120),
             "label": _flow_label(raw.get("label", ""), required=False, length=120),
         }
+        if "style" in raw:
+            edge["style"] = _axis_choice(raw["style"], ("solid", "dashed"), "diagram edge style")
+        if "tone" in raw:
+            edge["tone"] = _axis_choice(raw["tone"], tuple(_CARD_DIAGRAM_TONES), "diagram edge tone")
         key = (edge["source"], edge["target"], edge["label"])
         if key in seen_edges:
             raise ValueError("duplicate diagram edge")
@@ -2111,16 +2123,82 @@ def _validate_card_diagram(spec):
     if placed != known.keys():
         raise ValueError("every diagram node must be placed exactly once")
     return {"title": title, "layout": "cards", "nodes": nodes,
-            "edges": edges, "rows": normalized_rows}
+            "edges": edges, "rows": normalized_rows, **presentation}
+
+
+# Only explicit, simple adjacent-row connections are routed. The existing
+# responsive card grid remains the layout owner. Everything else retains the
+# source-named local arrows, including cross-group and labelled relations.
+_CARD_DIAGRAM_LINE_CSS = """
+@container ascii-card-rows (min-width: 40rem) {
+  .aa-diagram-route-row {
+    grid-template-columns:repeat(var(--aa-diagram-columns),minmax(0,1fr)) !important;
+    column-gap:0 !important;
+  }
+  .aa-diagram-route-row > div {box-sizing:border-box;padding-inline:.325rem}
+  .aa-diagram-line-gap {display:block !important}
+  .aa-diagram-line-gap + .aa-diagram-route-row {margin-top:0 !important}
+  .aa-diagram-route-fallback {
+    position:absolute !important;width:1px !important;height:1px !important;
+    overflow:hidden !important;clip-path:inset(50%);white-space:nowrap;
+    padding:0 !important
+  }
+}
+"""
+
+
+def _card_diagram_routes(previous, following, incoming):
+    """Return only unambiguous, unlabeled edges between simple adjacent rows."""
+    if not previous or max(len(previous), len(following)) > 4:
+        return []
+    edges = [e for target in following for e in incoming[target]]
+    if not edges or any(e["source"] not in previous or e["label"] for e in edges):
+        return []
+    pairs = [(e["source"], e["target"]) for e in edges]
+    if len(pairs) != len(set(pairs)):
+        return []
+    fan = len(previous) == 1 or len(following) == 1
+    if fan:
+        # A shared segment cannot faithfully show two conflicting styles.
+        if len({(e.get("style", "solid"), e.get("tone", "neutral")) for e in edges}) > 1:
+            return []
+    elif len(previous) != len(following) or any(
+        previous.index(a) != following.index(b) for a, b in pairs
+    ):
+        return []
+    return edges
+
+
+def _card_diagram_lines(previous, following, edges):
+    """Connect row centers in normalized coordinates; no DOM measurement or JS."""
+    def center(row, identity):
+        return (row.index(identity) + .5) * 1000 / len(row)
+
+    paths = []
+    for edge in edges:
+        a, b = center(previous, edge["source"]), center(following, edge["target"])
+        stroke = _CARD_DIAGRAM_TONES[edge.get("tone", "neutral")]
+        if edge.get("tone", "neutral") == "neutral":
+            stroke = "var(--ui-muted,currentColor)"
+        dash = ' stroke-dasharray="5 4"' if edge.get("style") == "dashed" else ""
+        paths.append(
+            '<path data-diagram-line-source="' + html.escape(edge["source"], quote=True)
+            + '" data-diagram-line-target="' + html.escape(edge["target"], quote=True)
+            + f'" d="M{a:g} 0 V17 H{b:g} V34" style="stroke:{stroke}"'
+            + dash + ' vector-effect="non-scaling-stroke"/>'
+        )
+    return ('<svg class="aa-diagram-line-gap" aria-hidden="true" focusable="false" '
+            'viewBox="0 0 1000 34" preserveAspectRatio="none" '
+            'width="100%" height="34" style="display:none;width:100%;height:34px" '
+            'fill="none" stroke-width="1.7" stroke-linejoin="round">'
+            + "".join(paths) + "</svg>")
 
 
 def _card_diagram_html(data):
-    """Display explicit, labelled incoming arrows at their targets.
-
-    The local arrows name the source even when the browser stacks columns.
-    They are not routed lines across the grid; row placement is presentation.
-    """
+    """Render the card grid with optional bounded adjacent-row connectors."""
     esc = html.escape
+    lines = data.get("connections") == "lines"
+    appearance = data.get("appearance", "cards")
     nodes = {n["id"]: n for n in data["nodes"]}
     counts = {}
     for n in nodes.values():
@@ -2134,34 +2212,57 @@ def _card_diagram_html(data):
         incoming[edge["target"]].append(edge)
 
     def render_rows(rows):
-        return "".join(
-            '<div data-diagram-row="" style="display:grid;min-width:0;'
-            'grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));'
-            'gap:.65rem;align-items:stretch;margin-top:.65rem">'
-            + "".join(render_node(nodes[identity]) for identity in row) + "</div>"
-            for row in rows
-        )
+        parts = []
+        previous = []
+        for row in rows:
+            routes = _card_diagram_routes(previous, row, incoming) if lines else []
+            routed = {(e["source"], e["target"], e["label"]) for e in routes}
+            if routes:
+                parts.append(_card_diagram_lines(previous, row, routes))
+            attrs = ' class="aa-diagram-route-row"' if lines and len(row) <= 4 else ""
+            cols = f'--aa-diagram-columns:{len(row)};' if attrs else ""
+            parts.append(
+                '<div data-diagram-row=""' + attrs + ' style="display:grid;min-width:0;'
+                + cols + 'grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));'
+                'gap:.65rem;align-items:stretch;margin-top:.65rem">'
+                + "".join(render_node(nodes[identity], routed) for identity in row) + "</div>"
+            )
+            previous = row
+        body = "".join(parts)
+        if lines:
+            return ('<div style="min-width:0;container-type:inline-size;'
+                    'container-name:ascii-card-rows">' + body + "</div>")
+        return body
 
-    def render_node(n):
+    def render_node(n, routed):
         identity = n["id"]
         arrows = []
         for edge in incoming[identity]:
             source = name(nodes[edge["source"]])
             relation = " · " + edge["label"] if edge["label"] else ""
+            fallback = (' class="aa-diagram-route-fallback"'
+                        if (edge["source"], identity, edge["label"]) in routed else "")
+            style = edge.get("style", "solid")
+            tone = edge.get("tone", "neutral")
+            color = "var(--ui-muted,inherit)" if tone == "neutral" else _CARD_DIAGRAM_TONES[tone]
+            arrow = "⇣" if style == "dashed" else "↓"
             arrows.append(
                 '<div data-diagram-edge-source="' + esc(edge["source"], quote=True)
                 + '" data-diagram-edge-target="' + esc(identity, quote=True)
-                + '" style="text-align:center;overflow-wrap:anywhere;font-size:.85em;'
-                'color:var(--ui-muted,inherit);padding:.2em">'
-                + esc(source + relation) + ' <span aria-hidden="true">↓</span></div>'
+                + '" data-diagram-edge-style="' + style + '"' + fallback
+                + ' style="text-align:center;overflow-wrap:anywhere;font-size:.85em;'
+                + 'color:' + color + ';padding:.2em">'
+                + esc(source + relation) + ' <span aria-hidden="true">' + arrow + '</span></div>'
             )
         group = "rows" in n
-        title = (n["icon"] + " " if n["icon"] else "") + name(n)
+        compact = appearance == "compact" and not group
+        icon_marker = compact and n["icon"] and "step" not in n
+        title = (n["icon"] + " " if n["icon"] and not icon_marker else "") + name(n)
         # Step numbers are presentation supplied by the caller, not progress,
         # inferred ordering, or a new relation. Reuse the existing card body.
         step = n.get("step")
         card = _card_html({"title": title, "note": n["note"]},
-                          embedded=True, align="start" if step is not None else "center")
+                          embedded=True, align="start" if step is not None or compact else "center")
         label = name(n)
         step_attr = ""
         if step is not None:
@@ -2177,6 +2278,17 @@ def _card_diagram_html(data):
                 + str(step) + '</span><div style="flex:1;min-width:0">'
                 + card + '</div></div>'
             )
+        if icon_marker:
+            card = ('<div style="display:flex;align-items:flex-start;gap:.7rem;min-width:0">'
+                    '<span data-diagram-icon-marker="" aria-hidden="true" '
+                    'style="flex:0 0 2em;text-align:center;overflow-wrap:anywhere">'
+                    + esc(n["icon"]) + '</span><div style="flex:1;min-width:0">'
+                    + card + '</div></div>')
+        tone_color = _CARD_DIAGRAM_TONES[n["tone"]]
+        border = "0" if compact else "1px solid " + tone_color
+        background = ("transparent" if compact else "var(--ui-panel,transparent)")
+        if appearance == "tinted":
+            background += ";background:color-mix(in srgb," + tone_color + " 12%,var(--ui-panel,transparent))"
         # All style fragments are constants or selected from the tone allowlist.
         return (
             '<div style="display:flex;flex-direction:column;min-width:0;gap:.25rem">'
@@ -2186,18 +2298,20 @@ def _card_diagram_html(data):
             + '" data-diagram-tone="' + n["tone"]
             + '"' + step_attr + ' aria-label="' + esc(label, quote=True)
             + '" style="box-sizing:border-box;min-width:0;flex:1;'
-            'overflow-wrap:anywhere;border:1px solid ' + _CARD_DIAGRAM_TONES[n["tone"]]
-            + ';border-radius:.85rem;padding:.65rem;'
-            'background:var(--ui-panel,transparent)">'
+            'overflow-wrap:anywhere;border:' + border
+            + ';border-radius:.85rem;padding:.65rem;background:' + background + '">'
             + card
             + (render_rows(n["rows"]) if group else "") + "</section></div>"
         )
 
+    caption = ('<p style="color:var(--ui-muted,inherit);font-size:.85em">'
+               + esc(data["caption"]) + "</p>" if data.get("caption") else "")
     return ('<figure class="ascii-artist-card-diagram" style="min-width:0;'
             'max-width:100%;margin:1rem 0;overflow-wrap:anywhere">'
-            '<figcaption style="font-weight:700;text-align:center">'
+            + ('<style>' + _CARD_DIAGRAM_LINE_CSS + '</style>' if lines else "")
+            + '<figcaption style="font-weight:700;text-align:center">'
             + esc(data["title"]) + "</figcaption>"
-            + render_rows(data["rows"]) + "</figure>")
+            + render_rows(data["rows"]) + caption + "</figure>")
 
 
 def _validate_diagram_figure(spec):

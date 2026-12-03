@@ -1,0 +1,235 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "ミューテーションテスト・改善前後",
+    "layout": "cards",
+    "connections": "lines",
+    "appearance": "tinted",
+    "caption": "概念比較。削減時間や実行結果を測定したものではない。",
+    "nodes": [
+      {
+        "id": "before",
+        "label": "現行",
+        "note": "個別の処理を反復",
+        "tone": "neutral",
+        "rows": [
+          [
+            "b1",
+            "b2",
+            "b3"
+          ],
+          [
+            "p1",
+            "p2",
+            "p3"
+          ],
+          [
+            "t1",
+            "t2",
+            "t3"
+          ]
+        ]
+      },
+      {
+        "id": "after",
+        "label": "改善案",
+        "note": "共有できる処理を先に一度だけ",
+        "tone": "neutral",
+        "rows": [
+          [
+            "shared"
+          ],
+          [
+            "a1",
+            "a2",
+            "a3"
+          ],
+          [
+            "v1",
+            "v2",
+            "v3"
+          ]
+        ]
+      },
+      {
+        "id": "b1",
+        "label": "変異 1",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "p1",
+        "label": "pytest起動",
+        "note": "収集・import",
+        "tone": "warning"
+      },
+      {
+        "id": "t1",
+        "label": "テスト実行",
+        "note": "",
+        "tone": "success"
+      },
+      {
+        "id": "a1",
+        "label": "変異 1",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "v1",
+        "label": "必要な検査",
+        "note": "",
+        "tone": "success"
+      },
+      {
+        "id": "b2",
+        "label": "変異 2",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "p2",
+        "label": "pytest起動",
+        "note": "収集・import",
+        "tone": "warning"
+      },
+      {
+        "id": "t2",
+        "label": "テスト実行",
+        "note": "",
+        "tone": "success"
+      },
+      {
+        "id": "a2",
+        "label": "変異 2",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "v2",
+        "label": "必要な検査",
+        "note": "",
+        "tone": "success"
+      },
+      {
+        "id": "b3",
+        "label": "変異 3",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "p3",
+        "label": "pytest起動",
+        "note": "収集・import",
+        "tone": "warning"
+      },
+      {
+        "id": "t3",
+        "label": "テスト実行",
+        "note": "",
+        "tone": "success"
+      },
+      {
+        "id": "a3",
+        "label": "変異 3",
+        "note": "",
+        "tone": "neutral"
+      },
+      {
+        "id": "v3",
+        "label": "必要な検査",
+        "note": "",
+        "tone": "success"
+      },
+      {
+        "id": "shared",
+        "label": "検証済み入力・実行環境・検査対象の共有",
+        "note": "",
+        "tone": "success"
+      }
+    ],
+    "edges": [
+      {
+        "source": "b1",
+        "target": "p1",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "p1",
+        "target": "t1",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "shared",
+        "target": "a1",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "a1",
+        "target": "v1",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "b2",
+        "target": "p2",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "p2",
+        "target": "t2",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "shared",
+        "target": "a2",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "a2",
+        "target": "v2",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "b3",
+        "target": "p3",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "p3",
+        "target": "t3",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "shared",
+        "target": "a3",
+        "tone": "neutral",
+        "style": "solid"
+      },
+      {
+        "source": "a3",
+        "target": "v3",
+        "tone": "neutral",
+        "style": "solid"
+      }
+    ],
+    "rows": [
+      [
+        "before"
+      ],
+      [
+        "after"
+      ]
+    ]
+  }
+}

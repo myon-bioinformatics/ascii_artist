@@ -164,6 +164,67 @@ class CardDiagramTests(unittest.TestCase):
         raw["data"]["nodes"][0]["step"] = 999
         self.assertIn('data-diagram-step="999"', aa.figure_html(raw))
 
+    def test_line_examples_preserve_exact_relations_and_fallback(self):
+        for filename in ("handoff-lines.json", "parallel-lanes.json",
+                         "mutation-comparison.json", "batch-comparison.json"):
+            with self.subTest(filename=filename):
+                spec = aa.validate_figure(load_example(filename))
+                fragment = aa.figure_html(spec)
+                tags = Tags(fragment).tags
+                expected = [(e["source"], e["target"]) for e in spec["data"]["edges"]]
+                routed = [(a["data-diagram-line-source"], a["data-diagram-line-target"])
+                          for _, a in tags if "data-diagram-line-source" in a]
+                fallback = [(a["data-diagram-edge-source"], a["data-diagram-edge-target"])
+                            for _, a in tags if "data-diagram-edge-source" in a]
+                self.assertCountEqual(expected, routed)
+                self.assertCountEqual(expected, fallback)
+                self.assertNotIn("<script>", fragment)
+                self.assertIn("@container ascii-card-rows", fragment)
+                body = "\n".join(aa.figure_markdown(spec).splitlines()[1:-1])
+                self.assertEqual(aa.figure_fence_html(body), fragment)
+        fragment = aa.figure_html(load_example("parallel-lanes.json"))
+        self.assertEqual(fragment.count('stroke-dasharray="5 4"'), 3)
+
+    def test_line_fallback_for_crossing_labelled_or_nonadjacent_edges(self):
+        for edges in (
+            [{"source": "a", "target": "d"}, {"source": "b", "target": "c"}],
+            [{"source": "a", "target": "c", "label": "explicit label"}],
+            [{"source": "a", "target": "e"}],
+            [{"source": "a", "target": "c"}, {"source": "b", "target": "c", "label": "other"}],
+            [],
+        ):
+            spec = aa.make_figure(
+                "diagram", title="Fallback", layout="cards", connections="lines",
+                nodes=[{"id": i, "label": i} for i in "abcde"],
+                rows=[["a", "b"], ["c", "d"], ["e"]], edges=edges,
+            )
+            fragment = aa.figure_html(spec)
+            self.assertNotIn("data-diagram-line-source", fragment)
+            self.assertEqual(fragment.count("data-diagram-edge-source"), len(edges))
+
+    def test_line_modes_strict_and_compact_icons_are_escaped(self):
+        spec = load_example("compact-roles.json")
+        spec["data"]["nodes"][0]["icon"] = "<&>"
+        spec["data"]["caption"] = "<script> caption"
+        fragment = aa.figure_html(spec)
+        self.assertIn('data-diagram-icon-marker=""', fragment)
+        self.assertEqual(fragment.count("data-diagram-icon-marker"), 6)
+        self.assertIn("&lt;&amp;&gt;", fragment)
+        self.assertIn("&lt;script&gt; caption", fragment)
+        self.assertNotIn("<script>", fragment)
+        self.assertNotIn("data-diagram-line-source", fragment)
+        for field, value in (("connections", []), ("appearance", "url(evil)"),
+                             ("caption", 1)):
+            changed = copy.deepcopy(spec)
+            changed["data"][field] = value
+            with self.assertRaises(ValueError):
+                aa.validate_figure(changed)
+        for field, value in (("style", "url(evil)"), ("tone", "red")):
+            changed = copy.deepcopy(spec)
+            changed["data"]["edges"][0][field] = value
+            with self.assertRaises(ValueError):
+                aa.validate_figure(changed)
+
     def test_existing_cli_and_invalid_input(self):
         source = (ROOT / "examples" / "grouped-diagram.json").read_bytes()
         for output in ("html", "markdown", "json"):
