@@ -1,0 +1,139 @@
+"""Card diagram presentation: reuse the canonical DAG and typed figure fence."""
+import copy
+import json
+import subprocess
+import sys
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+import ascii_artist as aa
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_example(name):
+    return json.loads((ROOT / "examples" / name).read_text(encoding="utf-8"))
+
+
+class Tags(HTMLParser):
+    def __init__(self, fragment):
+        super().__init__()
+        self.tags = []
+        self.feed(fragment)
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append((tag, dict(attrs)))
+
+
+class CardDiagramTests(unittest.TestCase):
+    def test_existing_dag_automatic_layers(self):
+        d = aa.diagram(["input", "left", "right", "end"],
+                       [("input", "left"), ("input", "right"), ("left", "end")])
+        spec = aa.make_figure("diagram", title="Branches", layout="cards", **aa.to_dict(d))
+        self.assertEqual(spec["data"]["rows"], [["input"], ["left", "right"], ["end"]])
+        fragment = aa.figure_html(spec)
+        self.assertIn('class="ascii-artist-card-diagram"', fragment)
+        self.assertEqual(fragment.count('data-diagram-edge-source='), 3)
+        self.assertIn('data-diagram-edge-source="left" data-diagram-edge-target="end"', fragment)
+        self.assertNotIn('data-diagram-edge-source="right" data-diagram-edge-target="end"', fragment)
+
+    def test_examples_roundtrip_exact_edges_and_no_phantom_containment(self):
+        for filename in ("grouped-diagram.json", "branch-diagram.json"):
+            with self.subTest(filename=filename):
+                original = load_example(filename)
+                before = copy.deepcopy(original)
+                spec = aa.validate_figure(original)
+                fragment = aa.figure_html(spec)
+                tags = Tags(fragment).tags
+                rendered = [a["data-diagram-node"] for _, a in tags if "data-diagram-node" in a]
+                self.assertCountEqual(rendered, [n["id"] for n in spec["data"]["nodes"]])
+                observed = [(a["data-diagram-edge-source"], a["data-diagram-edge-target"])
+                            for _, a in tags if "data-diagram-edge-source" in a]
+                self.assertCountEqual(observed, [(e["source"], e["target"]) for e in spec["data"]["edges"]])
+                self.assertEqual(original, before)
+                fence = aa.figure_markdown(spec)
+                body = "\n".join(fence.splitlines()[1:-1])
+                self.assertEqual(aa.parse_figure_json(body), spec)
+                self.assertEqual(aa.figure_fence_html(body), fragment)
+                self.assertIn('data-diagram-kind="group"', fragment)
+
+    def test_nested_groups_duplicate_labels_parallel_labels_and_escaping(self):
+        raw = {"title": "<script> &", "layout": "cards", "rows": [["outer"], ["b"]],
+               "nodes": [
+                   {"id": "outer", "label": "Outer", "rows": [["inner"]]},
+                   {"id": "inner", "label": "Inner", "rows": [["a"]]},
+                   {"id": "a", "label": "same", "note": "<script>", "tone": "success", "icon": "✓"},
+                   {"id": "b", "label": "same", "icon": "<&>"},
+               ], "edges": [{"source": "a", "target": "b", "label": "<script>"},
+                            {"source": "a", "target": "b", "label": "second"}]}
+        spec = aa.make_figure("diagram", **raw)
+        fragment = aa.figure_html(spec)
+        self.assertIn("same [a]", fragment)
+        self.assertIn("same [b]", fragment)
+        self.assertIn("✓ same [a]", fragment)
+        self.assertIn("&lt;&amp;&gt; same [b]", fragment)
+        self.assertIn("same [a] · &lt;script&gt;", fragment)
+        self.assertIn("same [a] · second", fragment)
+        self.assertNotIn("<script>", fragment)
+        self.assertEqual(fragment.count("data-diagram-edge-source="), 2)
+        self.assertEqual(fragment.count('data-diagram-kind="group"'), 2)
+        self.assertIn('data-diagram-tone="success"', fragment)
+
+    def test_reject_missing_duplicate_unknown_cycles_and_unsupported_fields(self):
+        raw = load_example("grouped-diagram.json")
+        changes = [
+            lambda d: d.pop("rows"),
+            lambda d: d["rows"].append(["platform"]),
+            lambda d: d["rows"].append(["unknown"]),
+            lambda d: d["rows"].pop(),
+            lambda d: d["nodes"][1].update(rows=[["decl"]]),
+            lambda d: d["nodes"][1].update(rows=[]),
+            lambda d: d["nodes"][1].update(rows=[[[]]]),
+            lambda d: d["nodes"][1].update(tone="url(evil)"),
+            lambda d: d["nodes"][1].update(icon="x" * 17),
+            lambda d: d["nodes"][1].update(html="<script>"),
+            lambda d: d["nodes"][1].update(id="platform"),
+            lambda d: d["edges"].append({"source": "evidence", "target": "platform"}),
+            lambda d: d["edges"].append({"source": "unknown", "target": "platform"}),
+            lambda d: d["edges"].append(copy.deepcopy(d["edges"][0])),
+            lambda d: d["edges"][0].update(label="a\nb"),
+            lambda d: d["edges"][0].update(color="red"),
+            lambda d: d["edges"].extend([{}] * 256),
+            lambda d: d["nodes"].extend([{}] * 64),
+        ]
+        for i, change in enumerate(changes):
+            target = copy.deepcopy(raw)
+            change(target["data"])
+            with self.subTest(i=i), self.assertRaises(ValueError):
+                aa.validate_figure(target)
+
+    def test_depth_bound_and_direct_recursive_input(self):
+        nodes = [{"id": str(i), "label": str(i), "rows": [[str(i + 1)]]}
+                 for i in range(7)] + [{"id": "7", "label": "Leaf"}]
+        with self.assertRaises(ValueError):
+            aa.make_figure("diagram", title="Deep", layout="cards",
+                           nodes=nodes, edges=[], rows=[["0"]])
+
+    def test_existing_cli_and_invalid_input(self):
+        source = (ROOT / "examples" / "grouped-diagram.json").read_bytes()
+        for output in ("html", "markdown", "json"):
+            result = subprocess.run([sys.executable, "-S", str(ROOT / "ascii_artist.py"),
+                                     "figure", "-", "--to", output],
+                                    input=source, capture_output=True, timeout=20)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            if output == "html":
+                self.assertIn(b"ascii-artist-card-diagram", result.stdout)
+            elif output == "markdown":
+                self.assertIn(b"ascii-figure", result.stdout)
+            else:
+                self.assertEqual(aa.parse_figure_json(result.stdout), aa.parse_figure_json(source))
+        result = subprocess.run([sys.executable, "-S", str(ROOT / "ascii_artist.py"),
+                                 "figure", "-"], input=b'{"kind":"diagram"}',
+                                capture_output=True, timeout=20)
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
