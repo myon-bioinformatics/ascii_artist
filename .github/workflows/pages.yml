@@ -74,10 +74,7 @@ jobs:
           save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           prune-cache: true
       - name: Sync locked development environment (pins PySaiyanWeBoo for the shared page)
-        shell: bash
-        run: |
-          uv sync --locked --group dev --python "$(python -c 'import sys; print(sys.executable)')"
-          python -c "import os; from pathlib import Path; print(Path('.venv').resolve() / ('Scripts' if os.name == 'nt' else 'bin'))" >> "$GITHUB_PATH"
+        run: python scripts/ci_checks.py sync-env --group dev
       - name: Test screenshot scenarios and diagnostics
         run: python -m pytest -q tests/test_tooling.py
 
@@ -116,11 +113,7 @@ jobs:
           save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           prune-cache: true
       - name: Install the Pages renderer and Chromium capture dependencies
-        shell: bash
-        run: |
-          uv sync --locked --no-dev --group pages --group browser --python "$(python -c 'import sys; print(sys.executable)')"
-          python -c "import os; from pathlib import Path; print(Path('.venv').resolve() / ('Scripts' if os.name == 'nt' else 'bin'))" >> "$GITHUB_PATH"
-          .venv/bin/python -m playwright install --with-deps --only-shell chromium
+        run: python scripts/ci_checks.py sync-env --no-dev --group pages --group browser --playwright
       - name: Check out CaChereCyCle (the icon store)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -129,18 +122,7 @@ jobs:
           path: .cacherecycle
           persist-credentials: false
       - name: Build Pages tree
-        run: |
-          mkdir -p _site
-          # ♻️ icon and favicon from CaChereCyCle (ascii_artist.icon / ascii_artist.favicon); the repository keeps no copies
-          python3 -S .cacherecycle/cacherecycle.py sync "icon.png=ascii_artist.icon" "favicon.png=ascii_artist.favicon" \
-            "icon-180.png=ascii_artist.icon@180:opaque" "icon-192.png=ascii_artist.icon@192:opaque" \
-            "icon-512.png=ascii_artist.icon@512:opaque" --cache _site
-          rm -f _site/.cacherecycle.json
-          python scripts/ascii_artist_repository_diagnostics.py _site
-          # The front page is the usage guide: a pswb-page/1 spec (data only) rendered by the pinned PySaiyanWeBoo.
-          python -m pysaiyanweboo --page docs/guide.page.json --run-steps --home-screen _site --repository myon-bioinformatics/ascii_artist > _site/index.html
-          grep -qF 'data-ui-back' _site/index.html
-          mkdir -p _site/demos && cp docs/evidence/browser.gif _site/demos/   # 🎞 the guide's GIF tab
+        run: python scripts/ci_checks.py build-pages
       - name: Assert ASCII, card flows and diagnostics, then capture
         env:
           EXPECTED_SHA: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
@@ -169,13 +151,7 @@ jobs:
         env:
           ARTIFACT_URL: ${{ steps.evidence.outputs.artifact-url }}
           JOB_STATUS: ${{ job.status }}
-        run: |
-          {
-            echo "### ASCII and diagnostics screenshot evidence: $JOB_STATUS"
-            echo "Chromium: ASCII and diagnostics plus light/dark card flows at 320/1280px, six captures, shared PNG/hash/canonical/run validation."
-            echo "Firefox/WebKit and real mobile devices unmeasured; Chromium narrow viewport covered; no pixel regression baseline."
-            echo "Failed/partial receipts do not count as success. Evidence (14 days): $ARTIFACT_URL"
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: python scripts/ci_checks.py summarize-pages-evidence
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         if: github.ref == 'refs/heads/main'
         with:

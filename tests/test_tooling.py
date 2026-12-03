@@ -106,7 +106,8 @@ def test_enrolled_ghi_loads_with_stdlib_after_verification(job):
     assert checked and tests and max(checked) < load < min(tests)
     command = steps[load]["run"]
     assert command.startswith("python -S ")
-    assert "'vendor/gh_identity.py'" in command
+    assert "verify-ghi" in command
+    assert "gh_identity.py" in (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
     result = subprocess.run(
         shlex.split(command.replace("python -S ", shlex.quote(sys.executable) + " -S ", 1)),
         cwd=ROOT,

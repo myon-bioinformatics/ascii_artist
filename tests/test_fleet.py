@@ -143,7 +143,7 @@ def test_supported_runtime_versions_keep_existing_os_coverage():
     portability = fleet.workflow_job(ROOT, "portability")
     assert "os: [windows-latest, macos-latest]" in portability
     assert 'python-version: "3.11"' in portability
-    assert portability.index("python -S -m unittest") < portability.index("uv sync --locked")
+    assert portability.index("python -S -m unittest") < portability.index("scripts/ci_checks.py sync-env")
     assert not (ROOT / ".github/workflows/runtime-compatibility.yml").exists()
 
 
@@ -183,17 +183,14 @@ def test_locked_baseline_and_pages_venv_sync_are_preserved():
     locked = fleet.workflow_job(ROOT, "vendor-locked")
     assert re.search(r"python-version:\s*\n\s*- '3\.12'", locked)
     assert "name: locked-junit-py${{ matrix.python-version }}" in locked
+    helper = (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
+    assert '"uv", "sync", "--locked"' in helper and "GITHUB_PATH" in helper
     for name in ("checks", "build"):
         block = fleet.workflow_job(ROOT, name, "pages.yml")
-        sync = "uv sync --locked --group dev --python \"$(python -c 'import sys; print(sys.executable)')\""
-        if name == "build":
-            sync = sync.replace("--group dev", "--no-dev --group pages --group browser")
-        assert "uv pip install" not in block
-        path_export = "python -c \"import os; from pathlib import Path; print(Path('.venv').resolve() / ('Scripts' if os.name == 'nt' else 'bin'))\" >> \"$GITHUB_PATH\""
-        assert sync in block and path_export in block
-        assert block.index(sync) < block.index(path_export)
-        assert "python -m pip" not in block
-    assert ".venv/bin/python -m playwright install" in fleet.workflow_job(ROOT, "build", "pages.yml")
+        assert "uv pip install" not in block and "python -m pip" not in block
+        expected_cmd = "scripts/ci_checks.py sync-env --group dev" if name == "checks" else "scripts/ci_checks.py sync-env --no-dev --group pages --group browser --playwright"
+        assert expected_cmd in block
+    assert "playwright" in helper
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert project["dependency-groups"]["browser"] == ["playwright>=1.64.0"]
     assert "if: github.ref == 'refs/heads/main'" in fleet.workflow_job(ROOT, "deploy", "pages.yml")
@@ -216,9 +213,9 @@ ascii_artist._topological_layers = lambda diagram: []
 
 
 def test_ci_executes_node_parity_instead_of_skipping():
-    for job, step in (("test", "Require supported Node in parity CI"), ("vendor-locked", "Require supported Node in locked parity CI")):
-        # The guard is run in bash; on Windows a bare "bash" is the WSL launcher, so that lane checks the step only.
-        assert step in fleet.workflow_job(ROOT, job, node_floor=None if os.name == "nt" else 26)
+    floor = None if os.name == "nt" else 26
+    for job in ("test", "vendor-locked"):
+        assert "node-version: '26'" in fleet.workflow_job(ROOT, job, node_floor=floor)
 
 
 def test_no_per_tool_wrapper_and_readme_documents_the_direct_command():
@@ -296,7 +293,9 @@ def test_canonical_ci_keeps_schedule_and_failure_evidence():
     assert "github.event_name != 'schedule'" in jobs["actionlint"]["if"]
     assert jobs["follow-main"]["if"] == "github.event_name == 'schedule'"
     assert jobs["follow-main"]["permissions"] == {"contents": "write"}
-    assert "PYTHONPATH=build/shared uv run --locked python -m pytest -q" in jobs["follow-main"]["with"]["check"]
+    assert "scripts/ci_checks.py follow-main-check" in jobs["follow-main"]["with"]["check"]
+    helper = (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
+    assert "PYTHONPATH" in helper and "pytest" in helper
     assert {"runtime", "portability"} <= set(jobs["failure-identity"]["needs"])
     assert jobs["failure-identity"]["permissions"] == {"contents": "read", "actions": "read"}
     assert "runtime-log-handoff" not in jobs and "portability-identity" not in jobs
