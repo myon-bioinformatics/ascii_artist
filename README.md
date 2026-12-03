@@ -6,7 +6,7 @@
 
 [Icon](https://myon-bioinformatics.github.io/ascii_artist/icon.png) · [Favicon](https://myon-bioinformatics.github.io/ascii_artist/favicon.png)
 
-**Python compatibility:** supports Python 3.11+, declared in `pyproject.toml`; CI tests Python 3.11–3.15.
+**Python compatibility:** supports Python 3.11+, declared in `pyproject.toml`; the main pytest matrix tests Python 3.12 and 3.15; the independent runtime and platform checks remain in `runtime-compatibility.yml`.
 ✅ 3.12 confirmed by SHA comparison / 🧪 built and tested on the newest 3.x / ⭐ recommended: the newest 3.x.
 
 Documentation-only changes use the shared change detector and skip the multi-version Python test matrix; code and workflow changes still run the full matrix.
@@ -425,7 +425,7 @@ JSONL and a collection completeness summary. Missing/invalid/truncated reports
 fail collection explicitly. Commit SHA stays null at this boundary; raw reports
 and compact evidence are not added to Pages. Docs-only runs skip collection.
 
-The collector requires the exact five matrix report paths (Python 3.11–3.15). Keep this set aligned
+The collector requires the exact two matrix report paths (Python 3.12 and 3.15). Keep this set aligned
 with the Python matrix; a missing leg cannot be replaced by an extra XML report.
 
 ## 🎞️ Browser evidence
