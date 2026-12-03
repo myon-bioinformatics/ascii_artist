@@ -62,10 +62,6 @@ jobs:
           persist-credentials: false
       - name: Verify checked-in vendor copies
         run: python -S .vendor-sync-tools/vendor_sync.py check --manifest vendor.lock.json
-      - name: Recreate locked vendor files from GitHub
-        shell: bash
-        run: |
-          python -S .vendor-sync-tools/vendor_sync.py recreate --manifest vendor.lock.json
       - name: Stage canonical vendor evidence
         if: always()
         shell: bash
@@ -271,8 +267,7 @@ jobs:
           /vendor_stage.py
         sparse-checkout-cone-mode: false
         persist-credentials: false
-    - name: Verify checked-in vendor copies
-      run: python -S .vendor-sync-tools/vendor_sync.py check --manifest vendor.lock.json
+    # recreate verifies the checkout before and after remote materialization.
     - name: Recreate locked vendor files from GitHub
       shell: bash
       run: |
