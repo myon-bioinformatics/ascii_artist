@@ -136,7 +136,8 @@ def assert_card_diagrams(page):
                         previous = marker["y"]
                     expect(page.locator("[aria-current]")).to_have_count(0)
     for filename in ("handoff-lines.json", "parallel-lanes.json",
-                     "mutation-comparison.json", "batch-comparison.json", "compact-roles.json"):
+                     "mutation-comparison.json", "batch-comparison.json", "compact-roles.json",
+                     "evidence-reuse.json", "snapshot-transfer.json"):
         spec = art.parse_figure_json((ROOT / "examples" / filename).read_bytes())
         fragment = art.figure_html(spec)
         for theme in ("github-like", "modern"):
@@ -153,6 +154,10 @@ def assert_card_diagrams(page):
                     continue
                 paths = page.locator("[data-diagram-line-source]")
                 expect(paths).to_have_count(len(spec["data"]["edges"]))
+                heads = page.locator("[data-diagram-arrow-target]")
+                expect(heads).to_have_count(len({e["target"] for e in spec["data"]["edges"]}))
+                for head in heads.all():
+                    assert head.is_visible() == (width == 1280)
                 # Local arrows remain present/accessibly named even when the
                 # wide connector is shown. Check actual SVG endpoints against
                 # the centers and adjoining boundaries of each source/target.
