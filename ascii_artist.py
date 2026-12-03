@@ -2062,7 +2062,7 @@ def _validate_card_diagram(spec):
         raise ValueError("diagram allows at most 256 edges")
     nodes, edges, groups = [], [], {}
     for raw in raw_nodes:
-        _figure_fields(raw, ("id", "label"), ("note", "tone", "icon", "rows", "step"))
+        _figure_fields(raw, ("id", "label"), ("note", "tone", "icon", "rows", "step", "density"))
         node = {
             "id": _flow_label(raw["id"], length=120),
             "label": _flow_label(raw["label"], length=240),
@@ -2074,6 +2074,10 @@ def _validate_card_diagram(spec):
             if type(raw["step"]) is not int or not 1 <= raw["step"] <= 999:
                 raise ValueError("diagram step must be an integer in 1..999")
             node["step"] = raw["step"]
+        if "density" in raw:
+            if "rows" not in raw:
+                raise ValueError("diagram density requires a group")
+            node["density"] = _axis_choice(raw["density"], ("tiles",), "diagram group density")
         if "rows" in raw:
             groups[node["id"]] = raw["rows"]
         nodes.append(node)
@@ -2225,21 +2229,25 @@ def _card_diagram_html(data):
     for edge in data["edges"]:
         incoming[edge["target"]].append(edge)
 
-    def render_rows(rows):
+    def render_rows(rows, *, tiles=False):
         parts = []
         previous = []
         for row in rows:
-            routes = _card_diagram_routes(previous, row, incoming) if lines else []
+            # Tile groups use the existing named local arrows rather than forcing
+            # wide connector tracks onto a responsive compact grid.
+            routes = _card_diagram_routes(previous, row, incoming) if lines and not tiles else []
             routed = {(e["source"], e["target"], e["label"]) for e in routes}
             if routes:
                 parts.append(_card_diagram_lines(previous, row, routes))
-            attrs = ' class="aa-diagram-route-row"' if lines and len(row) <= 4 else ""
+            attrs = ' class="aa-diagram-route-row"' if lines and not tiles and len(row) <= 4 else ""
             cols = f'--aa-diagram-columns:{len(row)};' if attrs else ""
+            min_width, gap = ("3.5rem", ".3rem") if tiles else ("12rem", ".65rem")
+            density = ' data-diagram-density="tiles"' if tiles else ""
             parts.append(
-                '<div data-diagram-row=""' + attrs + ' style="display:grid;min-width:0;'
-                + cols + 'grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));'
-                'gap:.65rem;align-items:stretch;margin-top:.65rem">'
-                + "".join(render_node(nodes[identity], routed) for identity in row) + "</div>"
+                '<div data-diagram-row=""' + attrs + density + ' style="display:grid;min-width:0;'
+                + cols + f'grid-template-columns:repeat(auto-fit,minmax(min(100%,{min_width}),1fr));'
+                + f'gap:{gap};align-items:stretch;margin-top:.65rem">'
+                + "".join(render_node(nodes[identity], routed, tiles=tiles) for identity in row) + "</div>"
             )
             previous = row
         body = "".join(parts)
@@ -2248,7 +2256,7 @@ def _card_diagram_html(data):
                     'container-name:ascii-card-rows">' + body + "</div>")
         return body
 
-    def render_node(n, routed):
+    def render_node(n, routed, *, tiles=False):
         identity = n["id"]
         arrows = []
         for edge in incoming[identity]:
@@ -2313,9 +2321,11 @@ def _card_diagram_html(data):
             + '"' + step_attr + ' aria-label="' + esc(label, quote=True)
             + '" style="box-sizing:border-box;min-width:0;flex:1;'
             'overflow-wrap:anywhere;border:' + border
-            + ';border-radius:.85rem;padding:.65rem;background:' + background + '">'
+            + ';border-radius:.85rem;padding:' + (".35rem" if tiles else ".65rem")
+            + ';background:' + background + '">'
             + card
-            + (render_rows(n["rows"]) if group else "") + "</section></div>"
+            + (render_rows(n["rows"], tiles=n.get("density") == "tiles") if group else "")
+            + "</section></div>"
         )
 
     caption = ('<p style="color:var(--ui-muted,inherit);font-size:.85em">'

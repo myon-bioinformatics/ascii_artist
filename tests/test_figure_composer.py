@@ -199,5 +199,85 @@ class FigureComposerTests(unittest.TestCase):
             self.assertIn("exceeds 256KiB", oversized.stderr)
             self.assertFalse(oversized.stdout)
 
+
+class CompactDiagramExamplesTests(unittest.TestCase):
+    def test_tile_density_is_group_local_and_keeps_named_edges(self):
+        spec = aa.make_figure(
+            "diagram", title="密度", layout="cards", connections="lines",
+            nodes=[{"id":"g","label":"Group","density":"tiles","rows":[["a"],["b"]]},
+                   {"id":"a","label":"<script>"},
+                   {"id":"b","label":"B"},
+                   {"id":"h","label":"Regular","rows":[["c"]]},
+                   {"id":"c","label":"C"}],
+            rows=[["g"],["h"]], edges=[{"source":"a","target":"b"}])
+        page = aa.figure_html(spec)
+        self.assertEqual(page.count('data-diagram-density="tiles"'), 2)
+        self.assertIn("min(100%,3.5rem)", page)
+        self.assertIn("min(100%,12rem)", page)
+        self.assertIn('data-diagram-edge-source="a" data-diagram-edge-target="b"', page)
+        self.assertNotIn('data-diagram-line-source="a"', page)
+        self.assertNotIn("<script>", page)
+        self.assertIn("&lt;script&gt;", page)
+        self.assertEqual(aa.parse_figure_json(json.dumps(spec)), spec)
+        before = copy.deepcopy(spec)
+        before["data"]["nodes"][0].pop("density")
+        diff = aa.diagram_diff(before, spec)
+        self.assertEqual(diff["nodes"]["changed"], ["g"])
+        self.assertEqual(diff["edges"]["changed"], [])
+        combined = aa.compare_diagram_figures(before, spec)
+        self.assertIn('data-diagram-density="tiles"', aa.figure_html(combined["figure"]))
+        for bad in ("unknown", 2, None):
+            wrong = copy.deepcopy(spec)
+            wrong["data"]["nodes"][0]["density"] = bad
+            with self.assertRaises(ValueError):
+                aa.validate_figure(wrong)
+        wrong = copy.deepcopy(spec)
+        wrong["data"]["nodes"][1]["density"] = "tiles"
+        with self.assertRaises(ValueError):
+            aa.validate_figure(wrong)
+
+    def test_reference_examples_round_trip_through_existing_renderer(self):
+        examples = {
+            "figure-ci-comparison.json": ("75%", "変更後：2件", 18, 0),
+            "figure-ci-pytest-path.json": ("Python 3.15 pytest", "local-ci 固有検査のみ", 8, 0),
+            "figure-binary-layout.json": ("76 B", "DEFLATE", 6, 0),
+            "figure-ci-responsibility.json": ("宣言型 ci.yml", "Err-o-RoadRunner", 33, 27),
+            "figure-ci-recovery.json": ("producer_failed", "log_unavailable", 6, 5),
+        }
+        for filename, (first, second, node_count, edge_count) in examples.items():
+            with self.subTest(filename=filename):
+                spec = aa.parse_figure_json((ROOT / "examples" / filename).read_bytes())
+                page = aa.figure_html(spec)
+                self.assertIn(first, page)
+                self.assertIn(second, page)
+                self.assertEqual(len(spec["data"]["nodes"]), node_count)
+                self.assertEqual(len(spec["data"]["edges"]), edge_count)
+                tags = _Tags(page).tags
+                ids = [a["data-diagram-node"] for _, a in tags if "data-diagram-node" in a]
+                self.assertCountEqual(ids, [n["id"] for n in spec["data"]["nodes"]])
+                pairs = [(a["data-diagram-edge-source"], a["data-diagram-edge-target"])
+                         for _, a in tags if "data-diagram-edge-source" in a]
+                self.assertCountEqual(pairs, [(e["source"], e["target"]) for e in spec["data"]["edges"]])
+                self.assertNotIn("<script", page)
+                body = aa.figure_markdown(spec).split("\n", 1)[1].rsplit("\n" + FENCE, 1)[0]
+                self.assertEqual(aa.figure_fence_html(body), page)
+                self.assertEqual(aa.parse_figure_json(body), spec)
+
+    def test_count_and_packet_tile_order(self):
+        def read(name):
+            return aa.parse_figure_json((ROOT / "examples" / name).read_bytes())["data"]
+        comparison = read("figure-ci-comparison.json")
+        nodes = {n["id"]: n for n in comparison["nodes"]}
+        for key in ("before", "after"):
+            self.assertEqual(len(nodes[key]["rows"][0]), 8)
+        self.assertEqual(sum(nodes[i]["tone"] == "success" for i in nodes["after"]["rows"][0]), 2)
+        self.assertEqual(sum(nodes[i]["note"] == "省略" for i in nodes["after"]["rows"][0]), 6)
+        packet = read("figure-binary-layout.json")
+        fields = {n["id"]: n for n in packet["nodes"]}
+        self.assertEqual(fields["packet"]["rows"], [["magic","key","size","digest","payload"]])
+        self.assertEqual(sum(int(fields[i]["note"].split()[0]) for i in fields["packet"]["rows"][0][:-1]), 76)
+        self.assertEqual(fields["payload"]["note"], "可変長")
+
+
 if __name__ == "__main__":
     unittest.main()

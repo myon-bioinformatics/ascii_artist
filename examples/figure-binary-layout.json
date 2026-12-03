@@ -1,0 +1,64 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "CCZ1 バイナリ形式（提示資料の構造）",
+    "layout": "cards",
+    "appearance": "tinted",
+    "connections": "local",
+    "nodes": [
+      {
+        "id": "packet",
+        "label": "フィールド順序",
+        "tone": "neutral",
+        "rows": [
+          [
+            "magic",
+            "key",
+            "size",
+            "digest",
+            "payload"
+          ]
+        ],
+        "density": "tiles"
+      },
+      {
+        "id": "magic",
+        "label": "識別子",
+        "tone": "neutral",
+        "note": "4 B"
+      },
+      {
+        "id": "key",
+        "label": "キー",
+        "tone": "info",
+        "note": "32 B"
+      },
+      {
+        "id": "size",
+        "label": "容量",
+        "tone": "neutral",
+        "note": "8 B"
+      },
+      {
+        "id": "digest",
+        "label": "SHA-256",
+        "tone": "info",
+        "note": "32 B"
+      },
+      {
+        "id": "payload",
+        "label": "DEFLATE",
+        "tone": "success",
+        "note": "可変長"
+      }
+    ],
+    "rows": [
+      [
+        "packet"
+      ]
+    ],
+    "edges": [],
+    "caption": "固定ヘッダー 4+32+8+32=76 B ＋可逆圧縮データ。カード幅はバイト数に比例しない。パースや圧縮はCCCC/TalkCompressの責務。"
+  }
+}

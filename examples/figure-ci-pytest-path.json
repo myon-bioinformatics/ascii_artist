@@ -1,0 +1,83 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "NagoyAction：通常の製品変更時のpytest実行経路（提示資料の例）",
+    "layout": "cards",
+    "appearance": "tinted",
+    "connections": "local",
+    "nodes": [
+      {
+        "id": "before",
+        "label": "変更前",
+        "tone": "neutral",
+        "rows": [
+          [
+            "b312"
+          ],
+          [
+            "b315"
+          ],
+          [
+            "b-local"
+          ]
+        ]
+      },
+      {
+        "id": "after",
+        "label": "変更後",
+        "tone": "neutral",
+        "rows": [
+          [
+            "a312"
+          ],
+          [
+            "a315"
+          ],
+          [
+            "a-local"
+          ]
+        ]
+      },
+      {
+        "id": "b312",
+        "label": "Python 3.12 pytest（前）",
+        "tone": "neutral"
+      },
+      {
+        "id": "b315",
+        "label": "Python 3.15 pytest（前）",
+        "tone": "neutral"
+      },
+      {
+        "id": "b-local",
+        "label": "local-ci 全pytest",
+        "tone": "danger",
+        "note": "重複実行"
+      },
+      {
+        "id": "a312",
+        "label": "Python 3.12 pytest（後）",
+        "tone": "success"
+      },
+      {
+        "id": "a315",
+        "label": "Python 3.15 pytest（後）",
+        "tone": "success"
+      },
+      {
+        "id": "a-local",
+        "label": "local-ci 固有検査のみ",
+        "tone": "success"
+      }
+    ],
+    "rows": [
+      [
+        "before",
+        "after"
+      ]
+    ],
+    "edges": [],
+    "caption": "提示資料では定期実行のseed付き検証を維持。431件を10分割し、10回の全件反復ではない。これは宣言の比較例であり実行結果ではない。"
+  }
+}

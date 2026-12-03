@@ -157,3 +157,35 @@ Markdown/HTMLは既存のカードDAGレンダラーとascii-figureフェンス�
 stdinは一方だけ指定できる。キャッシュ取得・保存・SHA照合は既存の
 CCCC/QueRyu、バイト差分伝送はTalkCompress、実際のCI証跡はその所有者が担当。
 図の差分はCIの影響範囲・実行結果やテスト省略可能性の証明ではない。
+
+
+## コンパクトな構造セルとCIの作図例
+
+既存の `kind=diagram, layout=cards` で、`rows` を持つグループだけに
+`density: "tiles"` を指定できます。子カードの最小幅と間隔を小さくし、
+画面幅に応じて折り返します。既定のカード表示と他グループは変更しません。
+小さいグリッドでは既存の名前付き局所矢印を使うため、関係は消えません。
+未知の密度やグループでない節点への指定は拒否します。セルの幅は数量や
+バイト数に比例しません。値の計算・状態判定・取得は呼び出し側、定量グラフは
+DRAgoWing、バイナリの正規仕様と検証はCCCC等の所有者が担当します。
+
+以下は提示資料を構造化した固定例であり、現在のCI状態を取得するものではありません。
+新しいページ・描画器・依存・ワークフローは不要です。
+
+| 入力JSON | 表現 |
+| --- | --- |
+| [figure-ci-comparison.json](../examples/figure-ci-comparison.json) | 8→2 の比較枠（表示用の単位セル） |
+| [figure-ci-pytest-path.json](../examples/figure-ci-pytest-path.json) | 通常CI経路の前後比較 |
+| [figure-binary-layout.json](../examples/figure-binary-layout.json) | 固定ヘッダーと可変長フィールド |
+| [figure-ci-responsibility.json](../examples/figure-ci-responsibility.json) | 共通化前後の概念図 |
+| [figure-ci-recovery.json](../examples/figure-ci-recovery.json) | 状態付き救急工程 |
+
+~~~sh
+python -S ascii_artist.py figure examples/figure-ci-comparison.json --to markdown
+python -S ascii_artist.py figure examples/figure-binary-layout.json --to html
+python -S ascii_artist.py figure examples/figure-ci-responsibility.json --to markdown
+~~~
+
+実際のCIでは検証済みの構造・計測値・状態を受け取って同じ図のデータを組み立てる。
+前回と今回の構造化JSONをCCCC/QueRyuで保存し、既存の `figure-diff` で比較できる。
+密度はグループ属性として構造差分に記録するが、新しい辺やCIの安全性を意味しない。
