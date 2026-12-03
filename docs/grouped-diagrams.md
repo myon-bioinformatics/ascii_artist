@@ -50,3 +50,21 @@ identity, absence of phantom edges, escaping, invalid inputs, bounds, CLI
 and the existing fence round trip. The existing Chromium capture lane checks
 both examples at 320 and 1280 px in both themes; its trace captures the DOM
 checks without expanding the published screenshot manifest.
+
+## Numbered steps with outcome branches
+
+A card or group may additionally specify `step` as an integer from 1 to 999.
+The same card renderer places a circular numeric marker to the left of its
+label and note; the accessible label includes the number. Unnumbered cards
+retain their original presentation. The caller supplies each number (including
+when using independent numbering within groups); numbers do not create edges,
+reorder rows, infer current/completed state, or implement task management.
+Use existing `tone` on unnumbered outcome cards and explicit DAG edges to
+connect the final step to those outcomes. See
+[`examples/lifecycle-diagram.json`](../examples/lifecycle-diagram.json), an
+illustrative five-step lifecycle with two outcomes. Existing CLI, Markdown
+fence, validation and responsive layout are unchanged. Narrow rows may stack.
+
+~~~sh
+python -S ascii_artist.py figure examples/lifecycle-diagram.json --to markdown
+~~~

@@ -558,3 +558,7 @@ Use the existing `diagram` figure with `layout="cards"` for responsive branches,
 nested groups, explicit labelled relations and optional status tones/icons.
 Placement never invents graph edges. See [grouped card diagrams](docs/grouped-diagrams.md)
 and `examples/grouped-diagram.json` / `examples/branch-diagram.json`.
+
+For a numbered procedure with final outcome branches, see
+[`examples/lifecycle-diagram.json`](examples/lifecycle-diagram.json). Set `step`
+on each numbered card; the presentation does not infer execution or progress.

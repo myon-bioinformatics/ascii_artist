@@ -1,0 +1,99 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "タスクのライフサイクル（設計例）",
+    "layout": "cards",
+    "nodes": [
+      {
+        "id": "received",
+        "label": "受付済み",
+        "note": "処理要求を受け取る",
+        "step": 1
+      },
+      {
+        "id": "waiting",
+        "label": "待機中",
+        "note": "キューに保持する",
+        "step": 2
+      },
+      {
+        "id": "assigned",
+        "label": "割当済み",
+        "note": "ワーカーに引き渡す",
+        "step": 3
+      },
+      {
+        "id": "running",
+        "label": "実行中",
+        "note": "進捗・資源・生存を観測する",
+        "step": 4
+      },
+      {
+        "id": "collection",
+        "label": "結果回収",
+        "note": "実行結果と証跡を回収する",
+        "step": 5
+      },
+      {
+        "id": "success",
+        "label": "正常完了",
+        "tone": "success"
+      },
+      {
+        "id": "failure",
+        "label": "異常・救急搬送",
+        "tone": "danger"
+      }
+    ],
+    "edges": [
+      {
+        "source": "received",
+        "target": "waiting"
+      },
+      {
+        "source": "waiting",
+        "target": "assigned"
+      },
+      {
+        "source": "assigned",
+        "target": "running"
+      },
+      {
+        "source": "running",
+        "target": "collection"
+      },
+      {
+        "source": "collection",
+        "target": "success",
+        "label": "正常"
+      },
+      {
+        "source": "collection",
+        "target": "failure",
+        "label": "異常"
+      }
+    ],
+    "rows": [
+      [
+        "received"
+      ],
+      [
+        "waiting"
+      ],
+      [
+        "assigned"
+      ],
+      [
+        "running"
+      ],
+      [
+        "collection"
+      ],
+      [
+        "success",
+        "failure"
+      ]
+    ]
+  }
+}

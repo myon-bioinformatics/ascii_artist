@@ -98,6 +98,7 @@ def assert_card_diagrams(page):
     for filename, left_id, right_id in (
         ("grouped-diagram.json", "decl", "obs"),
         ("branch-diagram.json", "normal", "abnormal"),
+        ("lifecycle-diagram.json", "success", "failure"),
     ):
         spec = art.parse_figure_json((ROOT / "examples" / filename).read_bytes())
         fragment = art.figure_html(spec)
@@ -119,6 +120,21 @@ def assert_card_diagrams(page):
                 else:
                     assert right["x"] >= left["x"] + left["width"], (filename, left, right)
                 assert left["width"] > 0 and right["width"] > 0
+                if filename == "lifecycle-diagram.json":
+                    markers = page.locator("[data-diagram-step-marker]")
+                    expect(markers).to_have_count(5)
+                    assert markers.all_text_contents() == ["1", "2", "3", "4", "5"]
+                    previous = None
+                    for step in range(1, 6):
+                        section = page.locator(f'[data-diagram-step="{step}"]')
+                        marker = section.locator("[data-diagram-step-marker]").bounding_box()
+                        title = section.locator(".ui-flow-card-title").bounding_box()
+                        assert marker and title and marker["width"] > 0
+                        assert marker["x"] + marker["width"] <= title["x"]
+                        if previous is not None:
+                            assert marker["y"] > previous
+                        previous = marker["y"]
+                    expect(page.locator("[aria-current]")).to_have_count(0)
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
