@@ -83,6 +83,8 @@ python -S ascii_artist.py figure-diff previous.json current.json --to markdown >
 
 `make_figure("grid", matrix=...)` は描画前の数値行列を作る。`items` に値・文字・色の明示対応を渡すと同じ構造から文字とセルを描画できる。`grid_from_text()` は文字列をその対応で行列へ戻す。`figure --to text|json|html|markdown` で既存経路から出力する。[行列の受け渡し契約](docs/array-space.md)。
 
+同じ形の色行列 `colors` と `show_values` を指定すれば任意の数値セルを表示できる。`kind=panel` は既存figureを並べる汎用構成で、数式（プレーンテキスト）や注記を添えられる。数学的な行列生成はPythDRagorasの責務。
+
 ## JSONの引き渡し前プレビュー
 
 JSONの波括弧・角括弧・カンマ・リテラルを既存の樹形図で表現する。

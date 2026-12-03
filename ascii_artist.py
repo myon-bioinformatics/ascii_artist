@@ -1832,7 +1832,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel")
 
 
 def _strict_json(source, *, name):
@@ -2411,7 +2411,7 @@ def _grid_items(items):
 
 def validate_grid(spec):
     """Detached row-major numeric matrix; row zero at top, no inferred meaning."""
-    _figure_fields(spec, ("matrix",), ("title", "caption", "items"))
+    _figure_fields(spec, ("matrix",), ("title", "caption", "items", "colors", "show_values"))
     raw = spec["matrix"]
     if type(raw) is not list or not 1 <= len(raw) <= 64:
         raise ValueError("grid needs 1..64 rows")
@@ -2433,6 +2433,22 @@ def validate_grid(spec):
         if any(v not in known for row in matrix for v in row):
             raise ValueError("grid palette does not cover every value")
         result["items"] = items
+    if "colors" in spec:
+        if "items" in spec:
+            raise ValueError("grid colors and categorical items are mutually exclusive")
+        colors = spec["colors"]
+        if (type(colors) is not list or len(colors) != len(matrix)
+                or any(type(row) is not list or len(row) != width for row in colors)):
+            raise ValueError("grid color rows must match matrix shape")
+        for row in colors:
+            if any(type(color) is not str or re.fullmatch(r"#[0-9A-Fa-f]{6}", color) is None
+                   for color in row):
+                raise ValueError("grid color must be #RRGGBB")
+        result["colors"] = [row[:] for row in colors]
+    if "show_values" in spec:
+        if type(spec["show_values"]) is not bool:
+            raise ValueError("show_values must be boolean")
+        result["show_values"] = spec["show_values"]
     return result
 
 
@@ -2469,22 +2485,34 @@ def grid_html(spec):
     esc = html.escape
     title = data.get("title") or "Grid"
     body = ""
-    if "items" in data:
-        items = {item["value"]: item for item in data["items"]}
+    if "items" in data or "colors" in data or data.get("show_values"):
+        items = {item["value"]: item for item in data.get("items", [])}
         height, width = len(data["matrix"]), len(data["matrix"][0])
         cells = []
         for y, row in enumerate(data["matrix"]):
             for x, value in enumerate(row):
-                item = items[value]
+                item = items.get(value, {})
+                color = data["colors"][y][x] if "colors" in data else item.get("color", "#eeeeee")
                 label = " · ".join(str(v) for v in (value, item.get("label"), item.get("note"))
                                    if v is not None and v != "")
                 cells.append(f'<rect data-grid-row="{y}" data-grid-column="{x}" '
                              f'data-grid-value="{esc(str(value), quote=True)}" '
-                             f'x="{x}" y="{y}" width="1" height="1" fill="{item["color"]}">'
+                             f'x="{x}" y="{y}" width="1" height="1" fill="{color}">'
                              + '<title>' + esc(label) + '</title></rect>')
+                if data.get("show_values"):
+                    shown = str(value)
+                    # Keep exact labels, shrink long labels; the numeric text
+                    # and title remain available even for tiny cells.
+                    size = min(.5, 1.35 / max(1, len(shown)))
+                    rgb = bytes.fromhex(color[1:])
+                    ink = "#ffffff" if 299*rgb[0]+587*rgb[1]+114*rgb[2] < 140000 else "#111111"
+                    cells.append(f'<text x="{x+.5}" y="{y+.5}" font-size="{size:.5g}" '
+                                 f'fill="{ink}" text-anchor="middle" dominant-baseline="central">'
+                                 + esc(shown) + '</text>')
         body = (f'<svg xmlns="http://www.w3.org/2000/svg" role="img" '
                 f'aria-label="{esc(title, quote=True)}" viewBox="0 0 {width} {height}" '
-                f'width="{width * 16}" height="{height * 16}" '
+                f'width="{width * (32 if data.get("show_values") else 16)}" '
+                f'height="{height * (32 if data.get("show_values") else 16)}" '
                 'style="max-width:100%;height:auto;display:block" shape-rendering="crispEdges">'
                 + "".join(cells) + '</svg>')
     caption = ('<p>' + esc(data["caption"]) + '</p>') if data.get("caption") else ""
@@ -2492,6 +2520,41 @@ def grid_html(spec):
             + '<figcaption>' + esc(title) + '</figcaption>' + body
             + '<pre style="overflow:auto">' + esc(grid_text(data)) + '</pre>'
             + caption + '</figure>')
+
+
+def _validate_panel(spec):
+    _figure_fields(spec, ("title", "figures"), ("columns", "formula", "caption"))
+    figures = spec["figures"]
+    if type(figures) is not list or not 1 <= len(figures) <= 8:
+        raise ValueError("panel needs 1..8 figures")
+    columns = spec.get("columns", 2)
+    if type(columns) is not int or not 1 <= columns <= 4:
+        raise ValueError("panel columns must be 1..4")
+    if any(type(child) is not dict or child.get("kind") == "panel" for child in figures):
+        raise ValueError("panel cannot contain another panel")
+    result = {"title": _flow_label(spec["title"], length=120),
+              "columns": columns, "figures": [validate_figure(child) for child in figures]}
+    for key in ("formula", "caption"):
+        if key in spec:
+            result[key] = _flow_label(spec[key], required=False)
+    return result
+
+
+def _panel_html(spec):
+    """Compose existing validated renderers; formula is plain escaped text."""
+    data = _validate_panel(spec)
+    esc = html.escape
+    children = "".join('<div style="min-width:0">' + figure_html(child) + '</div>'
+                       for child in data["figures"])
+    columns = data["columns"]
+    width = 100 / columns
+    formula = ('<p class="aa-panel-formula" style="text-align:center">'
+               + esc(data["formula"]) + '</p>') if data.get("formula") else ""
+    caption = '<p>' + esc(data["caption"]) + '</p>' if data.get("caption") else ""
+    return ('<figure class="ascii-artist-panel" style="min-width:0;max-width:100%;margin:1rem 0">'
+            + '<figcaption>' + esc(data["title"]) + '</figcaption>'
+            + f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(12rem,{width:.6g}% - 1rem)),1fr));gap:1rem">'
+            + children + '</div>' + formula + caption + '</figure>')
 
 
 def validate_figure(spec):
@@ -2502,7 +2565,7 @@ def validate_figure(spec):
     kind = _axis_choice(spec["kind"], FIGURE_KINDS, "figure kind")
     validators = {"flow": validate_flow, "axis": validate_axis,
                   "checklist": validate_checklist, "diagram": _validate_diagram_figure,
-                  "grid": validate_grid}
+                  "grid": validate_grid, "panel": _validate_panel}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -2529,6 +2592,9 @@ def figure_template(kind):
         return make_figure("grid", title="Untitled grid", matrix=[[0, 1], [1, 0]],
                            items=[{"value": 0, "char": " ", "color": "#eeeeee"},
                                   {"value": 1, "char": "#", "color": "#27865e"}])
+    if kind == "panel":
+        return make_figure("panel", title="Untitled panel", columns=2,
+                           figures=[figure_template("grid"), figure_template("axis")])
     return make_figure("checklist", title="Untitled checklist", sections=[
         {"heading": "Section", "items": [{"label": "Item", "state": "todo"}]}])
 
@@ -2542,7 +2608,7 @@ def figure_html(spec):
     """Render the validated figure using its canonical renderer only."""
     normalized = validate_figure(spec)
     renderers = {"flow": flow_html, "axis": axis_html, "checklist": checklist_html,
-                 "diagram": _diagram_figure_html, "grid": grid_html}
+                 "diagram": _diagram_figure_html, "grid": grid_html, "panel": _panel_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 

@@ -79,6 +79,37 @@ class GridTests(unittest.TestCase):
             with self.subTest(data=data), self.assertRaises(ValueError):
                 aa.validate_grid(data)
 
+    def test_explicit_colors_labels_and_panel(self):
+        matrix = [[1.25, -2.5], [0, 4]]
+        colors = [["#102030", "#ffffff"], ["#cccccc", "#338855"]]
+        grid = aa.make_figure("grid", title="Values", matrix=matrix, colors=colors, show_values=True)
+        source = copy.deepcopy(grid)
+        page = aa.figure_html(grid)
+        self.assertEqual(Cells(page).cells, [(y, x, str(v), colors[y][x])
+            for y, row in enumerate(matrix) for x, v in enumerate(row)])
+        self.assertIn(">1.25</text>", page)
+        self.assertIn(">-2.5</text>", page)
+        self.assertEqual(aa.grid_text(grid["data"]).split(), ["1.25", "-2.5", "0", "4"])
+        panel = aa.make_figure("panel", title="<script>", columns=2,
+            figures=[grid, aa.figure_template("grid")], formula="A ≈ UΣVᵀ <script>", caption="Note")
+        page = aa.figure_html(panel)
+        self.assertIn('class="ascii-artist-panel"', page)
+        self.assertEqual(page.count('class="ascii-artist-grid"'), 2)
+        self.assertIn("A ≈ UΣVᵀ &lt;script&gt;", page)
+        self.assertNotIn("<script>", page)
+        body = "\n".join(aa.figure_markdown(panel).splitlines()[1:-1])
+        self.assertEqual(aa.parse_figure_json(body), panel)
+        self.assertEqual(aa.figure_fence_html(body), page)
+        self.assertEqual(grid, source)
+        for bad in ({"colors": [["#ffffff"]]}, {"colors": [["url(x)", "#ffffff"]]*2},
+                    {"show_values": 1}, {"colors": colors, "items": ITEMS}):
+            with self.assertRaises(ValueError):
+                aa.make_figure("grid", matrix=matrix, **bad)
+        for bad in ({"figures": [panel]}, {"columns": 0}, {"figures": []}, {"columns": True}):
+            args = {"title": "bad", "figures": [grid], **bad}
+            with self.assertRaises(ValueError):
+                aa.make_figure("panel", **args)
+
     def test_cli(self):
         spec = aa.make_figure("grid", matrix=[[0, 1], [2, 3]], items=ITEMS)
         result = run_cli(ROOT / "ascii_artist.py", "figure", "-", "--to", "text",
