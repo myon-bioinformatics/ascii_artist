@@ -77,6 +77,7 @@ __all__ = [
     "grid_from_text",
     "grid_text",
     "grid_html",
+    "grid_svg",
 ]
 
 import argparse, csv, html, json, math, re, sys, unicodedata
@@ -2411,12 +2412,16 @@ def _grid_items(items):
 
 def validate_grid(spec):
     """Detached row-major numeric matrix; row zero at top, no inferred meaning."""
+    return _validate_grid(spec, limit=64)
+
+
+def _validate_grid(spec, *, limit):
     _figure_fields(spec, ("matrix",), ("title", "caption", "items", "colors", "show_values"))
     raw = spec["matrix"]
-    if type(raw) is not list or not 1 <= len(raw) <= 64:
-        raise ValueError("grid needs 1..64 rows")
-    if type(raw[0]) is not list or not 1 <= len(raw[0]) <= 64:
-        raise ValueError("grid needs 1..64 columns")
+    if type(raw) is not list or not 1 <= len(raw) <= limit:
+        raise ValueError(f"grid needs 1..{limit} rows")
+    if type(raw[0]) is not list or not 1 <= len(raw[0]) <= limit:
+        raise ValueError(f"grid needs 1..{limit} columns")
     width = len(raw[0])
     matrix = []
     for row in raw:
@@ -2479,6 +2484,52 @@ def grid_text(spec):
                      for row in rows)
 
 
+def _grid_svg(data, *, pixel_width=None, pixel_height=None):
+    esc = html.escape
+    title = data.get("title") or "Grid"
+    items = {item["value"]: item for item in data.get("items", [])}
+    height, width = len(data["matrix"]), len(data["matrix"][0])
+    cells = []
+    for y, row in enumerate(data["matrix"]):
+        for x, value in enumerate(row):
+            item = items.get(value, {})
+            color = data["colors"][y][x] if "colors" in data else item.get("color", "#eeeeee")
+            label = " · ".join(str(v) for v in (value, item.get("label"), item.get("note"))
+                               if v is not None and v != "")
+            cells.append(f'<rect data-grid-row="{y}" data-grid-column="{x}" '
+                         f'data-grid-value="{esc(str(value), quote=True)}" '
+                         f'x="{x}" y="{y}" width="1" height="1" fill="{color}">'
+                         + '<title>' + esc(label) + '</title></rect>')
+            if data.get("show_values"):
+                shown = str(value)
+                # Keep exact labels, shrink long labels; the numeric text
+                # and title remain available even for tiny cells.
+                size = min(.5, 1.35 / max(1, len(shown)))
+                rgb = bytes.fromhex(color[1:])
+                ink = "#ffffff" if 299*rgb[0]+587*rgb[1]+114*rgb[2] < 140000 else "#111111"
+                cells.append(f'<text x="{x+.5}" y="{y+.5}" font-size="{size:.5g}" '
+                             f'fill="{ink}" text-anchor="middle" dominant-baseline="central">'
+                             + esc(shown) + '</text>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" role="img" '
+            f'aria-label="{esc(title, quote=True)}" viewBox="0 0 {width} {height}" '
+            f'width="{pixel_width or width * (32 if data.get("show_values") else 16)}" '
+            f'height="{pixel_height or height * (32 if data.get("show_values") else 16)}" '
+            'style="max-width:100%;height:auto;display:block" shape-rendering="crispEdges">'
+            + "".join(cells) + '</svg>')
+
+
+def grid_svg(spec, *, pixel_width=None, pixel_height=None):
+    """Standalone SVG projection of the same numeric grid (up to 128² cells).
+
+    The embedded figure/Markdown contract remains bounded at 64².
+    """
+    for size in (pixel_width, pixel_height):
+        if size is not None and (type(size) is not int or not 1 <= size <= 8192):
+            raise ValueError("SVG pixel dimensions must be integers in 1..8192")
+    return _grid_svg(_validate_grid(spec, limit=128),
+                     pixel_width=pixel_width, pixel_height=pixel_height)
+
+
 def grid_html(spec):
     """Static cell projection; source values are never inferred from the drawing."""
     data = validate_grid(spec)
@@ -2486,35 +2537,7 @@ def grid_html(spec):
     title = data.get("title") or "Grid"
     body = ""
     if "items" in data or "colors" in data or data.get("show_values"):
-        items = {item["value"]: item for item in data.get("items", [])}
-        height, width = len(data["matrix"]), len(data["matrix"][0])
-        cells = []
-        for y, row in enumerate(data["matrix"]):
-            for x, value in enumerate(row):
-                item = items.get(value, {})
-                color = data["colors"][y][x] if "colors" in data else item.get("color", "#eeeeee")
-                label = " · ".join(str(v) for v in (value, item.get("label"), item.get("note"))
-                                   if v is not None and v != "")
-                cells.append(f'<rect data-grid-row="{y}" data-grid-column="{x}" '
-                             f'data-grid-value="{esc(str(value), quote=True)}" '
-                             f'x="{x}" y="{y}" width="1" height="1" fill="{color}">'
-                             + '<title>' + esc(label) + '</title></rect>')
-                if data.get("show_values"):
-                    shown = str(value)
-                    # Keep exact labels, shrink long labels; the numeric text
-                    # and title remain available even for tiny cells.
-                    size = min(.5, 1.35 / max(1, len(shown)))
-                    rgb = bytes.fromhex(color[1:])
-                    ink = "#ffffff" if 299*rgb[0]+587*rgb[1]+114*rgb[2] < 140000 else "#111111"
-                    cells.append(f'<text x="{x+.5}" y="{y+.5}" font-size="{size:.5g}" '
-                                 f'fill="{ink}" text-anchor="middle" dominant-baseline="central">'
-                                 + esc(shown) + '</text>')
-        body = (f'<svg xmlns="http://www.w3.org/2000/svg" role="img" '
-                f'aria-label="{esc(title, quote=True)}" viewBox="0 0 {width} {height}" '
-                f'width="{width * (32 if data.get("show_values") else 16)}" '
-                f'height="{height * (32 if data.get("show_values") else 16)}" '
-                'style="max-width:100%;height:auto;display:block" shape-rendering="crispEdges">'
-                + "".join(cells) + '</svg>')
+        body = _grid_svg(data)
     caption = ('<p>' + esc(data["caption"]) + '</p>') if data.get("caption") else ""
     return ('<figure class="ascii-artist-grid" style="min-width:0;max-width:100%;margin:1rem 0">'
             + '<figcaption>' + esc(title) + '</figcaption>' + body
