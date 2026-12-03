@@ -71,6 +71,8 @@ __all__ = [
     "figure_html",
     "figure_markdown",
     "figure_fence_html",
+    "diagram_diff",
+    "compare_diagram_figures",
 ]
 
 import argparse, csv, html, json, math, re, sys, unicodedata
@@ -2422,6 +2424,118 @@ def figure_fence_html(source):
     return figure_html(parse_figure_json(source))
 
 
+def _comparison_data(spec):
+    normalized = validate_figure(spec)
+    if normalized["kind"] != "diagram" or normalized["data"]["layout"] != "cards":
+        raise ValueError("comparison requires two card diagram figures")
+    return normalized["data"]
+
+
+def _comparison_changes(before, after):
+    def classify(left, right):
+        old, new = left.keys(), right.keys()
+        shared = old & new
+        return {
+            "added": sorted(new - old),
+            "removed": sorted(old - new),
+            "changed": sorted(k for k in shared if left[k] != right[k]),
+            "unchanged": sorted(k for k in shared if left[k] == right[k]),
+        }
+
+    def nodes(data):
+        return {n["id"]: {k: v for k, v in n.items() if k != "rows"}
+                for n in data["nodes"]}
+
+    def edges(data):
+        return {(e["source"], e["target"], e["label"]):
+                (e.get("style", "solid"), e.get("tone", "neutral"))
+                for e in data["edges"]}
+
+    def placements(data):
+        return (data["rows"], {n["id"]: n["rows"] for n in data["nodes"]
+                               if "rows" in n})
+
+    edge_changes = classify(edges(before), edges(after))
+    return {
+        "nodes": classify(nodes(before), nodes(after)),
+        "edges": {state: [{"source": s, "target": t, "label": label}
+                          for s, t, label in identities]
+                  for state, identities in edge_changes.items()},
+        "layout_changed": placements(before) != placements(after),
+        "figure_fields_changed": [k for k in ("title", "caption", "connections", "appearance")
+                                  if before.get(k, "") != after.get(k, "")],
+    }
+
+
+def diagram_diff(before, after):
+    """Compare validated card figures by node ID and (source, target, label).
+
+    Node attributes excluding rows and edge style/tone changes are reported
+    separately from placement. Input order alone is not an identity change.
+    No file/cache access, workflow interpretation or execution inference.
+    """
+    return _comparison_changes(_comparison_data(before), _comparison_data(after))
+
+
+def compare_diagram_figures(before, after, *, title="Diagram comparison",
+                            before_label="Before", after_label="After"):
+    """Return changes, source-to-render ID maps and a regular card figure.
+
+    The result is a presentation derivative, not a replacement for either
+    input snapshot. Existing diagram size/depth limits still apply.
+    """
+    previous, current = _comparison_data(before), _comparison_data(after)
+    changes = _comparison_changes(previous, current)
+    identities = sorted({n["id"] for data in (previous, current)
+                         for n in data["nodes"]})
+    ranks = {identity: i for i, identity in enumerate(identities)}
+    node_states = {identity: state for state, ids in changes["nodes"].items()
+                   for identity in ids}
+    edge_states = {(e["source"], e["target"], e["label"]): state
+                   for state, edges in changes["edges"].items() for e in edges}
+    tones = {"added": "success", "removed": "danger",
+             "changed": "warning", "unchanged": "neutral"}
+    markers = {"added": "+", "removed": "−", "changed": "~", "unchanged": ""}
+    nodes, edges, maps = [], [], {}
+    for side, data, label in (("before", previous, before_label),
+                              ("after", current, after_label)):
+        mapping = {n["id"]: f"{side}:{ranks[n['id']]}" for n in data["nodes"]}
+        maps[side] = mapping
+
+        def remap(rows):
+            return [[mapping[identity] for identity in row] for row in rows]
+
+        nodes.append({"id": side, "label": label, "rows": remap(data["rows"])})
+        for original in data["nodes"]:
+            node = dict(original)
+            state = node_states[original["id"]]
+            node.update(id=mapping[original["id"]], tone=tones[state],
+                        icon=markers[state])
+            if "rows" in original:
+                node["rows"] = remap(original["rows"])
+            nodes.append(node)
+        for original in data["edges"]:
+            edge = dict(original)
+            state = edge_states[(edge["source"], edge["target"], edge["label"])]
+            edge.update(source=mapping[original["source"]],
+                        target=mapping[original["target"]], tone=tones[state])
+            edges.append(edge)
+
+    def counts(kind):
+        return "/".join(str(len(changes[kind][state]))
+                        for state in ("added", "removed", "changed", "unchanged"))
+
+    figure = make_figure(
+        "diagram", title=title, layout="cards", connections="lines",
+        appearance="tinted", rows=[["before", "after"]], nodes=nodes, edges=edges,
+        caption=("Added / removed / changed / unchanged: nodes " + counts("nodes")
+                 + "; edges " + counts("edges")
+                 + ("; placement changed" if changes["layout_changed"] else "")
+                 + ". + added, − removed, ~ changed. Snapshot comparison only."),
+    )
+    return {"changes": changes, "node_ids": maps, "figure": figure}
+
+
 def _cli_flow(args):
     budget = FLOW_MAX_INPUT + (FLOW_MAX_PATCH if args.command == "flow-patch" else 0)
     raw = sys.stdin.buffer.read(budget + 1)
@@ -2588,6 +2702,13 @@ def _cli_parser() -> argparse.ArgumentParser:
     figure.add_argument("input", nargs="?", default="-", metavar="FILE",
                         help="JSON source, - reads stdin; cache files are paths")
     figure.add_argument("--to", choices=("html", "json", "markdown"), default="html")
+    comparison = commands.add_parser("figure-diff", help="compare two card figure snapshots", allow_abbrev=False)
+    comparison.add_argument("before", metavar="BEFORE")
+    comparison.add_argument("after", metavar="AFTER")
+    comparison.add_argument("--to", choices=("diff", "json", "html", "markdown"), default="markdown")
+    comparison.add_argument("--title", default="Diagram comparison")
+    comparison.add_argument("--before-label", default="Before")
+    comparison.add_argument("--after-label", default="After")
     scratch = commands.add_parser("figure-template", help="create a valid scratch JSON figure", allow_abbrev=False)
     scratch.add_argument("kind", choices=FIGURE_KINDS)
     cards = commands.add_parser("flow-cards", help="render bounded JSON cards from stdin", allow_abbrev=False)
@@ -2626,6 +2747,23 @@ def main(argv: Iterable[str] | None = None) -> int:
                 text = figure_markdown(spec)
             else:
                 text = json.dumps(spec, ensure_ascii=False, indent=2, allow_nan=False)
+        elif args.command == "figure-diff":
+            if args.before == args.after == "-":
+                raise ValueError("only one comparison input can be stdin")
+            before = parse_figure_json(_cli_figure_bytes(args.before))
+            after = parse_figure_json(_cli_figure_bytes(args.after))
+            if args.to == "diff":
+                text = json.dumps(diagram_diff(before, after), ensure_ascii=False, indent=2)
+            else:
+                result = compare_diagram_figures(before, after, title=args.title,
+                                                 before_label=args.before_label,
+                                                 after_label=args.after_label)
+                if args.to == "html":
+                    text = figure_html(result["figure"])
+                elif args.to == "markdown":
+                    text = figure_markdown(result["figure"])
+                else:
+                    text = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False)
         elif args.command == "axis-chart":
             text = _cli_axis(args.input)
         elif args.command in ("flow-cards", "flow-patch"):
@@ -2667,7 +2805,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         print(f"ascii_artist.py: error: {exc}", file=sys.stderr)
         return 2
     output = text if not text or text.endswith("\n") else text + "\n"
-    if args.command in ("flow-cards", "flow-patch", "axis-chart", "figure", "figure-template", "json-tree") and hasattr(sys.stdout, "buffer"):
+    if args.command in ("flow-cards", "flow-patch", "axis-chart", "figure", "figure-template", "json-tree", "figure-diff") and hasattr(sys.stdout, "buffer"):
         # Card-flow JSON/HTML is UTF-8 even when redirected Windows stdout is not.
         sys.stdout.buffer.write(output.encode("utf-8"))
     else:
