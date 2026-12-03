@@ -6,7 +6,7 @@
 
 [Icon](https://myon-bioinformatics.github.io/ascii_artist/icon.png) · [Favicon](https://myon-bioinformatics.github.io/ascii_artist/favicon.png)
 
-**Python compatibility:** supports Python 3.11+, declared in `pyproject.toml`; the main pytest matrix tests Python 3.12 and 3.15; the independent runtime and platform checks remain in `runtime-compatibility.yml`.
+**Python compatibility:** supports Python 3.11+, declared in `pyproject.toml`; the main pytest matrix tests Python 3.12 and 3.15; the runtime and platform checks are consolidated in `ci.yml`.
 ✅ 3.12 confirmed by SHA comparison / 🧪 built and tested on the newest 3.x / ⭐ recommended: the newest 3.x.
 
 Documentation-only changes use the shared change detector and skip the multi-version Python test matrix; code and workflow changes still run the full matrix.
@@ -484,8 +484,7 @@ Public source placement and automatic Python CI updates: [vendor automation](doc
 
 The standard-library runtime, including standalone and vendored copies, supports
 Python 3.11+. This is the supported/tested floor, not a claim that older
-interpreters cannot execute any part of the module. The separate
-`runtime-compatibility` CI lane executes
+interpreters cannot execute any part of the module. The primary CI and its shared runtime/portability lanes execute
 behavior tests with `python -S`, without installing pytest or any third-party
 package. Development/test environments use Python 3.11+ and a committed uv lock:
 
@@ -507,7 +506,7 @@ CI pins setup-uv v10.4.1 by full commit SHA, gets Python from it
 (`actions/setup-python` is not used), and uses the latest uv. Setup actions
 using Node 24 require runner 2.327.1 or newer (GitHub-hosted runners are used).
 
-CI also exercises the stdlib runtime floor and Python 3.14 on Windows and macOS.
+CI also exercises the stdlib runtime floor and Python 3.15 on Windows and macOS.
 Dependency-bearing portability tests use locked uv environments on Python 3.11+;
 raw JUnit reports from both operating systems are required by the identity collector.
 
