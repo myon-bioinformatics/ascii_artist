@@ -166,7 +166,8 @@ class CardDiagramTests(unittest.TestCase):
 
     def test_line_examples_preserve_exact_relations_and_fallback(self):
         for filename in ("handoff-lines.json", "parallel-lanes.json",
-                         "mutation-comparison.json", "batch-comparison.json"):
+                         "mutation-comparison.json", "batch-comparison.json",
+                         "evidence-reuse.json", "snapshot-transfer.json"):
             with self.subTest(filename=filename):
                 spec = aa.validate_figure(load_example(filename))
                 fragment = aa.figure_html(spec)
@@ -178,12 +179,34 @@ class CardDiagramTests(unittest.TestCase):
                             for _, a in tags if "data-diagram-edge-source" in a]
                 self.assertCountEqual(expected, routed)
                 self.assertCountEqual(expected, fallback)
+                arrows = [a["data-diagram-arrow-target"] for _, a in tags
+                          if "data-diagram-arrow-target" in a]
+                self.assertCountEqual(arrows, set(target for _, target in expected))
                 self.assertNotIn("<script>", fragment)
                 self.assertIn("@container ascii-card-rows", fragment)
                 body = "\n".join(aa.figure_markdown(spec).splitlines()[1:-1])
                 self.assertEqual(aa.figure_fence_html(body), fragment)
         fragment = aa.figure_html(load_example("parallel-lanes.json"))
         self.assertEqual(fragment.count('stroke-dasharray="5 4"'), 3)
+
+    def test_direction_heads_do_not_duplicate_fanin_or_accept_markup(self):
+        spec = aa.make_figure(
+            "diagram", title="Merge", layout="cards", connections="lines",
+            nodes=[{"id": n, "label": n} for n in ("a", "b", "c<&>")],
+            edges=[{"source": n, "target": "c<&>", "style": "dashed",
+                    "tone": "warning"} for n in ("a", "b")],
+            rows=[["a", "b"], ["c<&>"]],
+        )
+        fragment = aa.figure_html(spec)
+        tags = Tags(fragment).tags
+        heads = [a for tag, a in tags if tag == "polyline" and "data-diagram-arrow-target" in a]
+        self.assertEqual(len(heads), 1)
+        self.assertEqual(heads[0]["data-diagram-arrow-target"], "c<&>")
+        self.assertEqual(heads[0]["points"], "493,26 500,33 507,26")
+        self.assertEqual(heads[0]["style"], "stroke:#b87c2d")
+        self.assertNotIn("stroke-dasharray", heads[0])
+        self.assertEqual(fragment.count('data-diagram-line-source='), 2)
+        self.assertEqual(fragment.count('data-diagram-edge-source='), 2)
 
     def test_line_fallback_for_crossing_labelled_or_nonadjacent_edges(self):
         for edges in (
@@ -200,6 +223,7 @@ class CardDiagramTests(unittest.TestCase):
             )
             fragment = aa.figure_html(spec)
             self.assertNotIn("data-diagram-line-source", fragment)
+            self.assertNotIn("data-diagram-arrow-target", fragment)
             self.assertEqual(fragment.count("data-diagram-edge-source"), len(edges))
 
     def test_line_modes_strict_and_compact_icons_are_escaped(self):
