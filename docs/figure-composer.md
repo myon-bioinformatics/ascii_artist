@@ -117,3 +117,43 @@ page = markdown.markdown_to_html(
 - 本文とURLのエスケープ、`javascript:` の拒否、JSON重複キー、NaN/Infinity、大容量入力の不正系を試す。
 - Python 3.12/3.15および標準ライブラリだけの `python -S` で回帰を行う。
 - 呼び出し元で既存 vendor SHA を変更するときは、各利用先で実際の入力／出力を照合してから固定SHAを更新する。互換ラッパーでごまかさない。
+
+## 前後の構造化図を比較する
+
+`diagram_diff(before, after)` は既存の `ascii-artist-figure/1` の
+`kind=diagram, layout=cards` の二つのスナップショットを検証し、節点IDと
+辺の (source, target, label) をキーに、added / removed / changed / unchanged
+を機械可読なJSONとして返す。節点の属性（rows以外）や辺のstyle/toneの変更は
+changed、配置の変更はlayout_changedとして分離する。図の題・キャプション・
+接続表示・外観設定の違いはfigure_fields_changedに記録する。
+同名の別IDやラベルの異なる並列辺を混同しない。配列順だけの変更は節点・辺の
+追加削除にならないが、明示的な行配置の順序は比較対象である。
+
+~~~python
+from ascii_artist import compare_diagram_figures, figure_markdown, figure_html
+
+result = compare_diagram_figures(previous, current,
+    title="CI構造比較（記録された構造のみ）",
+    before_label="前回のCI", after_label="今回のCI")
+source = figure_markdown(result["figure"])
+fragment = figure_html(result["figure"])
+changes = result["changes"]
+~~~
+
+~~~
+python -S ascii_artist.py figure-diff old.json new.json --to diff
+python -S ascii_artist.py figure-diff old.json new.json --to json
+python -S ascii_artist.py figure-diff old.json new.json --to markdown
+python -S ascii_artist.py figure-diff old.json new.json --to html
+~~~
+
+diffは構造差分だけ、jsonは差分・描画用図・元IDから描画IDへの対応表を含む。
+Markdown/HTMLは既存のカードDAGレンダラーとascii-figureフェンスを使用。
+比較図では追加・削除・変更に色と記号を割り当て、元の配色・アイコンを
+比較用に置き換える。描画IDはスナップショットごとに分離し、辺や包含関係を
+勝手に追加しない。元のスナップショットは保持する。比較図全体には既存の
+64節点・256辺・6階層の上限が適用される（比較用の親カードも含む）。
+上限を超える場合は --to diff で構造差分を得られる。入力は各256KiB以内、
+stdinは一方だけ指定できる。キャッシュ取得・保存・SHA照合は既存の
+CCCC/QueRyu、バイト差分伝送はTalkCompress、実際のCI証跡はその所有者が担当。
+図の差分はCIの影響範囲・実行結果やテスト省略可能性の証明ではない。
