@@ -250,3 +250,13 @@ class ScriptsDescribeThemselves(unittest.TestCase):
         for path in sorted(root.glob("*.py")):
             if path.name != "conftest.py":
                 fleet.check_imports(root, path.name)
+
+
+def test_shared_failure_handoff_declarations():
+    # Repository-specific expectations using the existing shared job reader.
+    job = fleet.workflow_job(ROOT, "failure-identity")
+    assert "    needs: [changes, resolve-vendor, test, vendor-locked]" in job
+    assert "    if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}" in job
+    assert "      producer-failed: ${{ contains(needs.*.result, 'failure') }}" in job
+    assert "      contents: read" in job
+    assert "      actions: read" in job
