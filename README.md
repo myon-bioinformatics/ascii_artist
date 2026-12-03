@@ -64,6 +64,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `figure_markdown()`
 - `figure_fence_html()`
 - `diagram_diff()` / `compare_diagram_figures()` — compare saved card figures and render the result through the existing figure API.
+- `validate_grid()` / `grid_from_text()` / `grid_text()` / `grid_html()` — row-major numeric grid and explicit ASCII/cell projections.
 
 ## 汎用図表の組み立て / Figure composition
 
@@ -77,6 +78,10 @@ python -S ascii_artist.py figure-diff previous.json current.json --to markdown >
 ```
 
 [仕様と責務・不正入力のルール](docs/figure-composer.md) · [架空の進捗図例](examples/figure-checklist.json)
+
+## 行列・セルの共通データ
+
+`make_figure("grid", matrix=...)` は描画前の数値行列を作る。`items` に値・文字・色の明示対応を渡すと同じ構造から文字とセルを描画できる。`grid_from_text()` は文字列をその対応で行列へ戻す。`figure --to text|json|html|markdown` で既存経路から出力する。[行列の受け渡し契約](docs/array-space.md)。
 
 ## JSONの引き渡し前プレビュー
 
