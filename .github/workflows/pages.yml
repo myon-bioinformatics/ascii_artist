@@ -1,6 +1,16 @@
 name: Pages
 
 on:
+  workflow_call:
+    inputs:
+      checkout-ref:
+        description: Exact resulting commit from follow-main
+        type: string
+        required: true
+      checkout-tree:
+        description: Exact resulting tree from follow-main
+        type: string
+        required: true
   push:
     branches: [main]
     paths:
@@ -44,7 +54,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
+      - name: Verify scheduled Pages checkout identity
+        if: inputs.checkout-ref != '' || inputs.checkout-tree != ''
+        shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ inputs.checkout-ref }}
+          EXPECTED_TREE: ${{ inputs.checkout-tree }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: "latest"
@@ -70,7 +89,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
+      - name: Verify scheduled Pages checkout identity
+        if: inputs.checkout-ref != '' || inputs.checkout-tree != ''
+        shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ inputs.checkout-ref }}
+          EXPECTED_TREE: ${{ inputs.checkout-tree }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
       - name: Check out pinned BrowserTestKit validators
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,11 +143,11 @@ jobs:
           mkdir -p _site/demos && cp docs/evidence/browser.gif _site/demos/   # 🎞 the guide's GIF tab
       - name: Assert ASCII, card flows and diagnostics, then capture
         env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_SHA: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
         run: python scripts/capture_pages.py --sha "$EXPECTED_SHA"
       - name: Validate required images and canonical receipt
         env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_SHA: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
         run: |
           python3 -S .browser-test-kit/tools/btk.py check-capture-evidence test-results/pages \
             --expect chromium --captures ascii-output.png,repository-diagnostics.png,flow-github-like-320.png,flow-github-like-1280.png,flow-modern-320.png,flow-modern-1280.png \

@@ -441,3 +441,46 @@ def test_capture_main_preserves_cli_default_argv(tmp_path):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_scheduled_checks_use_resulting_revision_not_event_sha():
+    ci = _workflow()
+    jobs = ci["jobs"]
+    ref = "${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}"
+    for name in ("resolve-vendor", "vendor-locked", "test", "python-result-parity", "portability"):
+        job = jobs[name]
+        assert "follow-main" in job["needs"]
+        checkout = next(step for step in job["steps"] if step.get("uses", "").startswith("actions/checkout@"))
+        assert checkout["with"]["ref"] == ref
+    for name in ("resolve-vendor", "vendor-locked"):
+        verify = next(step for step in jobs[name]["steps"] if step.get("name") == "Verify scheduled checkout identity")
+        assert verify["if"] == "github.event_name == 'schedule'"
+        assert verify["env"] == {
+            "EXPECTED_COMMIT": "${{ needs.follow-main.outputs.result-commit-sha }}",
+            "EXPECTED_TREE": "${{ needs.follow-main.outputs.result-tree-sha }}",
+        }
+        assert 'test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"' in verify["run"]
+        assert "HEAD^{tree}" in verify["run"] and "$EXPECTED_TREE" in verify["run"]
+    for name in ("test", "python-result-parity", "runtime", "portability", "pages-after-follow"):
+        assert "needs.resolve-vendor.result == 'success'" in jobs[name]["if"]
+    runtime = jobs["runtime"]["with"]
+    assert "needs.follow-main.outputs.result-commit-sha" in runtime["checkout-ref"]
+    assert "needs.follow-main.outputs.result-tree-sha" in runtime["checkout-tree"]
+    pages = jobs["pages-after-follow"]
+    assert pages["uses"] == "./.github/workflows/pages.yml"
+    assert "needs.follow-main.outputs.result-commit-sha != github.sha" in pages["if"]
+    assert pages["with"] == {
+        "checkout-ref": "${{ needs.follow-main.outputs.result-commit-sha }}",
+        "checkout-tree": "${{ needs.follow-main.outputs.result-tree-sha }}",
+    }
+    import yaml
+    page = yaml.load((ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+    assert set(page["on"]["workflow_call"]["inputs"]) == {"checkout-ref", "checkout-tree"}
+    for name in ("checks", "build"):
+        steps = page["jobs"][name]["steps"]
+        assert steps[0]["with"]["ref"] == "${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}"
+        assert steps[1]["name"] == "Verify scheduled Pages checkout identity"
+    for step in page["jobs"]["build"]["steps"]:
+        if "EXPECTED_SHA" in step.get("env", {}):
+            assert step["env"]["EXPECTED_SHA"] == "${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}"
+    assert jobs["follow-main"]["with"]["junit-report"] == "true"

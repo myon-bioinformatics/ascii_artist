@@ -13,7 +13,8 @@ concurrency:
 jobs:
   python-result-parity:
     name: Python result parity
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    needs: [follow-main, resolve-vendor]
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.resolve-vendor.result == 'success') }}
     permissions:
       contents: read
     runs-on: ubuntu-26.04
@@ -22,6 +23,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
       - name: Compare Python 3.15 and 3.12 results
         uses: myon-bioinformatics/myon-bioinformatics/.github/actions/compare-python-results@main
         with:
@@ -32,14 +34,24 @@ jobs:
   resolve-vendor:
     permissions:
       contents: read
-    needs: changes
-    if: needs.changes.outputs.product_changed == 'true'
+    needs: [changes, follow-main]
+    if: ${{ !cancelled() && ((github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name != 'schedule' && needs.changes.outputs.product_changed == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
+      - name: Verify scheduled checkout identity
+        if: github.event_name == 'schedule'
+        shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ needs.follow-main.outputs.result-commit-sha }}
+          EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: "latest"
@@ -86,8 +98,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-    needs: [changes, resolve-vendor]
-    if: needs.changes.outputs.product_changed == 'true'
+    needs: [changes, follow-main, resolve-vendor]
+    if: ${{ !cancelled() && needs.resolve-vendor.result == 'success' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -98,6 +110,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
@@ -207,7 +220,7 @@ jobs:
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-actionlint.yml@main
 
   failure-identity:
-    needs: [changes, resolve-vendor, test, vendor-locked, actionlint, python-result-parity, runtime, portability]
+    needs: [changes, follow-main, resolve-vendor, test, vendor-locked, actionlint, python-result-parity, runtime, portability, pages-after-follow]
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
@@ -215,16 +228,17 @@ jobs:
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main
     with:
       producer-failed: ${{ contains(needs.*.result, 'failure') }}
-      commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}
-      expected-reports: ${{ github.event_name == 'pull_request' && '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml"]' || (github.event_name == 'schedule' || (needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false')) && '["junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-latest/portability-macos-latest.xml"]' || '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-latest/portability-macos-latest.xml"]' }}
+      commit-sha: ${{ github.event_name == 'schedule' && needs.follow-main.outputs.result-commit-sha || (github.event_name != 'schedule' && (github.event.pull_request.head.sha || github.sha)) || '' }}
+      log-only: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' }}
+      expected-reports: ${{ (github.event_name == 'schedule' && needs.follow-main.result != 'success') && '[]' || github.event_name == 'pull_request' && '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml"]' || (github.event_name != 'schedule' && needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false') && '["junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-latest/portability-macos-latest.xml"]' || '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-latest/portability-macos-latest.xml"]' }}
       artifact-pattern: "junit-*"
       output-artifact: "failure-identity"
 
   vendor-locked:
     permissions:
       contents: read
-    needs: changes
-    if: needs.changes.outputs.product_changed == 'true'
+    needs: [changes, follow-main]
+    if: ${{ !cancelled() && ((github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name != 'schedule' && needs.changes.outputs.product_changed == 'true')) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -235,6 +249,16 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
+        ref: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
+    - name: Verify scheduled checkout identity
+      if: github.event_name == 'schedule'
+      shell: bash
+      env:
+        EXPECTED_COMMIT: ${{ needs.follow-main.outputs.result-commit-sha }}
+        EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}
+      run: |
+        test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+        test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: '26'
@@ -333,19 +357,22 @@ jobs:
     timeout-minutes: 20
 
   runtime:
-    needs: changes
-    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    needs: [changes, follow-main, resolve-vendor]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && (github.event_name != 'schedule' || needs.resolve-vendor.result == 'success') }}
     permissions:
       contents: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-stdlib-runtime.yml@main
     with:
       # Main product CI already exercises 3.12/3.15 without site-packages.
-      python-versions: ${{ needs.changes.outputs.product_changed == 'true' && '["3.11"]' || '["3.11","3.15"]' }}
+      python-versions: ${{ (github.event_name == 'schedule' || needs.changes.outputs.product_changed == 'true') && '["3.11"]' || '["3.11","3.15"]' }}
       extra-runners: '[{"os":"windows-latest","python":"3.15"},{"os":"macos-latest","python":"3.15"}]'
+      checkout-ref: ${{ github.event_name == 'schedule' && needs.follow-main.outputs.result-commit-sha || '' }}
+      checkout-tree: ${{ github.event_name == 'schedule' && needs.follow-main.outputs.result-tree-sha || '' }}
       commands: python -S -m unittest discover -s tests -p test_ascii_artist.py -v
 
   portability:
-    if: github.event_name != 'pull_request'
+    needs: [follow-main, resolve-vendor]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && (github.event_name != 'schedule' || needs.resolve-vendor.result == 'success') }}
     permissions:
       contents: read
     name: Locked development (${{ matrix.os }})
@@ -362,6 +389,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: "latest"
@@ -405,6 +433,20 @@ jobs:
       contents: write
     with:
       node-version: "26"
+      junit-report: true
       check: |
         mkdir -p build/shared && curl -fsSLo build/shared/xprobe.py https://raw.githubusercontent.com/myon-bioinformatics/xprobe/main/xprobe.py
-        PYTHONPATH=build/shared uv run --locked python -m pytest -q
+        PYTHONPATH=build/shared uv run --locked python -m pytest -q --junitxml="$RUNNER_TEMP/follow-main-junit.xml"
+
+  # Reuse the existing Pages workflow only for an actual scheduled update.
+  pages-after-follow:
+    needs: [follow-main, resolve-vendor]
+    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.resolve-vendor.result == 'success' && needs.follow-main.outputs.result-commit-sha != github.sha }}
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    with:
+      checkout-ref: ${{ needs.follow-main.outputs.result-commit-sha }}
+      checkout-tree: ${{ needs.follow-main.outputs.result-tree-sha }}
