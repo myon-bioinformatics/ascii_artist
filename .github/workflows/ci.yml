@@ -40,18 +40,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
           persist-credentials: false
           ref: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
-      - name: Verify scheduled checkout identity
+      - name: Reject mismatched scheduled checkout
+        if: github.event_name == 'schedule' && (needs.follow-main.outputs.result-commit-sha == '' || needs.follow-main.outputs.result-tree-sha == '' || steps.checkout.outputs.commit != needs.follow-main.outputs.result-commit-sha)
+        run: exit 1
+      - name: Verify scheduled checkout tree
         if: github.event_name == 'schedule'
-        shell: bash
         env:
-          EXPECTED_COMMIT: ${{ needs.follow-main.outputs.result-commit-sha }}
           EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}
-        run: |
-          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
-          test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+        run: git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
           version: "latest"
@@ -247,18 +247,18 @@ jobs:
         - '3.12'
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      id: checkout
       with:
         persist-credentials: false
         ref: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
-    - name: Verify scheduled checkout identity
+    - name: Reject mismatched scheduled checkout
+      if: github.event_name == 'schedule' && (needs.follow-main.outputs.result-commit-sha == '' || needs.follow-main.outputs.result-tree-sha == '' || steps.checkout.outputs.commit != needs.follow-main.outputs.result-commit-sha)
+      run: exit 1
+    - name: Verify scheduled checkout tree
       if: github.event_name == 'schedule'
-      shell: bash
       env:
-        EXPECTED_COMMIT: ${{ needs.follow-main.outputs.result-commit-sha }}
         EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}
-      run: |
-        test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
-        test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+      run: git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: '26'
