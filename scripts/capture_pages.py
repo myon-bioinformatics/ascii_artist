@@ -91,6 +91,37 @@ def capture_card_flows(page, base: str, results: Path, spec: dict) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def assert_card_diagrams(page):
+    """Exercise the actual card diagram HTML in the existing Chromium lane."""
+    from playwright.sync_api import expect
+
+    for filename, left_id, right_id in (
+        ("grouped-diagram.json", "decl", "obs"),
+        ("branch-diagram.json", "normal", "abnormal"),
+    ):
+        spec = art.parse_figure_json((ROOT / "examples" / filename).read_bytes())
+        fragment = art.figure_html(spec)
+        for theme in ("github-like", "modern"):
+            for width in (320, 1280):
+                page.set_viewport_size({"width": width, "height": 900})
+                page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                                 '<style>' + art.flow_css(theme=theme) + '</style>'
+                                 '<main class="ui-page">' + fragment + '</main>')
+                expect(page.locator("[data-diagram-node]")).to_have_count(len(spec["data"]["nodes"]))
+                expect(page.locator("[data-diagram-edge-source]")).to_have_count(len(spec["data"]["edges"]))
+                expect(page.locator("script")).to_have_count(0)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                left = page.locator(f'[data-diagram-node="{left_id}"]').bounding_box()
+                right = page.locator(f'[data-diagram-node="{right_id}"]').bounding_box()
+                assert left and right
+                if width == 320:
+                    assert right["y"] >= left["y"] + left["height"], (filename, left, right)
+                else:
+                    assert right["x"] >= left["x"] + left["width"], (filename, left, right)
+                assert left["width"] > 0 and right["width"] > 0
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 def assert_in_view(locator, page) -> None:
     locator.scroll_into_view_if_needed()
     box = locator.bounding_box()
@@ -156,6 +187,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_in_view(metadata, page)
                 page.screenshot(path=results / "repository-diagnostics.png", animations="disabled")
                 capture_card_flows(page, base, results, expected_cards)
+                assert_card_diagrams(page)
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *CARD_CAPTURES):
                     data = (results / filename).read_bytes()
                     viewport = {"width": int(filename.rsplit("-", 1)[1].split(".")[0]), "height": 900} if filename in CARD_CAPTURES else receipt["viewport"]

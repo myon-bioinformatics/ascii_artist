@@ -1592,10 +1592,16 @@ def validate_flow(spec):
             result[key] = spec[key]
     return result
 
-def _card_html(card):
-    title = '<strong class="ui-flow-card-title">' + html.escape(card["title"]) + '</strong>'
-    note = ('<span class="ui-flow-card-note">' + html.escape(card["note"]) + '</span>') if card["note"] else ""
-    return '<div class="ui-flow-card">' + title + note + '</div>'
+def _card_html(card, *, embedded=False):
+    # The composed diagram owns the outer border and layout. Reuse the same
+    # escaped title/note markup, with local styles when no flow CSS is present.
+    body_style = (' style="border:0;padding:0;background:transparent;'
+                  'text-align:center;overflow-wrap:anywhere"' if embedded else "")
+    title_style = ' style="display:block;font-weight:750;line-height:1.4"' if embedded else ""
+    note_style = ' style="display:block;margin-top:.35em;color:var(--ui-muted,inherit)"' if embedded else ""
+    title = '<strong class="ui-flow-card-title"' + title_style + '>' + html.escape(card["title"]) + '</strong>'
+    note = ('<span class="ui-flow-card-note"' + note_style + '>' + html.escape(card["note"]) + '</span>') if card["note"] else ""
+    return '<div class="ui-flow-card"' + body_style + '>' + title + note + '</div>'
 
 def flow_html(spec):
     """Render an escaped static figure fragment without styles or scripts."""
@@ -2019,8 +2025,161 @@ def checklist_html(spec):
     return ''.join(parts)
 
 
+# The grouped card presentation is another view of the existing DAG, not a
+# new graph model. Containment/row order never creates an edge.
+_CARD_DIAGRAM_TONES = {
+    "neutral": "var(--ui-border,currentColor)",
+    "accent": "var(--ui-accent,#9165c4)",
+    "info": "#318ca8",
+    "success": "#27865e",
+    "warning": "#b87c2d",
+    "danger": "#c44747",
+}
+
+
+def _validate_card_diagram(spec):
+    _figure_fields(spec, ("title", "nodes", "edges", "layout"), ("rows",))
+    title = _flow_label(spec["title"], length=120)
+    raw_nodes, raw_edges = spec["nodes"], spec["edges"]
+    if type(raw_nodes) is not list or not 1 <= len(raw_nodes) <= 64:
+        raise ValueError("diagram needs 1..64 nodes")
+    if type(raw_edges) is not list or len(raw_edges) > 256:
+        raise ValueError("diagram allows at most 256 edges")
+    nodes, edges, groups = [], [], {}
+    for raw in raw_nodes:
+        _figure_fields(raw, ("id", "label"), ("note", "tone", "icon", "rows"))
+        node = {
+            "id": _flow_label(raw["id"], length=120),
+            "label": _flow_label(raw["label"], length=240),
+            "note": _flow_label(raw.get("note", ""), required=False),
+            "tone": _axis_choice(raw.get("tone", "neutral"), tuple(_CARD_DIAGRAM_TONES), "diagram tone"),
+            "icon": _flow_label(raw.get("icon", ""), required=False, length=16),
+        }
+        if "rows" in raw:
+            groups[node["id"]] = raw["rows"]
+        nodes.append(node)
+    seen_edges = set()
+    for raw in raw_edges:
+        _figure_fields(raw, ("source", "target"), ("label",))
+        edge = {
+            "source": _flow_label(raw["source"], length=120),
+            "target": _flow_label(raw["target"], length=120),
+            "label": _flow_label(raw.get("label", ""), required=False, length=120),
+        }
+        key = (edge["source"], edge["target"], edge["label"])
+        if key in seen_edges:
+            raise ValueError("duplicate diagram edge")
+        seen_edges.add(key)
+        edges.append(edge)
+    value = diagram(
+        [Node(n["id"], n["label"]) for n in nodes],
+        [(e["source"], e["target"]) for e in edges],
+    )
+    # Groups must be placed explicitly; an ungrouped DAG can use the canonical
+    # topological layers. Never infer containment from graph relationships.
+    if groups and "rows" not in spec:
+        raise ValueError("grouped diagram requires explicit root rows")
+    rows = spec["rows"] if "rows" in spec else _topological_layers(value)
+    known = {n["id"]: n for n in nodes}
+    placed = set()
+
+    def visit(raw_rows, depth):
+        if depth > 6 or type(raw_rows) is not list or not 1 <= len(raw_rows) <= 64:
+            raise ValueError("diagram rows must be nonempty and at most 6 group levels")
+        result = []
+        for raw_row in raw_rows:
+            if type(raw_row) is not list or not 1 <= len(raw_row) <= 64:
+                raise ValueError("diagram row needs 1..64 node IDs")
+            row = []
+            for identity in raw_row:
+                if type(identity) is not str or identity not in known:
+                    raise ValueError("diagram row references unknown node")
+                if identity in placed:
+                    raise ValueError("diagram node placed more than once (or containment cycle)")
+                placed.add(identity)
+                row.append(identity)
+                if identity in groups:
+                    known[identity]["rows"] = visit(groups[identity], depth + 1)
+            result.append(row)
+        return result
+
+    normalized_rows = visit(rows, 0)
+    if placed != known.keys():
+        raise ValueError("every diagram node must be placed exactly once")
+    return {"title": title, "layout": "cards", "nodes": nodes,
+            "edges": edges, "rows": normalized_rows}
+
+
+def _card_diagram_html(data):
+    """Display explicit, labelled incoming arrows at their targets.
+
+    The local arrows name the source even when the browser stacks columns.
+    They are not routed lines across the grid; row placement is presentation.
+    """
+    esc = html.escape
+    nodes = {n["id"]: n for n in data["nodes"]}
+    counts = {}
+    for n in nodes.values():
+        counts[n["label"]] = counts.get(n["label"], 0) + 1
+
+    def name(n):
+        return n["label"] + (f' [{n["id"]}]' if counts[n["label"]] > 1 else "")
+
+    incoming = {identity: [] for identity in nodes}
+    for edge in data["edges"]:
+        incoming[edge["target"]].append(edge)
+
+    def render_rows(rows):
+        return "".join(
+            '<div data-diagram-row="" style="display:grid;min-width:0;'
+            'grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));'
+            'gap:.65rem;align-items:stretch;margin-top:.65rem">'
+            + "".join(render_node(nodes[identity]) for identity in row) + "</div>"
+            for row in rows
+        )
+
+    def render_node(n):
+        identity = n["id"]
+        arrows = []
+        for edge in incoming[identity]:
+            source = name(nodes[edge["source"]])
+            relation = " · " + edge["label"] if edge["label"] else ""
+            arrows.append(
+                '<div data-diagram-edge-source="' + esc(edge["source"], quote=True)
+                + '" data-diagram-edge-target="' + esc(identity, quote=True)
+                + '" style="text-align:center;overflow-wrap:anywhere;font-size:.85em;'
+                'color:var(--ui-muted,inherit);padding:.2em">'
+                + esc(source + relation) + ' <span aria-hidden="true">↓</span></div>'
+            )
+        group = "rows" in n
+        title = (n["icon"] + " " if n["icon"] else "") + name(n)
+        # All style fragments are constants or selected from the tone allowlist.
+        return (
+            '<div style="display:flex;flex-direction:column;min-width:0;gap:.25rem">'
+            + "".join(arrows)
+            + '<section data-diagram-node="' + esc(identity, quote=True)
+            + '" data-diagram-kind="' + ("group" if group else "card")
+            + '" data-diagram-tone="' + n["tone"]
+            + '" aria-label="' + esc(name(n), quote=True)
+            + '" style="box-sizing:border-box;min-width:0;flex:1;'
+            'overflow-wrap:anywhere;border:1px solid ' + _CARD_DIAGRAM_TONES[n["tone"]]
+            + ';border-radius:.85rem;padding:.65rem;'
+            'background:var(--ui-panel,transparent)">'
+            + _card_html({"title": title, "note": n["note"]}, embedded=True)
+            + (render_rows(n["rows"]) if group else "") + "</section></div>"
+        )
+
+    return ('<figure class="ascii-artist-card-diagram" style="min-width:0;'
+            'max-width:100%;margin:1rem 0;overflow-wrap:anywhere">'
+            '<figcaption style="font-weight:700;text-align:center">'
+            + esc(data["title"]) + "</figcaption>"
+            + render_rows(data["rows"]) + "</figure>")
+
+
 def _validate_diagram_figure(spec):
     """Bound the existing DAG representation at the JSON/HTML figure boundary."""
+    if type(spec) is dict and spec.get("layout") == "cards":
+        return _validate_card_diagram(spec)
     _figure_fields(spec, ("title", "nodes", "edges"), ("layout", "charset"))
     title = _flow_label(spec["title"], length=120)
     nodes, edges = spec["nodes"], spec["edges"]
@@ -2046,6 +2205,8 @@ def _validate_diagram_figure(spec):
 
 def _diagram_figure_html(spec):
     data = _validate_diagram_figure(spec)
+    if data["layout"] == "cards":
+        return _card_diagram_html(data)
     value = from_dict({"nodes": data["nodes"], "edges": data["edges"]})
     text = render_diagram(value, charset=data["charset"], layout=data["layout"])
     return ('<figure class="ascii-artist-diagram" style="min-width:0;margin:1rem 0">'

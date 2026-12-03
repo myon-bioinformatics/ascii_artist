@@ -1,0 +1,141 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "GitHub Actions — 構成例（概念図）",
+    "layout": "cards",
+    "nodes": [
+      {
+        "id": "platform",
+        "label": "GitHub Actions",
+        "note": "実行基盤・脊椎"
+      },
+      {
+        "id": "decl",
+        "label": "宣言層",
+        "tone": "accent",
+        "rows": [
+          [
+            "yaml"
+          ],
+          [
+            "job"
+          ],
+          [
+            "next"
+          ]
+        ]
+      },
+      {
+        "id": "yaml",
+        "label": "Workflow YAML"
+      },
+      {
+        "id": "job",
+        "label": "Job 定義"
+      },
+      {
+        "id": "next",
+        "label": "後続 Job・共通 Workflow"
+      },
+      {
+        "id": "obs",
+        "label": "実行観測層",
+        "tone": "info",
+        "rows": [
+          [
+            "run"
+          ],
+          [
+            "attempt"
+          ],
+          [
+            "observed"
+          ]
+        ]
+      },
+      {
+        "id": "run",
+        "label": "Workflow Run"
+      },
+      {
+        "id": "attempt",
+        "label": "Attempt"
+      },
+      {
+        "id": "observed",
+        "label": "実行 Job・結果"
+      },
+      {
+        "id": "evidence",
+        "label": "証跡・申し送り層",
+        "tone": "warning",
+        "rows": [
+          [
+            "artifact",
+            "handoff"
+          ]
+        ]
+      },
+      {
+        "id": "artifact",
+        "label": "Artifact",
+        "note": "run 単位"
+      },
+      {
+        "id": "handoff",
+        "label": "Err-o-RoadRunner",
+        "note": "申し送り証跡"
+      }
+    ],
+    "edges": [
+      {
+        "source": "platform",
+        "target": "decl",
+        "label": ""
+      },
+      {
+        "source": "platform",
+        "target": "obs",
+        "label": ""
+      },
+      {
+        "source": "yaml",
+        "target": "job",
+        "label": "declares_job"
+      },
+      {
+        "source": "job",
+        "target": "next",
+        "label": "needs / calls"
+      },
+      {
+        "source": "run",
+        "target": "attempt",
+        "label": ""
+      },
+      {
+        "source": "attempt",
+        "target": "observed",
+        "label": ""
+      },
+      {
+        "source": "obs",
+        "target": "evidence",
+        "label": "証跡"
+      }
+    ],
+    "rows": [
+      [
+        "platform"
+      ],
+      [
+        "decl",
+        "obs"
+      ],
+      [
+        "evidence"
+      ]
+    ]
+  }
+}

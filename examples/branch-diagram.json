@@ -1,0 +1,106 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "CI救急体制 — 目標構成例",
+    "layout": "cards",
+    "nodes": [
+      {
+        "id": "ci",
+        "label": "GitHub Actions",
+        "icon": "♡",
+        "note": "通常の CI 活動"
+      },
+      {
+        "id": "heartbeat",
+        "label": "Heartbeat・gh_identity",
+        "note": "自動観測・生存確認"
+      },
+      {
+        "id": "normal",
+        "label": "正常",
+        "tone": "success",
+        "icon": "✓",
+        "note": "通知不要",
+        "rows": [
+          [
+            "continue"
+          ]
+        ]
+      },
+      {
+        "id": "continue",
+        "label": "通常の CI 活動を継続"
+      },
+      {
+        "id": "abnormal",
+        "label": "異常・証跡欠落",
+        "tone": "danger",
+        "icon": "!",
+        "note": "救急要請",
+        "rows": [
+          [
+            "diagnosis"
+          ],
+          [
+            "repair"
+          ]
+        ]
+      },
+      {
+        "id": "diagnosis",
+        "label": "Err-o-RoadRunner",
+        "note": "診断・申し送りの準備"
+      },
+      {
+        "id": "repair",
+        "label": "各修正担当",
+        "note": "原因解消・復旧検証"
+      }
+    ],
+    "edges": [
+      {
+        "source": "ci",
+        "target": "heartbeat",
+        "label": ""
+      },
+      {
+        "source": "heartbeat",
+        "target": "normal",
+        "label": "正常"
+      },
+      {
+        "source": "heartbeat",
+        "target": "abnormal",
+        "label": "異常"
+      },
+      {
+        "source": "normal",
+        "target": "continue",
+        "label": ""
+      },
+      {
+        "source": "abnormal",
+        "target": "diagnosis",
+        "label": ""
+      },
+      {
+        "source": "diagnosis",
+        "target": "repair",
+        "label": ""
+      }
+    ],
+    "rows": [
+      [
+        "ci"
+      ],
+      [
+        "heartbeat"
+      ],
+      [
+        "normal",
+        "abnormal"
+      ]
+    ]
+  }
+}

@@ -551,3 +551,10 @@ source = figure_markdown(make_figure("diagram", title="分岐", **to_dict(value)
 同じ表示名の節点も番号で区別し、Markdown側の `ascii-figure` 登録は増やしません。
 循環する関係グラフはDAGに変換せず、ONTO/DRAgoWingなどの既存APIを使用します。
 Mermaidの完全な構文や描画、実行条件、JSエディターは追加しません。
+
+## Grouped card diagrams
+
+Use the existing `diagram` figure with `layout="cards"` for responsive branches,
+nested groups, explicit labelled relations and optional status tones/icons.
+Placement never invents graph edges. See [grouped card diagrams](docs/grouped-diagrams.md)
+and `examples/grouped-diagram.json` / `examples/branch-diagram.json`.
