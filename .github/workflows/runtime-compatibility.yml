@@ -85,6 +85,19 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  runtime-log-handoff:
+    needs: runtime
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.runtime.result == 'failure' }}
+    permissions:
+      contents: read
+      actions: read
+    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-junit-identity.yml@main
+    with:
+      producer-failed: ${{ needs.runtime.result == 'failure' }}
+      log-only: true
+      expected-reports: '[]'
+      output-artifact: "runtime-log-identity"
+
   portability-identity:
     needs: [runtime, portability]
     if: ${{ !cancelled() && github.event_name != 'pull_request' }}
