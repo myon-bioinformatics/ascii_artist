@@ -1,0 +1,96 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "スナップショットの更新と伝送（概念図）",
+    "layout": "cards",
+    "connections": "lines",
+    "appearance": "tinted",
+    "caption": "伝送方式の作例。UTF-8テキストの可逆差分を示し、RDFの意味的差分や測定結果を主張しない。",
+    "nodes": [
+      {
+        "id": "initial",
+        "label": "初期状態",
+        "note": "初回のスナップショット",
+        "tone": "neutral"
+      },
+      {
+        "id": "update1",
+        "label": "更新1",
+        "note": "既存の関係を追加",
+        "tone": "neutral"
+      },
+      {
+        "id": "update2",
+        "label": "更新2",
+        "note": "節点と関係を追加",
+        "tone": "neutral"
+      },
+      {
+        "id": "full",
+        "label": "全文を送信",
+        "note": "初期スナップショット",
+        "tone": "neutral"
+      },
+      {
+        "id": "delta1",
+        "label": "差分を送信",
+        "note": "変更箇所のみ",
+        "tone": "success"
+      },
+      {
+        "id": "delta2",
+        "label": "差分を送信",
+        "note": "追加箇所のみ",
+        "tone": "success"
+      },
+      {
+        "id": "verify",
+        "label": "前版・復元後のSHA-256を照合",
+        "note": "検証失敗は拒否。差分が高費用なら全文を選択する。",
+        "tone": "info"
+      }
+    ],
+    "edges": [
+      {
+        "source": "initial",
+        "target": "full"
+      },
+      {
+        "source": "update1",
+        "target": "delta1"
+      },
+      {
+        "source": "update2",
+        "target": "delta2"
+      },
+      {
+        "source": "full",
+        "target": "verify"
+      },
+      {
+        "source": "delta1",
+        "target": "verify"
+      },
+      {
+        "source": "delta2",
+        "target": "verify"
+      }
+    ],
+    "rows": [
+      [
+        "initial",
+        "update1",
+        "update2"
+      ],
+      [
+        "full",
+        "delta1",
+        "delta2"
+      ],
+      [
+        "verify"
+      ]
+    ]
+  }
+}
