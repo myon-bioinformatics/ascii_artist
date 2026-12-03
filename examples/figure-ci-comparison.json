@@ -1,0 +1,144 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "QueRyu：比較実行数 75% 削減（提示資料の例）",
+    "layout": "cards",
+    "appearance": "tinted",
+    "connections": "local",
+    "nodes": [
+      {
+        "id": "before",
+        "label": "変更前：8件",
+        "tone": "neutral",
+        "rows": [
+          [
+            "b1",
+            "b2",
+            "b3",
+            "b4",
+            "b5",
+            "b6",
+            "b7",
+            "b8"
+          ]
+        ],
+        "density": "tiles"
+      },
+      {
+        "id": "after",
+        "label": "変更後：2件",
+        "tone": "neutral",
+        "rows": [
+          [
+            "a1",
+            "a2",
+            "a3",
+            "a4",
+            "a5",
+            "a6",
+            "a7",
+            "a8"
+          ]
+        ],
+        "density": "tiles"
+      },
+      {
+        "id": "b1",
+        "label": "旧1",
+        "tone": "info"
+      },
+      {
+        "id": "b2",
+        "label": "旧2",
+        "tone": "info"
+      },
+      {
+        "id": "b3",
+        "label": "旧3",
+        "tone": "info"
+      },
+      {
+        "id": "b4",
+        "label": "旧4",
+        "tone": "info"
+      },
+      {
+        "id": "b5",
+        "label": "旧5",
+        "tone": "info"
+      },
+      {
+        "id": "b6",
+        "label": "旧6",
+        "tone": "info"
+      },
+      {
+        "id": "b7",
+        "label": "旧7",
+        "tone": "info"
+      },
+      {
+        "id": "b8",
+        "label": "旧8",
+        "tone": "info"
+      },
+      {
+        "id": "a1",
+        "label": "新1",
+        "tone": "success"
+      },
+      {
+        "id": "a2",
+        "label": "新2",
+        "tone": "success"
+      },
+      {
+        "id": "a3",
+        "label": "新3",
+        "tone": "neutral",
+        "note": "省略"
+      },
+      {
+        "id": "a4",
+        "label": "新4",
+        "tone": "neutral",
+        "note": "省略"
+      },
+      {
+        "id": "a5",
+        "label": "新5",
+        "tone": "neutral",
+        "note": "省略"
+      },
+      {
+        "id": "a6",
+        "label": "新6",
+        "tone": "neutral",
+        "note": "省略"
+      },
+      {
+        "id": "a7",
+        "label": "新7",
+        "tone": "neutral",
+        "note": "省略"
+      },
+      {
+        "id": "a8",
+        "label": "新8",
+        "tone": "neutral",
+        "note": "省略"
+      }
+    ],
+    "rows": [
+      [
+        "before"
+      ],
+      [
+        "after"
+      ]
+    ],
+    "edges": [],
+    "caption": "比較実行数8→2。番号は表示用の枠で個別テストIDではない。Python 3.15と3.12の結果一致検査を維持。現在の実行状態の証明ではない。"
+  }
+}

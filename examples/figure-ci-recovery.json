@@ -1,0 +1,97 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "diagram",
+  "data": {
+    "title": "CI救急工程（提示資料の状態例）",
+    "layout": "cards",
+    "appearance": "tinted",
+    "connections": "lines",
+    "nodes": [
+      {
+        "id": "failed",
+        "label": "CI・先行ジョブの失敗",
+        "tone": "danger",
+        "note": "異常",
+        "icon": "●"
+      },
+      {
+        "id": "producer",
+        "label": "producer_failed による異常伝達",
+        "tone": "success",
+        "note": "伝達",
+        "icon": "●"
+      },
+      {
+        "id": "collector",
+        "label": "Err-o-RoadRunner 証跡収集",
+        "tone": "success",
+        "note": "収集",
+        "icon": "●"
+      },
+      {
+        "id": "receipt",
+        "label": "復旧用JUnit・handoff生成",
+        "tone": "success",
+        "note": "生成",
+        "icon": "●"
+      },
+      {
+        "id": "logs",
+        "label": "元ログ取得・原因診断",
+        "tone": "warning",
+        "note": "報告時点 log_unavailable",
+        "icon": "●"
+      },
+      {
+        "id": "handoff",
+        "label": "修正担当への申し送り",
+        "tone": "success",
+        "note": "伝達",
+        "icon": "●"
+      }
+    ],
+    "rows": [
+      [
+        "failed"
+      ],
+      [
+        "producer"
+      ],
+      [
+        "collector"
+      ],
+      [
+        "receipt"
+      ],
+      [
+        "logs"
+      ],
+      [
+        "handoff"
+      ]
+    ],
+    "edges": [
+      {
+        "source": "failed",
+        "target": "producer"
+      },
+      {
+        "source": "producer",
+        "target": "collector"
+      },
+      {
+        "source": "collector",
+        "target": "receipt"
+      },
+      {
+        "source": "receipt",
+        "target": "logs"
+      },
+      {
+        "source": "logs",
+        "target": "handoff"
+      }
+    ],
+    "caption": "添付報告の描画例。色・状態は入力資料の記録であり、現在の障害や修復の成否を推測しない。"
+  }
+}
