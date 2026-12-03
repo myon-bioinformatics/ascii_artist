@@ -64,11 +64,8 @@ def test_ci_excludes_auto_vendor_updates_and_legacy_provenance():
     resolve = jobs["resolve-vendor"]["steps"]
     test = jobs[TEST_JOB]["steps"]
     assert jobs["resolve-vendor"]["permissions"] == jobs[TEST_JOB]["permissions"] == {"contents": "read"}
-    recreate = next(s for s in resolve if s.get("name") == "Recreate locked vendor files from GitHub")
-    assert recreate["shell"] == "bash"
-    assert recreate["run"].splitlines() == [
-        "python -S .vendor-sync-tools/vendor_sync.py recreate --manifest vendor.lock.json",
-    ]
+    assert any(s.get("run") == "python -S .vendor-sync-tools/vendor_sync.py check --manifest vendor.lock.json" for s in resolve)
+    assert not any("vendor_sync.py recreate" in s.get("run", "") for steps in (resolve, test) for s in steps)
     needs = jobs[TEST_JOB]["needs"]
     assert "resolve-vendor" in ([needs] if isinstance(needs, str) else needs)
     download = next(i for i, s in enumerate(test) if s.get("name") == "Download resolved vendor snapshot")
@@ -103,7 +100,8 @@ def test_enrolled_ghi_loads_with_stdlib_after_verification(job):
     load = next(
         i for i, step in enumerate(steps) if step.get("name") == "Verify enrolled GHI is stdlib-loadable"
     )
-    checked = [i for i, step in enumerate(steps) if "vendor_sync.py check" in step.get("run", "")]
+    mode = "recreate" if job == "vendor-locked" else "check"
+    checked = [i for i, step in enumerate(steps) if f"vendor_sync.py {mode}" in step.get("run", "")]
     tests = [i for i, step in enumerate(steps) if "pytest " in step.get("run", "")]
     assert checked and tests and max(checked) < load < min(tests)
     command = steps[load]["run"]
@@ -135,14 +133,16 @@ def test_locked_baseline_runs_without_candidate_snapshot():
         for command in ("vendor_sync.py update", "vendor_sync.py promote", "sync_vendor_provenance")
     )
     assert not any(s.get("uses", "").startswith("actions/download-artifact@") for s in steps)
-    verify = next(i for i, s in enumerate(steps) if s.get("name") == "Verify checked-in vendor copies")
-    recreate = next(i for i, s in enumerate(steps) if s.get("name") == "Recreate locked vendor files from GitHub")
+    assert not any("vendor_sync.py check" in s.get("run", "") for s in steps)
+    recreations = [i for i, s in enumerate(steps) if "vendor_sync.py recreate" in s.get("run", "")]
+    assert len(recreations) == 1
+    recreate = recreations[0]
     tests = [i for i, s in enumerate(steps) if "pytest " in s.get("run", "")]
-    assert tests and verify < recreate < min(tests)
-    original = next(
-        s for s in ci["jobs"]["resolve-vendor"]["steps"] if s.get("name") == "Recreate locked vendor files from GitHub"
-    )
-    assert steps[recreate] == original
+    assert tests and recreate < min(tests)
+    assert steps[recreate]["shell"] == "bash"
+    assert steps[recreate]["run"].splitlines() == [
+        "python -S .vendor-sync-tools/vendor_sync.py recreate --manifest vendor.lock.json",
+    ]
     tool = next(s for s in steps if s.get("name") == "Fetch pinned shared vendor tool")
     assert tool["with"]["ref"] == VENDOR_SYNC_PIN
     for step in steps:
