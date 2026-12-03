@@ -95,6 +95,16 @@ Examples (all illustrative):
 - `examples/mutation-comparison.json` independent before/after groups
 - `examples/batch-comparison.json` four independent paths versus shared input
 - `examples/compact-roles.json` icon-led compact explanation
+- `examples/evidence-reuse.json` illustrative three-way evidence selection and merge
+- `examples/snapshot-transfer.json` illustrative three-state transfer panels and verification
+
+The wide connector ends in a directional head at the target. A shared fan-in
+segment has one head, not a separate invented edge. The named local arrows
+remain the accessible and narrow-screen representation. Snapshot panels are
+structural stages only: graph geometry and colored graph changes belong to
+DRAgoWing/ONTO; proportional bars to DRAgoWing; cards with numeric metrics and
+the host theme to PySaiyanWeBoo. Compose those through the existing Markdown
+fences, not a second graph or chart renderer here.
 
 The existing Chromium lane checks the wide SVG endpoints against the actual
 card centers and vertical boundaries, mobile fallback and no viewport overflow.

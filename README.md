@@ -565,3 +565,5 @@ on each numbered card; the presentation does not infer execution or progress.
 
 For simple explicit adjacent-row connectors, dashed edges, comparison groups,
 and compact icon-led cards, see [grouped card diagrams](docs/grouped-diagrams.md#adjacent-row-connectors-compact-cards-and-comparisons).
+
+The [evidence reuse](examples/evidence-reuse.json) and [snapshot transfer](examples/snapshot-transfer.json) examples use explicit branching, directional connectors and side-by-side comparison panels. They are illustrative, not CI or compression evidence.

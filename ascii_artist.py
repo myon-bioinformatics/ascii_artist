@@ -2174,13 +2174,20 @@ def _card_diagram_lines(previous, following, edges):
     def center(row, identity):
         return (row.index(identity) + .5) * 1000 / len(row)
 
-    paths = []
+    paths, heads = [], {}
     for edge in edges:
         a, b = center(previous, edge["source"]), center(following, edge["target"])
         stroke = _CARD_DIAGRAM_TONES[edge.get("tone", "neutral")]
         if edge.get("tone", "neutral") == "neutral":
             stroke = "var(--ui-muted,currentColor)"
         dash = ' stroke-dasharray="5 4"' if edge.get("style") == "dashed" else ""
+        # Adjacent-row routes share a final segment on fan-in. Draw one
+        # directional head per target, not a second semantic edge. Mixed
+        # fan styles already fall back to the named local arrows.
+        heads.setdefault(edge["target"],
+            '<polyline data-diagram-arrow-target="' + html.escape(edge["target"], quote=True)
+            + f'" points="{b-7:g},26 {b:g},33 {b+7:g},26" style="stroke:{stroke}"'
+            + ' vector-effect="non-scaling-stroke"/>')
         paths.append(
             '<path data-diagram-line-source="' + html.escape(edge["source"], quote=True)
             + '" data-diagram-line-target="' + html.escape(edge["target"], quote=True)
@@ -2191,7 +2198,7 @@ def _card_diagram_lines(previous, following, edges):
             'viewBox="0 0 1000 34" preserveAspectRatio="none" '
             'width="100%" height="34" style="display:none;width:100%;height:34px" '
             'fill="none" stroke-width="1.7" stroke-linejoin="round">'
-            + "".join(paths) + "</svg>")
+            + "".join(paths) + "".join(heads.values()) + "</svg>")
 
 
 def _card_diagram_html(data):
