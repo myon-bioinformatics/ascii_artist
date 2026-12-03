@@ -9,6 +9,24 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  python-result-parity:
+    name: Python result parity
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare Python 3.15 and 3.12 results
+        uses: myon-bioinformatics/myon-bioinformatics/.github/actions/compare-python-results@main
+        with:
+          candidate-versions: "3.12"
+          case: >-
+            {"script":"ascii_artist.py","args":["table","--align","lr"],"stdin":"名前,数\nりんご,12\n桃,3\n"}
+
   resolve-vendor:
     permissions:
       contents: read
@@ -76,7 +94,7 @@ jobs:
       fail-fast: false
       matrix:
         # Keep failure-identity expected-reports aligned with this matrix.
-        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        python-version: ["3.12", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -180,8 +198,15 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  actionlint:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.workflow_changed == 'true') }}
+    permissions:
+      contents: read
+    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-actionlint.yml@main
+
   failure-identity:
-    needs: [changes, resolve-vendor, test, vendor-locked]
+    needs: [changes, resolve-vendor, test, vendor-locked, actionlint, python-result-parity]
     if: ${{ !cancelled() && (needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
@@ -190,7 +215,7 @@ jobs:
     with:
       producer-failed: ${{ contains(needs.*.result, 'failure') }}
       commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}
-      expected-reports: '["junit-py3.11/pytest-3.11.xml","junit-py3.12/pytest-3.12.xml","junit-py3.13/pytest-3.13.xml","junit-py3.14/pytest-3.14.xml","junit-py3.15/pytest-3.15.xml"]'
+      expected-reports: '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml"]'
       artifact-pattern: "junit-py*"
       output-artifact: "failure-identity"
 

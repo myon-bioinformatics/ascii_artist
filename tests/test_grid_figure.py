@@ -1,0 +1,91 @@
+"""Grid source, ASCII, SVG and Markdown share one validated matrix."""
+import copy
+import json
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+import ascii_artist as aa
+from ascii_artist_cli_test_support import run_cli
+
+ROOT = Path(__file__).resolve().parents[1]
+ITEMS = [
+    {"value": 0, "char": " ", "color": "#202020"},
+    {"value": 1, "char": ".", "color": "#27865e"},
+    {"value": 2, "char": "+", "color": "#318ca8", "label": "<script>"},
+    {"value": 3, "char": "#", "color": "#b87c2d", "note": "high"},
+]
+
+
+class Cells(HTMLParser):
+    def __init__(self, source):
+        super().__init__()
+        self.cells = []
+        self.feed(source)
+
+    def handle_starttag(self, name, attrs):
+        attrs = dict(attrs)
+        if name == "rect":
+            self.cells.append((int(attrs["data-grid-row"]), int(attrs["data-grid-column"]),
+                               attrs["data-grid-value"], attrs["fill"]))
+
+
+class GridTests(unittest.TestCase):
+    def test_roundtrip_and_projections(self):
+        matrix = [[0, 1, 2], [3, 0, 1]]
+        spec = aa.make_figure("grid", title="Grid <script>", matrix=matrix, items=ITEMS)
+        before = copy.deepcopy(spec)
+        self.assertEqual(aa.grid_text(spec["data"]), " .+\n# .")
+        html = aa.figure_html(spec)
+        self.assertEqual(Cells(html).cells, [(y, x, str(v), ITEMS[v]["color"])
+                         for y, row in enumerate(matrix) for x, v in enumerate(row)])
+        self.assertIn('viewBox="0 0 3 2"', html)
+        self.assertIn("&lt;script&gt;", html)
+        self.assertNotIn("<script>", html)
+        body = "\n".join(aa.figure_markdown(spec).splitlines()[1:-1])
+        self.assertEqual(aa.parse_figure_json(body), spec)
+        self.assertEqual(aa.figure_fence_html(body), html)
+        self.assertEqual(spec, before)
+        matrix[0][0] = 3
+        self.assertEqual(spec["data"]["matrix"][0][0], 0)
+
+    def test_text_spaces_and_invalid_input(self):
+        for text in (" . \n#  ", " . \n#  \n", " . \r\n#  \r\n"):
+            spec = aa.grid_from_text(text, items=ITEMS)
+            self.assertEqual(spec["data"]["matrix"], [[0, 1, 0], [3, 0, 0]])
+            self.assertEqual(aa.grid_text(spec["data"]), " . \n#  ")
+        for text in ("x", ".\n..", ".\n\n", "", "." * 65):
+            with self.assertRaises(ValueError):
+                aa.grid_from_text(text, items=ITEMS)
+
+    def test_unstyled_numeric_matrix(self):
+        data = {"matrix": [[0, -1.5, 10], [2, 0.25, -0.0]]}
+        spec = aa.make_figure("grid", **data)
+        self.assertEqual(spec["data"], data)
+        self.assertEqual(aa.grid_text(data).split(), ["0", "-1.5", "10", "2", "0.25", "-0.0"])
+        self.assertIn("<pre", aa.figure_html(spec))
+
+    def test_reject_shape_values_palette_and_unknown_fields(self):
+        bad = [{"matrix": []}, {"matrix": [[]]}, {"matrix": [[0], [0, 1]]},
+               {"matrix": [[True]]}, {"matrix": [[None]]}, {"matrix": [[float("nan")]]},
+               {"matrix": [[float("inf")]]}, {"matrix": [[2**53]]},
+               {"matrix": [[0] * 65]}, {"matrix": [[4]], "items": ITEMS},
+               {"matrix": [[0]], "items": ITEMS + [ITEMS[0]]},
+               {"matrix": [[0]], "items": [{**ITEMS[0], "color": "url(x)"}]},
+               {"matrix": [[0]], "items": [{**ITEMS[0], "char": "xx"}]},
+               {"matrix": [[0]], "items": [ITEMS[0], {**ITEMS[1], "char": " "}]},
+               {"matrix": [[0]], "unknown": 1}]
+        for data in bad:
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                aa.validate_grid(data)
+
+    def test_cli(self):
+        spec = aa.make_figure("grid", matrix=[[0, 1], [2, 3]], items=ITEMS)
+        result = run_cli(ROOT / "ascii_artist.py", "figure", "-", "--to", "text",
+                         python_options=("-S",), stdin=json.dumps(spec), cwd=ROOT, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, " .\n+#\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

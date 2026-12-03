@@ -6,7 +6,7 @@
 
 [Icon](https://myon-bioinformatics.github.io/ascii_artist/icon.png) · [Favicon](https://myon-bioinformatics.github.io/ascii_artist/favicon.png)
 
-**Python compatibility:** supports Python 3.11+, declared in `pyproject.toml`; CI tests Python 3.11–3.15.
+**Python compatibility:** supports Python 3.11+, declared in `pyproject.toml`; the main pytest matrix tests Python 3.12 and 3.15; the independent runtime and platform checks remain in `runtime-compatibility.yml`.
 ✅ 3.12 confirmed by SHA comparison / 🧪 built and tested on the newest 3.x / ⭐ recommended: the newest 3.x.
 
 Documentation-only changes use the shared change detector and skip the multi-version Python test matrix; code and workflow changes still run the full matrix.
@@ -64,6 +64,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `figure_markdown()`
 - `figure_fence_html()`
 - `diagram_diff()` / `compare_diagram_figures()` — compare saved card figures and render the result through the existing figure API.
+- `validate_grid()` / `grid_from_text()` / `grid_text()` / `grid_html()` — row-major numeric grid and explicit ASCII/cell projections.
 
 ## 汎用図表の組み立て / Figure composition
 
@@ -77,6 +78,10 @@ python -S ascii_artist.py figure-diff previous.json current.json --to markdown >
 ```
 
 [仕様と責務・不正入力のルール](docs/figure-composer.md) · [架空の進捗図例](examples/figure-checklist.json)
+
+## 行列・セルの共通データ
+
+`make_figure("grid", matrix=...)` は描画前の数値行列を作る。`items` に値・文字・色の明示対応を渡すと同じ構造から文字とセルを描画できる。`grid_from_text()` は文字列をその対応で行列へ戻す。`figure --to text|json|html|markdown` で既存経路から出力する。[行列の受け渡し契約](docs/array-space.md)。
 
 ## JSONの引き渡し前プレビュー
 
@@ -425,7 +430,7 @@ JSONL and a collection completeness summary. Missing/invalid/truncated reports
 fail collection explicitly. Commit SHA stays null at this boundary; raw reports
 and compact evidence are not added to Pages. Docs-only runs skip collection.
 
-The collector requires the exact five matrix report paths (Python 3.11–3.15). Keep this set aligned
+The collector requires the exact two matrix report paths (Python 3.12 and 3.15). Keep this set aligned
 with the Python matrix; a missing leg cannot be replaced by an extra XML report.
 
 ## 🎞️ Browser evidence

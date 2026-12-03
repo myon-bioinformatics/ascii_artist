@@ -73,6 +73,10 @@ __all__ = [
     "figure_fence_html",
     "diagram_diff",
     "compare_diagram_figures",
+    "validate_grid",
+    "grid_from_text",
+    "grid_text",
+    "grid_html",
 ]
 
 import argparse, csv, html, json, math, re, sys, unicodedata
@@ -85,6 +89,7 @@ SUPPORTED = {
         "built-in text-art templates",
         "built-in 5-row banner font (A-Z, 0-9, space and common punctuation)",
         "plain-text tables with display_width-based (CJK-aware) padding",
+        "bounded numeric grid with explicit text and cell-color projections",
         "Diagram IR with deterministic flow / branch / tree rendering",
         "lossless Diagram <-> dict / JSON serialization",
         "edge-list and adjacency adapters",
@@ -1827,7 +1832,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid")
 
 
 def _strict_json(source, *, name):
@@ -2372,6 +2377,123 @@ def _diagram_figure_html(spec):
             f'{html.escape(text)}</pre></figure>')
 
 
+
+def _grid_number(value):
+    value = _axis_number(value, "grid value")
+    if type(value) is int and abs(value) > 2**53 - 1:
+        raise ValueError("grid integer exceeds portable exact integer range")
+    return value
+
+
+def _grid_items(items):
+    if type(items) is not list or not 1 <= len(items) <= 95:
+        raise ValueError("grid items need 1..95 palette entries")
+    result, values, chars = [], set(), set()
+    for raw in items:
+        _figure_fields(raw, ("value", "char", "color"), ("label", "note"))
+        value = _grid_number(raw["value"])
+        char, color = raw["char"], raw["color"]
+        if type(char) is not str or len(char) != 1 or not 32 <= ord(char) <= 126:
+            raise ValueError("grid char must be one printable ASCII character")
+        if value in values or char in chars:
+            raise ValueError("grid values and characters must be unique")
+        if type(color) is not str or re.fullmatch(r"#[0-9A-Fa-f]{6}", color) is None:
+            raise ValueError("grid color must be #RRGGBB")
+        item = {"value": value, "char": char, "color": color}
+        for key in ("label", "note"):
+            if key in raw:
+                item[key] = _flow_label(raw[key], required=False)
+        result.append(item)
+        values.add(value)
+        chars.add(char)
+    return result
+
+
+def validate_grid(spec):
+    """Detached row-major numeric matrix; row zero at top, no inferred meaning."""
+    _figure_fields(spec, ("matrix",), ("title", "caption", "items"))
+    raw = spec["matrix"]
+    if type(raw) is not list or not 1 <= len(raw) <= 64:
+        raise ValueError("grid needs 1..64 rows")
+    if type(raw[0]) is not list or not 1 <= len(raw[0]) <= 64:
+        raise ValueError("grid needs 1..64 columns")
+    width = len(raw[0])
+    matrix = []
+    for row in raw:
+        if type(row) is not list or len(row) != width:
+            raise ValueError("grid matrix must be rectangular")
+        matrix.append([_grid_number(v) for v in row])
+    result = {"matrix": matrix}
+    for key, length in (("title", 120), ("caption", 240)):
+        if key in spec:
+            result[key] = _flow_label(spec[key], required=False, length=length)
+    if "items" in spec:
+        items = _grid_items(spec["items"])
+        known = {item["value"] for item in items}
+        if any(v not in known for row in matrix for v in row):
+            raise ValueError("grid palette does not cover every value")
+        result["items"] = items
+    return result
+
+
+def grid_from_text(text, *, items, title="", caption=""):
+    """Explicit ASCII-to-numeric mapping, preserving spaces and row order."""
+    if type(text) is not str or len(text) > 64 * 66:
+        raise ValueError("grid text must be bounded")
+    palette = _grid_items(items)
+    by_char = {item["char"]: item["value"] for item in palette}
+    rows = text.replace("\r\n", "\n").split("\n")
+    if len(rows) > 1 and rows[-1] == "":
+        rows.pop()
+    if any(c not in by_char for row in rows for c in row):
+        raise ValueError("unmapped grid character")
+    return make_figure("grid", title=title, caption=caption, items=palette,
+                       matrix=[[by_char[c] for c in row] for row in rows])
+
+
+def grid_text(spec):
+    """Render the matrix as explicit ASCII cells or aligned numeric text."""
+    data = validate_grid(spec)
+    if "items" in data:
+        chars = {item["value"]: item["char"] for item in data["items"]}
+        return "\n".join("".join(chars[v] for v in row) for row in data["matrix"])
+    rows = [[str(v) for v in row] for row in data["matrix"]]
+    widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
+    return "\n".join(" ".join(v.rjust(widths[i]) for i, v in enumerate(row))
+                     for row in rows)
+
+
+def grid_html(spec):
+    """Static cell projection; source values are never inferred from the drawing."""
+    data = validate_grid(spec)
+    esc = html.escape
+    title = data.get("title") or "Grid"
+    body = ""
+    if "items" in data:
+        items = {item["value"]: item for item in data["items"]}
+        height, width = len(data["matrix"]), len(data["matrix"][0])
+        cells = []
+        for y, row in enumerate(data["matrix"]):
+            for x, value in enumerate(row):
+                item = items[value]
+                label = " · ".join(str(v) for v in (value, item.get("label"), item.get("note"))
+                                   if v is not None and v != "")
+                cells.append(f'<rect data-grid-row="{y}" data-grid-column="{x}" '
+                             f'data-grid-value="{esc(str(value), quote=True)}" '
+                             f'x="{x}" y="{y}" width="1" height="1" fill="{item["color"]}">'
+                             + '<title>' + esc(label) + '</title></rect>')
+        body = (f'<svg xmlns="http://www.w3.org/2000/svg" role="img" '
+                f'aria-label="{esc(title, quote=True)}" viewBox="0 0 {width} {height}" '
+                f'width="{width * 16}" height="{height * 16}" '
+                'style="max-width:100%;height:auto;display:block" shape-rendering="crispEdges">'
+                + "".join(cells) + '</svg>')
+    caption = ('<p>' + esc(data["caption"]) + '</p>') if data.get("caption") else ""
+    return ('<figure class="ascii-artist-grid" style="min-width:0;max-width:100%;margin:1rem 0">'
+            + '<figcaption>' + esc(title) + '</figcaption>' + body
+            + '<pre style="overflow:auto">' + esc(grid_text(data)) + '</pre>'
+            + caption + '</figure>')
+
+
 def validate_figure(spec):
     """Normalize one typed figure; uses existing flow/axis owners."""
     _figure_fields(spec, ("schema", "kind", "data"))
@@ -2379,7 +2501,8 @@ def validate_figure(spec):
         raise ValueError("unsupported figure schema")
     kind = _axis_choice(spec["kind"], FIGURE_KINDS, "figure kind")
     validators = {"flow": validate_flow, "axis": validate_axis,
-                  "checklist": validate_checklist, "diagram": _validate_diagram_figure}
+                  "checklist": validate_checklist, "diagram": _validate_diagram_figure,
+                  "grid": validate_grid}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -2402,6 +2525,10 @@ def figure_template(kind):
     if kind == "diagram":
         return make_figure("diagram", title="Untitled diagram",
                            **to_dict(diagram(["Input", "A", "B"], [("Input", "A"), ("Input", "B")])))
+    if kind == "grid":
+        return make_figure("grid", title="Untitled grid", matrix=[[0, 1], [1, 0]],
+                           items=[{"value": 0, "char": " ", "color": "#eeeeee"},
+                                  {"value": 1, "char": "#", "color": "#27865e"}])
     return make_figure("checklist", title="Untitled checklist", sections=[
         {"heading": "Section", "items": [{"label": "Item", "state": "todo"}]}])
 
@@ -2415,7 +2542,7 @@ def figure_html(spec):
     """Render the validated figure using its canonical renderer only."""
     normalized = validate_figure(spec)
     renderers = {"flow": flow_html, "axis": axis_html, "checklist": checklist_html,
-                 "diagram": _diagram_figure_html}
+                 "diagram": _diagram_figure_html, "grid": grid_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 
@@ -2711,7 +2838,7 @@ def _cli_parser() -> argparse.ArgumentParser:
     figure = commands.add_parser("figure", help="render a typed JSON figure", allow_abbrev=False)
     figure.add_argument("input", nargs="?", default="-", metavar="FILE",
                         help="JSON source, - reads stdin; cache files are paths")
-    figure.add_argument("--to", choices=("html", "json", "markdown"), default="html")
+    figure.add_argument("--to", choices=("html", "json", "markdown", "text"), default="html")
     comparison = commands.add_parser("figure-diff", help="compare two card figure snapshots", allow_abbrev=False)
     comparison.add_argument("before", metavar="BEFORE")
     comparison.add_argument("after", metavar="AFTER")
@@ -2755,6 +2882,10 @@ def main(argv: Iterable[str] | None = None) -> int:
                 text = figure_html(spec)
             elif args.to == "markdown":
                 text = figure_markdown(spec)
+            elif args.to == "text":
+                if spec["kind"] != "grid":
+                    raise ValueError("figure --to text requires a grid")
+                text = grid_text(spec["data"])
             else:
                 text = json.dumps(spec, ensure_ascii=False, indent=2, allow_nan=False)
         elif args.command == "figure-diff":

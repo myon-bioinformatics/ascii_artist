@@ -1,0 +1,30 @@
+
+# Row-major numeric grid / 行列の共通データ
+
+`ascii-artist-figure/1` の `kind=grid` は 1..64 行・列の有限数値を正本とする。
+上から下に行、左から右に列。空・不揃い・bool・null・非有限値・
+JSON の安全な整数範囲外は拒否。座標や高さの意味を推定しない。
+
+~~~python
+from ascii_artist import make_figure, grid_text, figure_html
+figure = make_figure("grid", matrix=[[0, 1], [2, 3]], items=[
+    {"value": 0, "char": " ", "color": "#202020"},
+    {"value": 1, "char": ".", "color": "#27865e"},
+    {"value": 2, "char": "+", "color": "#318ca8"},
+    {"value": 3, "char": "#", "color": "#b87c2d"},
+])
+rows = figure["data"]["matrix"]
+~~~
+
+`items` は任意。指定時は全セルの値を被覆し、一意の ASCII 1文字と
+#RRGGBB 色を持つ。文字・色は投影で、原データとは独立。
+指定なしの連続数値は数値テキストで出力する。近似値をカテゴリへ勝手に丸めない。
+
+PythDRagoras の既存 SVD / LittleBit による近似は呼出側で評価してから
+復元配列を渡す。近似と完全復元は区別する。DRAgoWing へは同じ rows を
+渡せる。TalkCompress の数値パケット、CCCC の検証付きバイト保存は
+別責務。キャッシュは元行列・形状・表示メタデータを保持し、
+画像や描画済み HTML の復元を必須にしない。固定コミットを選ぶのは利用側。
+
+既存の Markdown フェンスや figure-template / figure CLI を利用し、
+別の描画エンジン、外部 import、依存、ワークフローを追加しない。
