@@ -1819,7 +1819,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram")
 
 
 def _strict_json(source, *, name):
@@ -2019,6 +2019,41 @@ def checklist_html(spec):
     return ''.join(parts)
 
 
+def _validate_diagram_figure(spec):
+    """Bound the existing DAG representation at the JSON/HTML figure boundary."""
+    _figure_fields(spec, ("title", "nodes", "edges"), ("layout", "charset"))
+    title = _flow_label(spec["title"], length=120)
+    nodes, edges = spec["nodes"], spec["edges"]
+    if type(nodes) is not list or not 1 <= len(nodes) <= 64:
+        raise ValueError("diagram needs 1..64 nodes")
+    if type(edges) is not list or len(edges) > 256:
+        raise ValueError("diagram allows at most 256 edges")
+    for node in nodes:
+        _figure_fields(node, ("id", "label"))
+        _flow_label(node["id"], length=120)
+        _flow_label(node["label"], length=240)
+    for edge in edges:
+        _figure_fields(edge, ("source", "target"))
+        _flow_label(edge["source"], length=120)
+        _flow_label(edge["target"], length=120)
+    value = from_dict({"nodes": nodes, "edges": edges})
+    return {"title": title, **to_dict(value),
+            "layout": _axis_choice(spec.get("layout", "layered"),
+                                   ("layered", "adjacency"), "diagram layout"),
+            "charset": _axis_choice(spec.get("charset", "unicode"),
+                                    ("unicode", "ascii"), "diagram charset")}
+
+
+def _diagram_figure_html(spec):
+    data = _validate_diagram_figure(spec)
+    value = from_dict({"nodes": data["nodes"], "edges": data["edges"]})
+    text = render_diagram(value, charset=data["charset"], layout=data["layout"])
+    return ('<figure class="ascii-artist-diagram" style="min-width:0;margin:1rem 0">'
+            f'<figcaption>{html.escape(data["title"])}</figcaption>'
+            '<pre style="white-space:pre;overflow-x:auto;max-width:100%">'
+            f'{html.escape(text)}</pre></figure>')
+
+
 def validate_figure(spec):
     """Normalize one typed figure; uses existing flow/axis owners."""
     _figure_fields(spec, ("schema", "kind", "data"))
@@ -2026,7 +2061,7 @@ def validate_figure(spec):
         raise ValueError("unsupported figure schema")
     kind = _axis_choice(spec["kind"], FIGURE_KINDS, "figure kind")
     validators = {"flow": validate_flow, "axis": validate_axis,
-                  "checklist": validate_checklist}
+                  "checklist": validate_checklist, "diagram": _validate_diagram_figure}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -2046,6 +2081,9 @@ def figure_template(kind):
         return make_figure("axis", schema=AXIS_SCHEMA, title="Untitled axis",
                            min=0, max=100, rows=[
                                {"label": "Values", "markers": [{"value": 50}]}])
+    if kind == "diagram":
+        return make_figure("diagram", title="Untitled diagram",
+                           **to_dict(diagram(["Input", "A", "B"], [("Input", "A"), ("Input", "B")])))
     return make_figure("checklist", title="Untitled checklist", sections=[
         {"heading": "Section", "items": [{"label": "Item", "state": "todo"}]}])
 
@@ -2058,7 +2096,8 @@ def parse_figure_json(source):
 def figure_html(spec):
     """Render the validated figure using its canonical renderer only."""
     normalized = validate_figure(spec)
-    renderers = {"flow": flow_html, "axis": axis_html, "checklist": checklist_html}
+    renderers = {"flow": flow_html, "axis": axis_html, "checklist": checklist_html,
+                 "diagram": _diagram_figure_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 
