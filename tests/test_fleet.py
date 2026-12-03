@@ -274,3 +274,14 @@ class PortabilityFailureHandoffTests(unittest.TestCase):
         self.assertNotIn(": write", job)
         self.assertIn("junit-portability-windows-latest/portability-windows-latest.xml", job)
         self.assertIn("junit-portability-macos-latest/portability-macos-latest.xml", job)
+
+
+def test_pull_request_runtime_handoff_is_log_only_on_real_failure():
+    job = fleet.workflow_job(ROOT, "runtime-log-handoff", "runtime-compatibility.yml")
+    assert "    needs: runtime" in job
+    assert "    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.runtime.result == 'failure' }}" in job
+    assert "      log-only: true" in job
+    assert "      expected-reports: '[]'" in job
+    assert "      producer-failed: ${{ needs.runtime.result == 'failure' }}" in job
+    assert "      contents: read" in job and "      actions: read" in job
+    assert ": write" not in job and "artifact-pattern:" not in job
