@@ -55,8 +55,12 @@ def test_ci_excludes_auto_vendor_updates_and_legacy_provenance():
         assert token not in text
     ci = _workflow()
     assert {"push", "pull_request"} <= set(ci["on"])
-    assert "schedule" not in ci["on"]
+    assert ci["on"]["schedule"] == [{"cron": "25 19 * * *"}]
+    assert "workflow_dispatch" not in ci["on"]
     jobs = ci["jobs"]
+    assert jobs["changes"]["if"] == "github.event_name != 'schedule'"
+    assert jobs["follow-main"]["if"] == "github.event_name == 'schedule'"
+    assert jobs["follow-main"]["permissions"] == {"contents": "write"}
     resolve = jobs["resolve-vendor"]["steps"]
     test = jobs[TEST_JOB]["steps"]
     assert jobs["resolve-vendor"]["permissions"] == jobs[TEST_JOB]["permissions"] == {"contents": "read"}
