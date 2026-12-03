@@ -63,6 +63,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `figure_html()`
 - `figure_markdown()`
 - `figure_fence_html()`
+- `diagram_diff()` / `compare_diagram_figures()` — compare saved card figures and render the result through the existing figure API.
 
 ## 汎用図表の組み立て / Figure composition
 
@@ -72,6 +73,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 python -S ascii_artist.py figure-template checklist > draft.json
 python -S ascii_artist.py figure draft.json --to html > preview.html
 python -S ascii_artist.py figure draft.json --to markdown > article.md
+python -S ascii_artist.py figure-diff previous.json current.json --to markdown > comparison.md
 ```
 
 [仕様と責務・不正入力のルール](docs/figure-composer.md) · [架空の進捗図例](examples/figure-checklist.json)
