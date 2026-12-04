@@ -4,14 +4,16 @@ import sys
 from pathlib import Path
 
 
+ROOT = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location("ascii_artist_cli_args", ROOT / "vendor/cli_args.py")
+_cli_args = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = _cli_args
+_spec.loader.exec_module(_cli_args)
+
+
 def load_vendored(name, relpath):
-    """Load a vendored file by path under a repo-unique name (cli_args README: Loading a vendored copy)."""
-    if name not in sys.modules:
-        spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parents[1] / relpath)
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[name] = module
-        spec.loader.exec_module(module)
-    return sys.modules[name]
+    """Resolve the repository-relative path through the canonical loader."""
+    return _cli_args.load_vendored(name, ROOT / relpath)
 
 
 run_cli = load_vendored("ascii_artist_cli_args", "vendor/cli_args.py").run_cli

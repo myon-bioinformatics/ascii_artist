@@ -6,7 +6,6 @@ import argparse
 import importlib.util
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import urllib.request
@@ -15,22 +14,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _run(
-    cmd: list[str],
-    *,
-    cwd: Path | None = None,
-    env: dict[str, str] | None = None,
-    capture: bool = False,
-) -> subprocess.CompletedProcess[str]:
-    merged = {**os.environ, **(env or {})}
-    return subprocess.run(
-        cmd,
-        cwd=str(cwd) if cwd else None,
-        env=merged,
-        text=True,
-        capture_output=capture,
-        check=True,
-    )
+_cli_spec = importlib.util.spec_from_file_location("ascii_artist_ci_cli_args", ROOT / "vendor/cli_args.py")
+_cli_args = importlib.util.module_from_spec(_cli_spec)
+sys.modules[_cli_spec.name] = _cli_args
+_cli_spec.loader.exec_module(_cli_args)
 
 
 def _append_file(env_name: str, text: str) -> None:
@@ -42,11 +29,7 @@ def _append_file(env_name: str, text: str) -> None:
 
 def cmd_verify_ghi() -> int:
     path = ROOT / "vendor" / "gh_identity.py"
-    spec = importlib.util.spec_from_file_location("enrolled_ghi", path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"Could not load spec from {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = _cli_args.load_vendored("enrolled_ghi", path)
     if not hasattr(module, "capabilities"):
         raise AssertionError(f"{path} missing capabilities attribute")
     return 0
@@ -59,12 +42,12 @@ def cmd_sync_env(*, groups: list[str], no_dev: bool, playwright: bool) -> int:
     for group in groups:
         cmd.extend(["--group", group])
     cmd.extend(["--python", sys.executable])
-    _run(cmd, cwd=ROOT)
+    _cli_args.run_command(_cli_args.Command(cmd), cwd=ROOT, capture=False, check=True)
     venv_bin = (ROOT / ".venv").resolve() / ("Scripts" if os.name == "nt" else "bin")
     _append_file("GITHUB_PATH", f"{venv_bin}\n")
     if playwright:
         py = venv_bin / ("python.exe" if os.name == "nt" else "python")
-        _run([str(py), "-m", "playwright", "install", "--with-deps", "--only-shell", "chromium"], cwd=ROOT)
+        _cli_args.run_command(_cli_args.Command([str(py), "-m", "playwright", "install", "--with-deps", "--only-shell", "chromium"]), cwd=ROOT, capture=False, check=True)
     return 0
 
 
@@ -92,7 +75,7 @@ def cmd_verify_stdlib_import() -> int:
 def cmd_run_pytest(*, junitxml: Path) -> int:
     xml_path = (ROOT / junitxml) if not junitxml.is_absolute() else junitxml
     xml_path.parent.mkdir(parents=True, exist_ok=True)
-    _run([sys.executable, "-m", "pytest", "-q", f"--junitxml={junitxml}"], cwd=ROOT)
+    _cli_args.run_command(_cli_args.Command([sys.executable, "-m", "pytest", "-q", f"--junitxml={junitxml}"]), cwd=ROOT, capture=False, check=True)
     return 0
 
 
@@ -103,10 +86,9 @@ def cmd_follow_main_check() -> int:
     sep = os.pathsep
     existing = os.environ.get("PYTHONPATH", "")
     new_pp = f"build/shared{sep}{existing}" if existing else "build/shared"
-    _run(
-        ["uv", "run", "--locked", "python", "-m", "pytest", "-q", f"--junitxml={junit_path}"],
-        cwd=ROOT,
-        env={"PYTHONPATH": new_pp},
+    _cli_args.run_command(
+        _cli_args.Command(["uv", "run", "--locked", "python", "-m", "pytest", "-q", f"--junitxml={junit_path}"]),
+        cwd=ROOT, env=_cli_args.build_env({"PYTHONPATH": new_pp}), capture=False, check=True,
     )
     return 0
 
@@ -114,8 +96,8 @@ def cmd_follow_main_check() -> int:
 def cmd_build_pages() -> int:
     site_dir = ROOT / "_site"
     site_dir.mkdir(parents=True, exist_ok=True)
-    _run(
-        [
+    _cli_args.run_command(
+        _cli_args.Command([
             "python3",
             "-S",
             ".cacherecycle/cacherecycle.py",
@@ -127,13 +109,13 @@ def cmd_build_pages() -> int:
             "icon-512.png=ascii_artist.icon@512:opaque",
             "--cache",
             "_site",
-        ],
-        cwd=ROOT,
+        ]),
+        cwd=ROOT, capture=False, check=True,
     )
     (site_dir / ".cacherecycle.json").unlink(missing_ok=True)
-    _run([sys.executable, "scripts/ascii_artist_repository_diagnostics.py", "_site"], cwd=ROOT)
-    rendered = _run(
-        [
+    _cli_args.run_command(_cli_args.Command([sys.executable, "scripts/ascii_artist_repository_diagnostics.py", "_site"]), cwd=ROOT, capture=False, check=True)
+    rendered = _cli_args.run_command(
+        _cli_args.Command([
             sys.executable,
             "-m",
             "pysaiyanweboo",
@@ -144,9 +126,8 @@ def cmd_build_pages() -> int:
             "_site",
             "--repository",
             "myon-bioinformatics/ascii_artist",
-        ],
-        cwd=ROOT,
-        capture=True,
+        ]),
+        cwd=ROOT, capture=True, check=True,
     ).stdout
     if "data-ui-back" not in rendered:
         raise AssertionError("Rendered _site/index.html missing data-ui-back")

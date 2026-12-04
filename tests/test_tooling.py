@@ -480,3 +480,20 @@ def test_scheduled_checks_use_resulting_revision_not_event_sha():
         if "EXPECTED_SHA" in step.get("env", {}):
             assert step["env"]["EXPECTED_SHA"] == "${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}"
     assert jobs["follow-main"]["with"]["junit-report"] == "true"
+
+
+def test_ci_runner_uses_canonical_checked_execution(tmp_path):
+    from runpy import run_path
+    import subprocess
+    import pytest
+    module = run_path(str(ROOT / "scripts/ci_checks.py"))
+    cli = module["_cli_args"]
+    assert Path(cli.__file__).resolve() == ROOT / "vendor/cli_args.py"
+    assert "_run" not in module
+    result = cli.run_command(cli.Command([sys.executable, "-c", "print('ok')"]),
+                             cwd=tmp_path, check=True, capture=True)
+    assert result.stdout.strip() == "ok"
+    with pytest.raises(subprocess.CalledProcessError) as failure:
+        cli.run_command(cli.Command([sys.executable, "-c", "raise SystemExit(7)"]),
+                        cwd=tmp_path, check=True)
+    assert failure.value.returncode == 7
