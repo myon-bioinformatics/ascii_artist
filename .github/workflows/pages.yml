@@ -100,7 +100,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: myon-bioinformatics/BrowserTestKit
-          ref: main
+          ref: e787027a0a8e5dc952ec99184b1ee0b1ed923653
           path: .browser-test-kit
           persist-credentials: false
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
@@ -131,7 +131,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
         run: |
-          python3 -S .browser-test-kit/tools/btk.py check-capture-evidence test-results/pages \
+          python3 -S .browser-test-kit/btk.py check-capture-evidence test-results/pages \
             --expect chromium --captures ascii-output.png,repository-diagnostics.png,flow-github-like-320.png,flow-github-like-1280.png,flow-modern-320.png,flow-modern-1280.png \
             --sha "$EXPECTED_SHA" --canonical test-results/pages/canonical.json \
             --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
