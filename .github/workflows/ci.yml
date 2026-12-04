@@ -114,14 +114,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
-      - name: Require supported Node in parity CI
-        shell: bash
-        run: |
-          node_major=$(node -p "process.versions.node.split('.')[0]")
-          if [[ "$node_major" -lt 26 ]]; then
-            echo "node ${node_major} is older than 26" >&2
-            exit 1
-          fi
       - name: Install test dependencies
         uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
@@ -152,34 +144,24 @@ jobs:
         shell: bash
         run: python -S .vendor-sync-tools/vendor_sync.py check --manifest vendor.lock.json
       - name: Verify enrolled GHI is stdlib-loadable
-        run: python -S -c "import importlib.util; s=importlib.util.spec_from_file_location('enrolled_ghi','vendor/gh_identity.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); assert hasattr(m,'capabilities')"
+        run: python -S scripts/ci_checks.py verify-ghi
       - name: Sync locked development environment
-        shell: bash
-        run: |
-          uv sync --locked --python "$(python -c 'import sys; print(sys.executable)')"
-          python -c "import os; from pathlib import Path; print(Path('.venv').resolve() / ('Scripts' if os.name == 'nt' else 'bin'))" >> "$GITHUB_PATH"
+        run: python scripts/ci_checks.py sync-env
       - name: Fetch xprobe JUnit importer from main
         env:
           XPROBE_COMMIT: main  # 🔁 own sources follow main
-        run: |
-          set -euo pipefail
-          mkdir -p build/shared
-          rm -f build/shared/xprobe.py
-          curl -fsSLo build/shared/xprobe.py.tmp "https://raw.githubusercontent.com/myon-bioinformatics/xprobe/$XPROBE_COMMIT/xprobe.py"
-          mv build/shared/xprobe.py.tmp build/shared/xprobe.py
+        run: python scripts/ci_checks.py fetch-xprobe --dest build/shared/xprobe.py
       - name: Compile
         run: python -m py_compile ascii_artist.py
       - name: Verify stdlib runtime isolation
-        run: python -S -c "import ascii_artist; assert ascii_artist.__name__ == 'ascii_artist'"
+        run: python -S scripts/ci_checks.py verify-stdlib-import
       - name: Exercise stdlib behavior without site-packages
         run: python -S -m unittest discover -s tests -p test_ascii_artist.py -v
       - name: Test with JUnit
         env:
           PYTHONPATH: build/shared
           FAILURE_EVIDENCE_DIR: build/controlled-failure
-        run: |
-          mkdir -p build/test-results
-          python -m pytest -q --junitxml="build/test-results/pytest-${{ matrix.python-version }}.xml"
+        run: python scripts/ci_checks.py run-pytest --junitxml build/test-results/pytest-${{ matrix.python-version }}.xml
       - name: Preserve raw JUnit
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -218,6 +200,8 @@ jobs:
     permissions:
       contents: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-actionlint.yml@main
+    with:
+      enforce-rfp: true
 
   failure-identity:
     needs: [changes, follow-main, resolve-vendor, test, vendor-locked, actionlint, python-result-parity, runtime, portability, pages-after-follow]
@@ -262,14 +246,6 @@ jobs:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: '26'
-    - name: Require supported Node in locked parity CI
-      shell: bash
-      run: |
-        node_major=$(node -p "process.versions.node.split('.')[0]")
-        if [[ "$node_major" -lt 26 ]]; then
-          echo "node ${node_major} is older than 26" >&2
-          exit 1
-        fi
     - name: Install test dependencies
       uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       with:
@@ -294,35 +270,24 @@ jobs:
     # recreate verifies the checkout before and after remote materialization.
     - name: Recreate locked vendor files from GitHub
       shell: bash
-      run: |
-        python -S .vendor-sync-tools/vendor_sync.py recreate --manifest vendor.lock.json
+      run: python -S .vendor-sync-tools/vendor_sync.py recreate --manifest vendor.lock.json
     - name: Verify enrolled GHI is stdlib-loadable
-      run: python -S -c "import importlib.util; s=importlib.util.spec_from_file_location('enrolled_ghi','vendor/gh_identity.py'); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); assert hasattr(m,'capabilities')"
+      run: python -S scripts/ci_checks.py verify-ghi
     - name: Sync locked development environment
-      shell: bash
-      run: |
-        uv sync --locked --python "$(python -c 'import sys; print(sys.executable)')"
-        python -c "import os; from pathlib import Path; print(Path('.venv').resolve() / ('Scripts' if os.name == 'nt' else 'bin'))" >> "$GITHUB_PATH"
+      run: python scripts/ci_checks.py sync-env
     - name: Fetch xprobe JUnit importer from main
       env:
         XPROBE_COMMIT: main  # 🔁 own sources follow main
-      run: |
-        set -euo pipefail
-        mkdir -p build/shared
-        rm -f build/shared/xprobe.py
-        curl -fsSLo build/shared/xprobe.py.tmp "https://raw.githubusercontent.com/myon-bioinformatics/xprobe/$XPROBE_COMMIT/xprobe.py"
-        mv build/shared/xprobe.py.tmp build/shared/xprobe.py
+      run: python scripts/ci_checks.py fetch-xprobe --dest build/shared/xprobe.py
     - name: Compile
       run: python -m py_compile ascii_artist.py
     - name: Verify stdlib runtime isolation
-      run: python -S -c "import ascii_artist; assert ascii_artist.__name__ == 'ascii_artist'"
+      run: python -S scripts/ci_checks.py verify-stdlib-import
     - name: Test with JUnit
       env:
         PYTHONPATH: build/shared
         FAILURE_EVIDENCE_DIR: build/controlled-failure
-      run: |
-        mkdir -p build/test-results
-        python -m pytest -q --junitxml="build/test-results/pytest-${{ matrix.python-version }}.xml"
+      run: python scripts/ci_checks.py run-pytest --junitxml build/test-results/pytest-${{ matrix.python-version }}.xml
     - name: Preserve raw JUnit
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -402,16 +367,11 @@ jobs:
       - name: Exercise stdlib behavior without site-packages
         run: python -S -m unittest discover -s tests -p test_ascii_artist.py -v
       - name: Sync locked development environment
-        run: uv sync --locked --python "$(python -c 'import sys; print(sys.executable)')"
+        run: python scripts/ci_checks.py sync-env
       - name: Fetch xprobe JUnit importer from main
         env:
           XPROBE_COMMIT: main  # 🔁 own sources follow main
-        run: |
-          set -euo pipefail
-          mkdir -p build/shared
-          rm -f build/shared/xprobe.py
-          curl -fsSLo build/shared/xprobe.py.tmp "https://raw.githubusercontent.com/myon-bioinformatics/xprobe/$XPROBE_COMMIT/xprobe.py"
-          mv build/shared/xprobe.py.tmp build/shared/xprobe.py
+        run: python scripts/ci_checks.py fetch-xprobe --dest build/shared/xprobe.py
       - name: Run portability tests with raw JUnit
         env:
           PYTHONPATH: build/shared
@@ -434,9 +394,7 @@ jobs:
     with:
       node-version: "26"
       junit-report: true
-      check: |
-        mkdir -p build/shared && curl -fsSLo build/shared/xprobe.py https://raw.githubusercontent.com/myon-bioinformatics/xprobe/main/xprobe.py
-        PYTHONPATH=build/shared uv run --locked python -m pytest -q --junitxml="$RUNNER_TEMP/follow-main-junit.xml"
+      check: python scripts/ci_checks.py follow-main-check
 
   # Reuse the existing Pages workflow only for an actual scheduled update.
   pages-after-follow:
