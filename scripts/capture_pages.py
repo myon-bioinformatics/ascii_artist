@@ -366,6 +366,64 @@ def contains_box(outer: dict, inner: dict) -> bool:
             and inner["y"] + inner["height"] <= outer["y"] + outer["height"] + .5)
 
 
+def assert_status_grid(page) -> None:
+    """Existing grid + PSWB composition, exercised in the existing Pages browser lane."""
+    import pysaiyanweboo
+    from playwright.sync_api import expect
+
+    sys.path.insert(0, str(ROOT / ".browser-test-kit"))
+    from btklib.platform_adapter import layout_checkpoint
+
+    rows = [[0] + [1] * 7 + [0] for _ in range(8)]
+    labels = [f"条件 {i+1}" for i in range(len(rows))]
+    grid = art.make_figure("grid", title="観測地点", matrix=rows, row_labels=labels,
+                           cell_style="blocks", items=[
+                               {"value": 0, "char": ".", "color": "#16a34a", "label": "正常・復元"},
+                               {"value": 1, "char": "!", "color": "#d97706", "label": "異常注入・検出確認"},
+                           ])
+    counts = (f"{len(rows)}条件", f"{sum(row.count(1) for row in rows)}件",
+              f"{sum(map(len, rows))}件")
+    stats = pysaiyanweboo.stat_tiles(tuple(zip(
+        ("画面・テーマ・方向", "意図的な異常", "全観測地点"), counts)))
+    fragment = pysaiyanweboo.card(title="ブラウザ変異検査の構成（例）",
+                                 trusted_html=stats + art.figure_html(grid))
+    figure = "figure.ascii-artist-grid"
+    label_selector = figure + " [data-grid-row-label]"
+    cell_selector = figure + " rect[data-grid-row]"
+    selectors = [f'{figure} [data-grid-row-label="{y}"]' for y in range(8)]
+    selectors += [f'{figure} rect[data-grid-row="{y}"][data-grid-column="{x}"]'
+                  for y in range(8) for x in range(9)]
+    for theme in ("github-like", "modern"):
+        document = pysaiyanweboo.render_document(
+            trusted_html='<main class="ui-page">' + fragment + '</main>',
+            title="状態マトリクス", theme=theme, css=pysaiyanweboo.core_css(theme=theme))
+        for width in (320, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.set_content(document, wait_until="load")
+            page.evaluate("() => document.fonts.ready")
+            assert page.locator(".ui-stat-value").all_text_contents() == list(counts)
+            expect(page.locator(cell_selector)).to_have_count(72)
+            assert page.locator(label_selector).all_text_contents() == labels
+            assert page.locator(cell_selector).evaluate_all(
+                "els => els.map(e => +e.dataset.gridValue)") == [v for row in rows for v in row]
+            assert page.locator(figure + " > div > span > span:last-child").all_text_contents() == [
+                "正常・復元", "異常注入・検出確認"]
+            assert not page.locator(figure + " > details").evaluate("e => e.open")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.locator(figure).scroll_into_view_if_needed()
+            check = layout_checkpoint(page, selectors, targets=[], duration_ms=250)
+            assert check["complete"] and check["ok"], (theme, width, check,
+                page.locator(label_selector).evaluate_all("""els => els.map(e => ({
+                    label: e.textContent, scrollWidth: e.scrollWidth, clientWidth: e.clientWidth,
+                    box: e.getBoundingClientRect().toJSON(),
+                    canvas: e.ownerSVGElement.getBoundingClientRect().toJSON(),
+                    overflow: getComputedStyle(e).overflow
+                }))"""))
+            canvas = page.locator(figure + " > svg").bounding_box()
+            assert canvas and all(contains_box(canvas, box) for box in check["final_boxes"]), (theme, width, check)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 def assert_in_view(locator, page) -> None:
     locator.scroll_into_view_if_needed()
     box = locator.bounding_box()
@@ -432,6 +490,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 page.screenshot(path=results / "repository-diagnostics.png", animations="disabled")
                 capture_card_flows(page, base, results, expected_cards)
                 assert_card_diagrams(page)
+                assert_status_grid(page)
                 capture_axes(page, results)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):

@@ -36,3 +36,37 @@ PythDRagoras の既存 SVD / LittleBit による近似は呼出側で評価し�
 既存のHTML内セル描画と同じ処理を使い、同じ行列・色・数値を保持する。
 研究用の比較画像に合わせ単独SVGのみ最大128×128セルを許容する。
 HTML/Markdownの64×64制限は変更しない。出力ピクセル寸法は1..8192。
+
+## 状態マトリクス / Status matrix
+
+既存の grid に `row_labels`（行数と一致する、各1..32文字のラベル）と
+`cell_style="blocks"`（余白付き横長角丸セル）を指定できる。
+`items` の色・ラベルをそのまま凡例に再利用する。数値・配列順・ASCII投影は変えない。
+既定の正方形SVGは変わらない。blocksのHTMLには文字投影を折り畳んで残す。
+
+次は観測証跡ではなく、8条件×9地点の表示例。実運用では観測データから
+行列と件数を作り、PSWBの既存 `stat_tiles` / `card` と組み合わせる。
+新しいカード・グラフエンジン・依存は不要。
+
+~~~python
+from ascii_artist import make_figure, figure_html
+from pysaiyanweboo import stat_tiles, card
+
+rows = [[0] + [1] * 7 + [0] for _ in range(8)]
+grid = make_figure("grid", title="観測地点", matrix=rows,
+                   row_labels=[f"条件 {i+1}" for i in range(len(rows))],
+                   cell_style="blocks",
+                   items=[
+                       {"value": 0, "char": ".", "color": "#16a34a", "label": "正常・復元"},
+                       {"value": 1, "char": "!", "color": "#d97706", "label": "異常注入・検出確認"},
+                   ])
+stats = stat_tiles((("画面・テーマ・方向", f"{len(rows)}条件"),
+                    ("意図的な異常", f"{sum(row.count(1) for row in rows)}件"),
+                    ("全観測地点", f"{sum(map(len, rows))}件")))
+fragment = card(title="ブラウザ変異検査の構成（例）",
+                trusted_html=stats + figure_html(grid))
+# fragment を既存の PSWB render_document / ページのコンテナに渡す。
+~~~
+
+描画条件や異常の意味・集計の正本は利用側の検査証跡である。
+配色はカテゴリを表すだけで、観測の成功を推定しない。
