@@ -9,11 +9,6 @@ from types import SimpleNamespace
 import ascii_artist
 
 
-class _LightGenerator:
-    def generate_light(self, prompt: str):
-        return SimpleNamespace(text="assistant\n```ascii\n /\\_/\\\n( o.o )\n```\n")
-
-
 class AsciiArtistTests(unittest.TestCase):
     def test_generate_square(self):
         self.assertEqual(ascii_artist.generate_square(2), "**\n**")
@@ -377,11 +372,21 @@ class AsciiArtistTests(unittest.TestCase):
         self.assertIn("ANSI color rendering", ascii_artist.UNSUPPORTED["rendering"])
         self.assertIn("image/raster rendering or image decoding", ascii_artist.UNSUPPORTED["rendering"])
 
-    def test_render_accepts_generate_light_object_and_sanitizes_wrappers(self):
-        self.assertEqual(
-            ascii_artist.render_prompt_ascii("cat", _LightGenerator()),
-            " /\\_/\\\n( o.o )",
-        )
+    def test_render_uses_only_callable_protocol(self):
+        class Generator:
+            def __call__(self, prompt):
+                self.prompt = prompt
+                return SimpleNamespace(text="assistant\n```ascii\ncat\n```\n")
+
+            def generate_light(self, prompt):
+                self.fail_if_called = True
+                raise AssertionError("must not use retired method")
+
+        generator = Generator()
+        self.assertEqual(ascii_artist.render_prompt_ascii("cat", generator), "cat")
+        self.assertIn("USER_REQUEST:\ncat", generator.prompt)
+        with self.assertRaisesRegex(TypeError, "generator must be callable"):
+            ascii_artist.render_prompt_ascii("cat", SimpleNamespace(generate_light=generator))
 
     def test_render_accepts_plain_callable_returning_string(self):
         def generate(_prompt: str) -> str:

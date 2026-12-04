@@ -81,7 +81,7 @@ __all__ = [
 ]
 
 import argparse, csv, html, json, math, re, sys, unicodedata
-from collections import deque; from dataclasses import dataclass; from typing import Any, Callable, Iterable, Literal, Mapping, Protocol; from urllib.parse import urlsplit
+from collections import deque; from dataclasses import dataclass; from typing import Any, Callable, Iterable, Literal, Mapping; from urllib.parse import urlsplit
 
 SUPPORTED = {
     "generation": [
@@ -101,7 +101,6 @@ SUPPORTED = {
     ],
     "llm_adapter": [
         "plain callable generator",
-        "object exposing generate_light(prompt)",
         "string result or object with string .text attribute",
     ],
     "sanitization": [
@@ -818,11 +817,6 @@ _PREAMBLE_LINE_RE = re.compile(r"^\s*(?:here(?:\'s| is) your ascii art|ascii art
 _ROLE_LINE_RE = re.compile(r"^\s*(?:\[(?:system|user|assistant)\]|(?:system|user|assistant))\s*:?\s*$", re.IGNORECASE)
 
 
-class _SupportsGenerateLight(Protocol):
-    def generate_light(self, prompt: str) -> Any:
-        ...
-
-
 def _validate_token(token: str) -> str:
     if not isinstance(token, str):
         raise TypeError("char must be a string token")
@@ -834,16 +828,12 @@ def _validate_token(token: str) -> str:
 
 
 def _generated_text(
-    generator: Callable[[str], Any] | _SupportsGenerateLight,
+    generator: Callable[[str], Any],
     prompt: str,
 ) -> str:
-    method = getattr(generator, "generate_light", None)
-    if callable(method):
-        result = method(prompt)
-    elif callable(generator):
-        result = generator(prompt)
-    else:
-        raise TypeError("generator must be callable or provide generate_light(prompt)")
+    if not callable(generator):
+        raise TypeError("generator must be callable")
+    result = generator(prompt)
 
     if isinstance(result, str):
         return result
@@ -1321,9 +1311,9 @@ def banner(text: str, *, char: str = "#", spacing: int = 1, fallback: str | None
 
 def render_prompt_ascii(
     prompt: str,
-    generator: Callable[[str], Any] | _SupportsGenerateLight,
+    generator: Callable[[str], Any],
 ) -> str:
-    """Generate ASCII art using either a callable or generate_light object.
+    """Generate ASCII art using a caller-supplied callable.
 
     A callable may return a string directly or an object with a string text
     attribute. This keeps the module independent from any specific LLM SDK.

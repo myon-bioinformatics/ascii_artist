@@ -279,12 +279,10 @@ round-trip contract instead of claiming full-format compatibility.
 
 ## Generator contract
 
-`render_prompt_ascii(prompt, generator)` is intentionally SDK-agnostic. The second argument may be either:
-
-- a callable accepting the final prompt and returning a string (or an object with a string `text` attribute), or
-- an object exposing `generate_light(prompt)`, retained for Ironmate compatibility.
-
-The module itself imports no LLM SDK.
+`render_prompt_ascii(prompt, generator)` accepts a callable taking the final
+prompt and returning a string or an object with a string `text` attribute.
+Pass a bound SDK method directly if needed; the renderer does not inspect
+SDK-specific methods. The module itself imports no LLM SDK.
 
 ## Character/token contract
 
