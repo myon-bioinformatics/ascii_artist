@@ -181,6 +181,191 @@ def assert_card_diagrams(page):
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+AXIS_CAPTURES = tuple(f"axis-{theme}-{direction}-{width}.png"
+                      for theme in ("github-like", "modern")
+                      for direction in ("ltr", "rtl") for width in (320, 1280))
+
+
+def axis_sample(direction: str) -> dict:
+    return dict(schema=art.AXIS_SCHEMA, title="運行予定の模式図", min=0, max=3,
+                ticks=3, direction=direction,
+                tick_labels=["開始", "中間保存地点の確認", "完了予定時刻の確認", "終了"],
+                rows=[{"label": "検証対象の処理", "segments": [
+                    {"from": 0, "to": 3, "tone": "success", "endpoints": False}]},
+                    {"label": "異常検査", "markers": [{"value": 2, "symbol": "cross",
+                        "tone": "danger", "label": "異常検出地点"}]}],
+                regions=[{"from": .6, "to": 1.2, "label": "保存領域", "tone": "info"},
+                         {"from": 1.7, "to": 2.3, "label": "再開領域", "tone": "warning"}],
+                legend=[{"label": "正常な処理の実行結果", "tone": "success"},
+                        {"label": "意図的な異常発生時の処理", "tone": "danger"}])
+
+
+def axis_document(spec: dict, theme: str) -> str:
+    import pysaiyanweboo
+
+    return pysaiyanweboo.render_document(
+        trusted_html='<main class="ui-page">' + art.figure_html(art.make_figure("axis", **spec)) + '</main>',
+        title=spec["title"], theme=theme, css=pysaiyanweboo.core_css(theme=theme))
+
+
+def capture_axes(page, results: Path) -> None:
+    """Use the pinned BTK geometry checker; only axis-specific contracts live here."""
+    from playwright.sync_api import expect
+
+    # Same checkout already used by Pages' check-capture-evidence. Fail closed
+    # if missing; never silently substitute a local layout implementation.
+    sys.path.insert(0, str(ROOT / ".browser-test-kit"))
+    from btklib.platform_adapter import layout_checkpoint
+
+    figure = "figure.ascii-artist-axis"
+    svg = figure + " > svg"
+    text = lambda i: f"{svg} > text:nth-of-type({i})"
+    legend = lambda i: f"{figure} > div > span:nth-of-type({i})"
+    region = lambda i: f"{svg} > rect:nth-of-type({i})"
+    evidence = []
+
+    def record(case, probe, observation):
+        evidence.append({"case": case, "probe": probe, **observation})
+        (results / "axis-layout.json").write_text(
+            json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    def inspect(selectors, shape_selectors, direction):
+        # Static glyphs are not interactive controls. Rectangular hit tests
+        # would reject legitimate whitespace inside SVG text and outlined shapes.
+        check = layout_checkpoint(page, selectors, targets=[], duration_ms=250)
+        outer = page.locator(figure).bounding_box()
+        canvas = page.locator(svg).bounding_box()
+        assert outer and canvas, "axis figure/SVG missing"
+        bounds = []
+        shape_boxes = {}
+        for box in check["boxes"] + check["final_boxes"]:
+            limit = canvas if box["selector"].startswith(svg + " > ") else outer
+            if not contains_box(limit, box):
+                bounds.append(box["selector"])
+        for selector in shape_selectors:
+            box = page.locator(selector).bounding_box()
+            shape_boxes[selector] = box
+            if not box or not contains_box(canvas, box):
+                bounds.append(selector)
+        # Order in the DOM stays numerical; the on-screen coordinates reverse.
+        centers = page.locator(f"{svg} > text").evaluate_all(
+            "els => els.slice(0,4).map(e => {const r=e.getBoundingClientRect(); return r.x+r.width/2})")
+        ordered = all((b > a if direction == "ltr" else b < a)
+                      for a, b in zip(centers, centers[1:]))
+        return {"btk": check, "outside_container": sorted(set(bounds)),
+                "tick_order_ok": len(centers) == 4 and ordered,
+                "tick_centers": centers, "svg_box": canvas, "figure_box": outer,
+                "region_boxes": shape_boxes}
+
+    def assert_clean(observation, case):
+        assert observation["btk"]["complete"] and observation["btk"]["ok"], (case, observation)
+        assert not observation["outside_container"], (case, observation)
+        assert observation["tick_order_ok"], (case, observation)
+
+    for theme in ("github-like", "modern"):
+        for direction in ("ltr", "rtl"):
+            spec = axis_sample(direction)
+            document = axis_document(spec, theme)
+            for width in (320, 1280):
+                case = f"{theme}-{direction}-{width}"
+                page.set_viewport_size({"width": width, "height": 900})
+
+                def reset():
+                    page.set_content(document, wait_until="load")
+                    page.evaluate("() => document.fonts.ready")
+
+                reset()
+                expected = (spec["tick_labels"] + [r["label"] for r in spec["regions"]]
+                            + [r["label"] for r in spec["rows"]] + ["異常検出地点"])
+                expect(page.locator(figure)).to_have_count(1)
+                expect(page.locator(svg)).to_have_count(1)
+                expect(page.locator(svg + " > text")).to_have_count(len(expected))
+                assert page.locator(svg + " > text").all_text_contents() == expected
+                assert page.locator(figure + " > figcaption").text_content() == spec["title"]
+                expect(page.locator(svg + " > rect")).to_have_count(2)
+                expect(page.locator(svg + " > path")).to_have_count(1)
+                expect(page.locator(svg + " > circle")).to_have_count(0)
+                expect(page.locator(figure + " > div > span")).to_have_count(2)
+                assert page.locator(figure + " > div > span > span:last-child").all_text_contents() == [
+                    item["label"] for item in spec["legend"]]
+                expect(page.locator("script")).to_have_count(0)
+                # Do not include region fills or the axis itself in text pairwise
+                # checks: bands deliberately cross the grid and segment lines.
+                selectors = [figure + " > figcaption", *(text(i) for i in range(1, len(expected)+1)),
+                             legend(1), legend(2)]
+                shapes = [region(1), region(2)]
+                normal = inspect(selectors, shapes, direction)
+                record(case, "normal", normal)
+                assert_clean(normal, case)
+                # Confirm the recorded region geometry follows the numeric axis
+                # in both directions, independently of DOM ordering.
+                tick_x = [page.locator(text(i)).evaluate("e => +e.getAttribute('x')") for i in (1, 4)]
+                for i, reg in enumerate(spec["regions"], 1):
+                    a, b = sorted(tick_x[0] + (tick_x[1] - tick_x[0]) * v / 3
+                                  for v in (reg["from"], reg["to"]))
+                    actual = page.locator(region(i)).evaluate(
+                        "e => [+e.getAttribute('x'), +e.getAttribute('width')]")
+                    assert abs(actual[0] - a) <= .01 and abs(actual[1] - (b-a)) <= .01, (case, actual)
+                page.screenshot(path=results / f"axis-{case}.png", full_page=True, animations="disabled")
+
+                # Each fault starts from the same canonical rendering; no mutated
+                # HTML is published, and only its specific witness counts as a pass.
+                probes = [
+                    ("tick-overlap", text(2), text(3), "overlap"),
+                    ("region-label-overlap", text(5), text(6), "overlap"),
+                    ("legend-overlap", legend(1), legend(2), "overlap"),
+                    ("long-tick-outside", text(1 if direction == "rtl" else 4), None, "long"),
+                    ("region-outside", region(2), None, "outside-svg"),
+                    ("legend-outside", legend(2), None, "outside-html"),
+                    ("tick-order-reversed", text(1), text(4), "reverse"),
+                ]
+                for name, first, second, fault in probes:
+                    reset()
+                    if name == "legend-overlap":
+                        page.locator(second).evaluate("""(e, selector) => {
+                            const a=document.querySelector(selector).getBoundingClientRect(), b=e.getBoundingClientRect();
+                            e.style.transform='translate('+(a.x-b.x)+'px,'+(a.y-b.y)+'px)';
+                        }""", first)
+                    elif fault == "overlap":
+                        page.locator(second).evaluate(
+                            "(e, selector) => e.setAttribute('x', document.querySelector(selector).getAttribute('x'))", first)
+                    elif fault == "long":
+                        page.locator(first).evaluate("e => e.textContent='界'.repeat(40)")
+                    elif fault == "outside-svg":
+                        page.locator(first).evaluate("e => e.setAttribute('x', e.ownerSVGElement.viewBox.baseVal.width + 30)")
+                    elif fault == "outside-html":
+                        page.locator(first).evaluate("e => e.style.transform='translateX('+innerWidth+'px)'")
+                    else:
+                        page.locator(svg + " > text").evaluate_all("""els => {
+                            const xs=els.slice(0,4).map(e=>e.getAttribute('x')).reverse();
+                            els.slice(0,4).forEach((e,i)=>e.setAttribute('x',xs[i]));
+                        }""")
+                    observation = inspect(selectors, shapes, direction)
+                    record(case, name, observation)
+                    assert observation["btk"]["complete"], (case, name, observation)
+                    if fault == "overlap":
+                        assert not observation["btk"]["ok"] and any(
+                            set(o["selectors"]) == {first, second} for o in observation["btk"]["overlaps"]
+                        ), (case, name, observation)
+                    elif fault == "reverse":
+                        assert not observation["tick_order_ok"], (case, name, observation)
+                    else:
+                        assert first in observation["outside_container"], (case, name, observation)
+                reset()
+                restored = inspect(selectors, shapes, direction)
+                record(case, "restored", restored)
+                assert_clean(restored, case)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
+def contains_box(outer: dict, inner: dict) -> bool:
+    """Domain boundary: BTK checks viewport; SVG and legend must fit their own container."""
+    return (inner["width"] > 0 and inner["height"] > 0
+            and all(inner[k] >= outer[k] - .5 for k in ("x", "y"))
+            and inner["x"] + inner["width"] <= outer["x"] + outer["width"] + .5
+            and inner["y"] + inner["height"] <= outer["y"] + outer["height"] + .5)
+
+
 def assert_in_view(locator, page) -> None:
     locator.scroll_into_view_if_needed()
     box = locator.bounding_box()
@@ -247,9 +432,11 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 page.screenshot(path=results / "repository-diagnostics.png", animations="disabled")
                 capture_card_flows(page, base, results, expected_cards)
                 assert_card_diagrams(page)
-                for filename in ("ascii-output.png", "repository-diagnostics.png", *CARD_CAPTURES):
+                capture_axes(page, results)
+                responsive_captures = CARD_CAPTURES + AXIS_CAPTURES
+                for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):
                     data = (results / filename).read_bytes()
-                    viewport = {"width": int(filename.rsplit("-", 1)[1].split(".")[0]), "height": 900} if filename in CARD_CAPTURES else receipt["viewport"]
+                    viewport = {"width": int(filename.rsplit("-", 1)[1].split(".")[0]), "height": 900} if filename in responsive_captures else receipt["viewport"]
                     receipt["captures"].append({"file": filename, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "viewport": viewport})
                 receipt["stage"] = "complete"
             except Exception as exc:

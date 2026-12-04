@@ -123,7 +123,7 @@ jobs:
           persist-credentials: false
       - name: Build Pages tree
         run: python scripts/ci_checks.py build-pages
-      - name: Assert ASCII, card flows and diagnostics, then capture
+      - name: Assert ASCII, card flows, axes and diagnostics, then capture
         env:
           EXPECTED_SHA: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
         run: python scripts/capture_pages.py --sha "$EXPECTED_SHA"
@@ -132,7 +132,7 @@ jobs:
           EXPECTED_SHA: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
         run: |
           python3 -S .browser-test-kit/btk.py check-capture-evidence test-results/pages \
-            --expect chromium --captures ascii-output.png,repository-diagnostics.png,flow-github-like-320.png,flow-github-like-1280.png,flow-modern-320.png,flow-modern-1280.png \
+            --expect chromium --captures ascii-output.png,repository-diagnostics.png,flow-github-like-320.png,flow-github-like-1280.png,flow-modern-320.png,flow-modern-1280.png,axis-github-like-ltr-320.png,axis-github-like-ltr-1280.png,axis-github-like-rtl-320.png,axis-github-like-rtl-1280.png,axis-modern-ltr-320.png,axis-modern-ltr-1280.png,axis-modern-rtl-320.png,axis-modern-rtl-1280.png \
             --sha "$EXPECTED_SHA" --canonical test-results/pages/canonical.json \
             --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
       - name: Preserve all available Pages evidence
