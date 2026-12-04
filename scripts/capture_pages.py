@@ -208,14 +208,9 @@ def axis_document(spec: dict, theme: str) -> str:
         title=spec["title"], theme=theme, css=pysaiyanweboo.core_css(theme=theme))
 
 
-def capture_axes(page, results: Path) -> None:
+def capture_axes(page, results: Path, platform_adapter) -> None:
     """Use the pinned BTK geometry checker; only axis-specific contracts live here."""
     from playwright.sync_api import expect
-
-    # Same checkout already used by Pages' check-capture-evidence. Fail closed
-    # if missing; never silently substitute a local layout implementation.
-    sys.path.insert(0, str(ROOT / ".browser-test-kit"))
-    from btklib.platform_adapter import layout_checkpoint
 
     figure = "figure.ascii-artist-axis"
     svg = figure + " > svg"
@@ -232,7 +227,7 @@ def capture_axes(page, results: Path) -> None:
     def inspect(selectors, shape_selectors, direction):
         # Static glyphs are not interactive controls. Rectangular hit tests
         # would reject legitimate whitespace inside SVG text and outlined shapes.
-        check = layout_checkpoint(page, selectors, targets=[], duration_ms=250)
+        check = platform_adapter.layout_checkpoint(page, selectors, targets=[], duration_ms=250)
         outer = page.locator(figure).bounding_box()
         canvas = page.locator(svg).bounding_box()
         assert outer and canvas, "axis figure/SVG missing"
@@ -240,12 +235,12 @@ def capture_axes(page, results: Path) -> None:
         shape_boxes = {}
         for box in check["boxes"] + check["final_boxes"]:
             limit = canvas if box["selector"].startswith(svg + " > ") else outer
-            if not contains_box(limit, box):
+            if not platform_adapter.contains_box(limit, box):
                 bounds.append(box["selector"])
         for selector in shape_selectors:
             box = page.locator(selector).bounding_box()
             shape_boxes[selector] = box
-            if not box or not contains_box(canvas, box):
+            if not box or not platform_adapter.contains_box(canvas, box):
                 bounds.append(selector)
         # Order in the DOM stays numerical; the on-screen coordinates reverse.
         centers = page.locator(f"{svg} > text").evaluate_all(
@@ -358,21 +353,10 @@ def capture_axes(page, results: Path) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
-def contains_box(outer: dict, inner: dict) -> bool:
-    """Domain boundary: BTK checks viewport; SVG and legend must fit their own container."""
-    return (inner["width"] > 0 and inner["height"] > 0
-            and all(inner[k] >= outer[k] - .5 for k in ("x", "y"))
-            and inner["x"] + inner["width"] <= outer["x"] + outer["width"] + .5
-            and inner["y"] + inner["height"] <= outer["y"] + outer["height"] + .5)
-
-
-def assert_status_grid(page) -> None:
+def assert_status_grid(page, platform_adapter) -> None:
     """Existing grid + PSWB composition, exercised in the existing Pages browser lane."""
     import pysaiyanweboo
     from playwright.sync_api import expect
-
-    sys.path.insert(0, str(ROOT / ".browser-test-kit"))
-    from btklib.platform_adapter import layout_checkpoint
 
     rows = [[0] + [1] * 7 + [0] for _ in range(8)]
     labels = [f"条件 {i+1}" for i in range(len(rows))]
@@ -411,7 +395,7 @@ def assert_status_grid(page) -> None:
             assert not page.locator(figure + " > details").evaluate("e => e.open")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.locator(figure).scroll_into_view_if_needed()
-            check = layout_checkpoint(page, selectors, targets=[], duration_ms=250)
+            check = platform_adapter.layout_checkpoint(page, selectors, targets=[], duration_ms=250)
             assert check["complete"] and check["ok"], (theme, width, check,
                 page.locator(label_selector).evaluate_all("""els => els.map(e => ({
                     label: e.textContent, scrollWidth: e.scrollWidth, clientWidth: e.clientWidth,
@@ -420,23 +404,16 @@ def assert_status_grid(page) -> None:
                     overflow: getComputedStyle(e).overflow
                 }))"""))
             canvas = page.locator(figure + " > svg").bounding_box()
-            assert canvas and all(contains_box(canvas, box) for box in check["final_boxes"]), (theme, width, check)
+            assert canvas and all(platform_adapter.contains_box(canvas, box) for box in check["final_boxes"]), (theme, width, check)
     page.set_viewport_size({"width": 1280, "height": 900})
-
-
-def assert_in_view(locator, page) -> None:
-    locator.scroll_into_view_if_needed()
-    box = locator.bounding_box()
-    viewport = page.viewport_size
-    assert box and viewport, "target has no visible box"
-    assert box["width"] > 0 and box["height"] > 0
-    assert box["x"] >= 0 and box["y"] >= 0
-    assert box["x"] + box["width"] <= viewport["width"]
-    assert box["y"] + box["height"] <= viewport["height"]
 
 
 def capture(site: Path, results: Path, expected_sha: str) -> None:
     from playwright.sync_api import expect, sync_playwright
+
+    # Shared geometry and capture validation use the same pinned checkout.
+    sys.path.insert(0, str(ROOT / ".browser-test-kit"))
+    from btklib import platform_adapter
 
     # Do not let a previous attempt's complete receipt satisfy current coverage.
     if results.exists():
@@ -475,7 +452,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert output.evaluate("el => getComputedStyle(el).whiteSpace") in {"pre", "pre-wrap", "break-spaces"}
                 colors = output.evaluate("el => ({color: getComputedStyle(el).color, background: getComputedStyle(el).backgroundColor})")
                 assert colors == {"color": "rgb(22, 27, 34)", "background": "rgb(216, 222, 228)"}, colors
-                assert_in_view(output, page)
+                platform_adapter.assert_in_view(output, page)
                 page.screenshot(path=results / "ascii-output.png", animations="disabled")
                 page.goto(base + "/repository-diagnostics.html")
                 logo = page.locator('img[src="./icon.png"]')
@@ -486,12 +463,12 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 expect(metadata).to_contain_text(canonical["head"]["short_sha"])
                 expect(metadata).to_contain_text(canonical["head"]["timestamp"])
                 expect(page.locator("#summary")).to_contain_text("Auth: anonymous")
-                assert_in_view(metadata, page)
+                platform_adapter.assert_in_view(metadata, page)
                 page.screenshot(path=results / "repository-diagnostics.png", animations="disabled")
                 capture_card_flows(page, base, results, expected_cards)
                 assert_card_diagrams(page)
-                assert_status_grid(page)
-                capture_axes(page, results)
+                assert_status_grid(page, platform_adapter)
+                capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):
                     data = (results / filename).read_bytes()
