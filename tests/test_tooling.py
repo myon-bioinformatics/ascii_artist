@@ -406,14 +406,38 @@ def test_geometry_checks_have_no_local_implementation():
     assert not hasattr(capture_pages, "assert_in_view")
 
 
-def test_pages_lane_requires_original_card_and_axis_evidence():
+def test_minimal_diagnostics_reuses_renderers_and_preserves_source_data():
+    from examples import minimal_diagnostics as sample
+    import pysaiyanweboo as ui
+
+    assert sample.MUTATION_ROWS == (
+        ("ファイル名", 1, 0, 0, 0), ("関数名", 0, 1, 0, 0),
+        ("cwdのみ", 0, 0, 1, 0), ("環境変数名", 0, 0, 0, 2))
+    figures = sample.figures()
+    fragment = sample.fragment()
+    for figure in figures.values():
+        assert capture_pages.art.figure_html(figure) in fragment
+        assert capture_pages.art.parse_figure_json(json.dumps(figure)) == figure
+    assert ui.table(sample.MUTATION_HEADERS, sample.MUTATION_ROWS,
+                    row_headers=True, caption="変更箇所と影響する次元の一覧") in fragment
+    for theme in ("github-like", "modern"):
+        document = sample.document(theme)
+        assert document == ui.render_document(
+            title="最小構成の描画", theme=theme, trusted_html=fragment,
+            css=ui.core_css(theme=theme) + ui.page_fragment_css(fragment))
+        assert '<script' not in document and '<link ' not in document
+        assert sample.EXAMPLE_NOTE in document
+
+
+def test_pages_lane_requires_original_card_axis_and_composition_evidence():
     workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
     captures = 'ascii-output.png,repository-diagnostics.png,' + ','.join(
-        capture_pages.CARD_CAPTURES + capture_pages.AXIS_CAPTURES)
+        capture_pages.CARD_CAPTURES + capture_pages.AXIS_CAPTURES + capture_pages.COMPOSITION_CAPTURES)
     assert '--captures ' + captures in workflow
     assert 'python scripts/capture_pages.py' in workflow
     # Both push and PR path filters must execute the changed browser helper.
     assert workflow.count('- "scripts/capture_pages.py"') == 2
+    assert workflow.count('- "examples/minimal_diagnostics.py"') == 2
 
 
 # ──── script entry points: callable argv survives integration with the shared page renderer ────

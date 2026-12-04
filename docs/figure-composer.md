@@ -189,3 +189,39 @@ python -S ascii_artist.py figure examples/figure-ci-responsibility.json --to mar
 実際のCIでは検証済みの構造・計測値・状態を受け取って同じ図のデータを組み立てる。
 前回と今回の構造化JSONをCCCC/QueRyuで保存し、既存の `figure-diff` で比較できる。
 密度はグループ属性として構造差分に記録するが、新しい辺やCIの安全性を意味しない。
+
+## カード・フロー・タイムライン・比較表を組み合わせる
+
+[minimal_diagnostics.py](../examples/minimal_diagnostics.py) は、CI障害の流れ、
+セットアップ失敗の連鎖、正常系と異常系、変異の実効範囲、保存地点からの再実行、
+提供元の集約を、既存の部品で描く実行可能な例です。リポジトリのルートで実行します。
+
+~~~sh
+uv run examples/minimal_diagnostics.py --theme modern > diagnostics.html
+uv run examples/minimal_diagnostics.py --theme github-like > diagnostics-light.html
+~~~
+
+`figures()` は通常のPython辞書から `make_figure()` で検証した図を毎回生成し、
+`fragment()` が図と比較表をカードに組み立て、`document(theme)` がHTML文書を返します。
+表示するラベル・状態・数値はこの例の入力データを編集します。
+
+| 表現 | 正規提供元・再利用するAPI |
+| --- | --- |
+| 分岐・合流するフロー、提供元と利用側の関係 | ascii_artist の `diagram`（`layout="cards"`）と `figure_html()` |
+| 正常系／異常系、保存地点と再実行の経路 | ascii_artist の `axis` と `figure_html()` |
+| 共通カード、変更数の表と状態表示 | PSWB の `card()`、`table()`、`stat_tiles()` |
+| 文書とテーマ、部品に必要なCSS | PSWB の `render_document()`、`core_css()`、`page_fragment_css()` |
+
+**RFP / 責務配置:** 図の検証と配置は
+[ascii_artist `6587443`](https://github.com/myon-bioinformatics/ascii_artist/blob/658744387c0e5a4270667f3f6a8942cdaab3c40e/ascii_artist.py)、
+カード・表・文書は既存の固定依存
+[PSWB `4f7cf08`](https://github.com/myon-bioinformatics/PySaiyanWeBoo/blob/4f7cf08bd4248ecdabbb7e82c9f5b46726731537/pysaiyanweboo.py)
+で実装済みのAPIを使います。この例で追加する公開API・図の種類・描画器はありません。
+組立だけを利用側の例に置き、共有アルゴリズムやCSSの複製、新しい公開ページや
+ワークフローは作りません。
+
+提示資料の状態・件数を使う固定例です。`PASS`、タイムアウト、未実行などは
+現在のCIを観測した結果ではありません。異常検査欄では検出対象を記号で示し、
+文字の衝突やSVG境界超過そのものは起こしません。保存地点への復元は行と注記で表し、
+画像の曲線や装飾の完全再現は行いません。狭い画面では既存のカード折り返しと
+名前付き局所矢印を使い、タイムラインと表は全幅に配置します。
