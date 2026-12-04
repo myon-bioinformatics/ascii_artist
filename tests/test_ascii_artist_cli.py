@@ -1,7 +1,6 @@
 """ascii_artist.py command-line entry point: unit tests and real-file mutation checks."""
 from __future__ import annotations
 
-import importlib.util
 import argparse, io, os, shutil, subprocess, sys
 from pathlib import Path
 
@@ -12,17 +11,7 @@ sys.path.insert(0, str(ROOT))
 import ascii_artist as aa  # noqa: E402
 
 
-def load_vendored(name, relpath):
-    """Load a vendored file by path under a repo-unique name (cli_args README: Loading a vendored copy)."""
-    if name not in sys.modules:
-        spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parents[1] / relpath)
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[name] = module
-        spec.loader.exec_module(module)
-    return sys.modules[name]
-
-
-run_cli = load_vendored("ascii_artist_cli_args", "vendor/cli_args.py").run_cli
+from ascii_artist_cli_test_support import run_cli
 
 
 def _cli(argv, stdin="", monkeypatch=None, capsys=None):
@@ -100,10 +89,13 @@ def test_usage_errors_exit_2(run, argv):
     assert "error:" in err
 
 
-@pytest.mark.parametrize("argv,stdin", [(["square", "2", "--char", ""], ""),
-                                        (["box", "--padding", "-1"], "x"),
-                                        (["convert", "--from", "json", "--to", "dot"], "not json"),
-                                        (["flow", "A\nB"], "")])
+@pytest.mark.parametrize("argv,stdin", [
+    (["square", "2", "--char", ""], ""), (["box", "--padding", "-1"], "x"),
+    (["convert", "--from", "json", "--to", "dot"], "not json"), (["flow", "A\nB"], ""),
+    (["banner", "é"], ""), (["banner", "A", "--spacing", "-1"], ""),
+    (["banner", "A", "--fallback", "**"], ""), (["banner", "A", "--char", ""], ""),
+    (["table"], ""), (["table", "--align", "x"], "a\n"), (["table", "--align", "lll"], "a,b\n"),
+])
 def test_invalid_input_exit_2_one_line(run, argv, stdin):
     rc, out, err = run(argv, stdin)
     assert (rc, out) == (2, "")
@@ -128,14 +120,6 @@ def test_banner_cli_matches_api(run):
     assert run(["banner", "é", "--fallback", "?"]) == (0, aa.banner("?") + "\n", "")
 
 
-@pytest.mark.parametrize("argv", [["banner", "é"], ["banner", "A", "--spacing", "-1"],
-                                  ["banner", "A", "--fallback", "**"], ["banner", "A", "--char", ""]])
-def test_banner_cli_invalid_exit_2_one_line(run, argv):
-    rc, out, err = run(argv)
-    assert (rc, out) == (2, "")
-    assert err.startswith("ascii_artist.py: error: ") and err.count("\n") == 1
-
-
 def test_table_cli_csv_tsv_and_file(run, tmp_path):
     want = aa.render_table([["りんご", "120"]], headers=["名前", "値段"], align="lr") + "\n"
     assert run(["table", "--align", "lr"], "名前,値段\nりんご,120\n") == (0, want, "")
@@ -144,14 +128,6 @@ def test_table_cli_csv_tsv_and_file(run, tmp_path):
     f.write_text('a,"b, c"\n', encoding="utf-8")
     assert run(["table", str(f), "--no-header", "--style", "single"]) == (
         0, aa.render_table([["a", "b, c"]], style="single") + "\n", "")
-
-
-@pytest.mark.parametrize("argv,stdin", [(["table"], ""), (["table", "--align", "x"], "a\n"),
-                                        (["table", "--align", "lll"], "a,b\n")])
-def test_table_cli_invalid_exit_2_one_line(run, argv, stdin):
-    rc, out, err = run(argv, stdin)
-    assert (rc, out) == (2, "")
-    assert err.startswith("ascii_artist.py: error: ") and err.count("\n") == 1
 
 
 def test_table_cli_unreadable_file_exit_1(run, tmp_path):
