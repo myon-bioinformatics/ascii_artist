@@ -402,9 +402,32 @@ def test_card_samples_use_canonical_renderer_and_preserve_boundaries(tmp_path):
     assert len(capture_pages.CARD_CAPTURES) == 4
 
 
-def test_pages_lane_requires_original_and_card_evidence():
+def test_axis_samples_use_canonical_renderer_and_no_new_page():
+    artist = capture_pages.art
+    for direction in ("ltr", "rtl"):
+        spec = capture_pages.axis_sample(direction)
+        fragment = artist.figure_html(artist.make_figure("axis", **spec))
+        assert len(spec["tick_labels"]) == spec["ticks"] + 1
+        assert len(spec["regions"]) == len(spec["legend"]) == 2
+        for theme in ("github-like", "modern"):
+            document = capture_pages.axis_document(spec, theme)
+            assert fragment in document
+            assert '<script' not in document and '<link ' not in document
+    assert len(set(capture_pages.AXIS_CAPTURES)) == 8
+
+
+def test_axis_container_bounds():
+    outer = dict(x=10, y=20, width=100, height=50)
+    assert capture_pages.contains_box(outer, outer)
+    for inner in (dict(outer, x=9), dict(outer, y=19), dict(outer, width=101),
+                  dict(outer, height=51), dict(outer, width=0)):
+        assert not capture_pages.contains_box(outer, inner)
+
+
+def test_pages_lane_requires_original_card_and_axis_evidence():
     workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
-    captures = 'ascii-output.png,repository-diagnostics.png,' + ','.join(capture_pages.CARD_CAPTURES)
+    captures = 'ascii-output.png,repository-diagnostics.png,' + ','.join(
+        capture_pages.CARD_CAPTURES + capture_pages.AXIS_CAPTURES)
     assert '--captures ' + captures in workflow
     assert 'python scripts/capture_pages.py' in workflow
     # Both push and PR path filters must execute the changed browser helper.
