@@ -408,6 +408,62 @@ def assert_status_grid(page, platform_adapter) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
+                            for theme in ("github-like", "modern") for width in (320, 1280))
+
+
+def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
+    """Exercise the example's actual shared renderers, table values and layout."""
+    from examples import minimal_diagnostics as sample
+    from playwright.sync_api import expect
+
+    evidence = []
+    specs = sample.figures()
+    for theme in ("github-like", "modern"):
+        for width in (320, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.set_content(sample.document(theme), wait_until="load")
+            page.evaluate("() => document.fonts.ready")
+            expect(page.locator("script, link")).to_have_count(0)
+            expect(page.locator("header")).to_contain_text(sample.EXAMPLE_NOTE)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert page.locator("#mutations thead th").all_text_contents() == list(sample.MUTATION_HEADERS)
+            assert page.locator("#mutations tbody tr").evaluate_all(
+                "rows => rows.map(r => [...r.cells].map(c => c.textContent))"
+            ) == [[str(value) for value in row] for row in sample.MUTATION_ROWS]
+            assert page.locator("#mutations .ui-stat-value").all_text_contents() == ["PASS", "PASS"]
+            assert page.locator("#mutations .ui-stat-label").all_text_contents() == ["ルートのみ変更", "組合せ変異"]
+            assert page.locator("#mutations .ui-stat-value").evaluate_all(
+                "els => els.every(e => getComputedStyle(e).display === 'block')")
+            for key in ("ci", "setup", "responsibility"):
+                section = page.locator(f"#{key}")
+                data = specs[key]["data"]
+                assert section.locator("[data-diagram-node]").evaluate_all(
+                    "els => els.map(e => e.dataset.diagramNode)"
+                ) == [identity for row in data["rows"] for identity in row]
+                assert sorted(section.locator("[data-diagram-edge-source]").evaluate_all(
+                    "els => els.map(e => [e.dataset.diagramEdgeSource,e.dataset.diagramEdgeTarget])"
+                )) == sorted([[e["source"], e["target"]] for e in data["edges"]])
+                outer = section.bounding_box()
+                assert outer and all(platform_adapter.contains_box(outer, node.bounding_box())
+                                     for node in section.locator("[data-diagram-node]").all())
+            for key in ("inspection", "schedule"):
+                svg = f"#{key} svg"
+                page.locator(svg).scroll_into_view_if_needed()
+                selectors = [f"{svg} > text:nth-of-type({index + 1})"
+                             for index in range(page.locator(svg + " > text").count())]
+                check = platform_adapter.layout_checkpoint(page, selectors, targets=[], duration_ms=250)
+                evidence.append({"theme": theme, "width": width, "figure": key, **check})
+                (results / "composition-layout.json").write_text(
+                    json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                assert check["complete"] and check["ok"], (theme, width, key, check["failed"])
+                canvas = page.locator(svg).bounding_box()
+                assert canvas and all(platform_adapter.contains_box(canvas, box) for box in check["final_boxes"])
+            page.screenshot(path=results / f"composition-{theme}-{width}.png",
+                            full_page=True, animations="disabled")
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 def capture(site: Path, results: Path, expected_sha: str) -> None:
     from playwright.sync_api import expect, sync_playwright
 
@@ -467,9 +523,10 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 page.screenshot(path=results / "repository-diagnostics.png", animations="disabled")
                 capture_card_flows(page, base, results, expected_cards)
                 assert_card_diagrams(page)
+                capture_minimal_diagnostics(page, results, platform_adapter)
                 assert_status_grid(page, platform_adapter)
                 capture_axes(page, results, platform_adapter)
-                responsive_captures = CARD_CAPTURES + AXIS_CAPTURES
+                responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):
                     data = (results / filename).read_bytes()
                     viewport = {"width": int(filename.rsplit("-", 1)[1].split(".")[0]), "height": 900} if filename in responsive_captures else receipt["viewport"]

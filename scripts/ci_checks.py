@@ -143,8 +143,8 @@ def cmd_summarize_pages_evidence() -> int:
     artifact_url = os.environ.get("ARTIFACT_URL", "")
     text = (
         f"### ASCII and diagnostics screenshot evidence: {job_status}\n"
-        "Chromium: ASCII and diagnostics plus light/dark card flows and LTR/RTL axes at 320/1280px, fourteen captures, shared PNG/hash/canonical/run validation.\n"
-        "Axis geometry and intentional fault witnesses: axis-layout.json.\n"
+        "Chromium: ASCII and diagnostics plus light/dark card flows, LTR/RTL axes and the minimal composition at 320/1280px, eighteen captures, shared PNG/hash/canonical/run validation.\n"
+        "Geometry and intentional fault witnesses: axis-layout.json; composed examples: composition-layout.json.\n"
         "Firefox/WebKit and real mobile devices unmeasured; Chromium narrow viewport covered; no pixel regression baseline.\n"
         f"Failed/partial receipts do not count as success. Evidence (14 days): {artifact_url}\n"
     )
