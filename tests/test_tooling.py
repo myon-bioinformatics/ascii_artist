@@ -4,7 +4,7 @@ Shared fleet checks (locks, pins, setup-uv, vendor staging, Node parity) live in
 repository's own CI, ``scripts/`` and Pages expectations. Browser dependencies are never imported here.
 """
 import json, os, platform, shlex, shutil, subprocess, sys, tempfile, unittest
-from pathlib import Path; from types import SimpleNamespace; from unittest import mock
+from pathlib import Path; from unittest import mock
 
 import pytest
 
@@ -372,22 +372,6 @@ def test_diagram_fragment_does_not_embed_page_branding():
     assert "favicon.png" not in fragment
 
 
-@pytest.mark.parametrize("box", [None, {"x": 0, "y": 0, "width": 0, "height": 10},
-    {"x": -1, "y": 0, "width": 10, "height": 10},
-    {"x": 0, "y": 899, "width": 10, "height": 10},
-    {"x": 1275, "y": 0, "width": 10, "height": 10}])
-def test_visibility_alone_cannot_satisfy_viewport_assertion(box):
-    locator = SimpleNamespace(scroll_into_view_if_needed=lambda: None, bounding_box=lambda: box)
-    with pytest.raises(AssertionError):
-        capture_pages.assert_in_view(locator, SimpleNamespace(viewport_size={"width": 1280, "height": 900}))
-
-
-def test_complete_box_in_view():
-    locator = SimpleNamespace(scroll_into_view_if_needed=lambda: None,
-                             bounding_box=lambda: {"x": 0, "y": 0, "width": 1280, "height": 900})
-    capture_pages.assert_in_view(locator, SimpleNamespace(viewport_size={"width": 1280, "height": 900}))
-
-
 def test_card_samples_use_canonical_renderer_and_preserve_boundaries(tmp_path):
     data = capture_pages.write_card_samples(tmp_path)
     assert len(data["sources"][0]["title"]) == 120
@@ -416,12 +400,10 @@ def test_axis_samples_use_canonical_renderer_and_no_new_page():
     assert len(set(capture_pages.AXIS_CAPTURES)) == 8
 
 
-def test_axis_container_bounds():
-    outer = dict(x=10, y=20, width=100, height=50)
-    assert capture_pages.contains_box(outer, outer)
-    for inner in (dict(outer, x=9), dict(outer, y=19), dict(outer, width=101),
-                  dict(outer, height=51), dict(outer, width=0)):
-        assert not capture_pages.contains_box(outer, inner)
+def test_geometry_checks_have_no_local_implementation():
+    # BrowserTestKit owns the geometry contracts and their unit tests.
+    assert not hasattr(capture_pages, "contains_box")
+    assert not hasattr(capture_pages, "assert_in_view")
 
 
 def test_pages_lane_requires_original_card_and_axis_evidence():
