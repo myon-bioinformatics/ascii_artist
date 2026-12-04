@@ -1373,13 +1373,10 @@ _AXIS_TONES = ("neutral", "info", "success", "warning", "danger")
 
 
 def validate_axis(spec):
-    """Copy and strictly validate one recorded number-line or 2D axis figure (no inference)."""
-    has_series = isinstance(spec, Mapping) and "series" in spec
-    req = ("schema", "title", "min", "max") if has_series else ("schema", "title", "min", "max", "rows")
-    _axis_fields(spec, req,
+    """Copy and strictly validate one recorded number-line diagram (no inference)."""
+    _axis_fields(spec, ("schema", "title", "min", "max", "rows"),
                  ("caption", "direction", "align", "ticks", "tick_labels",
-                  "rows", "regions", "links", "legend", "y_min", "y_max",
-                  "y_ticks", "series", "vlines"))
+                  "regions", "legend"))
     if spec["schema"] != AXIS_SCHEMA:
         raise ValueError("unsupported axis schema")
     minimum = _axis_number(spec["min"], "min")
@@ -1410,13 +1407,10 @@ def validate_axis(spec):
             raise ValueError("tick_labels must match ticks + 1")
         result["tick_labels"] = [_flow_label(lbl, required=False, length=40) for lbl in tl]
 
-    rows = spec.get("rows", [])
-    if not has_series and (type(rows) is not list or not 1 <= len(rows) <= 12):
+    rows = spec["rows"]
+    if type(rows) is not list or not 1 <= len(rows) <= 12:
         raise ValueError("rows must contain 1..12 entries")
-    if type(rows) is not list or len(rows) > 12:
-        raise ValueError("rows must contain at most 12 entries")
-    row_index_by_label = {}
-    for idx, row in enumerate(rows):
+    for row in rows:
         _axis_fields(row, ("label",), ("segments", "markers"))
         segments, markers = row.get("segments", []), row.get("markers", [])
         if type(segments) is not list or type(markers) is not list or (
@@ -1424,11 +1418,10 @@ def validate_axis(spec):
         ) or len(segments) > 16 or len(markers) > 32:
             raise ValueError("each row needs at most 16 segments and 32 markers")
         label = _flow_label(row["label"], length=80)
-        row_index_by_label.setdefault(label, idx)
         checked = {"label": label, "segments": [], "markers": []}
         for seg in segments:
             _axis_fields(seg, ("from", "to"),
-                         ("style", "closed_start", "closed_end", "arrow", "tone", "endpoints", "label"))
+                         ("style", "closed_start", "closed_end", "arrow", "tone", "endpoints"))
             start = _axis_number(seg["from"], "segment from")
             end = _axis_number(seg["to"], "segment to")
             if not minimum <= start < end <= maximum:
@@ -1450,8 +1443,6 @@ def validate_axis(spec):
                 if type(seg["endpoints"]) is not bool:
                     raise ValueError("segment endpoints must be boolean")
                 item["endpoints"] = seg["endpoints"]
-            if "label" in seg:
-                item["label"] = _flow_label(seg["label"], required=False, length=40)
             checked["segments"].append(item)
         for mark in markers:
             _axis_fields(mark, ("value",), ("label", "symbol", "tone"))
@@ -1462,7 +1453,7 @@ def validate_axis(spec):
                 "value": val,
                 "label": _flow_label(mark.get("label", ""), required=False, length=80),
                 "symbol": _axis_choice(mark.get("symbol", "dot"),
-                                        ("dot", "ring", "cross", "diamond", "pill"), "symbol"),
+                                        ("dot", "ring", "cross", "diamond"), "symbol"),
                 "tone": _axis_choice(mark.get("tone", "neutral"), _AXIS_TONES, "tone"),
             })
         result["rows"].append(checked)
@@ -1486,45 +1477,6 @@ def validate_axis(spec):
             })
         result["regions"] = checked_regs
 
-    def _row_ref(ref, name):
-        if type(ref) is int:
-            if not 0 <= ref < len(result["rows"]):
-                raise ValueError(f"{name} index out of range")
-            return ref
-        if type(ref) is str and ref in row_index_by_label:
-            return ref
-        raise ValueError(f"{name} references unknown row")
-
-    if "links" in spec:
-        if not result["rows"]:
-            raise ValueError("links require rows")
-        links = spec["links"]
-        if type(links) is not list or len(links) > 64:
-            raise ValueError("links allows at most 64 entries")
-        checked_links = []
-        for lnk in links:
-            _axis_fields(lnk, ("from_row", "from_value", "to_row", "to_value"),
-                         ("style", "tone", "label", "arrow", "curve"))
-            fv = _axis_number(lnk["from_value"], "link from_value")
-            tv = _axis_number(lnk["to_value"], "link to_value")
-            if not minimum <= fv <= maximum or not minimum <= tv <= maximum:
-                raise ValueError("link endpoint outside axis")
-            arrow = lnk.get("arrow", True)
-            if type(arrow) is not bool:
-                raise ValueError("link arrow must be boolean")
-            checked_links.append({
-                "from_row": _row_ref(lnk["from_row"], "from_row"),
-                "from_value": fv,
-                "to_row": _row_ref(lnk["to_row"], "to_row"),
-                "to_value": tv,
-                "style": _axis_choice(lnk.get("style", "solid"), ("solid", "dashed"), "link style"),
-                "tone": _axis_choice(lnk.get("tone", "neutral"), _AXIS_TONES, "link tone"),
-                "label": _flow_label(lnk.get("label", ""), required=False, length=60),
-                "arrow": arrow,
-                "curve": _axis_choice(lnk.get("curve", "auto"), ("auto", "arc", "s"), "link curve"),
-            })
-        result["links"] = checked_links
-
     if "legend" in spec:
         leg = spec["legend"]
         if type(leg) is not list or len(leg) > 12:
@@ -1537,65 +1489,6 @@ def validate_axis(spec):
                 "tone": _axis_choice(item.get("tone", "neutral"), _AXIS_TONES, "legend tone"),
             })
         result["legend"] = checked_leg
-
-    if has_series:
-        raw_series = spec["series"]
-        if type(raw_series) is not list or not 1 <= len(raw_series) <= 8:
-            raise ValueError("series must contain 1..8 entries")
-        y_min = _axis_number(spec.get("y_min"), "y_min")
-        y_max = _axis_number(spec.get("y_max"), "y_max")
-        if y_min >= y_max or not math.isfinite(y_max - y_min):
-            raise ValueError("invalid y axis span")
-        y_ticks = spec.get("y_ticks", 4)
-        if type(y_ticks) is not int or not 1 <= y_ticks <= 10:
-            raise ValueError("y_ticks must be 1..10")
-        checked_series = []
-        for ser in raw_series:
-            _axis_fields(ser, ("label", "points"), ("tone", "style", "markers"))
-            pts = ser["points"]
-            if type(pts) is not list or not 1 <= len(pts) <= 256:
-                raise ValueError("series points must contain 1..256 entries")
-            checked_pts = []
-            for pt in pts:
-                if type(pt) is not list or len(pt) != 2:
-                    raise ValueError("series point must be [x, y]")
-                px = _axis_number(pt[0], "point x")
-                py = _axis_number(pt[1], "point y")
-                if not minimum <= px <= maximum or not y_min <= py <= y_max:
-                    raise ValueError("series point outside axis")
-                checked_pts.append([px, py])
-            show_markers = ser.get("markers", True)
-            if type(show_markers) is not bool:
-                raise ValueError("series markers must be boolean")
-            checked_series.append({
-                "label": _flow_label(ser["label"], length=60),
-                "tone": _axis_choice(ser.get("tone", "info"), _AXIS_TONES, "series tone"),
-                "style": _axis_choice(ser.get("style", "solid"), ("solid", "dashed"), "series style"),
-                "markers": show_markers,
-                "points": checked_pts,
-            })
-        result["y_min"] = y_min
-        result["y_max"] = y_max
-        result["y_ticks"] = y_ticks
-        result["series"] = checked_series
-
-    if "vlines" in spec:
-        vlines = spec["vlines"]
-        if type(vlines) is not list or len(vlines) > 16:
-            raise ValueError("vlines allows at most 16 entries")
-        checked_vlines = []
-        for vl in vlines:
-            _axis_fields(vl, ("value",), ("label", "style", "tone"))
-            val = _axis_number(vl["value"], "vline value")
-            if not minimum <= val <= maximum:
-                raise ValueError("vline outside axis")
-            checked_vlines.append({
-                "value": val,
-                "label": _flow_label(vl.get("label", ""), required=False, length=40),
-                "style": _axis_choice(vl.get("style", "dashed"), ("solid", "dashed"), "vline style"),
-                "tone": _axis_choice(vl.get("tone", "neutral"), _AXIS_TONES, "vline tone"),
-            })
-        result["vlines"] = checked_vlines
 
     return result
 
@@ -1621,9 +1514,8 @@ def axis_fence_html(source):
 def axis_html(spec):
     """Render an escaped, responsive SVG figure; no scripts or external assets."""
     data = validate_axis(spec)
-    has_series = "series" in data
-    height = 340 if has_series else 118 + 76 * len(data["rows"])
-    left, right = (92, 766) if has_series else (190, 766)
+    height = 118 + 76 * len(data["rows"])
+    left, right = 190, 766
     low, high = data["min"], data["max"]
     span = high - low
     direction = data["direction"]
@@ -1647,25 +1539,8 @@ def axis_html(spec):
         f'role="img" aria-label="{e(data["title"])}" '
         'style="width:100%;height:auto;max-width:800px;overflow:visible">',
     ]
-    axis_y = 280 if has_series else 65 + 76 * len(data["rows"])
-    top_y = 34 if has_series else 28
-
-    if has_series:
-        y_low, y_high = data["y_min"], data["y_max"]
-        y_span = y_high - y_low
-
-        def y_pos(value):
-            frac = (value - y_low) / y_span
-            return axis_y - (axis_y - top_y) * frac
-
-        for yt in range(data["y_ticks"] + 1):
-            yval = y_low + y_span * yt / data["y_ticks"]
-            yp = y_pos(yval)
-            parts.append(f'<line x1="{left}" x2="{right}" y1="{yp:.3f}" y2="{yp:.3f}" '
-                         'stroke="#9aa3ae" stroke-width=".8" opacity=".35"/>')
-            parts.append(f'<text x="{left-10}" y="{yp+5:.3f}" text-anchor="end" '
-                         f'fill="currentColor" font-size="13">{e(num(yval))}</text>')
-
+    axis_y = 65 + 76 * len(data["rows"])
+    top_y = 28
     tick_labels = data.get("tick_labels")
     for t in range(data["ticks"] + 1):
         value = low + span * t / data["ticks"]
@@ -1689,21 +1564,8 @@ def axis_html(spec):
             parts.append(f'<text x="{(xa+xb)/2:.3f}" y="{top_y-10}" text-anchor="middle" '
                          f'fill="{color}" font-size="13" font-weight="600">{e(reg["label"])}</text>')
 
-    for vl in data.get("vlines", ()):
-        pos = x(vl["value"])
-        color = colors[vl["tone"]]
-        dash = ' stroke-dasharray="5 5"' if vl["style"] == "dashed" else ""
-        parts.append(f'<line x1="{pos:.3f}" x2="{pos:.3f}" y1="{top_y}" y2="{axis_y}" '
-                     f'stroke="{color}" stroke-width="1.6"{dash}/>')
-        if vl["label"]:
-            parts.append(f'<text x="{pos+6:.3f}" y="{top_y+14}" fill="{color}" '
-                         f'font-size="13" font-weight="600">{e(vl["label"])}</text>')
-
-    row_y_by_ref = {}
     for index, row in enumerate(data["rows"]):
         y = 53 + index * 76
-        row_y_by_ref[index] = y
-        row_y_by_ref.setdefault(row["label"], y)
         parts.append(f'<text x="12" y="{y-17}" fill="currentColor" '
                      f'font-size="17" font-weight="600">{e(row["label"])}</text>')
         for seg in row["segments"]:
@@ -1726,9 +1588,6 @@ def axis_html(spec):
                 arrow = "←" if points_left else "→"
                 parts.append(f'<text x="{coord:.3f}" y="{y-14}" text-anchor="middle" '
                              f'fill="{scolor}" font-size="17">{arrow}</text>')
-            if seg.get("label"):
-                parts.append(f'<text x="{max(xa, xb)+10:.3f}" y="{y+5}" '
-                             f'fill="currentColor" font-size="14" font-weight="600">{e(seg["label"])}</text>')
         for mark in row["markers"]:
             pos, color = x(mark["value"]), colors[mark["tone"]]
             shape = mark["symbol"]
@@ -1740,14 +1599,6 @@ def axis_html(spec):
                 parts.append(f'<path d="M{pos-7:.3f},{y-7} L{pos+7:.3f},{y+7} '
                              f'M{pos+7:.3f},{y-7} L{pos-7:.3f},{y+7}" '
                              f'stroke="{color}" stroke-width="4"/>')
-            elif shape == "pill":
-                pw = max(64, min(140, 16 + 10 * len(mark["label"] or " ")))
-                parts.append(f'<rect x="{pos-pw/2:.3f}" y="{y-14}" width="{pw:.3f}" '
-                             f'height="28" rx="8" fill="{color}"/>')
-                if mark["label"]:
-                    parts.append(f'<text x="{pos:.3f}" y="{y+5}" text-anchor="middle" '
-                                 f'font-size="13" font-weight="600" fill="#ffffff">{e(mark["label"])}</text>')
-                continue
             else:
                 parts.append(f'<path d="M{pos:.3f},{y-9} L{pos+9:.3f},{y} '
                              f'L{pos:.3f},{y+9} L{pos-9:.3f},{y} Z" '
@@ -1755,48 +1606,6 @@ def axis_html(spec):
             if mark["label"]:
                 parts.append(f'<text x="{pos:.3f}" y="{y+27}" text-anchor="middle" '
                              f'font-size="14" fill="currentColor">{e(mark["label"])}</text>')
-
-    for lnk in data.get("links", ()):
-        x1, y1 = x(lnk["from_value"]), row_y_by_ref[lnk["from_row"]]
-        x2, y2 = x(lnk["to_value"]), row_y_by_ref[lnk["to_row"]]
-        color = colors[lnk["tone"]]
-        dash = ' stroke-dasharray="5 4"' if lnk["style"] == "dashed" else ""
-        mode = lnk["curve"]
-        if y1 == y2 and mode != "s":
-            # Same-row jump: arc below for rollback (x2 < x1), above for forward skip.
-            dy = 34 if x2 < x1 else -34
-            cx, cy = (x1 + x2) / 2, y1 + dy
-            d = f"M{x1:.3f},{y1:.3f} Q{cx:.3f},{cy:.3f} {x2:.3f},{y2:.3f}"
-            lx, ly = cx, y1 + (dy * 0.72)
-        else:
-            cx = (x1 + x2) / 2
-            d = f"M{x1:.3f},{y1:.3f} C{cx:.3f},{y1:.3f} {cx:.3f},{y2:.3f} {x2:.3f},{y2:.3f}"
-            lx, ly = cx, (y1 + y2) / 2 - 6
-        parts.append(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="2.2"{dash}/>')
-        if lnk["arrow"]:
-            ang = math.atan2(y2 - (y1 if y1 != y2 else cy), x2 - cx)
-            ax1 = x2 - 8 * math.cos(ang - 0.45)
-            ay1 = y2 - 8 * math.sin(ang - 0.45)
-            ax2 = x2 - 8 * math.cos(ang + 0.45)
-            ay2 = y2 - 8 * math.sin(ang + 0.45)
-            parts.append(f'<polygon points="{x2:.3f},{y2:.3f} {ax1:.3f},{ay1:.3f} {ax2:.3f},{ay2:.3f}" '
-                         f'fill="{color}"/>')
-        if lnk["label"]:
-            parts.append(f'<text x="{lx:.3f}" y="{ly:.3f}" text-anchor="middle" '
-                         f'fill="{color}" font-size="13" font-weight="600">{e(lnk["label"])}</text>')
-
-    if has_series:
-        for ser in data["series"]:
-            color = colors[ser["tone"]]
-            dash = ' stroke-dasharray="6 4"' if ser["style"] == "dashed" else ""
-            coords = [(x(px), y_pos(py)) for px, py in ser["points"]]
-            pts_attr = " ".join(f"{px:.3f},{py:.3f}" for px, py in coords)
-            parts.append(f'<polyline points="{pts_attr}" fill="none" stroke="{color}" '
-                         f'stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"{dash}/>')
-            if ser["markers"]:
-                for px, py in coords:
-                    parts.append(f'<circle cx="{px:.3f}" cy="{py:.3f}" r="4.5" '
-                                 f'fill="{color}" stroke="#ffffff" stroke-width="1.5"/>')
 
     parts.append('</svg>')
     if data.get("legend"):
@@ -2341,10 +2150,9 @@ def _validate_card_diagram(spec):
         if "rows" in raw:
             groups[node["id"]] = raw["rows"]
         nodes.append(node)
-    node_ids = {n["id"] for n in nodes}
     seen_edges = set()
     for raw in raw_edges:
-        _figure_fields(raw, ("source", "target"), ("label", "style", "tone", "direction"))
+        _figure_fields(raw, ("source", "target"), ("label", "style", "tone"))
         edge = {
             "source": _flow_label(raw["source"], length=120),
             "target": _flow_label(raw["target"], length=120),
@@ -2354,18 +2162,14 @@ def _validate_card_diagram(spec):
             edge["style"] = _axis_choice(raw["style"], ("solid", "dashed"), "diagram edge style")
         if "tone" in raw:
             edge["tone"] = _axis_choice(raw["tone"], tuple(_CARD_DIAGRAM_TONES), "diagram edge tone")
-        if "direction" in raw:
-            edge["direction"] = _axis_choice(raw["direction"], ("forward", "back"), "diagram edge direction")
-        if edge["source"] not in node_ids or edge["target"] not in node_ids:
-            raise ValueError("diagram edge references unknown node")
-        key = (edge["source"], edge["target"], edge["label"], edge.get("direction", "forward"))
+        key = (edge["source"], edge["target"], edge["label"])
         if key in seen_edges:
             raise ValueError("duplicate diagram edge")
         seen_edges.add(key)
         edges.append(edge)
     value = diagram(
         [Node(n["id"], n["label"]) for n in nodes],
-        [(e["source"], e["target"]) for e in edges if e.get("direction", "forward") == "forward"],
+        [(e["source"], e["target"]) for e in edges],
     )
     # Groups must be placed explicitly; an ungrouped DAG can use the canonical
     # topological layers. Never infer containment from graph relationships.
@@ -2491,12 +2295,8 @@ def _card_diagram_html(data):
         return n["label"] + (f' [{n["id"]}]' if counts[n["label"]] > 1 else "")
 
     incoming = {identity: [] for identity in nodes}
-    back_edges = []
     for edge in data["edges"]:
-        if edge.get("direction") == "back":
-            back_edges.append(edge)
-        else:
-            incoming[edge["target"]].append(edge)
+        incoming[edge["target"]].append(edge)
 
     def render_rows(rows, *, tiles=False):
         parts = []
@@ -2597,23 +2397,6 @@ def _card_diagram_html(data):
             + "</section></div>"
         )
 
-    feedback = ""
-    if back_edges:
-        items = []
-        for edge in back_edges:
-            tone = edge.get("tone", "neutral")
-            color = "var(--ui-muted,inherit)" if tone == "neutral" else _CARD_DIAGRAM_TONES[tone]
-            border_style = "dashed" if edge.get("style", "dashed") == "dashed" else "solid"
-            relation = f" · {edge['label']}" if edge["label"] else ""
-            text = f"{name(nodes[edge['source']])}{relation} → {name(nodes[edge['target']])}"
-            items.append(
-                f'<div data-diagram-edge-direction="back" data-diagram-edge-source="{esc(edge["source"], quote=True)}" '
-                f'data-diagram-edge-target="{esc(edge["target"], quote=True)}" '
-                f'style="display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .75rem;'
-                f'border:1px {border_style} {color};border-radius:999px;font-size:.85em;color:{color}">'
-                f'<span aria-hidden="true">↺</span><span>{esc(text)}</span></div>'
-            )
-        feedback = '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-top:.75rem">' + "".join(items) + "</div>"
     caption = ('<p style="color:var(--ui-muted,inherit);font-size:.85em">'
                + esc(data["caption"]) + "</p>" if data.get("caption") else "")
     return ('<figure class="ascii-artist-card-diagram" style="min-width:0;'
@@ -2621,7 +2404,7 @@ def _card_diagram_html(data):
             + ('<style>' + _CARD_DIAGRAM_LINE_CSS + '</style>' if lines else "")
             + '<figcaption style="font-weight:700;text-align:center">'
             + esc(data["title"]) + "</figcaption>"
-            + render_rows(data["rows"]) + feedback + caption + "</figure>")
+            + render_rows(data["rows"]) + caption + "</figure>")
 
 
 def _validate_diagram_figure(spec):
