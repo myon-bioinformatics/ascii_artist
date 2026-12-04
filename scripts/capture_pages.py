@@ -412,7 +412,13 @@ def assert_status_grid(page) -> None:
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.locator(figure).scroll_into_view_if_needed()
             check = layout_checkpoint(page, selectors, targets=[], duration_ms=250)
-            assert check["complete"] and check["ok"], (theme, width, check)
+            assert check["complete"] and check["ok"], (theme, width, check,
+                page.locator(label_selector).evaluate_all("""els => els.map(e => ({
+                    label: e.textContent, scrollWidth: e.scrollWidth, clientWidth: e.clientWidth,
+                    box: e.getBoundingClientRect().toJSON(),
+                    canvas: e.ownerSVGElement.getBoundingClientRect().toJSON(),
+                    overflow: getComputedStyle(e).overflow
+                }))"""))
             canvas = page.locator(figure + " > svg").bounding_box()
             assert canvas and all(contains_box(canvas, box) for box in check["final_boxes"]), (theme, width, check)
     page.set_viewport_size({"width": 1280, "height": 900})
