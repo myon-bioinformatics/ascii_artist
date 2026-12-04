@@ -163,7 +163,16 @@ def test_compatibility_matrix_and_required_report_identities_are_preserved():
         "junit-portability-windows-latest/portability-windows-latest.xml",
         "junit-portability-macos-latest/portability-macos-latest.xml",
     ]
-    assert scopes == [[], EXPECTED_REPORTS, portability, EXPECTED_REPORTS + portability]
+    candidate = ["junit-follow-main-{0}/follow-main-junit.xml"]
+    assert scopes == [
+        candidate, [], EXPECTED_REPORTS + portability + candidate,
+        EXPECTED_REPORTS, portability, EXPECTED_REPORTS + portability,
+    ]
+    # A scheduled candidate report has its own attempt-specific identity.
+    assert "needs.follow-main.outputs.tested-commit-sha != ''" in line
+    assert "needs.follow-main.outputs.result-commit-sha != github.sha" in line
+    assert line.count("github.run_attempt") == 2
+    assert "junit-report: true" in fleet.workflow_job(ROOT, "follow-main")
     assert "github.event_name == 'pull_request'" in line
     assert "github.event_name == 'schedule'" in line
     assert "needs.changes.result == 'success'" in line
@@ -292,7 +301,7 @@ def test_canonical_ci_keeps_schedule_and_failure_evidence():
     assert jobs["failure-identity"]["permissions"] == {"contents": "read", "actions": "read"}
     assert "runtime-log-handoff" not in jobs and "portability-identity" not in jobs
     assert jobs["failure-identity"]["with"]["producer-failed"] == "${{ contains(needs.*.result, 'failure') }}"
-    assert jobs["failure-identity"]["with"]["commit-sha"] == "${{ github.event_name == 'schedule' && needs.follow-main.outputs.result-commit-sha || (github.event_name != 'schedule' && (github.event.pull_request.head.sha || github.sha)) || '' }}"
-    assert jobs["failure-identity"]["with"]["log-only"] == "${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' }}"
+    assert jobs["failure-identity"]["with"]["commit-sha"] == "${{ github.event_name == 'schedule' && (needs.follow-main.outputs.result-commit-sha || needs.follow-main.outputs.tested-commit-sha) || (github.event_name != 'schedule' && (github.event.pull_request.head.sha || github.sha)) || '' }}"
+    assert jobs["failure-identity"]["with"]["log-only"] == "${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' && needs.follow-main.outputs.tested-commit-sha == '' }}"
     assert "follow-main" in jobs["failure-identity"]["needs"]
     assert "pages-after-follow" in jobs["failure-identity"]["needs"]
