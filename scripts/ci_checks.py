@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import os
 import shutil
 import sys
@@ -14,10 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-_cli_spec = importlib.util.spec_from_file_location("ascii_artist_ci_cli_args", ROOT / "vendor/cli_args.py")
-_cli_args = importlib.util.module_from_spec(_cli_spec)
-sys.modules[_cli_spec.name] = _cli_args
-_cli_spec.loader.exec_module(_cli_args)
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.ascii_artist_support import cli_args as _cli_args
 
 
 def _append_file(env_name: str, text: str) -> None:
@@ -29,7 +27,7 @@ def _append_file(env_name: str, text: str) -> None:
 
 def cmd_verify_ghi() -> int:
     path = ROOT / "vendor" / "gh_identity.py"
-    module = _cli_args.load_vendored("enrolled_ghi", path)
+    module = _cli_args.load_vendored("ascii_artist_vendor_gh_identity", path)
     if not hasattr(module, "capabilities"):
         raise AssertionError(f"{path} missing capabilities attribute")
     return 0
