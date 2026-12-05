@@ -329,25 +329,17 @@ class RepositoryDiagnosticsTests(unittest.TestCase):
         detached = {**record, "head": {**record["head"], "branch": None}}
         self.assertEqual(diagnostics.build_payload(detached)["resolver"]["reason"], "unsupported_ref")
 
-    def test_tracked_bytes_uses_canonical_inspector_paths(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / "space 日本語.txt").write_bytes(b"abc")
-            with mock.patch.object(diagnostics, "ROOT", root), mock.patch.object(
-                diagnostics.GH_IDENTITY,
-                "git_ls_files",
-                return_value={"paths": ["space 日本語.txt", "missing.txt"], "truncated": False},
-            ):
-                self.assertEqual(diagnostics._tracked_bytes(), 3)
+    def test_diagnostics_delegates_tracked_bytes(self):
+        with mock.patch.object(diagnostics.GH_IDENTITY, "git_tracked_file_bytes", return_value=3) as measure:
+            self.assertEqual(diagnostics.build_record({})["measurements"]["working_tree_bytes"], 3)
+            measure.assert_called_once_with(diagnostics.ROOT)
+        self.assertFalse(hasattr(diagnostics, "_tracked_bytes"))
 
-    def test_tracked_bytes_rejects_incomplete_inventory(self):
-        with mock.patch.object(
-            diagnostics.GH_IDENTITY,
-            "git_ls_files",
-            return_value={"paths": ["partial"], "truncated": True},
-        ):
+    def test_diagnostics_rejects_incomplete_inventory(self):
+        with mock.patch.object(diagnostics.GH_IDENTITY, "git_ls_files",
+                               return_value={"paths": ["partial"], "truncated": True}):
             with self.assertRaisesRegex(RuntimeError, "truncated"):
-                diagnostics._tracked_bytes()
+                diagnostics.build_record({})
 
 
 # ──── pages capture: screenshot content and offscreen targets (scripts/capture_pages.py, no browser) ────
