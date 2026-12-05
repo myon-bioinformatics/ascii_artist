@@ -39,8 +39,9 @@ HTML/Markdownの64×64制限は変更しない。出力ピクセル寸法は1..8
 
 ## 状態マトリクス / Status matrix
 
-既存の grid に `row_labels`（行数と一致する、各1..32文字のラベル）と
+既存の grid に `row_labels` / `column_labels`（各軸の件数と一致する、各1..32文字のラベル）と
 `cell_style="blocks"`（余白付き横長角丸セル）を指定できる。
+列ラベルはSVG内のヘッダー行に表示し、行列の値・行列添字・文字投影は変更しない。
 `items` の色・ラベルをそのまま凡例に再利用する。数値・配列順・ASCII投影は変えない。
 既定の正方形SVGは変わらない。blocksのHTMLには文字投影を折り畳んで残す。
 
@@ -55,6 +56,7 @@ from pysaiyanweboo import stat_tiles, card
 rows = [[0] + [1] * 7 + [0] for _ in range(8)]
 grid = make_figure("grid", title="観測地点", matrix=rows,
                    row_labels=[f"条件 {i+1}" for i in range(len(rows))],
+                   column_labels=["開始", "M", "F", "A", "MF", "MA", "FA", "MFA", "終了"],
                    cell_style="blocks",
                    items=[
                        {"value": 0, "char": ".", "color": "#16a34a", "label": "正常・復元"},
