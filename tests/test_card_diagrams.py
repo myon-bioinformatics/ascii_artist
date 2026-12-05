@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def load_example(name):
-    return json.loads((ROOT / "examples" / name).read_text(encoding="utf-8"))
+    return json.loads((ROOT / "tests" / "fixtures" / name).read_text(encoding="utf-8"))
 
 
 class Tags(HTMLParser):
@@ -250,7 +250,7 @@ class CardDiagramTests(unittest.TestCase):
                 aa.validate_figure(changed)
 
     def test_existing_cli_and_invalid_input(self):
-        source = (ROOT / "examples" / "grouped-diagram.json").read_bytes()
+        source = (ROOT / "tests" / "fixtures" / "grouped-diagram.json").read_bytes()
         for output in ("html", "markdown", "json"):
             result = subprocess.run([sys.executable, "-S", str(ROOT / "ascii_artist.py"),
                                      "figure", "-", "--to", output],

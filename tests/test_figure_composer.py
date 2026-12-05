@@ -246,7 +246,7 @@ class CompactDiagramExamplesTests(unittest.TestCase):
         }
         for filename, (first, second, node_count, edge_count) in examples.items():
             with self.subTest(filename=filename):
-                spec = aa.parse_figure_json((ROOT / "examples" / filename).read_bytes())
+                spec = aa.parse_figure_json((ROOT / "tests" / "fixtures" / filename).read_bytes())
                 page = aa.figure_html(spec)
                 self.assertIn(first, page)
                 self.assertIn(second, page)
@@ -265,7 +265,7 @@ class CompactDiagramExamplesTests(unittest.TestCase):
 
     def test_count_and_packet_tile_order(self):
         def read(name):
-            return aa.parse_figure_json((ROOT / "examples" / name).read_bytes())["data"]
+            return aa.parse_figure_json((ROOT / "tests" / "fixtures" / name).read_bytes())["data"]
         comparison = read("figure-ci-comparison.json")
         nodes = {n["id"]: n for n in comparison["nodes"]}
         for key in ("before", "after"):

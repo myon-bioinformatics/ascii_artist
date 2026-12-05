@@ -9,12 +9,20 @@ import argparse, hashlib, html, json, os, shutil, sys
 from functools import partial; from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer; from pathlib import Path; from threading import Thread
 
 ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests" / "fixtures"
 sys.path.insert(0, str(ROOT))
 import ascii_artist as art
 
 
+def _fixture(filename: str) -> dict:
+    """Read fresh CI input; rendering and validation stay with the providers."""
+    return json.loads((FIXTURES / filename).read_text(encoding="utf-8"))
+
+
 def sample_output() -> str:
-    return art.branch("Request <&>", ["Parse", "Render"], target="Done", charset="ascii") + "\n\n" + art.get_template("cat")
+    spec = _fixture("capture-scenarios.json")["ascii"]
+    return art.branch(spec["source"], spec["branches"], target=spec["target"],
+                      charset=spec["charset"]) + "\n\n" + art.get_template(spec["template"])
 
 
 def write_sample(site: Path) -> str:
@@ -41,10 +49,7 @@ CARD_CAPTURES = tuple(f"flow-{theme}-{width}.png"
 
 def card_sample() -> dict:
     """Exercise HTML escaping, empty notes and Unicode code-point boundaries."""
-    return {"title": '入力 <&> "Build"', "sources_label": "入力ソース",
-            "sources": [{"title": "😀" * 120, "note": ""},
-                        {"title": "Python <script>not executable</script>", "note": "入力"}],
-            "steps": [{"title": "検査", "note": "界" * 240}]}
+    return _fixture("capture-scenarios.json")["cards"]
 
 
 def write_card_samples(site: Path) -> dict:
@@ -69,7 +74,7 @@ def capture_card_flows(page, base: str, results: Path, spec: dict) -> None:
             assert page.locator(".ui-flow-caption").text_content() == spec["title"]
             assert page.locator(".ui-flow-card-title").all_text_contents() == [
                 card["title"] for card in spec["sources"] + spec["steps"]]
-            assert page.locator(".ui-flow-step .ui-flow-card-note").text_content() == "界" * 240
+            assert page.locator(".ui-flow-step .ui-flow-card-note").text_content() == spec["steps"][0]["note"]
             style = page.locator("body").evaluate("el => getComputedStyle(el).backgroundColor")
             assert style == background, (theme, style)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "flow overflows viewport"
@@ -87,7 +92,7 @@ def capture_card_flows(page, base: str, results: Path, spec: dict) -> None:
     expect(page.locator("figure.ui-flow")).to_have_count(1)
     expect(page.locator("script, link")).to_have_count(0)
     assert page.locator(".ui-flow-sources").evaluate("el => getComputedStyle(el).display") == "grid"
-    assert page.locator(".ui-flow-card-title").first.text_content() == "😀" * 120
+    assert page.locator(".ui-flow-card-title").first.text_content() == spec["sources"][0]["title"]
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
@@ -100,7 +105,7 @@ def assert_card_diagrams(page):
         ("branch-diagram.json", "normal", "abnormal"),
         ("lifecycle-diagram.json", "success", "failure"),
     ):
-        spec = art.parse_figure_json((ROOT / "examples" / filename).read_bytes())
+        spec = art.parse_figure_json((FIXTURES / filename).read_bytes())
         fragment = art.figure_html(spec)
         for theme in ("github-like", "modern"):
             for width in (320, 1280):
@@ -138,7 +143,7 @@ def assert_card_diagrams(page):
     for filename in ("handoff-lines.json", "parallel-lanes.json",
                      "mutation-comparison.json", "batch-comparison.json", "compact-roles.json",
                      "evidence-reuse.json", "snapshot-transfer.json"):
-        spec = art.parse_figure_json((ROOT / "examples" / filename).read_bytes())
+        spec = art.parse_figure_json((FIXTURES / filename).read_bytes())
         fragment = art.figure_html(spec)
         for theme in ("github-like", "modern"):
             for width in (320, 1280):
@@ -187,17 +192,7 @@ AXIS_CAPTURES = tuple(f"axis-{theme}-{direction}-{width}.png"
 
 
 def axis_sample(direction: str) -> dict:
-    return dict(schema=art.AXIS_SCHEMA, title="運行予定の模式図", min=0, max=3,
-                ticks=3, direction=direction,
-                tick_labels=["開始", "中間保存地点の確認", "完了予定時刻の確認", "終了"],
-                rows=[{"label": "検証対象の処理", "segments": [
-                    {"from": 0, "to": 3, "tone": "success", "endpoints": False}]},
-                    {"label": "異常検査", "markers": [{"value": 2, "symbol": "cross",
-                        "tone": "danger", "label": "異常検出地点"}]}],
-                regions=[{"from": .6, "to": 1.2, "label": "保存領域", "tone": "info"},
-                         {"from": 1.7, "to": 2.3, "label": "再開領域", "tone": "warning"}],
-                legend=[{"label": "正常な処理の実行結果", "tone": "success"},
-                        {"label": "意図的な異常発生時の処理", "tone": "danger"}])
+    return {**_fixture("capture-scenarios.json")["axis"], "direction": direction}
 
 
 def axis_document(spec: dict, theme: str) -> str:
@@ -220,7 +215,9 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
     evidence = []
 
     def record(case, probe, observation):
-        evidence.append({"case": case, "probe": probe, **observation})
+        evidence.append({"case": case, "probe": probe,
+                         "measurement": "browser-geometry", "input_kind": "illustrative",
+                         **observation})
         (results / "axis-layout.json").write_text(
             json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -271,7 +268,9 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
 
                 reset()
                 expected = (spec["tick_labels"] + [r["label"] for r in spec["regions"]]
-                            + [r["label"] for r in spec["rows"]] + ["異常検出地点"])
+                            + [r["label"] for r in spec["rows"]]
+                            + [marker["label"] for row in spec["rows"]
+                               for marker in row.get("markers", []) if marker.get("label")])
                 expect(page.locator(figure)).to_have_count(1)
                 expect(page.locator(svg)).to_have_count(1)
                 expect(page.locator(svg + " > text")).to_have_count(len(expected))
@@ -358,18 +357,13 @@ def assert_status_grid(page, platform_adapter) -> None:
     import pysaiyanweboo
     from playwright.sync_api import expect
 
-    rows = [[0] + [1] * 7 + [0] for _ in range(8)]
-    labels = [f"条件 {i+1}" for i in range(len(rows))]
-    grid = art.make_figure("grid", title="観測地点", matrix=rows, row_labels=labels,
-                           cell_style="blocks", items=[
-                               {"value": 0, "char": ".", "color": "#16a34a", "label": "正常・復元"},
-                               {"value": 1, "char": "!", "color": "#d97706", "label": "異常注入・検出確認"},
-                           ])
+    sample = _fixture("capture-scenarios.json")["status_grid"]
+    grid = art.validate_figure(sample["figure"])
+    rows, labels = grid["data"]["matrix"], grid["data"]["row_labels"]
     counts = (f"{len(rows)}条件", f"{sum(row.count(1) for row in rows)}件",
               f"{sum(map(len, rows))}件")
-    stats = pysaiyanweboo.stat_tiles(tuple(zip(
-        ("画面・テーマ・方向", "意図的な異常", "全観測地点"), counts)))
-    fragment = pysaiyanweboo.card(title="ブラウザ変異検査の構成（例）",
+    stats = pysaiyanweboo.stat_tiles(tuple(zip(sample["stat_labels"], counts)))
+    fragment = pysaiyanweboo.card(title=sample["card_title"],
                                  trusted_html=stats + art.figure_html(grid))
     figure = "figure.ascii-artist-grid"
     label_selector = figure + " [data-grid-row-label]"
@@ -380,7 +374,7 @@ def assert_status_grid(page, platform_adapter) -> None:
     for theme in ("github-like", "modern"):
         document = pysaiyanweboo.render_document(
             trusted_html='<main class="ui-page">' + fragment + '</main>',
-            title="状態マトリクス", theme=theme, css=pysaiyanweboo.core_css(theme=theme))
+            title=sample["title"], theme=theme, css=pysaiyanweboo.core_css(theme=theme))
         for width in (320, 1280):
             page.set_viewport_size({"width": width, "height": 900})
             page.set_content(document, wait_until="load")
@@ -391,7 +385,7 @@ def assert_status_grid(page, platform_adapter) -> None:
             assert page.locator(cell_selector).evaluate_all(
                 "els => els.map(e => +e.dataset.gridValue)") == [v for row in rows for v in row]
             assert page.locator(figure + " > div > span > span:last-child").all_text_contents() == [
-                "正常・復元", "異常注入・検出確認"]
+                item["label"] for item in grid["data"]["items"]]
             assert not page.locator(figure + " > details").evaluate("e => e.open")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.locator(figure).scroll_into_view_if_needed()
@@ -412,27 +406,68 @@ COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
 
+def composition_sample() -> dict:
+    """Fixed illustrative states; these values are not observed CI results."""
+    return _fixture("minimal-diagnostics.json")
+
+
+def composition_fragment(sample: dict) -> str:
+    """Assemble fixture input within this CI consumer using canonical providers."""
+    import pysaiyanweboo as ui
+
+    def section(key: str) -> str:
+        return f'<section id="{key}">' + ui.card(
+            title=sample["section_titles"][key],
+            trusted_html=art.figure_html(sample["figures"][key])) + '</section>'
+
+    mutations = sample["mutations"]
+    table = ui.table(mutations["headers"], mutations["rows"], row_headers=True,
+                     caption=mutations["caption"]) + ui.stat_tiles(mutations["stats"])
+    return (
+        '<main class="ui-page"><header><h1 class="ui-title">' + html.escape(sample["title"]) + '</h1>'
+        '<p>' + html.escape(sample["description"]) + '</p>'
+        '<p class="ui-muted">' + html.escape(sample["provenance"]["note"]) + '</p></header>'
+        '<div class="ui-grid">' + section("ci") + section("setup") + '</div>'
+        + section("inspection")
+        + '<section id="mutations">' + ui.card(title=sample["section_titles"]["mutations"],
+                                              trusted_html=table) + '</section>'
+        + section("schedule") + section("responsibility") + '</main>'
+    )
+
+
+def composition_document(sample: dict, theme: str) -> str:
+    import pysaiyanweboo as ui
+
+    body = composition_fragment(sample)
+    return ui.render_document(title=sample["title"], theme=theme, trusted_html=body,
+                              css=ui.core_css(theme=theme) + ui.page_fragment_css(body))
+
+
 def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
-    """Exercise the example's actual shared renderers, table values and layout."""
-    from examples import minimal_diagnostics as sample
+    """Measure the fixture composition in memory; no public page is generated."""
     from playwright.sync_api import expect
 
     evidence = []
-    specs = sample.figures()
+    sample = composition_sample()
+    specs = sample["figures"]
+    mutations = sample["mutations"]
+    source = {"path": "tests/fixtures/minimal-diagnostics.json",
+              "kind": sample["provenance"]["kind"],
+              "sha256": hashlib.sha256((FIXTURES / "minimal-diagnostics.json").read_bytes()).hexdigest()}
     for theme in ("github-like", "modern"):
         for width in (320, 1280):
             page.set_viewport_size({"width": width, "height": 900})
-            page.set_content(sample.document(theme), wait_until="load")
+            page.set_content(composition_document(sample, theme), wait_until="load")
             page.evaluate("() => document.fonts.ready")
             expect(page.locator("script, link")).to_have_count(0)
-            expect(page.locator("header")).to_contain_text(sample.EXAMPLE_NOTE)
+            expect(page.locator("header")).to_contain_text(sample["provenance"]["note"])
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            assert page.locator("#mutations thead th").all_text_contents() == list(sample.MUTATION_HEADERS)
+            assert page.locator("#mutations thead th").all_text_contents() == mutations["headers"]
             assert page.locator("#mutations tbody tr").evaluate_all(
                 "rows => rows.map(r => [...r.cells].map(c => c.textContent))"
-            ) == [[str(value) for value in row] for row in sample.MUTATION_ROWS]
-            assert page.locator("#mutations .ui-stat-value").all_text_contents() == ["PASS", "PASS"]
-            assert page.locator("#mutations .ui-stat-label").all_text_contents() == ["ルートのみ変更", "組合せ変異"]
+            ) == [[str(value) for value in row] for row in mutations["rows"]]
+            assert page.locator("#mutations .ui-stat-value").all_text_contents() == [row[1] for row in mutations["stats"]]
+            assert page.locator("#mutations .ui-stat-label").all_text_contents() == [row[0] for row in mutations["stats"]]
             assert page.locator("#mutations .ui-stat-value").evaluate_all(
                 "els => els.every(e => getComputedStyle(e).display === 'block')")
             for key in ("ci", "setup", "responsibility"):
@@ -453,7 +488,8 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
                 selectors = [f"{svg} > text:nth-of-type({index + 1})"
                              for index in range(page.locator(svg + " > text").count())]
                 check = platform_adapter.layout_checkpoint(page, selectors, targets=[], duration_ms=250)
-                evidence.append({"theme": theme, "width": width, "figure": key, **check})
+                evidence.append({"theme": theme, "width": width, "figure": key,
+                                 "measurement": "browser-geometry", "input": source, **check})
                 (results / "composition-layout.json").write_text(
                     json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 assert check["complete"] and check["ok"], (theme, width, key, check["failed"])

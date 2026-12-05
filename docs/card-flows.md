@@ -25,11 +25,11 @@ no second implementation. Existing ASCII/DAG APIs remain separate.
 ## CLI and optional disk output
 
 ```sh
-python -S ascii_artist.py flow-cards < examples/pr-flow.json > flow.html
-python -S ascii_artist.py flow-cards --format fragment < examples/pr-flow.json
-python -S ascii_artist.py flow-cards --format mermaid < examples/pr-flow.json
+python -S ascii_artist.py flow-cards < tests/fixtures/pr-flow.json > flow.html
+python -S ascii_artist.py flow-cards --format fragment < tests/fixtures/pr-flow.json
+python -S ascii_artist.py flow-cards --format mermaid < tests/fixtures/pr-flow.json
 printf '%s' '{"spec":{"title":"Build","sources":[{"title":"Code"}],"steps":[{"title":"Test"}]},"patch":[{"path":"/title","value":"CI"}]}' | python -S ascii_artist.py flow-patch --pretty
-node vendor/py_launch.cjs --env-var ASCII_ARTIST_PYTHON -- ascii_artist.py flow-cards --format mermaid < examples/pr-flow.json
+node vendor/py_launch.cjs --env-var ASCII_ARTIST_PYTHON -- ascii_artist.py flow-cards --format mermaid < tests/fixtures/pr-flow.json
 ```
 
 The Node entry requires Node 26+ and Python; `ASCII_ARTIST_PYTHON` optionally
@@ -108,7 +108,7 @@ must still pass for the published candidate before integration is declared ready
 The structure stays in ascii_artist. `connector="both"` renders bidirectional arrows (also `<-->` in Mermaid); `align="start"` aligns card contents at the reading start. Defaults stay downward/centered. `flow_markdown(spec)` emits one `ascii-flow` fenced JSON block. `flow_fence_html(body)` validates the JSON and delegates to the existing escaped `flow_html()`; `flow_fragment_css(theme=...)` returns the same component styles scoped to the figure without setting the host page/body palette. No Markdown parser or cache implementation is copied here.
 
 ```sh
-python -S ascii_artist.py flow-cards --format markdown < examples/responsibility-flow.json > flow.md
+python -S ascii_artist.py flow-cards --format markdown < tests/fixtures/responsibility-flow.json > flow.md
 ```
 
 ```python

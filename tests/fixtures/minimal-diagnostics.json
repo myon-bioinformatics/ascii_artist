@@ -1,0 +1,583 @@
+{
+  "provenance": {
+    "kind": "illustrative",
+    "note": "提示資料の状態・件数を使った表示例です。現在のCI結果を示すものではありません。"
+  },
+  "title": "最小構成の描画",
+  "description": "共通カード・フロー・タイムライン・比較表による構成例",
+  "section_titles": {
+    "ci": "CI障害の流れ",
+    "setup": "セットアップ失敗の連鎖",
+    "inspection": "意図的な異常検査",
+    "mutations": "変異の実効範囲",
+    "schedule": "実行予定表と経路比較",
+    "responsibility": "重複責務の検出"
+  },
+  "figures": {
+    "ci": {
+      "schema": "ascii-artist-figure/1",
+      "kind": "diagram",
+      "data": {
+        "title": "CI失敗から実行停止まで",
+        "layout": "cards",
+        "nodes": [
+          {
+            "id": "prepare",
+            "label": "共通follow-main",
+            "note": "follow_main_workflow.sh prepare",
+            "tone": "neutral",
+            "icon": ""
+          },
+          {
+            "id": "workflow",
+            "label": "workflow同期",
+            "note": ".github/workflows/ci.yml を更新対象",
+            "tone": "neutral",
+            "icon": ""
+          },
+          {
+            "id": "checks",
+            "label": "scripts/ci_checks.py",
+            "note": "regenerate --update → ensure_checkouts()",
+            "tone": "neutral",
+            "icon": ""
+          },
+          {
+            "id": "error",
+            "label": "ValueError",
+            "note": "missing OTL_REPORT_COMMIT",
+            "tone": "danger",
+            "icon": ""
+          },
+          {
+            "id": "candidate",
+            "label": "候補検証",
+            "note": "未実行",
+            "tone": "warning",
+            "icon": ""
+          },
+          {
+            "id": "push",
+            "label": "mainへのpush",
+            "note": "安全に阻止",
+            "tone": "neutral",
+            "icon": ""
+          }
+        ],
+        "edges": [
+          {
+            "source": "prepare",
+            "target": "workflow",
+            "label": ""
+          },
+          {
+            "source": "workflow",
+            "target": "checks",
+            "label": ""
+          },
+          {
+            "source": "checks",
+            "target": "error",
+            "label": ""
+          },
+          {
+            "source": "error",
+            "target": "candidate",
+            "label": ""
+          },
+          {
+            "source": "error",
+            "target": "push",
+            "label": ""
+          }
+        ],
+        "rows": [
+          [
+            "prepare"
+          ],
+          [
+            "workflow"
+          ],
+          [
+            "checks"
+          ],
+          [
+            "error"
+          ],
+          [
+            "candidate",
+            "push"
+          ]
+        ],
+        "connections": "lines",
+        "appearance": "tinted"
+      }
+    },
+    "setup": {
+      "schema": "ascii-artist-figure/1",
+      "kind": "diagram",
+      "data": {
+        "title": "環境セットアップと後続への影響",
+        "layout": "cards",
+        "nodes": [
+          {
+            "id": "fonts",
+            "label": "Noto CJK fonts",
+            "note": "5分間のタイムアウト",
+            "tone": "danger",
+            "icon": ""
+          },
+          {
+            "id": "chromium",
+            "label": "Chromium試験",
+            "note": "未実行・スキップ",
+            "tone": "neutral",
+            "icon": ""
+          },
+          {
+            "id": "junit",
+            "label": "JUnit欠落",
+            "note": "保存失敗",
+            "tone": "danger",
+            "icon": ""
+          },
+          {
+            "id": "evidence",
+            "label": "証跡欠落",
+            "note": "スクリーンショット無",
+            "tone": "danger",
+            "icon": ""
+          },
+          {
+            "id": "handoff",
+            "label": "Err-o-RoadRunner",
+            "note": "申し送り生成",
+            "tone": "success",
+            "icon": ""
+          }
+        ],
+        "edges": [
+          {
+            "source": "fonts",
+            "target": "chromium",
+            "label": ""
+          },
+          {
+            "source": "chromium",
+            "target": "junit",
+            "label": ""
+          },
+          {
+            "source": "chromium",
+            "target": "evidence",
+            "label": ""
+          },
+          {
+            "source": "junit",
+            "target": "handoff",
+            "label": ""
+          },
+          {
+            "source": "evidence",
+            "target": "handoff",
+            "label": ""
+          }
+        ],
+        "rows": [
+          [
+            "fonts"
+          ],
+          [
+            "chromium"
+          ],
+          [
+            "junit",
+            "evidence"
+          ],
+          [
+            "handoff"
+          ]
+        ],
+        "connections": "lines",
+        "appearance": "tinted"
+      }
+    },
+    "inspection": {
+      "schema": "ascii-artist-figure/1",
+      "kind": "axis",
+      "data": {
+        "schema": "ascii-artist-axis/1",
+        "title": "正常系と異常系の比較",
+        "caption": "正常系はラベルが分離し、順序も正常。異常系は検出対象を記号で示します。",
+        "min": 0,
+        "max": 3,
+        "ticks": 3,
+        "direction": "ltr",
+        "align": "center",
+        "rows": [
+          {
+            "label": "正常系",
+            "segments": [
+              {
+                "from": 0,
+                "to": 3,
+                "style": "solid",
+                "closed_start": true,
+                "closed_end": true,
+                "arrow": "none",
+                "tone": "success",
+                "endpoints": false
+              }
+            ],
+            "markers": [
+              {
+                "value": 0,
+                "label": "",
+                "symbol": "dot",
+                "tone": "success"
+              },
+              {
+                "value": 1,
+                "label": "",
+                "symbol": "dot",
+                "tone": "success"
+              },
+              {
+                "value": 2,
+                "label": "",
+                "symbol": "dot",
+                "tone": "success"
+              },
+              {
+                "value": 3,
+                "label": "",
+                "symbol": "dot",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "label": "異常系",
+            "segments": [
+              {
+                "from": 0,
+                "to": 3,
+                "style": "solid",
+                "closed_start": true,
+                "closed_end": true,
+                "arrow": "none",
+                "tone": "danger",
+                "endpoints": false
+              }
+            ],
+            "markers": [
+              {
+                "value": 1,
+                "label": "ラベル衝突",
+                "symbol": "cross",
+                "tone": "danger"
+              },
+              {
+                "value": 2.5,
+                "label": "SVG境界超過",
+                "symbol": "cross",
+                "tone": "danger"
+              }
+            ]
+          }
+        ],
+        "tick_labels": [
+          "開始",
+          "中間保存",
+          "完了予定",
+          "終了"
+        ],
+        "regions": [
+          {
+            "from": 0.85,
+            "to": 1.15,
+            "label": "保存地点",
+            "style": "dashed",
+            "tone": "info"
+          }
+        ]
+      }
+    },
+    "schedule": {
+      "schema": "ascii-artist-figure/1",
+      "kind": "axis",
+      "data": {
+        "schema": "ascii-artist-axis/1",
+        "title": "保存地点からの再実行",
+        "caption": "BはT2で異常。T1の保存地点に復元してCを再実行し、T3への到達を予定する模式例。",
+        "min": 0,
+        "max": 3,
+        "ticks": 3,
+        "direction": "ltr",
+        "align": "center",
+        "rows": [
+          {
+            "label": "A · 計画",
+            "segments": [
+              {
+                "from": 0,
+                "to": 3,
+                "style": "solid",
+                "closed_start": true,
+                "closed_end": true,
+                "arrow": "none",
+                "tone": "success",
+                "endpoints": false
+              }
+            ],
+            "markers": [
+              {
+                "value": 0,
+                "label": "",
+                "symbol": "dot",
+                "tone": "success"
+              },
+              {
+                "value": 1,
+                "label": "",
+                "symbol": "dot",
+                "tone": "success"
+              },
+              {
+                "value": 2,
+                "label": "",
+                "symbol": "dot",
+                "tone": "success"
+              },
+              {
+                "value": 3,
+                "label": "",
+                "symbol": "dot",
+                "tone": "success"
+              }
+            ]
+          },
+          {
+            "label": "B · 異常",
+            "segments": [
+              {
+                "from": 0,
+                "to": 2,
+                "style": "solid",
+                "closed_start": true,
+                "closed_end": true,
+                "arrow": "none",
+                "tone": "info",
+                "endpoints": false
+              }
+            ],
+            "markers": [
+              {
+                "value": 0,
+                "label": "",
+                "symbol": "dot",
+                "tone": "info"
+              },
+              {
+                "value": 1,
+                "label": "",
+                "symbol": "dot",
+                "tone": "info"
+              },
+              {
+                "value": 2,
+                "label": "異常検出",
+                "symbol": "cross",
+                "tone": "danger"
+              }
+            ]
+          },
+          {
+            "label": "C · 再実行",
+            "segments": [
+              {
+                "from": 1,
+                "to": 3,
+                "style": "solid",
+                "closed_start": true,
+                "closed_end": true,
+                "arrow": "none",
+                "tone": "warning",
+                "endpoints": false
+              }
+            ],
+            "markers": [
+              {
+                "value": 1,
+                "label": "",
+                "symbol": "dot",
+                "tone": "warning"
+              },
+              {
+                "value": 2,
+                "label": "",
+                "symbol": "dot",
+                "tone": "warning"
+              },
+              {
+                "value": 3,
+                "label": "",
+                "symbol": "dot",
+                "tone": "warning"
+              }
+            ]
+          }
+        ],
+        "tick_labels": [
+          "T0",
+          "T1",
+          "T2",
+          "T3"
+        ],
+        "regions": [
+          {
+            "from": 0.85,
+            "to": 1.15,
+            "label": "保存地点",
+            "style": "dashed",
+            "tone": "info"
+          }
+        ]
+      }
+    },
+    "responsibility": {
+      "schema": "ascii-artist-figure/1",
+      "kind": "diagram",
+      "data": {
+        "title": "提供元を一つに集約",
+        "layout": "cards",
+        "nodes": [
+          {
+            "id": "provider-a",
+            "label": "提供元A",
+            "note": "同じ責務",
+            "tone": "danger",
+            "icon": ""
+          },
+          {
+            "id": "provider-b",
+            "label": "提供元B",
+            "note": "同じ責務",
+            "tone": "danger",
+            "icon": ""
+          },
+          {
+            "id": "canonical",
+            "label": "正規提供元",
+            "note": "共通実装",
+            "tone": "success",
+            "icon": ""
+          },
+          {
+            "id": "consumer-a",
+            "label": "利用側A",
+            "note": "",
+            "tone": "neutral",
+            "icon": ""
+          },
+          {
+            "id": "consumer-b",
+            "label": "利用側B",
+            "note": "",
+            "tone": "neutral",
+            "icon": ""
+          }
+        ],
+        "edges": [
+          {
+            "source": "provider-a",
+            "target": "canonical",
+            "label": ""
+          },
+          {
+            "source": "provider-b",
+            "target": "canonical",
+            "label": ""
+          },
+          {
+            "source": "canonical",
+            "target": "consumer-a",
+            "label": ""
+          },
+          {
+            "source": "canonical",
+            "target": "consumer-b",
+            "label": ""
+          }
+        ],
+        "rows": [
+          [
+            "provider-a",
+            "provider-b"
+          ],
+          [
+            "canonical"
+          ],
+          [
+            "consumer-a",
+            "consumer-b"
+          ]
+        ],
+        "connections": "lines",
+        "appearance": "tinted"
+      }
+    }
+  },
+  "mutations": {
+    "headers": [
+      "変異対象",
+      "パス",
+      "内容",
+      "cwd",
+      "環境変数"
+    ],
+    "rows": [
+      [
+        "ファイル名",
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        "関数名",
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        "cwdのみ",
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        "環境変数名",
+        0,
+        0,
+        0,
+        2
+      ]
+    ],
+    "caption": "変更箇所と影響する次元の一覧",
+    "stats": [
+      [
+        "ルートのみ変更",
+        "PASS",
+        "相対パス変更: 0 / 内容変更: 0"
+      ],
+      [
+        "組合せ変異",
+        "PASS",
+        "相対パス変更: 1 / 内容変更: 1"
+      ]
+    ]
+  }
+}

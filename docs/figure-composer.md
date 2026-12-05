@@ -174,16 +174,16 @@ DRAgoWing、バイナリの正規仕様と検証はCCCC等の所有者が担当�
 
 | 入力JSON | 表現 |
 | --- | --- |
-| [figure-ci-comparison.json](../examples/figure-ci-comparison.json) | 8→2 の比較枠（表示用の単位セル） |
-| [figure-ci-pytest-path.json](../examples/figure-ci-pytest-path.json) | 通常CI経路の前後比較 |
-| [figure-binary-layout.json](../examples/figure-binary-layout.json) | 固定ヘッダーと可変長フィールド |
-| [figure-ci-responsibility.json](../examples/figure-ci-responsibility.json) | 共通化前後の概念図 |
-| [figure-ci-recovery.json](../examples/figure-ci-recovery.json) | 状態付き救急工程 |
+| [figure-ci-comparison.json](../tests/fixtures/figure-ci-comparison.json) | 8→2 の比較枠（表示用の単位セル） |
+| [figure-ci-pytest-path.json](../tests/fixtures/figure-ci-pytest-path.json) | 通常CI経路の前後比較 |
+| [figure-binary-layout.json](../tests/fixtures/figure-binary-layout.json) | 固定ヘッダーと可変長フィールド |
+| [figure-ci-responsibility.json](../tests/fixtures/figure-ci-responsibility.json) | 共通化前後の概念図 |
+| [figure-ci-recovery.json](../tests/fixtures/figure-ci-recovery.json) | 状態付き救急工程 |
 
 ~~~sh
-python -S ascii_artist.py figure examples/figure-ci-comparison.json --to markdown
-python -S ascii_artist.py figure examples/figure-binary-layout.json --to html
-python -S ascii_artist.py figure examples/figure-ci-responsibility.json --to markdown
+python -S ascii_artist.py figure tests/fixtures/figure-ci-comparison.json --to markdown
+python -S ascii_artist.py figure tests/fixtures/figure-binary-layout.json --to html
+python -S ascii_artist.py figure tests/fixtures/figure-ci-responsibility.json --to markdown
 ~~~
 
 実際のCIでは検証済みの構造・計測値・状態を受け取って同じ図のデータを組み立てる。
@@ -192,18 +192,16 @@ python -S ascii_artist.py figure examples/figure-ci-responsibility.json --to mar
 
 ## カード・フロー・タイムライン・比較表を組み合わせる
 
-[minimal_diagnostics.py](../examples/minimal_diagnostics.py) は、CI障害の流れ、
-セットアップ失敗の連鎖、正常系と異常系、変異の実効範囲、保存地点からの再実行、
-提供元の集約を、既存の部品で描く実行可能な例です。リポジトリのルートで実行します。
+固定入力は [minimal-diagnostics.json](../tests/fixtures/minimal-diagnostics.json) に集約します。
+CI障害の流れ、セットアップ失敗の連鎖、正常系と異常系、変異の実効範囲、
+保存地点からの再実行、提供元の集約を、既存の部品で描くための模式例です。
+表示するラベル・状態・数値はfixtureで管理します。
 
-~~~sh
-uv run examples/minimal_diagnostics.py --theme modern > diagnostics.html
-uv run examples/minimal_diagnostics.py --theme github-like > diagnostics-light.html
-~~~
-
-`figures()` は通常のPython辞書から `make_figure()` で検証した図を毎回生成し、
-`fragment()` が図と比較表をカードに組み立て、`document(theme)` がHTML文書を返します。
-表示するラベル・状態・数値はこの例の入力データを編集します。
+組立と検査は既存の [scripts/capture_pages.py](../scripts/capture_pages.py) が
+Pages CI内で行います。組み立てた文書はブラウザの `page.set_content()` に渡し、
+320px・1280pxと `github-like`・`modern` の4条件で画像と幾何を検査します。
+独立した描画CLIや新しい公開ページは設けません。fixtureの変更も既存のPages
+ワークフローで検査し、合成図4枚を含む18枚の必須キャプチャを維持します。
 
 | 表現 | 正規提供元・再利用するAPI |
 | --- | --- |
@@ -213,15 +211,22 @@ uv run examples/minimal_diagnostics.py --theme github-like > diagnostics-light.h
 | 文書とテーマ、部品に必要なCSS | PSWB の `render_document()`、`core_css()`、`page_fragment_css()` |
 
 **RFP / 責務配置:** 図の検証と配置は
-[ascii_artist `6587443`](https://github.com/myon-bioinformatics/ascii_artist/blob/658744387c0e5a4270667f3f6a8942cdaab3c40e/ascii_artist.py)、
+[ascii_artist `ddb3782`](https://github.com/myon-bioinformatics/ascii_artist/blob/ddb37828d95f609251216ab9fefdb689058d8367/ascii_artist.py)、
 カード・表・文書は既存の固定依存
 [PSWB `4f7cf08`](https://github.com/myon-bioinformatics/PySaiyanWeBoo/blob/4f7cf08bd4248ecdabbb7e82c9f5b46726731537/pysaiyanweboo.py)
-で実装済みのAPIを使います。この例で追加する公開API・図の種類・描画器はありません。
-組立だけを利用側の例に置き、共有アルゴリズムやCSSの複製、新しい公開ページや
-ワークフローは作りません。
+で実装済みのAPIを使います。幾何検査は既存の固定提供元
+[BrowserTestKit `1704a98`](https://github.com/myon-bioinformatics/BrowserTestKit/tree/1704a98dc2f34ea480352e747f66f22faee2939e)
+の `layout_checkpoint()` と `contains_box()` に委譲します。組立は既存のCI検査処理が担当し、
+固定入力を `tests/fixtures/` に置きます。共有アルゴリズムやCSSは正規提供元から
+再利用し、新しい公開API・図の種類・描画器・依存・公開ページ・ワークフローは追加しません。
 
 提示資料の状態・件数を使う固定例です。`PASS`、タイムアウト、未実行などは
 現在のCIを観測した結果ではありません。異常検査欄では検出対象を記号で示し、
 文字の衝突やSVG境界超過そのものは起こしません。保存地点への復元は行と注記で表し、
 画像の曲線や装飾の完全再現は行いません。狭い画面では既存のカード折り返しと
 名前付き局所矢印を使い、タイムラインと表は全幅に配置します。
+
+`composition-layout.json` のDOM・SVGの境界値と、`evidence.json` の画像ハッシュ・
+バイト数・ビューポートは、その実行で得られた計測です。図に表示する `PASS` や件数とは
+別の情報であり、模式例の状態を実際のCI結果として扱いません。数直線の意図的な異常注入検査は
+既存の `axis-layout.json` に引き続き記録します。

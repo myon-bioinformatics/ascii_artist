@@ -33,9 +33,9 @@ print(figure_markdown(make_figure("diagram", title="Decision",
   responsibility of ONTO/DRAgoWing; no Mermaid renderer is introduced.
 
 ~~~sh
-python -S ascii_artist.py figure examples/grouped-diagram.json --to html
-python -S ascii_artist.py figure examples/branch-diagram.json --to markdown
-python -S ascii_artist.py figure examples/grouped-diagram.json --to json
+python -S ascii_artist.py figure tests/fixtures/grouped-diagram.json --to html
+python -S ascii_artist.py figure tests/fixtures/branch-diagram.json --to markdown
+python -S ascii_artist.py figure tests/fixtures/grouped-diagram.json --to json
 ~~~
 
 Both examples are **illustrative architecture/target diagrams**, not live
@@ -61,12 +61,12 @@ when using independent numbering within groups); numbers do not create edges,
 reorder rows, infer current/completed state, or implement task management.
 Use existing `tone` on unnumbered outcome cards and explicit DAG edges to
 connect the final step to those outcomes. See
-[`examples/lifecycle-diagram.json`](../examples/lifecycle-diagram.json), an
+[`tests/fixtures/lifecycle-diagram.json`](../tests/fixtures/lifecycle-diagram.json), an
 illustrative five-step lifecycle with two outcomes. Existing CLI, Markdown
 fence, validation and responsive layout are unchanged. Narrow rows may stack.
 
 ~~~sh
-python -S ascii_artist.py figure examples/lifecycle-diagram.json --to markdown
+python -S ascii_artist.py figure tests/fixtures/lifecycle-diagram.json --to markdown
 ~~~
 
 ## Adjacent-row connectors, compact cards and comparisons
@@ -90,13 +90,13 @@ of the illustration. Default presentation is unchanged. The inline style is
 scoped to the card diagram's named container; no JS or external assets.
 
 Examples (all illustrative):
-- `examples/handoff-lines.json` fan-in/fan-out/fan-in
-- `examples/parallel-lanes.json` three lanes and dashed convergence
-- `examples/mutation-comparison.json` independent before/after groups
-- `examples/batch-comparison.json` four independent paths versus shared input
-- `examples/compact-roles.json` icon-led compact explanation
-- `examples/evidence-reuse.json` illustrative three-way evidence selection and merge
-- `examples/snapshot-transfer.json` illustrative three-state transfer panels and verification
+- `tests/fixtures/handoff-lines.json` fan-in/fan-out/fan-in
+- `tests/fixtures/parallel-lanes.json` three lanes and dashed convergence
+- `tests/fixtures/mutation-comparison.json` independent before/after groups
+- `tests/fixtures/batch-comparison.json` four independent paths versus shared input
+- `tests/fixtures/compact-roles.json` icon-led compact explanation
+- `tests/fixtures/evidence-reuse.json` illustrative three-way evidence selection and merge
+- `tests/fixtures/snapshot-transfer.json` illustrative three-state transfer panels and verification
 
 The wide connector ends in a directional head at the target. A shared fan-in
 segment has one head, not a separate invented edge. The named local arrows

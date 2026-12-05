@@ -77,7 +77,7 @@ python -S ascii_artist.py figure draft.json --to markdown > article.md
 python -S ascii_artist.py figure-diff previous.json current.json --to markdown > comparison.md
 ```
 
-[仕様と責務・不正入力のルール](docs/figure-composer.md) · [架空の進捗図例](examples/figure-checklist.json)
+[仕様と責務・不正入力のルール](docs/figure-composer.md) · [架空の進捗図例](tests/fixtures/figure-checklist.json)
 
 ## 行列・セルの共通データ
 
@@ -437,7 +437,7 @@ with the Python matrix; a missing leg cannot be replaced by an extra XML report.
 
 ![ASCII output, diagnostics and light/dark card flows at 1280 and 320 px in Chromium](docs/evidence/browser.gif)
 
-🗓️ 2026-11-07 · 🧭 Chromium 153 · 🐧 Linux · 🎞️ 2026-11-29 (Chromium 158) · receipt [`docs/evidence/browser.json`](docs/evidence/browser.json)
+Historical recording: 🗓️ 2026-11-07 · 🧭 Chromium 153 · 🐧 Linux · 🎞️ 2026-11-29 (Chromium 158) · receipt [`docs/evidence/browser.json`](docs/evidence/browser.json)
 
 | 🧪 Suite | Result |
 | --- | --- |
@@ -468,9 +468,16 @@ embedded from the PySaiyanWeBoo git dependency pinned in the `dev` group (the di
 page is `pysaiyanweboo.repository_diagnostics_page`), so no page fetches anything from a CDN.
 
 The multi-image receipt records stage, checkout SHA, canonical timestamps, hashes,
-browser/version, viewport and CI run/attempt. BrowserTestKit is pinned to
-`3a054c777a98300ee272e4458990b849c32a7ef0`; its
-`check_capture_evidence.py` requires both images and verifies PNG structure,
+browser/version, viewport and CI run/attempt. The current Pages lane requires
+18 captures: the two pages above, four card-flow images, eight LTR/RTL axis images,
+and four composed diagnostic images. The responsive inputs run at 320/1280 px in
+both `github-like` and `modern` themes. Fixed inputs live in `tests/fixtures/`;
+the composed diagnostics are assembled in the existing capture helper and checked
+with `page.set_content()`, without a standalone example CLI or a public page.
+Fixture `PASS` labels, failure states and counts are illustrative. Actual browser
+geometry is recorded separately in `axis-layout.json` and `composition-layout.json`.
+BrowserTestKit is pinned to `1704a98dc2f34ea480352e747f66f22faee2939e`; its
+`btk.py check-capture-evidence` requires all 18 images and verifies PNG structure,
 bytes/hashes, canonical identity and current run. Application assertions stay here;
 no dependency is added to the stdlib single-file runtime. Failure/partial receipts
 do not count as success. Available screenshots, receipts, canonical JSON and trace
@@ -563,13 +570,13 @@ Mermaidの完全な構文や描画、実行条件、JSエディターは追加�
 Use the existing `diagram` figure with `layout="cards"` for responsive branches,
 nested groups, explicit labelled relations and optional status tones/icons.
 Placement never invents graph edges. See [grouped card diagrams](docs/grouped-diagrams.md)
-and `examples/grouped-diagram.json` / `examples/branch-diagram.json`.
+and `tests/fixtures/grouped-diagram.json` / `tests/fixtures/branch-diagram.json`.
 
 For a numbered procedure with final outcome branches, see
-[`examples/lifecycle-diagram.json`](examples/lifecycle-diagram.json). Set `step`
+[`tests/fixtures/lifecycle-diagram.json`](tests/fixtures/lifecycle-diagram.json). Set `step`
 on each numbered card; the presentation does not infer execution or progress.
 
 For simple explicit adjacent-row connectors, dashed edges, comparison groups,
 and compact icon-led cards, see [grouped card diagrams](docs/grouped-diagrams.md#adjacent-row-connectors-compact-cards-and-comparisons).
 
-The [evidence reuse](examples/evidence-reuse.json) and [snapshot transfer](examples/snapshot-transfer.json) examples use explicit branching, directional connectors and side-by-side comparison panels. They are illustrative, not CI or compression evidence.
+The [evidence reuse](tests/fixtures/evidence-reuse.json) and [snapshot transfer](tests/fixtures/snapshot-transfer.json) examples use explicit branching, directional connectors and side-by-side comparison panels. They are illustrative, not CI or compression evidence.

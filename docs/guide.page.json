@@ -259,7 +259,7 @@
                 },
                 {
                   "type": "output",
-                  "text": "python -S ascii_artist.py flow-cards --format markdown < examples/responsibility-flow.json > flow.md"
+                  "text": "python -S ascii_artist.py flow-cards --format markdown < tests/fixtures/responsibility-flow.json > flow.md"
                 },
                 {
                   "type": "text",

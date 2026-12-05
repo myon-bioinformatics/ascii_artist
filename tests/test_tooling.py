@@ -408,37 +408,111 @@ def test_geometry_checks_have_no_local_implementation():
 
 
 def test_minimal_diagnostics_reuses_renderers_and_preserves_source_data():
-    from examples import minimal_diagnostics as sample
     import pysaiyanweboo as ui
 
-    assert sample.MUTATION_ROWS == (
-        ("ファイル名", 1, 0, 0, 0), ("関数名", 0, 1, 0, 0),
-        ("cwdのみ", 0, 0, 1, 0), ("環境変数名", 0, 0, 0, 2))
-    figures = sample.figures()
-    fragment = sample.fragment()
+    sample = capture_pages.composition_sample()
+    mutations = sample["mutations"]
+    assert mutations["rows"] == [
+        ["ファイル名", 1, 0, 0, 0], ["関数名", 0, 1, 0, 0],
+        ["cwdのみ", 0, 0, 1, 0], ["環境変数名", 0, 0, 0, 2]]
+    assert mutations["stats"] == [
+        ["ルートのみ変更", "PASS", "相対パス変更: 0 / 内容変更: 0"],
+        ["組合せ変異", "PASS", "相対パス変更: 1 / 内容変更: 1"]]
+    assert sample["provenance"] == {
+        "kind": "illustrative",
+        "note": "提示資料の状態・件数を使った表示例です。現在のCI結果を示すものではありません。",
+    }
+    figures = sample["figures"]
+    assert {key: value["kind"] for key, value in figures.items()} == {
+        "ci": "diagram", "setup": "diagram", "inspection": "axis",
+        "schedule": "axis", "responsibility": "diagram"}
+    original = json.dumps(sample, ensure_ascii=False)
+    with mock.patch.object(capture_pages.art, "figure_html", wraps=capture_pages.art.figure_html) as render:
+        fragment = capture_pages.composition_fragment(sample)
+        assert render.call_count == len(figures)
+        for figure in figures.values():
+            render.assert_any_call(figure)
     for figure in figures.values():
         assert capture_pages.art.figure_html(figure) in fragment
         assert capture_pages.art.parse_figure_json(json.dumps(figure)) == figure
-    assert ui.table(sample.MUTATION_HEADERS, sample.MUTATION_ROWS,
-                    row_headers=True, caption="変更箇所と影響する次元の一覧") in fragment
+    assert ui.table(mutations["headers"], mutations["rows"],
+                    row_headers=True, caption=mutations["caption"]) in fragment
+    assert ui.stat_tiles(mutations["stats"]) in fragment
     for theme in ("github-like", "modern"):
-        document = sample.document(theme)
+        document = capture_pages.composition_document(sample, theme)
         assert document == ui.render_document(
-            title="最小構成の描画", theme=theme, trusted_html=fragment,
+            title=sample["title"], theme=theme, trusted_html=fragment,
             css=ui.core_css(theme=theme) + ui.page_fragment_css(fragment))
         assert '<script' not in document and '<link ' not in document
-        assert sample.EXAMPLE_NOTE in document
+        assert sample["provenance"]["note"] in document
+    assert json.dumps(sample, ensure_ascii=False) == original
+
+
+def test_composition_fixture_is_fresh_and_does_not_depend_on_cwd(tmp_path, monkeypatch):
+    expected = capture_pages.composition_sample()
+    changed = capture_pages.composition_sample()
+    changed["figures"]["ci"]["data"]["nodes"][0]["label"] = "changed"
+    changed["mutations"]["rows"][0][1] = 99
+    monkeypatch.chdir(tmp_path)
+    assert capture_pages.composition_sample() == expected
+
+
+@pytest.mark.parametrize("fault", ["missing-diagram-node", "invalid-axis-range"])
+def test_composition_rejects_invalid_figures_through_canonical_validator(fault):
+    sample = capture_pages.composition_sample()
+    if fault == "missing-diagram-node":
+        sample["figures"]["ci"]["data"]["edges"][0]["target"] = "missing"
+    else:
+        sample["figures"]["inspection"]["data"]["max"] = 0
+    with pytest.raises(ValueError):
+        capture_pages.composition_document(sample, "modern")
+
+
+def test_composition_escapes_fixture_captions():
+    from html import escape
+
+    sample = capture_pages.composition_sample()
+    unsafe = '<script>alert("fixture & input")</script>'
+    sample["title"] = unsafe
+    sample["description"] = unsafe
+    sample["provenance"]["note"] = unsafe
+    for theme in ("github-like", "modern"):
+        document = capture_pages.composition_document(sample, theme)
+        assert unsafe not in document
+        assert document.count(escape(unsafe)) >= 3
+        assert "<script" not in document
+
+
+def test_fixed_inputs_do_not_restore_an_examples_cli():
+    assert not (ROOT / "examples").exists()
+    fixtures = ROOT / "tests" / "fixtures"
+    assert (fixtures / "minimal-diagnostics.json").is_file()
+    assert not list(fixtures.rglob("*.py"))
+    capture_source = (ROOT / "scripts" / "capture_pages.py").read_text(encoding="utf-8")
+    assert "from examples" not in capture_source
+    assert "import examples" not in capture_source
 
 
 def test_pages_lane_requires_original_card_axis_and_composition_evidence():
+    import yaml
+
     workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
-    captures = 'ascii-output.png,repository-diagnostics.png,' + ','.join(
-        capture_pages.CARD_CAPTURES + capture_pages.AXIS_CAPTURES + capture_pages.COMPOSITION_CAPTURES)
-    assert '--captures ' + captures in workflow
+    captures = ("ascii-output.png", "repository-diagnostics.png",
+                *capture_pages.CARD_CAPTURES, *capture_pages.AXIS_CAPTURES,
+                *capture_pages.COMPOSITION_CAPTURES)
+    assert len(set(captures)) == 18
+    assert set(capture_pages.COMPOSITION_CAPTURES) == {
+        f"composition-{theme}-{width}.png"
+        for theme in ("github-like", "modern") for width in (320, 1280)}
+    assert '--captures ' + ','.join(captures) in workflow
     assert 'python scripts/capture_pages.py' in workflow
-    # Both push and PR path filters must execute the changed browser helper.
-    assert workflow.count('- "scripts/capture_pages.py"') == 2
-    assert workflow.count('- "examples/minimal_diagnostics.py"') == 2
+    # Fixture-only changes must run the same capture lane on both events.
+    config = yaml.load(workflow, Loader=yaml.BaseLoader)
+    for event in ("push", "pull_request"):
+        paths = config["on"][event]["paths"]
+        assert "scripts/capture_pages.py" in paths
+        assert "tests/fixtures/**" in paths
+        assert not any(path.startswith("examples/") for path in paths)
 
 
 # ──── script entry points: callable argv survives integration with the shared page renderer ────

@@ -12,3 +12,9 @@ Apply [Responsibility-First Placement (RFP)](https://github.com/myon-bioinformat
 
 For every feature PR, include a concise **RFP / responsibility placement** note: requested capability, canonical owners/API links and revisions, reused vs. missing work, duplicates retired, consumer/tests checked and unverified limitations. Leave enough detail for the next AI to continue without rediscovering or reimplementing the same function.
 
+## CI-owned composition and fixtures
+
+Do not add `examples/` or standalone example CLIs. Compose reports from canonical
+providers in existing workflows and their regression helpers; keep fixed test input
+data in `tests/fixtures/`. Reuse the existing capture lane and distinguish illustrative
+fixture values from measured CI/browser evidence.
