@@ -41,9 +41,35 @@ class StatusGridTests(unittest.TestCase):
         self.assertEqual([t.text for t in labels], original["row_labels"])
         self.assertEqual(self.data, original)
 
+    def test_column_labels_preserve_cells_and_escape_text(self):
+        data = {**self.data, "column_labels": ["M", "F <&>", "日本語の長い列名"]}
+        original = copy.deepcopy(data)
+        figure = aa.make_figure("grid", **data)
+        self.assertEqual(aa.parse_figure_json(json.dumps(figure)), figure)
+        self.assertEqual(aa.grid_text(figure["data"]), ".!.\n!.!")
+        root = ET.fromstring(aa.grid_svg(data))
+        ns = {"s": "http://www.w3.org/2000/svg"}
+        headers = root.findall("s:text[@data-grid-column-label]", ns)
+        self.assertEqual([t.text for t in headers], data["column_labels"])
+        self.assertEqual([t.get("data-grid-column-label") for t in headers], ["0", "1", "2"])
+        rects = root.findall("s:rect", ns)
+        self.assertEqual([r.get("data-grid-value") for r in rects], list("010101"))
+        self.assertEqual([r.get("data-grid-row") for r in rects], ["0"]*3 + ["1"]*3)
+        for header, rect in zip(headers, rects[:3]):
+            self.assertAlmostEqual(float(header.get("x")), float(rect.get("x")) + float(rect.get("width")) / 2)
+            self.assertLess(float(header.get("y")), float(rect.get("y")))
+        self.assertEqual(root.get("viewBox").split()[-1], "3")
+        self.assertEqual(data, original)
+        plain = {"matrix": [[0, 1]], "column_labels": ["M", "F"]}
+        self.assertIn('data-grid-column-label="1"', aa.grid_html(plain))
+        self.assertEqual(ET.fromstring(aa.grid_svg(plain)).get("viewBox"), "0 0 2 2")
+
     def test_strict_fields(self):
         for extra in ({"row_labels": ["one"]}, {"row_labels": [1, 2]},
                       {"row_labels": ["", "x"]}, {"row_labels": ["界"*33, "x"]},
+                      {"column_labels": ["one"]}, {"column_labels": "MFA"},
+                      {"column_labels": [1, "F", "A"]}, {"column_labels": ["", "F", "A"]},
+                      {"column_labels": ["界"*33, "F", "A"]},
                       {"cell_style": "other"}, {"cell_style": True}):
             with self.subTest(extra=extra), self.assertRaises(ValueError):
                 aa.make_figure("grid", **{**self.data, **extra})
