@@ -1,8 +1,8 @@
 """Build canonical repository diagnostics JSON/JSONL/HTML for Pages."""
 from __future__ import annotations
 
-import argparse, importlib.util, json, os, platform, sys
-from pathlib import Path; from types import ModuleType; from typing import Any, Mapping
+import argparse, json, os, platform, sys
+from pathlib import Path; from typing import Any, Mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "myon-bioinformatics/ascii_artist"
@@ -11,20 +11,12 @@ JSONL_NAME = "repository-diagnostics.jsonl"
 HTML_NAME = "repository-diagnostics.html"
 
 
-def _load_vendor(name: str, *, canonical_name: bool = False) -> ModuleType:
-    path = ROOT / "vendor" / f"{name}.py"
-    module_name = name if canonical_name else f"ascii_artist_vendor_{name}"
-    spec = importlib.util.spec_from_file_location(module_name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"cannot load vendored module: {path}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.ascii_artist_support import cli_args
 
-
-RESOLVER = _load_vendor("github_public_resolver")
-GH_IDENTITY = _load_vendor("gh_identity", canonical_name=True)
+RESOLVER = cli_args.load_vendored("ascii_artist_vendor_github_public_resolver", ROOT / "vendor/github_public_resolver.py")
+GH_IDENTITY = cli_args.load_vendored("ascii_artist_vendor_gh_identity", ROOT / "vendor/gh_identity.py")
 
 
 def _tracked_bytes() -> int:

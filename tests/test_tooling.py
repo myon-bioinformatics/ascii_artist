@@ -215,7 +215,16 @@ class RepositoryDiagnosticsTests(unittest.TestCase):
             diagnostics.page_html()
 
     def test_generator_uses_gh_identity_without_sys_path_mutation(self):
+        from scripts import ci_checks
+        from scripts.ascii_artist_support import cli_args
+        from ascii_artist_cli_test_support import run_cli
+
         ghi = diagnostics.GH_IDENTITY
+        self.assertIs(ci_checks._cli_args, cli_args)
+        self.assertIs(run_cli, cli_args.run_cli)
+        self.assertIs(ghi, cli_args.load_vendored(
+            "ascii_artist_vendor_gh_identity", ROOT / "vendor/gh_identity.py"))
+        self.assertNotIn("_load_vendor", vars(diagnostics))
         path = Path(ghi.__file__)
         self.assertEqual(path.resolve(), (ROOT / "vendor/gh_identity.py").resolve())
         self.assertNotIn(str(ROOT / "vendor"), sys.path)
