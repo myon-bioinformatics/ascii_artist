@@ -107,7 +107,7 @@ jobs:
         with:
           repository: myon-bioinformatics/BrowserTestKit
           ref: 1704a98dc2f34ea480352e747f66f22faee2939e
-          path: .browser-test-kit
+          path: .browsertestkit
           persist-credentials: false
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         with:
@@ -137,7 +137,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
         run: |
-          python3 -S .browser-test-kit/btk.py check-capture-evidence test-results/pages \
+          python3 -S .browsertestkit/btk.py check-capture-evidence test-results/pages \
             --expect chromium --captures ascii-output.png,repository-diagnostics.png,flow-github-like-320.png,flow-github-like-1280.png,flow-modern-320.png,flow-modern-1280.png,axis-github-like-ltr-320.png,axis-github-like-ltr-1280.png,axis-github-like-rtl-320.png,axis-github-like-rtl-1280.png,axis-modern-ltr-320.png,axis-modern-ltr-1280.png,axis-modern-rtl-320.png,axis-modern-rtl-1280.png,composition-github-like-320.png,composition-github-like-1280.png,composition-modern-320.png,composition-modern-1280.png \
             --sha "$EXPECTED_SHA" --canonical test-results/pages/canonical.json \
             --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
