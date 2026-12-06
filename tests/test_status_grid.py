@@ -58,11 +58,55 @@ class StatusGridTests(unittest.TestCase):
         for header, rect in zip(headers, rects[:3]):
             self.assertAlmostEqual(float(header.get("x")), float(rect.get("x")) + float(rect.get("width")) / 2)
             self.assertLess(float(header.get("y")), float(rect.get("y")))
-        self.assertEqual(root.get("viewBox").split()[-1], "3")
+        self.assertGreater(float(root.get("viewBox").split()[-1]), 3)
         self.assertEqual(data, original)
         plain = {"matrix": [[0, 1]], "column_labels": ["M", "F"]}
         self.assertIn('data-grid-column-label="1"', aa.grid_html(plain))
         self.assertEqual(ET.fromstring(aa.grid_svg(plain)).get("viewBox"), "0 0 2 2")
+
+    def test_long_columns_keep_font_and_matrix_identity(self):
+        labels = ["界" * 32, "異常検知ABC123" * 3 + "確認", "M"]
+        self.assertEqual([len(label) for label in labels], [32, 32, 1])
+        ns = {"s": "http://www.w3.org/2000/svg"}
+        for style in ("blocks", "square"):
+            with self.subTest(style=style):
+                data = {**self.data, "column_labels": labels, "cell_style": style}
+                original = copy.deepcopy(data)
+                root = ET.fromstring(aa.grid_svg(data))
+                baseline = ET.fromstring(aa.grid_svg({k: v for k, v in data.items()
+                                                     if k != "column_labels"}))
+                headers = root.findall("s:text[@data-grid-column-label]", ns)
+                self.assertEqual([t.text for t in headers], labels)
+                self.assertEqual([t.get("data-grid-column-label") for t in headers],
+                                 ["0", "1", "2"])
+                vw, vh = map(float, root.get("viewBox").split()[2:])
+                self.assertEqual(float(root.get("width")) / vw, 32)
+                self.assertEqual(float(root.get("height")) / vh, 32)
+                for t in headers:
+                    self.assertAlmostEqual(float(t.get("font-size")) * 32, 14.4)
+                self.assertTrue(all(t.get("transform").startswith("rotate(-90 ")
+                                    for t in headers[:2]))
+                self.assertIsNone(headers[2].get("transform"))
+                rects = root.findall("s:rect", ns)
+                previous = baseline.findall("s:rect", ns)
+                self.assertEqual(len(rects), len(previous))
+                for rect, before in zip(rects, previous):
+                    for key in ("data-grid-row", "data-grid-column", "data-grid-value",
+                                "x", "width", "height", "fill", "rx"):
+                        self.assertEqual(rect.get(key), before.get(key))
+                    self.assertEqual(rect.find("s:title", ns).text, before.find("s:title", ns).text)
+                    self.assertAlmostEqual(float(rect.get("y")) - float(before.get("y")),
+                                           vh - len(data["matrix"]))
+                for t, rect in zip(headers, rects[:3]):
+                    self.assertAlmostEqual(float(t.get("x")), float(rect.get("x"))
+                                           + float(rect.get("width")) / 2)
+                    self.assertLess(float(t.get("y")), float(rect.get("y")))
+                self.assertEqual(aa.grid_text(data), aa.grid_text(self.data))
+                self.assertEqual(data, original)
+                self.assertIn('data-grid-scroll=""', aa.grid_html(data))
+                self.assertIn("max-width:none", root.get("style"))
+                sized = ET.fromstring(aa.grid_svg(data, pixel_width=100, pixel_height=80))
+                self.assertEqual((sized.get("width"), sized.get("height")), ("100", "80"))
 
     def test_strict_fields(self):
         for extra in ({"row_labels": ["one"]}, {"row_labels": [1, 2]},

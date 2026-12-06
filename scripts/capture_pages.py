@@ -352,57 +352,148 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
-def assert_status_grid(page, platform_adapter) -> None:
-    """Existing grid + PSWB composition, exercised in the existing Pages browser lane."""
+def assert_status_grid(page, platform_adapter, results: Path) -> None:
+    """Check readable glyph geometry and matrix identity at real browser scale."""
     import pysaiyanweboo
     from playwright.sync_api import expect
 
     sample = _fixture("capture-scenarios.json")["status_grid"]
     grid = art.validate_figure(sample["figure"])
     rows, labels = grid["data"]["matrix"], grid["data"]["row_labels"]
-    columns = grid["data"]["column_labels"]
     counts = (f"{len(rows)}条件", f"{sum(row.count(1) for row in rows)}件",
               f"{sum(map(len, rows))}件")
     stats = pysaiyanweboo.stat_tiles(tuple(zip(sample["stat_labels"], counts)))
-    fragment = pysaiyanweboo.card(title=sample["card_title"],
-                                 trusted_html=stats + art.figure_html(grid))
     figure = "figure.ascii-artist-grid"
     label_selector = figure + " [data-grid-row-label]"
     column_selector = figure + " [data-grid-column-label]"
     cell_selector = figure + " rect[data-grid-row]"
-    selectors = [f'{figure} [data-grid-row-label="{y}"]' for y in range(8)]
-    selectors += [f'{figure} [data-grid-column-label="{x}"]' for x in range(len(columns))]
-    selectors += [f'{figure} rect[data-grid-row="{y}"][data-grid-column="{x}"]'
-                  for y in range(8) for x in range(9)]
-    for theme in ("github-like", "modern"):
-        document = pysaiyanweboo.render_document(
-            trusted_html='<main class="ui-page">' + fragment + '</main>',
-            title=sample["title"], theme=theme, css=pysaiyanweboo.core_css(theme=theme))
-        for width in (320, 1280):
-            page.set_viewport_size({"width": width, "height": 900})
-            page.set_content(document, wait_until="load")
-            page.evaluate("() => document.fonts.ready")
-            assert page.locator(".ui-stat-value").all_text_contents() == list(counts)
-            expect(page.locator(cell_selector)).to_have_count(72)
-            assert page.locator(label_selector).all_text_contents() == labels
-            assert page.locator(column_selector).all_text_contents() == columns
-            assert page.locator(cell_selector).evaluate_all(
-                "els => els.map(e => +e.dataset.gridValue)") == [v for row in rows for v in row]
-            assert page.locator(figure + " > div > span > span:last-child").all_text_contents() == [
-                item["label"] for item in grid["data"]["items"]]
-            assert not page.locator(figure + " > details").evaluate("e => e.open")
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            page.locator(figure).scroll_into_view_if_needed()
-            check = platform_adapter.layout_checkpoint(page, selectors, targets=[], duration_ms=250)
-            assert check["complete"] and check["ok"], (theme, width, check,
-                page.locator(label_selector).evaluate_all("""els => els.map(e => ({
-                    label: e.textContent, scrollWidth: e.scrollWidth, clientWidth: e.clientWidth,
-                    box: e.getBoundingClientRect().toJSON(),
-                    canvas: e.ownerSVGElement.getBoundingClientRect().toJSON(),
-                    overflow: getComputedStyle(e).overflow
-                }))"""))
-            canvas = page.locator(figure + " > svg").bounding_box()
-            assert canvas and all(platform_adapter.contains_box(canvas, box) for box in check["final_boxes"]), (theme, width, check)
+    row_selectors = [f'{figure} [data-grid-row-label="{y}"]' for y in range(len(rows))]
+    minimum_css_px = 12
+    evidence = []
+
+    def col(x):
+        return f'{figure} [data-grid-column-label="{x}"]'
+
+    def cell(y, x):
+        return f'{figure} rect[data-grid-row="{y}"][data-grid-column="{x}"]'
+
+    def measurements():
+        return page.locator(column_selector).evaluate_all("""els => els.map(e => {
+            const m = e.getScreenCTM(), s = getComputedStyle(e);
+            return {label: e.textContent,
+                    font_css_px: parseFloat(s.fontSize) * Math.min(
+                        Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)),
+                    advance: e.getComputedTextLength(),
+                    box: e.getBoundingClientRect().toJSON()};
+        })""")
+
+    def readable(item):
+        return (item["font_css_px"] >= minimum_css_px and item["advance"] > 0
+                and item["box"]["width"] > 0 and item["box"]["height"] > 0)
+
+    for variant, columns in (("short", grid["data"]["column_labels"]),
+                             ("long", sample["long_column_labels"])):
+        if variant == "long":
+            assert [len(label) for label in columns[:2]] == [32, 32]
+        data = {**grid["data"], "column_labels": columns}
+        fragment = pysaiyanweboo.card(title=sample["card_title"],
+                                     trusted_html=stats + art.figure_html(art.make_figure("grid", **data)))
+        for theme in ("github-like", "modern"):
+            document = pysaiyanweboo.render_document(
+                trusted_html='<main class="ui-page">' + fragment + '</main>',
+                title=sample["title"], theme=theme, css=pysaiyanweboo.core_css(theme=theme))
+            for width in (320, 1280):
+                page.set_viewport_size({"width": width, "height": 900})
+                page.set_content(document, wait_until="load")
+                page.evaluate("() => document.fonts.ready")
+                case = {"variant": variant, "theme": theme, "viewport_width": width,
+                        "minimum_css_px": minimum_css_px, "groups": [], "faults": {}}
+                evidence.append(case)
+                assert page.locator(".ui-stat-value").all_text_contents() == list(counts)
+                expect(page.locator(cell_selector)).to_have_count(sum(map(len, rows)))
+                assert page.locator(label_selector).all_text_contents() == labels
+                assert page.locator(column_selector).all_text_contents() == columns
+                assert page.locator(cell_selector).evaluate_all(
+                    "els => els.map(e => [+e.dataset.gridRow,+e.dataset.gridColumn,+e.dataset.gridValue])"
+                ) == [[y, x, v] for y, row in enumerate(rows) for x, v in enumerate(row)]
+                assert page.locator(figure + " > div > span > span:last-child").all_text_contents() == [
+                    item["label"] for item in data["items"]]
+                assert not page.locator(figure + " > details").evaluate("e => e.open")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                scroller = page.locator(figure + " > [data-grid-scroll]")
+                canvas = scroller.locator("svg")
+                scroller.scroll_into_view_if_needed()
+                dimensions = scroller.evaluate("e => ({client: e.clientWidth, content: e.scrollWidth})")
+                case["scroll_dimensions"] = dimensions
+                case["labels"] = measurements()
+                assert all(map(readable, case["labels"])), case
+
+                def show(start, include_rows):
+                    scroller.evaluate("""(e, args) => {
+                        const rect = e.querySelector('rect[data-grid-row="0"][data-grid-column="'+args[0]+'"]');
+                        e.scrollLeft = args[1] ? 0 : Math.max(0, e.scrollLeft +
+                            rect.getBoundingClientRect().left - e.getBoundingClientRect().left - 2);
+                    }""", [start, include_rows])
+
+                def check_group(indices, include_rows):
+                    show(indices[0], include_rows)
+                    selectors = (row_selectors if include_rows else []) + [col(x) for x in indices]
+                    selectors += [cell(y, x) for y in range(len(rows)) for x in indices]
+                    check = platform_adapter.layout_checkpoint(page, selectors, targets=[], duration_ms=250)
+                    outer = scroller.bounding_box()
+                    svg = canvas.bounding_box()
+                    case["groups"].append({"columns": list(indices), "rows": include_rows,
+                                           "scroll_left": scroller.evaluate("e => e.scrollLeft"),
+                                           "check": check})
+                    assert check["complete"] and check["ok"], (variant, theme, width, check)
+                    assert outer and svg and all(
+                        platform_adapter.contains_box(svg, box) and platform_adapter.contains_box(outer, box)
+                        for box in check["final_boxes"]), (variant, theme, width, check)
+
+                if dimensions["content"] <= dimensions["client"]:
+                    check_group(tuple(range(len(columns))), True)
+                else:
+                    # Check every adjacent pair, not just the first visible slice.
+                    check_group((0,), True)
+                    for x in range(len(columns) - 1):
+                        check_group((x, x + 1), False)
+                    assert scroller.evaluate("e => e.scrollLeft > 0"), case
+                if variant == "long":
+                    show(0, False)
+                    first, second = page.locator(col(0)), page.locator(col(1))
+                    first.evaluate("e => e.style.fontSize='.05px'")
+                    tiny = measurements()[0]
+                    case["faults"]["tiny"] = tiny
+                    assert not readable(tiny), tiny
+                    first.evaluate("e => e.style.removeProperty('font-size')")
+
+                    original = second.evaluate("e => ['x','y','transform'].map(k => e.getAttribute(k))")
+                    second.evaluate("""(e, selector) => {
+                        const a = document.querySelector(selector);
+                        for (const k of ['x','y','transform']) e.setAttribute(k,a.getAttribute(k));
+                    }""", col(0))
+                    overlap = platform_adapter.layout_checkpoint(page, [col(0), col(1)],
+                                                                 targets=[], duration_ms=250)
+                    case["faults"]["overlap"] = overlap
+                    assert overlap["complete"] and not overlap["ok"] and any(
+                        set(o["selectors"]) == {col(0), col(1)} for o in overlap["overlaps"]), overlap
+                    second.evaluate("""(e, values) => ['x','y','transform'].forEach(
+                        (k,i) => e.setAttribute(k,values[i]))""", original)
+
+                    transform = first.get_attribute("transform")
+                    first.evaluate("e => e.setAttribute('transform','translate(-100 0)')")
+                    outside = platform_adapter.layout_checkpoint(page, [col(0)], targets=[], duration_ms=250)
+                    case["faults"]["outside"] = outside
+                    assert outside["complete"] and not outside["ok"], outside
+                    assert not platform_adapter.contains_box(canvas.bounding_box(), first.bounding_box()), outside
+                    first.evaluate("(e, t) => e.setAttribute('transform',t)", transform)
+                    assert all(map(readable, measurements())), case
+                    check_group((0, 1), False)
+                    scroller.evaluate("e => e.scrollLeft = 0")
+                    page.screenshot(path=results / f"status-grid-{theme}-{width}.png",
+                                    full_page=True, animations="disabled")
+                (results / "status-grid-layout.json").write_text(
+                    json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
@@ -564,7 +655,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 capture_card_flows(page, base, results, expected_cards)
                 assert_card_diagrams(page)
                 capture_minimal_diagnostics(page, results, platform_adapter)
-                assert_status_grid(page, platform_adapter)
+                assert_status_grid(page, platform_adapter, results)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):
