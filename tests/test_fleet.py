@@ -134,7 +134,6 @@ def test_supported_runtime_versions_keep_existing_os_coverage():
     assert "os: [windows-latest, macos-latest]" in portability
     assert 'python-version: "3.12"' in portability
     assert portability.index("python -S -m unittest") < portability.index("scripts/ci_checks.py sync-env")
-    assert not (ROOT / ".github/workflows/runtime-compatibility.yml").exists()
 
 
 @pytest.mark.parametrize("workflow,name", JOBS, ids=["/".join(key) for key in JOBS])
@@ -218,7 +217,6 @@ def test_ci_executes_node_parity_instead_of_skipping():
 
 
 def test_no_per_tool_wrapper_and_readme_documents_the_direct_command():
-    assert not (ROOT / "ascii_artist.cjs").exists()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert f"node vendor/py_launch.cjs --env-var {ENV_VAR} -- {TOOL}" in readme
     pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))

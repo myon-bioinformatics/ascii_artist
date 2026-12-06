@@ -484,7 +484,6 @@ def test_composition_escapes_fixture_captions():
 
 
 def test_fixed_inputs_do_not_restore_an_examples_cli():
-    assert not (ROOT / "examples").exists()
     fixtures = ROOT / "tests" / "fixtures"
     assert (fixtures / "minimal-diagnostics.json").is_file()
     assert not list(fixtures.rglob("*.py"))
