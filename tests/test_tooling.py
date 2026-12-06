@@ -600,3 +600,27 @@ def test_ci_runner_uses_canonical_checked_execution(tmp_path):
         cli.run_command(cli.Command([sys.executable, "-c", "raise SystemExit(7)"]),
                         cwd=tmp_path, check=True)
     assert failure.value.returncode == 7
+
+
+def test_internal_capture_inputs_are_constructed_without_json_sidecar(monkeypatch):
+    def unexpected_read(*args, **kwargs):
+        pytest.fail("internal capture scenario read a JSON fixture")
+
+    monkeypatch.setattr(capture_pages, "_fixture", unexpected_read)
+    assert "Request <&>" in capture_pages.sample_output()
+    cards = capture_pages.card_sample()
+    axis = capture_pages.axis_sample("rtl")
+    grid = capture_pages.status_grid_sample()
+    cards["sources"][0]["title"] = "mutated"
+    axis["tick_labels"].clear()
+    grid["figure"]["data"]["matrix"][0][0] = 9
+    assert len(capture_pages.card_sample()["sources"][0]["title"]) == 120
+    assert len(capture_pages.axis_sample("rtl")["tick_labels"]) == 4
+    fresh = capture_pages.status_grid_sample()
+    data = capture_pages.art.validate_figure(fresh["figure"])["data"]
+    assert len(data["matrix"]) == 8
+    assert all(row == [0] + [1] * 7 + [0] for row in data["matrix"])
+    assert sum(row.count(1) for row in data["matrix"]) == 56
+    assert len(data["row_labels"]) == 8 and len(data["column_labels"]) == 9
+    assert [len(label) for label in fresh["long_column_labels"][:2]] == [32, 32]
+    assert not (ROOT / "tests/fixtures/capture-scenarios.json").exists()

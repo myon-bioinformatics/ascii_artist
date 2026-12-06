@@ -20,9 +20,8 @@ def _fixture(filename: str) -> dict:
 
 
 def sample_output() -> str:
-    spec = _fixture("capture-scenarios.json")["ascii"]
-    return art.branch(spec["source"], spec["branches"], target=spec["target"],
-                      charset=spec["charset"]) + "\n\n" + art.get_template(spec["template"])
+    return art.branch("Request <&>", ["Parse", "Render"], target="Done",
+                      charset="ascii") + "\n\n" + art.get_template("cat")
 
 
 def write_sample(site: Path) -> str:
@@ -49,7 +48,15 @@ CARD_CAPTURES = tuple(f"flow-{theme}-{width}.png"
 
 def card_sample() -> dict:
     """Exercise HTML escaping, empty notes and Unicode code-point boundaries."""
-    return _fixture("capture-scenarios.json")["cards"]
+    return {
+        "title": "入力 <&> \"Build\"",
+        "sources_label": "入力ソース",
+        "sources": [
+            {"title": "😀" * 120, "note": ""},
+            {"title": "Python <script>not executable</script>", "note": "入力"},
+        ],
+        "steps": [{"title": "検査", "note": "界" * 240}],
+    }
 
 
 def write_card_samples(site: Path) -> dict:
@@ -192,7 +199,25 @@ AXIS_CAPTURES = tuple(f"axis-{theme}-{direction}-{width}.png"
 
 
 def axis_sample(direction: str) -> dict:
-    return {**_fixture("capture-scenarios.json")["axis"], "direction": direction}
+    # Illustrative input, not measured data; actual evidence is recorded by capture_axes.
+    return {
+        "schema": "ascii-artist-axis/1", "title": "運行予定の模式図",
+        "min": 0, "max": 3, "ticks": 3,
+        "tick_labels": ["開始", "中間保存地点の確認", "完了予定時刻の確認", "終了"],
+        "rows": [
+            {"label": "検証対象の処理", "segments": [{"from": 0, "to": 3, "tone": "success", "endpoints": False}]},
+            {"label": "異常検査", "markers": [{"value": 2, "symbol": "cross", "tone": "danger", "label": "異常検出地点"}]},
+        ],
+        "regions": [
+            {"from": 0.6, "to": 1.2, "label": "保存領域", "tone": "info"},
+            {"from": 1.7, "to": 2.3, "label": "再開領域", "tone": "warning"},
+        ],
+        "legend": [
+            {"label": "正常な処理の実行結果", "tone": "success"},
+            {"label": "意図的な異常発生時の処理", "tone": "danger"},
+        ],
+        "direction": direction,
+    }
 
 
 def axis_document(spec: dict, theme: str) -> str:
@@ -352,12 +377,36 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def status_grid_sample() -> dict:
+    """Fresh illustrative grid; real measurements and mutations belong to the browser check."""
+    return {
+        "figure": {
+            "schema": "ascii-artist-figure/1", "kind": "grid",
+            "data": {
+                "matrix": [[0] + [1] * 7 + [0] for _ in range(8)],
+                "title": "観測地点",
+                "items": [
+                    {"value": 0, "char": ".", "color": "#16a34a", "label": "正常・復元"},
+                    {"value": 1, "char": "!", "color": "#d97706", "label": "異常注入・検出確認"},
+                ],
+                "row_labels": [f"条件 {i}" for i in range(1, 9)],
+                "column_labels": ["開始", "M", "F", "A", "MF", "MA", "FA", "MFA", "終了"],
+                "cell_style": "blocks",
+            },
+        },
+        "long_column_labels": ["日本語列名日本語列名日本語列名日本語列名日本語列名日本語列名異常", "異常検知ABC123異常検知ABC123異常検知ABC123確認", "F", "A", "MF", "MA", "FA", "MFA", "終了"],
+        "stat_labels": ["画面・テーマ・方向", "意図的な異常", "全観測地点"],
+        "title": "状態マトリクス",
+        "card_title": "ブラウザ変異検査の構成（例）",
+    }
+
+
 def assert_status_grid(page, platform_adapter, results: Path) -> None:
     """Check readable glyph geometry and matrix identity at real browser scale."""
     import pysaiyanweboo
     from playwright.sync_api import expect
 
-    sample = _fixture("capture-scenarios.json")["status_grid"]
+    sample = status_grid_sample()
     grid = art.validate_figure(sample["figure"])
     rows, labels = grid["data"]["matrix"], grid["data"]["row_labels"]
     counts = (f"{len(rows)}条件", f"{sum(row.count(1) for row in rows)}件",
