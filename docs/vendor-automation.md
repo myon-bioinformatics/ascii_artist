@@ -19,7 +19,7 @@ evidence. Checkout credentials are not persisted; source acquisition uses
 anonymous public Git.
 
 Lock-derived evidence is staged with `vendor_stage.py` from the same parent
-checkout (`--kind locked`). Artifacts retain `vendor-evidence.json` and copied
+checkout. Artifacts retain `vendor-evidence.json` and copied
 lock members; staging runs with `if: always()` and fails closed on missing or
 modified bytes.
 

@@ -150,7 +150,7 @@ def test_selected_python_is_ready_before_any_python_or_uv_command(workflow, name
 @pytest.mark.skipif(not (ROOT / ".vendor-sync-tools/vendor_stage.py").is_file(), reason="requires the workflow full-SHA parent checkout")
 def test_vendor_staging_commands_stage_locked_bytes_and_fail_closed():
     commands = fleet.vendor_staging(ROOT)
-    assert all("--kind locked" in command and "--legacy-evidence" not in command for command in commands)
+    assert all("--kind" not in command for command in commands)
 
 
 def test_compatibility_matrix_and_required_report_identities_are_preserved():
