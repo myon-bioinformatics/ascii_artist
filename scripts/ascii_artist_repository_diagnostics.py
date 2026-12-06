@@ -1,13 +1,11 @@
 """Build canonical repository diagnostics JSON/JSONL/HTML for Pages."""
 from __future__ import annotations
 
-import argparse, json, os, platform, sys
+import argparse, os, platform, sys
 from pathlib import Path; from typing import Any, Mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "myon-bioinformatics/ascii_artist"
-JSON_NAME = "repository-diagnostics.json"
-JSONL_NAME = "repository-diagnostics.jsonl"
 HTML_NAME = "repository-diagnostics.html"
 
 
@@ -24,21 +22,14 @@ def build_record(
     *,
     generated_at: str | None = None,
 ) -> dict[str, Any]:
-    env = os.environ if env is None else env
-    record = GH_IDENTITY.repository_metadata(
+    return GH_IDENTITY.repository_metadata(
         ROOT,
         repository=REPOSITORY,
-        env=env,
+        env=os.environ if env is None else env,
         measurements={"working_tree_bytes": GH_IDENTITY.git_tracked_file_bytes(ROOT)},
         tooling={"python": platform.python_version()},
+        generated_at=generated_at,
     )
-    if generated_at is not None:
-        record["generated_at"] = generated_at
-        GH_IDENTITY.validate_repository_metadata(record)
-    return record
-
-
-build_payload = RESOLVER.diagnostics_payload
 
 
 def page_html() -> str:
@@ -49,19 +40,9 @@ def page_html() -> str:
 
 
 def write_outputs(out_dir: Path, *, probe: bool = True) -> dict[str, Any]:
-    out_dir.mkdir(parents=True, exist_ok=True)
-    record = build_record()
-    payload = build_payload(record, probe=probe)
-    (out_dir / JSON_NAME).write_text(
-        json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    GH_IDENTITY.validate_repository_metadata(record)
-    (out_dir / JSONL_NAME).write_text(
-        json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n",
-        encoding="utf-8",
-    )
-    (out_dir / HTML_NAME).write_text(page_html(), encoding="utf-8")
+    """repository-diagnostics.json/.jsonl through the shared resolver writer, plus the page."""
+    payload = RESOLVER.write_diagnostics(out_dir, build_record(), probe=probe)
+    (Path(out_dir) / HTML_NAME).write_text(page_html(), encoding="utf-8")
     return payload
 
 

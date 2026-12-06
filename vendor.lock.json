@@ -4,11 +4,11 @@
     {
       "repository": "myon-bioinformatics/mcp-toolcall-lab",
       "ref": "main",
-      "commit": "b2bba8dd7448560b07e82dcd88e168740ae8aaf3",
+      "commit": "e7df2c6b0bd097adf70740987d0901e775a2fde5",
       "source": "src/mcp_toolcall_lab/github_public_resolver.py",
       "destination": "vendor/github_public_resolver.py",
-      "blob_sha": "afc404c542bb1996f36025684165d3cc661d6d26",
-      "sha256": "dcaaafe9389cf0edf88deaa4450ea54aa2aafeb898cc4d6a6af1bdfd0f91d680"
+      "blob_sha": "37963b994b7412fedf5d4cb1a2f98222d0c3e5be",
+      "sha256": "3d0286380922cae1a8df673bc7884144bfb542a060ac65a2a31cb99fafdd2be1"
     },
     {
       "repository": "myon-bioinformatics/mcp-toolcall-lab",

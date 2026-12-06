@@ -194,8 +194,8 @@ class RepositoryDiagnosticsTests(unittest.TestCase):
             out = Path(tmp) / "site"
             payload = diagnostics.write_outputs(out, probe=False)
             self.assertEqual(payload["resolver"]["status"], "not_checked")
-            self.assertEqual(json.loads((out / diagnostics.JSONL_NAME).read_text(encoding="utf-8")), record)
-            self.assertEqual(json.loads((out / diagnostics.JSON_NAME).read_text(encoding="utf-8"))["metadata"], record)
+            self.assertEqual(json.loads((out / "repository-diagnostics.jsonl").read_text(encoding="utf-8")), record)
+            self.assertEqual(json.loads((out / "repository-diagnostics.json").read_text(encoding="utf-8"))["metadata"], record)
             html = (out / diagnostics.HTML_NAME).read_text(encoding="utf-8")
             self.assertIn('<link rel="icon" type="image/png" href="./favicon.png">', html)
             # ♻️ ./icon.png and ./favicon.png come from CaChereCyCle when Pages is built; no copy is written here
@@ -322,12 +322,12 @@ class RepositoryDiagnosticsTests(unittest.TestCase):
         )
         evidence = {"status": "not_checked"}
         with mock.patch.object(diagnostics.RESOLVER, "resolve_public_github", return_value=evidence) as resolver:
-            payload = diagnostics.build_payload(record, probe=False)
+            payload = diagnostics.RESOLVER.diagnostics_payload(record, probe=False)
             resolver.assert_called_once_with(diagnostics.REPOSITORY, ref="feature/example", path="README.md", probe=False, opener=mock.ANY)
             self.assertIs(payload["metadata"], record)
             self.assertIs(payload["resolver"], evidence)
         detached = {**record, "head": {**record["head"], "branch": None}}
-        self.assertEqual(diagnostics.build_payload(detached)["resolver"]["reason"], "unsupported_ref")
+        self.assertEqual(diagnostics.RESOLVER.diagnostics_payload(detached)["resolver"]["reason"], "unsupported_ref")
 
     def test_diagnostics_delegates_tracked_bytes(self):
         with mock.patch.object(diagnostics.GH_IDENTITY, "git_tracked_file_bytes", return_value=3) as measure:
