@@ -360,6 +360,7 @@ def assert_status_grid(page, platform_adapter) -> None:
     sample = _fixture("capture-scenarios.json")["status_grid"]
     grid = art.validate_figure(sample["figure"])
     rows, labels = grid["data"]["matrix"], grid["data"]["row_labels"]
+    columns = grid["data"]["column_labels"]
     counts = (f"{len(rows)}条件", f"{sum(row.count(1) for row in rows)}件",
               f"{sum(map(len, rows))}件")
     stats = pysaiyanweboo.stat_tiles(tuple(zip(sample["stat_labels"], counts)))
@@ -367,8 +368,10 @@ def assert_status_grid(page, platform_adapter) -> None:
                                  trusted_html=stats + art.figure_html(grid))
     figure = "figure.ascii-artist-grid"
     label_selector = figure + " [data-grid-row-label]"
+    column_selector = figure + " [data-grid-column-label]"
     cell_selector = figure + " rect[data-grid-row]"
     selectors = [f'{figure} [data-grid-row-label="{y}"]' for y in range(8)]
+    selectors += [f'{figure} [data-grid-column-label="{x}"]' for x in range(len(columns))]
     selectors += [f'{figure} rect[data-grid-row="{y}"][data-grid-column="{x}"]'
                   for y in range(8) for x in range(9)]
     for theme in ("github-like", "modern"):
@@ -382,6 +385,7 @@ def assert_status_grid(page, platform_adapter) -> None:
             assert page.locator(".ui-stat-value").all_text_contents() == list(counts)
             expect(page.locator(cell_selector)).to_have_count(72)
             assert page.locator(label_selector).all_text_contents() == labels
+            assert page.locator(column_selector).all_text_contents() == columns
             assert page.locator(cell_selector).evaluate_all(
                 "els => els.map(e => +e.dataset.gridValue)") == [v for row in rows for v in row]
             assert page.locator(figure + " > div > span > span:last-child").all_text_contents() == [
