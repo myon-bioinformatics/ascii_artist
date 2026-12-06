@@ -1108,16 +1108,6 @@ def _table_cell(value: Any) -> str:
     return text
 
 
-def _pad_cell(text: str, width: int, align: str) -> str:
-    gap = width - display_width(text)
-    if align == "right":
-        return " " * gap + text
-    if align == "center":
-        left = gap // 2
-        return " " * left + text + " " * (gap - left)
-    return text + " " * gap
-
-
 def render_table(
     rows: Iterable[Iterable[Any]],
     *,
@@ -1175,7 +1165,7 @@ def render_table(
         return left + mid.join(box["h"] * (w + 2 * padding) for w in widths) + right
 
     def text_row(line: list[str], header: bool) -> str:
-        cells = [_pad_cell(cell, widths[i], "center" if header else aligns[i]) for i, cell in enumerate(line)]
+        cells = [_pad_align(cell, widths[i], "center" if header else aligns[i]) for i, cell in enumerate(line)]
         return box["v"] + box["v"].join(pad + cell + pad for cell in cells) + box["v"]
 
     out = [rule(box["tl"], junction["t"], box["tr"])]
