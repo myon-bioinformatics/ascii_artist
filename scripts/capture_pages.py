@@ -371,6 +371,10 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
     minimum_css_px = 12
     evidence = []
 
+    def record():
+        (results / "status-grid-layout.json").write_text(
+            json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
     def col(x):
         return f'{figure} [data-grid-column-label="{x}"]'
 
@@ -378,18 +382,22 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
         return f'{figure} rect[data-grid-row="{y}"][data-grid-column="{x}"]'
 
     def measurements():
-        return page.locator(column_selector).evaluate_all("""els => els.map(e => {
-            const m = e.getScreenCTM(), s = getComputedStyle(e);
-            return {label: e.textContent,
-                    font_css_px: parseFloat(s.fontSize) * Math.min(
-                        Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)),
-                    advance: e.getComputedTextLength(),
-                    box: e.getBoundingClientRect().toJSON()};
-        })""")
+        return page.locator(column_selector).evaluate_all("""els => {
+            const measure = e => {
+                const m = e.getScreenCTM(), s = getComputedStyle(e);
+                return {label: e.textContent,
+                        font_css_px: parseFloat(s.fontSize) * Math.min(
+                            Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)),
+                        advance: e.getComputedTextLength(),
+                        box: e.getBoundingClientRect().toJSON()};
+            };
+            return els.map(e => ({...measure(e), lines: [...e.querySelectorAll('tspan')].map(measure)}));
+        }""")
 
     def readable(item):
         return (item["font_css_px"] >= minimum_css_px and item["advance"] > 0
-                and item["box"]["width"] > 0 and item["box"]["height"] > 0)
+                and item["box"]["width"] > 0 and item["box"]["height"] > 0
+                and all(map(readable, item.get("lines", ()))))
 
     for variant, columns in (("short", grid["data"]["column_labels"]),
                              ("long", sample["long_column_labels"])):
@@ -409,6 +417,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                 case = {"variant": variant, "theme": theme, "viewport_width": width,
                         "minimum_css_px": minimum_css_px, "groups": [], "faults": {}}
                 evidence.append(case)
+                record()
                 assert page.locator(".ui-stat-value").all_text_contents() == list(counts)
                 expect(page.locator(cell_selector)).to_have_count(sum(map(len, rows)))
                 assert page.locator(label_selector).all_text_contents() == labels
@@ -426,7 +435,17 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                 dimensions = scroller.evaluate("e => ({client: e.clientWidth, content: e.scrollWidth})")
                 case["scroll_dimensions"] = dimensions
                 case["labels"] = measurements()
+                case["header_css_px"] = page.locator(cell(0, 0)).evaluate(
+                    "e => e.getBoundingClientRect().top - e.ownerSVGElement.getBoundingClientRect().top")
+                record()
                 assert all(map(readable, case["labels"])), case
+                line_counts = [len(item["lines"]) for item in case["labels"]]
+                if variant == "long":
+                    assert line_counts[:2] == [11, 11], case
+                    assert case["header_css_px"] <= 260, case
+                    for item in case["labels"]:
+                        if item["lines"]:
+                            assert "".join(line["label"] for line in item["lines"]) == item["label"]
 
                 def show(start, include_rows):
                     scroller.evaluate("""(e, args) => {
@@ -437,7 +456,13 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
 
                 def check_group(indices, include_rows):
                     show(indices[0], include_rows)
-                    selectors = (row_selectors if include_rows else []) + [col(x) for x in indices]
+                    selectors = list(row_selectors) if include_rows else []
+                    for x in indices:
+                        if line_counts[x]:
+                            selectors.extend(f"{col(x)} > tspan:nth-of-type({i+1})"
+                                             for i in range(line_counts[x]))
+                        else:
+                            selectors.append(col(x))
                     selectors += [cell(y, x) for y in range(len(rows)) for x in indices]
                     check = platform_adapter.layout_checkpoint(page, selectors, targets=[], duration_ms=250)
                     outer = scroller.bounding_box()
@@ -445,6 +470,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     case["groups"].append({"columns": list(indices), "rows": include_rows,
                                            "scroll_left": scroller.evaluate("e => e.scrollLeft"),
                                            "check": check})
+                    record()
                     assert check["complete"] and check["ok"], (variant, theme, width, check)
                     assert outer and svg and all(
                         platform_adapter.contains_box(svg, box) and platform_adapter.contains_box(outer, box)
@@ -464,36 +490,61 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     first.evaluate("e => e.style.fontSize='.05px'")
                     tiny = measurements()[0]
                     case["faults"]["tiny"] = tiny
+                    record()
                     assert not readable(tiny), tiny
                     first.evaluate("e => e.style.removeProperty('font-size')")
 
-                    original = second.evaluate("e => ['x','y','transform'].map(k => e.getAttribute(k))")
+                    first_line = f"{col(0)} > tspan:nth-of-type(1)"
+                    next_line = f"{col(0)} > tspan:nth-of-type(2)"
+                    line = page.locator(next_line)
+                    line.evaluate("e => e.style.fontSize='.05px'")
+                    tiny_line = measurements()[0]
+                    case["faults"]["tiny_line"] = tiny_line
+                    record()
+                    assert not readable(tiny_line), tiny_line
+                    line.evaluate("e => e.style.removeProperty('font-size')")
+                    original_y = line.get_attribute("y")
+                    line.evaluate("(e, selector) => e.setAttribute('y',document.querySelector(selector).getAttribute('y'))",
+                                  first_line)
+                    line_overlap = platform_adapter.layout_checkpoint(
+                        page, [first_line, next_line], targets=[], duration_ms=250)
+                    case["faults"]["line_overlap"] = line_overlap
+                    record()
+                    assert line_overlap["complete"] and not line_overlap["ok"] and any(
+                        set(o["selectors"]) == {first_line, next_line} for o in line_overlap["overlaps"]
+                    ), line_overlap
+                    line.evaluate("(e, y) => e.setAttribute('y',y)", original_y)
+
                     second.evaluate("""(e, selector) => {
                         const a = document.querySelector(selector);
-                        for (const k of ['x','y','transform']) e.setAttribute(k,a.getAttribute(k));
+                        const dx = Number(a.getAttribute('x')) - Number(e.getAttribute('x'));
+                        const dy = Number(a.getAttribute('y')) - Number(e.getAttribute('y'));
+                        e.setAttribute('transform','translate('+dx+' '+dy+')');
                     }""", col(0))
                     overlap = platform_adapter.layout_checkpoint(page, [col(0), col(1)],
                                                                  targets=[], duration_ms=250)
                     case["faults"]["overlap"] = overlap
+                    record()
                     assert overlap["complete"] and not overlap["ok"] and any(
                         set(o["selectors"]) == {col(0), col(1)} for o in overlap["overlaps"]), overlap
-                    second.evaluate("""(e, values) => ['x','y','transform'].forEach(
-                        (k,i) => e.setAttribute(k,values[i]))""", original)
-
-                    transform = first.get_attribute("transform")
+                    second.evaluate("e => e.removeAttribute('transform')")
                     first.evaluate("e => e.setAttribute('transform','translate(-100 0)')")
                     outside = platform_adapter.layout_checkpoint(page, [col(0)], targets=[], duration_ms=250)
                     case["faults"]["outside"] = outside
+                    record()
                     assert outside["complete"] and not outside["ok"], outside
                     assert not platform_adapter.contains_box(canvas.bounding_box(), first.bounding_box()), outside
-                    first.evaluate("(e, t) => e.setAttribute('transform',t)", transform)
+                    first.evaluate("e => e.removeAttribute('transform')")
                     assert all(map(readable, measurements())), case
                     check_group((0, 1), False)
                     scroller.evaluate("e => e.scrollLeft = 0")
-                    page.screenshot(path=results / f"status-grid-{theme}-{width}.png",
-                                    full_page=True, animations="disabled")
-                (results / "status-grid-layout.json").write_text(
-                    json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    filename = f"status-grid-{theme}-{width}.png"
+                    page.screenshot(path=results / filename, full_page=True, animations="disabled")
+                    image = (results / filename).read_bytes()
+                    case["screenshot"] = {"file": filename, "bytes": len(image),
+                                          "sha256": hashlib.sha256(image).hexdigest()}
+                case["status"] = "complete"
+                record()
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
