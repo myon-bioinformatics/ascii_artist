@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-import argparse
-import os
-import shutil
-import sys
-import tempfile
+import argparse, os, shutil, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]

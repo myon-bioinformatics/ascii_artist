@@ -1,9 +1,5 @@
 """Card diagram presentation: reuse the canonical DAG and typed figure fence."""
-import copy
-import json
-import subprocess
-import sys
-import unittest
+import copy, json, subprocess, sys, unittest
 from html.parser import HTMLParser
 from pathlib import Path
 

@@ -1,7 +1,5 @@
 """JSON handoff preview reuses strict parsing and the existing tree layout."""
-import json
-import tempfile
-import unittest
+import json, tempfile, unittest
 from pathlib import Path
 
 import ascii_artist as aa

@@ -1,8 +1,5 @@
 """Compare cached card figures without a second renderer or cache implementation."""
-import copy
-import json
-import tempfile
-import unittest
+import copy, json, tempfile, unittest
 from pathlib import Path
 
 import ascii_artist as aa

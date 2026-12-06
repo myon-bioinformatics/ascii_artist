@@ -2,6 +2,12 @@
 # metadata: __all__=48 | base_sha=7c21bacfac7b60327b77f9b31a87869ef7838a7e | updated_at=2026-09-23T05:39:43Z
 """ASCII art generation, conversion, layout and text-based diagrams in one standard-library file."""
 
+import argparse, csv, html, json, math, re, sys, unicodedata
+from collections import deque
+from dataclasses import dataclass
+from typing import Any, Callable, Iterable, Literal, Mapping
+from urllib.parse import urlsplit
+
 __all__ = [
     "generate_square",
     "generate_triangle",
@@ -79,9 +85,6 @@ __all__ = [
     "grid_html",
     "grid_svg",
 ]
-
-import argparse, csv, html, json, math, re, sys, unicodedata
-from collections import deque; from dataclasses import dataclass; from typing import Any, Callable, Iterable, Literal, Mapping; from urllib.parse import urlsplit
 
 SUPPORTED = {
     "generation": [

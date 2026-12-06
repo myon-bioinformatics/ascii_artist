@@ -3,10 +3,7 @@
 Stdlib-only and safe under python -S. All data is recorded/illustrative;
 this module never fetches GitHub state or infers progress from links.
 """
-import copy
-import json
-import tempfile
-import unittest
+import copy, json, tempfile, unittest
 from html.parser import HTMLParser
 from pathlib import Path
 

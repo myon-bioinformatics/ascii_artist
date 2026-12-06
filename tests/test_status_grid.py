@@ -1,7 +1,5 @@
 """Status blocks are a presentation of the existing exact matrix."""
-import copy
-import json
-import unittest
+import copy, json, unittest
 from xml.etree import ElementTree as ET
 
 import ascii_artist as aa

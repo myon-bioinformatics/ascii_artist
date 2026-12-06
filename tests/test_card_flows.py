@@ -4,12 +4,10 @@ Stdlib unittest (also runs under ``python -S -m unittest``). The Node 26+ adapte
 parity cases skip it, and mixed cases omit its branch, when it is unavailable (``vendor/fleet_check.node``).
 """
 import copy, json, os, subprocess, sys, tempfile, unittest
-from html.parser import HTMLParser; from pathlib import Path
+from html.parser import HTMLParser
+from pathlib import Path
 
-from ascii_artist import (FLOW_MAX_INPUT, FLOW_MAX_PATCH, FLOW_MAX_WORKSPACE, FLOW_WORKSPACE_SCHEMA,
-                          flow_css, flow_document, flow_html, flow_mermaid, flow_workspace_bytes,
-                          from_dict, import_flow_workspace, patch_flow, patch_flow_workspace,
-                          read_flow_workspace, validate_flow, validate_flow_workspace)
+from ascii_artist import flow_css, flow_document, flow_html, FLOW_MAX_INPUT, FLOW_MAX_PATCH, FLOW_MAX_WORKSPACE, flow_mermaid, flow_workspace_bytes, FLOW_WORKSPACE_SCHEMA, from_dict, import_flow_workspace, patch_flow, patch_flow_workspace, read_flow_workspace, validate_flow, validate_flow_workspace
 
 
 from ascii_artist_cli_test_support import load_vendored, run_cli

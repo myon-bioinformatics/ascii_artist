@@ -1,12 +1,12 @@
 # test_ascii_artist.py
 # __all__: 0
 
-__all__ = []
-
 import unittest
 from types import SimpleNamespace
 
 import ascii_artist
+
+__all__ = []
 
 
 class AsciiArtistTests(unittest.TestCase):
