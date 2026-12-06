@@ -97,7 +97,7 @@ SUPPORTED = {
         "Mermaid / DOT / Markdown-outline subset conversion",
         "Diagram inventory and topology statistics",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
-        "web-ui HTML contract v1 document emission for Diagram or text art",
+        "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
     ],
     "llm_adapter": [
         "plain callable generator",

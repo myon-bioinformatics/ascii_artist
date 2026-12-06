@@ -508,7 +508,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
     from playwright.sync_api import expect, sync_playwright
 
     # Shared geometry and capture validation use the same pinned checkout.
-    sys.path.insert(0, str(ROOT / ".browser-test-kit"))
+    sys.path.insert(0, str(ROOT / ".browsertestkit"))
     from btklib import platform_adapter
 
     # Do not let a previous attempt's complete receipt satisfy current coverage.
