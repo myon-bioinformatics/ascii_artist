@@ -7,7 +7,6 @@ import os
 import shutil
 import sys
 import tempfile
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,9 +52,8 @@ def cmd_fetch_xprobe(*, ref: str, dest: Path) -> int:
     target = (ROOT / dest) if not dest.is_absolute() else dest
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(target.suffix + ".tmp")
-    url = f"https://raw.githubusercontent.com/myon-bioinformatics/xprobe/{ref}/xprobe.py"
-    with urllib.request.urlopen(url, timeout=60) as response:
-        tmp.write_bytes(response.read())
+    ghi = _cli_args.load_vendored("ascii_artist_vendor_gh_identity", ROOT / "vendor" / "gh_identity.py")
+    tmp.write_bytes(ghi.public_github_raw_bytes("myon-bioinformatics/xprobe", "xprobe.py", ref))
     tmp.replace(target)
     return 0
 
