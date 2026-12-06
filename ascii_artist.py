@@ -2580,27 +2580,43 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
     label_width = min(8, max(2, (max(map(len, labels)) + 1) // 2)) if labels else 0
     step = 2 if blocks else 1
     gap = .16 if blocks else 0
-    # Reserve 1.2 em per code point, including full-width characters.
-    # Keep the font fixed; actual font geometry is checked in Chromium.
-    column_size = .45
+    # Keep the font fixed. Blocks have enough width for short horizontal
+    # lines; square cells retain rotation rather than one-character lines.
+    column_size, line_pitch = .45, .7
+    capacity = max(1, int((step - gap - .2) / (column_size * 1.2)))
+    column_lines = []
+    for label in columns:
+        clusters = _clusters(label)
+        column_lines.append(["".join(clusters[i:i + capacity])
+                             for i in range(0, len(clusters), capacity)] if blocks else [label])
     spans = [len(label) * column_size * 1.2 for label in columns]
-    rotated = [span > step - gap - .2 for span in spans]
-    header = (max(1, math.ceil(max((span for span, turn in zip(spans, rotated)
-                                    if turn), default=0) + .5)) if columns else 0)
+    rotated = [not blocks and span > step - gap - .2 for span in spans]
+    header = (math.ceil(max(1,
+                            max((span + .5 for span, turn in zip(spans, rotated) if turn),
+                                default=0),
+                            max(1 + (len(lines) - 1) * line_pitch for lines in column_lines)))
+              if columns else 0)
     view_width = label_width + width * step
     view_height = height + header
     scale = 32 if blocks or data.get("show_values") or columns else 16
-    for x, label in enumerate(columns):
+    for x, (label, lines) in enumerate(zip(columns, column_lines)):
         center = label_width + (x + .5) * step
+        content = esc(label)
         if rotated[x]:
             bottom = header - .25
             placement = (f'y="{bottom}" transform="rotate(-90 {center} {bottom})" '
                          'text-anchor="start"')
         else:
-            placement = f'y="{header-.5}" text-anchor="middle"'
+            top = header - .5 - (len(lines) - 1) * line_pitch
+            placement = f'y="{top:.5g}" text-anchor="middle"'
+            if len(lines) > 1:
+                # No separator or whitespace is inserted: DOM text remains
+                # exactly the validated label, including combining marks.
+                content = "".join(f'<tspan x="{center}" y="{top+i*line_pitch:.5g}">{esc(line)}</tspan>'
+                                  for i, line in enumerate(lines))
         cells.append(f'<text data-grid-column-label="{x}" x="{center}" {placement} '
                      f'font-size="{column_size}" dominant-baseline="central" '
-                     f'xml:space="preserve" fill="currentColor">{esc(label)}</text>')
+                     f'xml:space="preserve" fill="currentColor">{content}</text>')
     for y, row in enumerate(data["matrix"]):
         top = y + header
         if labels:
