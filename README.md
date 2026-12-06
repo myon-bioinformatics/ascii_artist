@@ -6,7 +6,7 @@
 
 [Icon](https://myon-bioinformatics.github.io/ascii_artist/icon.png) · [Favicon](https://myon-bioinformatics.github.io/ascii_artist/favicon.png)
 
-**Python compatibility:** supports Python 3.11+, declared in `pyproject.toml`; the main pytest matrix tests Python 3.12 and 3.15; the runtime and platform checks are consolidated in `ci.yml`.
+**Python compatibility:** supports Python 3.12+, declared in `pyproject.toml`; the main pytest matrix tests Python 3.12 and 3.15; the runtime and platform checks are consolidated in `ci.yml`.
 ✅ 3.12 confirmed by SHA comparison / 🧪 built and tested on the newest 3.x / ⭐ recommended: the newest 3.x.
 
 Documentation-only changes use the shared change detector and skip the multi-version Python test matrix; code and workflow changes still run the full matrix.
@@ -369,7 +369,7 @@ input (one `ascii_artist.py: error:` line on stderr).
 `ascii_artist.py` through the vendored shared launcher `vendor/py_launch.cjs` (pinned in
 `vendor.lock.json`); there is no per-tool `.cjs` wrapper. Arguments, stdin/stdout/stderr and the
 exit code are passed through unchanged; Python runs with `-S`. `ASCII_ARTIST_PYTHON` picks
-a Python 3.11+ interpreter for supported use. A Node older than 26 exits 2. The pinned launcher still probes
+a Python 3.12+ interpreter for supported use. A Node older than 26 exits 2. The pinned launcher still probes
 for Python 3.9+; that discovery threshold is not this tool's support policy.
 Launcher failures (no Python 3.9+, spawn error, signal) exit 2.
 
@@ -490,22 +490,22 @@ Public source placement and automatic Python CI updates: [vendor automation](doc
 ## Runtime and development Python policy
 
 The standard-library runtime, including standalone and vendored copies, supports
-Python 3.11+. This is the supported/tested floor, not a claim that older
+Python 3.12+. This is the supported/tested floor, not a claim that older
 interpreters cannot execute any part of the module. The primary CI and its shared runtime/portability lanes execute
 behavior tests with `python -S`, without installing pytest or any third-party
-package. Development/test environments use Python 3.11+ and a committed uv lock:
+package. Development/test environments use Python 3.12+ and a committed uv lock:
 
 ```sh
-uv sync --locked --python 3.11
+uv sync --locked --python 3.12
 uv run --locked python -m pytest
 python -S -m unittest discover -s tests -p test_ascii_artist.py -v
 ```
 
 `pyproject.toml` is the canonical Python requirement and development dependency
-definition: `project.requires-python = ">=3.11"` applies to source runtime support
+definition: `project.requires-python = ">=3.12"` applies to source runtime support
 as well as development. The runtime has no third-party dependencies, and
 the `dev` dependency group in `pyproject.toml` lists the test-only tools. A copied `.py` file does
-not read project metadata; consumers must select Python 3.11+ themselves. This
+not read project metadata; consumers must select Python 3.12+ themselves. This
 policy does not update consumers' vendored files or interpreter settings. The
 shared Node launcher and its vendor pin remain unchanged.
 
@@ -514,7 +514,7 @@ CI pins setup-uv v10.4.1 by full commit SHA, gets Python from it
 using Node 24 require runner 2.327.1 or newer (GitHub-hosted runners are used).
 
 CI also exercises the stdlib runtime floor and Python 3.15 on Windows and macOS.
-Dependency-bearing portability tests use locked uv environments on Python 3.11+;
+Dependency-bearing portability tests use locked uv environments on Python 3.12+;
 raw JUnit reports from both operating systems are required by the identity collector.
 
 ## Card-flow diagrams

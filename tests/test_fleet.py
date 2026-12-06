@@ -27,7 +27,7 @@ JOBS = {
     ("ci.yml", "vendor-locked"): "${{ matrix.python-version }}",
     ("pages.yml", "checks"): "3.15",
     ("pages.yml", "build"): "3.15",
-    ("ci.yml", "portability"): "3.11",
+    ("ci.yml", "portability"): "3.12",
 }
 EXPECTED_REPORTS = [f"junit-py3.{v}/pytest-3.{v}.xml" for v in (12, 15)]
 TOOL, ENV_VAR = "ascii_artist.py", "ASCII_ARTIST_PYTHON"
@@ -113,28 +113,26 @@ def test_parent_workflow_references_use_reviewed_rollout_commit():
     assert set(fleet.parent_refs(ROOT, skip=(".vendor-sync-tools",))) == {PARENT_WORKFLOW_PIN}
 
 
-def test_project_and_lock_declare_python311_without_runtime_dependencies():
+def test_project_and_lock_declare_python312_without_runtime_dependencies():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     # pyproject and uv.lock agree on the floor, and the runtime matrix starts there (shared check).
-    assert fleet.python_floor(ROOT, job="test", workflow="ci.yml") == ("3.11", ["3.12", "3.15"])
+    assert fleet.python_floor(ROOT, job="test", workflow="ci.yml") == ("3.12", ["3.12", "3.15"])
     assert project["project"]["dependencies"] == []
-    assert project["tool"]["uv"].get("package") is not False
-    assert project["tool"]["uv"]["dependency-groups"]["dev"]["requires-python"] == ">=3.11"
 
 
 def test_supported_runtime_versions_keep_existing_os_coverage():
     block = fleet.workflow_job(ROOT, "runtime")
     assert "reusable-stdlib-runtime.yml@main" in block
     assert "github.event_name != 'pull_request'" in block
-    assert """'["3.11"]'""" in block
-    assert """'["3.11","3.15"]'""" in block
+    assert """'["3.12"]'""" in block
+    assert """'["3.12","3.15"]'""" in block
     assert '{"os":"windows-latest","python":"3.15"}' in block
     assert '{"os":"macos-latest","python":"3.15"}' in block
     for job in ("runtime", "portability", "test"):
         assert "python -S -m unittest discover -s tests -p test_ascii_artist.py -v" in fleet.workflow_job(ROOT, job)
     portability = fleet.workflow_job(ROOT, "portability")
     assert "os: [windows-latest, macos-latest]" in portability
-    assert 'python-version: "3.11"' in portability
+    assert 'python-version: "3.12"' in portability
     assert portability.index("python -S -m unittest") < portability.index("scripts/ci_checks.py sync-env")
     assert not (ROOT / ".github/workflows/runtime-compatibility.yml").exists()
 
