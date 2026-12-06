@@ -2578,17 +2578,29 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
     labels = data.get("row_labels", [])
     columns = data.get("column_labels", [])
     label_width = min(8, max(2, (max(map(len, labels)) + 1) // 2)) if labels else 0
-    header = int(bool(columns))
     step = 2 if blocks else 1
     gap = .16 if blocks else 0
+    # Reserve 1.2 em per code point, including full-width characters.
+    # Keep the font fixed; actual font geometry is checked in Chromium.
+    column_size = .45
+    spans = [len(label) * column_size * 1.2 for label in columns]
+    rotated = [span > step - gap - .2 for span in spans]
+    header = (max(1, math.ceil(max((span for span, turn in zip(spans, rotated)
+                                    if turn), default=0) + .5)) if columns else 0)
     view_width = label_width + width * step
     view_height = height + header
     scale = 32 if blocks or data.get("show_values") or columns else 16
     for x, label in enumerate(columns):
-        size = min(.45, (step - gap - .2) / len(label))
-        cells.append(f'<text data-grid-column-label="{x}" x="{label_width+(x+.5)*step}" y=".5" '
-                     f'font-size="{size:.5g}" text-anchor="middle" dominant-baseline="central" '
-                     f'fill="currentColor">{esc(label)}</text>')
+        center = label_width + (x + .5) * step
+        if rotated[x]:
+            bottom = header - .25
+            placement = (f'y="{bottom}" transform="rotate(-90 {center} {bottom})" '
+                         'text-anchor="start"')
+        else:
+            placement = f'y="{header-.5}" text-anchor="middle"'
+        cells.append(f'<text data-grid-column-label="{x}" x="{center}" {placement} '
+                     f'font-size="{column_size}" dominant-baseline="central" '
+                     f'xml:space="preserve" fill="currentColor">{esc(label)}</text>')
     for y, row in enumerate(data["matrix"]):
         top = y + header
         if labels:
@@ -2623,7 +2635,7 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
             f'aria-label="{esc(title, quote=True)}" viewBox="0 0 {view_width} {view_height}" '
             f'width="{pixel_width or view_width * scale}" '
             f'height="{pixel_height or view_height * scale}" '
-            'style="max-width:100%;height:auto;display:block" '
+            f'style="max-width:{"none" if columns else "100%"};height:auto;display:block" '
             f'shape-rendering="{"geometricPrecision" if blocks else "crispEdges"}">'
             + "".join(cells) + '</svg>')
 
@@ -2650,6 +2662,12 @@ def grid_html(spec):
     if ("items" in data or "colors" in data or data.get("show_values") or blocks
             or data.get("row_labels") or data.get("column_labels")):
         body = _grid_svg(data)
+        if data.get("column_labels"):
+            # Only the matrix scrolls; the caption and legend remain responsive.
+            body = (f'<div data-grid-scroll="" role="region" tabindex="0" '
+                    f'aria-label="{esc(title, quote=True)}" '
+                    'style="min-width:0;max-width:100%;overflow-x:auto">'
+                    + body + '</div>')
     text = '<pre style="overflow:auto">' + esc(grid_text(data)) + '</pre>'
     if blocks:
         if data.get("items"):
