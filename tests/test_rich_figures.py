@@ -1,7 +1,5 @@
 """RFP: keep ascii-axis a recorded number-line; numerical charts and graph paths belong elsewhere."""
-import copy
-import json
-import unittest
+import copy, json, unittest
 from xml.etree import ElementTree as ET
 
 import ascii_artist as aa

@@ -4,12 +4,12 @@ Shared fleet checks (locks, pins, setup-uv, vendor staging, Node parity) live in
 repository's own CI, ``scripts/`` and Pages expectations. Browser dependencies are never imported here.
 """
 import json, os, platform, shlex, shutil, subprocess, sys, tempfile, unittest
-from pathlib import Path; from unittest import mock
+from pathlib import Path
+from unittest import mock
 
 import pytest
 
-from scripts import ascii_artist_repository_diagnostics as diagnostics
-from scripts import capture_pages
+from scripts import ascii_artist_repository_diagnostics as diagnostics, capture_pages
 
 
 from ascii_artist_cli_test_support import load_vendored

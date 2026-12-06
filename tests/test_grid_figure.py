@@ -1,7 +1,5 @@
 """Grid source, ASCII, SVG and Markdown share one validated matrix."""
-import copy
-import json
-import unittest
+import copy, json, unittest
 from html.parser import HTMLParser
 from pathlib import Path
 

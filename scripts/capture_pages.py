@@ -6,7 +6,10 @@ The shared CSS is embedded from the pinned PySaiyanWeBoo dependency, so no asset
 from __future__ import annotations
 
 import argparse, hashlib, html, json, os, shutil, sys
-from functools import partial; from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer; from pathlib import Path; from threading import Thread
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"

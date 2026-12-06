@@ -1,15 +1,8 @@
 """Canonical rich-flow Markdown bridge; no renderer dependency or storage policy."""
-import copy
-import json
-import subprocess
-import sys
-import tempfile
-import unittest
+import copy, json, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
-from ascii_artist import (flow_markdown, flow_fence_html, flow_fragment_css,
-                          flow_html, flow_mermaid, flow_document, patch_flow,
-                          validate_flow, FLOW_MAX_INPUT)
+from ascii_artist import flow_document, flow_fence_html, flow_fragment_css, flow_html, flow_markdown, FLOW_MAX_INPUT, flow_mermaid, patch_flow, validate_flow
 
 
 SPEC = {"title": "責務の分離", "sources": [{"title": "🌊 QueRyu", "note": "取得・保管"}],

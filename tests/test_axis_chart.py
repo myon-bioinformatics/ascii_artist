@@ -1,13 +1,10 @@
 """Strict number-line JSON, safe SVG and stdlib CLI regression tests."""
-import json
-import tempfile
-import unittest
+import json, tempfile, unittest
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from ascii_artist import axis_fence_html, axis_html, axis_markdown, AXIS_SCHEMA, parse_axis_json, validate_axis
 from ascii_artist_cli_test_support import run_cli
-from ascii_artist import (AXIS_SCHEMA, axis_html, axis_markdown, axis_fence_html,
-                          parse_axis_json, validate_axis)
 
 ROOT = Path(__file__).resolve().parents[1]
 

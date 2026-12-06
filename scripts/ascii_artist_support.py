@@ -1,6 +1,5 @@
 """Bootstrap the locked cli_args provider once for checkout tools and tests."""
-import importlib.util
-import sys
+import importlib.util, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
