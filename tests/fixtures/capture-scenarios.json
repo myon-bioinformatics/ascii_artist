@@ -214,6 +214,7 @@
           "条件 7",
           "条件 8"
         ],
+        "column_labels": ["開始", "M", "F", "A", "MF", "MA", "FA", "MFA", "終了"],
         "cell_style": "blocks"
       }
     },
