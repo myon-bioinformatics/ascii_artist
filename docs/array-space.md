@@ -72,3 +72,49 @@ fragment = card(title="ブラウザ変異検査の構成（例）",
 
 描画条件や異常の意味・集計の正本は利用側の検査証跡である。
 配色はカテゴリを表すだけで、観測の成功を推定しない。
+
+### 列ラベルの受け入れ検査と責務
+
+既存の `scripts/capture_pages.py::assert_status_grid()` が、PSWB のカード内で
+320px・1280px × `github-like`・`modern` × 短い列名・32文字の長い列名を検査する。
+長い列名には日本語と日本語・英数字混合を含める。入力は検査用の模式値であり、
+実測値は `status-grid-layout.json` と同じ実行の画像に記録する。
+
+| 検査対象 | 判定と証跡 |
+| --- | --- |
+| 文字寸法 | BTKがSVGの画面変換を含む実効フォントを各 `text` / `tspan` で測り、12 CSS px以上を要求する。回転・非一様拡大・せん断では変換の最小伸縮率を使う。既定描画は14.4 CSS px相当。 |
+| 重なり・はみ出し | BTKで全列の隣接組と各折り返し行を検査し、SVGとスクロール容器の両方に収まることを確認する。 |
+| 文字の塗り | BTKが実際の `fill`、`fill-opacity`、祖先の `opacity`、表示状態を各折り返し行まで観測する。文字色とカード背景の合成後コントラストは4.5以上を要求する。 |
+| 検出能力 | 微小文字・行の重なり・列の重なり・領域外移動に加え、透明な塗り・背景と同じ色・非表示を意図的に注入し、失敗と復元を確認する。 |
+| 内容の保存 | ラベル原文、行列順、`data-grid-row` / `data-grid-column` / `data-grid-value`、セル数を照合する。 |
+
+コントラスト検査は、このfixtureの不透明な単色PSWBカードと、塗りだけで描く
+SVG文字を対象にする。画像・グラデーション背景、ストロークなど対応範囲外の
+条件はBTKの `unsupported` として記録し、受け入れには `pass` を要求する。
+これらの観測は画像ピクセル全体の評価ではなく、領域の検査は引き続き
+`layout_checkpoint()` / `contains_box()` が担当する。
+14.4pxという寸法や4.5というしきい値だけで、あらゆる利用者にとっての
+読みやすさを保証するものではない。
+
+RFP / responsibility placement:
+
+| 能力 | 正規提供元・今回の利用 |
+| --- | --- |
+| 矩形行列と軸件数の厳格検証、セル識別子、折り返し・回転・SVG | ascii_artist の `validate_grid()` / `grid_svg()` / `figure_html()`。#159・#160の描画を再利用する。 |
+| テーマ・カード・ページ容器 | [PSWB `d3d0911`](https://github.com/myon-bioinformatics/PySaiyanWeBoo/tree/d3d0911a850280198034724a4b0271e524e7b5af) の `core_css()` / `card()` / `render_document()`（`uv.lock` 採用版）。 |
+| ブラウザ幾何・可視性 | [BTK `4223273` の `platform_adapter`](https://github.com/myon-bioinformatics/BrowserTestKit/blob/42232733eaf3db81806d82d54cf5be9cbf7100b7/btklib/platform_adapter.py) の `layout_checkpoint()` / `contains_box()`。 |
+| SVG文字の寸法・塗りの観測 | [BTK `df81327` の `btklib.svg_text.observe_svg_text()`](https://github.com/myon-bioinformatics/BrowserTestKit/blob/df8132716c1efb735b6bc140358da98938a5d2a4/btklib/svg_text.py)。ブラウザの観測値と、各行の `pass` / `fail` / `unsupported` を返す。しきい値と背景の選択は利用側が指定する。 |
+| 透明度の合成・コントラスト計算 | [同版BTK `element_overlay`](https://github.com/myon-bioinformatics/BrowserTestKit/blob/42232733eaf3db81806d82d54cf5be9cbf7100b7/btklib/element_overlay.py) の `source_over()` / `contrast_ratio()` を文字観測APIが再利用する。計算式は利用側へ複製しない。 |
+| 共有概念・関係の検証 | [ONTO `ad55d69`](https://github.com/myon-bioinformatics/ONTO/blob/ad55d69334c8b1c5363a34eb8d335fdecf26d782/README.md) の `ontolib.ontology` / `ontolib.knowledgegraph`。個々の検査定義・観測値は提供元を正本とし、表示ラベルから意味を推定しない。 |
+
+汎用の文字観測をBTKへ集約し、既存capture内にあった画面変換・色の解析・
+塗りの判定は削除した。ascii_artist側には行列の意味・識別子・順序の照合、
+適用しきい値、故障の注入と復元を残す。負例の観測値は判定前に記録し、
+ラベルが消えた場合も件数と生の観測値を残して失敗にする。
+
+概念定義を描画器に埋め込まず、ONTOの実行時依存も追加しない。
+BTKの文字観測拡張と対になる変更であり、BTK側の提供後に利用側を統合する。
+既存の描画・容器・captureの経路を使い、公開ページ・workflowは増やさない。
+既存APIは上記の基点で確認し、Pagesの既存checkoutは文字観測拡張を含む
+`df8132716c1efb735b6bc140358da98938a5d2a4` に固定する。提供側と利用側の
+変更をそれぞれ検証できるよう、測定に使った実装版を明示する。

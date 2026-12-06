@@ -405,8 +405,9 @@ def status_grid_sample() -> dict:
 
 
 def assert_status_grid(page, platform_adapter, results: Path) -> None:
-    """Check readable glyph geometry and matrix identity at real browser scale."""
+    """Check glyph geometry, solid-colour contrast and exact matrix identity."""
     import pysaiyanweboo
+    from btklib.svg_text import observe_svg_text
     from playwright.sync_api import expect
 
     sample = status_grid_sample()
@@ -420,7 +421,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
     column_selector = figure + " [data-grid-column-label]"
     cell_selector = figure + " rect[data-grid-row]"
     row_selectors = [f'{figure} [data-grid-row-label="{y}"]' for y in range(len(rows))]
-    minimum_css_px = 12
+    minimum_css_px, minimum_contrast = 12, 4.5
     evidence = []
 
     def record():
@@ -434,22 +435,19 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
         return f'{figure} rect[data-grid-row="{y}"][data-grid-column="{x}"]'
 
     def measurements():
-        return page.locator(column_selector).evaluate_all("""els => {
-            const measure = e => {
-                const m = e.getScreenCTM(), s = getComputedStyle(e);
-                return {label: e.textContent,
-                        font_css_px: parseFloat(s.fontSize) * Math.min(
-                            Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)),
-                        advance: e.getComputedTextLength(),
-                        box: e.getBoundingClientRect().toJSON()};
-            };
-            return els.map(e => ({...measure(e), lines: [...e.querySelectorAll('tspan')].map(measure)}));
-        }""")
+        observation = observe_svg_text(
+            page.locator(column_selector), background_selector=".ui-card",
+            minimum_css_px=minimum_css_px, minimum_contrast=minimum_contrast)
+        if observation["count"] != len(columns):
+            # Retain the provider witness even when labels disappear, so an
+            # empty selection cannot become a vacuous readability success.
+            case["unexpected_label_count"] = observation
+            record()
+            raise AssertionError(observation)
+        return observation["items"]
 
     def readable(item):
-        return (item["font_css_px"] >= minimum_css_px and item["advance"] > 0
-                and item["box"]["width"] > 0 and item["box"]["height"] > 0
-                and all(map(readable, item.get("lines", ()))))
+        return item["status"] == "pass"
 
     for variant, columns in (("short", grid["data"]["column_labels"]),
                              ("long", sample["long_column_labels"])):
@@ -467,7 +465,8 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                 page.set_content(document, wait_until="load")
                 page.evaluate("() => document.fonts.ready")
                 case = {"variant": variant, "theme": theme, "viewport_width": width,
-                        "minimum_css_px": minimum_css_px, "groups": [], "faults": {}}
+                        "minimum_css_px": minimum_css_px, "minimum_contrast": minimum_contrast,
+                        "groups": [], "faults": {}}
                 evidence.append(case)
                 record()
                 assert page.locator(".ui-stat-value").all_text_contents() == list(counts)
@@ -555,6 +554,47 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     record()
                     assert not readable(tiny_line), tiny_line
                     line.evaluate("e => e.style.removeProperty('font-size')")
+
+                    # Positive boxes and a large font do not prove that SVG
+                    # glyphs are painted, or distinguishable from the card.
+                    for name, target, prop, value in (
+                        ("fill_none", first, "fill", "none"),
+                        ("transparent_fill", first, "fill", "rgba(0,0,0,0)"),
+                        ("faint_fill", first, "fill-opacity", ".01"),
+                        ("low_contrast", first, "fill", case["labels"][0]["background"]),
+                        ("transparent_line", line, "fill-opacity", "0"),
+                    ):
+                        before = target.get_attribute("style")
+                        target.evaluate("(e, change) => e.style.setProperty(...change)", [prop, value])
+                        observation = measurements()[0]
+                        case["faults"][name] = observation
+                        record()
+                        failed_paint = observation["lines"][1] if target is line else observation
+                        assert failed_paint["font_css_px"] >= minimum_css_px, observation
+                        assert (failed_paint["contrast_ratio"] is None
+                                or failed_paint["contrast_ratio"] < minimum_contrast), observation
+                        assert not readable(observation), observation
+                        target.evaluate("(e, before) => before === null ? e.removeAttribute('style') : e.setAttribute('style',before)", before)
+
+                    for name, target, prop, value in (
+                        ("hidden", first, "visibility", "hidden"),
+                        ("transparent_parent", canvas, "opacity", "0"),
+                    ):
+                        before = target.get_attribute("style")
+                        target.evaluate("(e, change) => e.style.setProperty(...change)", [prop, value])
+                        observation = measurements()[0]
+                        check = platform_adapter.layout_checkpoint(
+                            page, [col(0)], targets=[], duration_ms=250)
+                        case["faults"][name] = {"label": observation, "check": check}
+                        record()
+                        assert not readable(observation), observation
+                        assert (check["complete"] and not check["ok"]
+                                and f"invisible:{col(0)}" in check["failed"]), check
+                        target.evaluate("(e, before) => before === null ? e.removeAttribute('style') : e.setAttribute('style',before)", before)
+                    case["paint_restored_labels"] = measurements()
+                    record()
+                    assert all(map(readable, case["paint_restored_labels"])), case
+
                     original_y = line.get_attribute("y")
                     line.evaluate("(e, selector) => e.setAttribute('y',document.querySelector(selector).getAttribute('y'))",
                                   first_line)
@@ -587,7 +627,13 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     assert outside["complete"] and not outside["ok"], outside
                     assert not platform_adapter.contains_box(canvas.bounding_box(), first.bounding_box()), outside
                     first.evaluate("e => e.removeAttribute('transform')")
-                    assert all(map(readable, measurements())), case
+                    case["restored_labels"] = measurements()
+                    record()
+                    assert all(map(readable, case["restored_labels"])), case
+                    assert page.locator(column_selector).all_text_contents() == columns
+                    assert page.locator(cell_selector).evaluate_all(
+                        "els => els.map(e => [+e.dataset.gridRow,+e.dataset.gridColumn,+e.dataset.gridValue])"
+                    ) == [[y, x, v] for y, row in enumerate(rows) for x, v in enumerate(row)]
                     check_group((0, 1), False)
                     scroller.evaluate("e => e.scrollLeft = 0")
                     filename = f"status-grid-{theme}-{width}.png"
