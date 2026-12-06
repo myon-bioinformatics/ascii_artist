@@ -177,7 +177,7 @@ def _metadata_v1_record(**overrides):
     if head_overrides:
         record["head"] = {**record["head"], **head_overrides}
         record["head"]["short_sha"] = record["head"]["sha"][:8]
-    diagnostics.GH_IDENTITY.validate_repository_metadata_v1(record)
+    diagnostics.GH_IDENTITY.validate_repository_metadata(record)
     return record
 
 
@@ -264,7 +264,7 @@ class RepositoryDiagnosticsTests(unittest.TestCase):
             for context, branch in scenarios:
                 with mock.patch.object(diagnostics, "ROOT", root):
                     record = diagnostics.build_record(context, generated_at=now)
-                expected = diagnostics.GH_IDENTITY.repository_metadata_v1(
+                expected = diagnostics.GH_IDENTITY.repository_metadata(
                     root,
                     repository=diagnostics.REPOSITORY,
                     env=context,
@@ -273,7 +273,7 @@ class RepositoryDiagnosticsTests(unittest.TestCase):
                     tooling={"python": platform.python_version()},
                 )
                 expected["head"]["branch"] = branch
-                diagnostics.GH_IDENTITY.validate_repository_metadata_v1(expected)
+                diagnostics.GH_IDENTITY.validate_repository_metadata(expected)
                 self.assertEqual(record, expected)
                 self.assertEqual(
                     json.loads(

@@ -25,7 +25,7 @@ def build_record(
     generated_at: str | None = None,
 ) -> dict[str, Any]:
     env = os.environ if env is None else env
-    record = GH_IDENTITY.repository_metadata_v1(
+    record = GH_IDENTITY.repository_metadata(
         ROOT,
         repository=REPOSITORY,
         env=env,
@@ -34,7 +34,7 @@ def build_record(
     )
     if generated_at is not None:
         record["generated_at"] = generated_at
-        GH_IDENTITY.validate_repository_metadata_v1(record)
+        GH_IDENTITY.validate_repository_metadata(record)
     return record
 
 
@@ -56,7 +56,7 @@ def write_outputs(out_dir: Path, *, probe: bool = True) -> dict[str, Any]:
         json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
         encoding="utf-8",
     )
-    GH_IDENTITY.validate_repository_metadata_v1(record)
+    GH_IDENTITY.validate_repository_metadata(record)
     (out_dir / JSONL_NAME).write_text(
         json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n",
         encoding="utf-8",
