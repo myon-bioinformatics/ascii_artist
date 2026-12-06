@@ -509,7 +509,7 @@ not read project metadata; consumers must select Python 3.12+ themselves. This
 policy does not update consumers' vendored files or interpreter settings. The
 shared Node launcher and its vendor pin remain unchanged.
 
-CI pins setup-uv v10.4.1 by full commit SHA, gets Python from it
+CI pins setup-uv v10.4.2 by full commit SHA, gets Python from it
 (`actions/setup-python` is not used), and uses the latest uv. Setup actions
 using Node 24 require runner 2.327.1 or newer (GitHub-hosted runners are used).
 
