@@ -299,7 +299,7 @@ class RepositoryDiagnosticsTests(unittest.TestCase):
             # The CLI emits UTF-8 JSON, including the Japanese commit subject.
             env["PYTHONIOENCODING"] = "utf-8"
             subprocess.run(
-                [sys.executable, "-S", str(standalone / "gh_identity.py"), "repo-metadata", "--format", "v1",
+                [sys.executable, "-S", str(standalone / "gh_identity.py"), "repo-metadata",
                  "--root", str(root), "--repository", diagnostics.REPOSITORY,
                  "--output-dir", str(output)],
                 cwd=tmp, env=env, check=True,
