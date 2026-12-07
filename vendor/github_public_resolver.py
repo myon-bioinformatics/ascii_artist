@@ -97,7 +97,7 @@ def probe_url(
     if not isinstance(url, str) or not url.startswith("https://"):
         raise ValueError("url must use https")
     checked_at = datetime.now(timezone.utc).isoformat()
-    request = Request(url, headers={"User-Agent": "mcp-toolcall-lab-public-resolver/1"})
+    request = Request(url, headers={"User-Agent": "makimono-public-resolver/1"})
     try:
         with opener(request, timeout=timeout) as response:
             code = int(getattr(response, "status", response.getcode()))

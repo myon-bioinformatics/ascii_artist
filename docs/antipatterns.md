@@ -5,7 +5,7 @@ This document is a running catalog of failure modes and design traps observed wh
 The intent follows two sibling-project practices:
 
 - `markdown`: make supported/unsupported boundaries explicit and pin them with tests.
-- `mcp-toolcall-lab`: give recurring failure modes stable IDs instead of treating each occurrence as an unrelated bug.
+- `MAKIMONO`: give recurring failure modes stable IDs instead of treating each occurrence as an unrelated bug.
 
 When an anti-pattern is observed in real development or CI, add or update an entry here and add a regression test when practical.
 
