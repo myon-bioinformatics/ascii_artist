@@ -39,6 +39,8 @@ python -S ascii_artist.py axis-chart /path/to/cached-figure.json
 
 parse_axis_json() はUTF-8入力を256KiB以下に制限し、重複キー、不明な項目、NaN/Infinity、boolの座標、範囲外の値、制御文字、不正な矢印や整列を拒否する。validate_axis() はコピーを返す。axis_html() は静的SVGフラグメントを作り、文字列をHTMLエスケープする。外部スクリプト・通信・CSS・フォントの導入は不要。
 
+SVG は幅 800 CSS px の本来の表示寸法を保つ。狭い画面ではキーボードでフォーカスできる図内の領域だけを横スクロールし、文字を図全体とともに縮小しない。見出し・凡例・注記は外側に残る。数値座標、左右の方向、JSON 契約は変わらない。
+
 スキーマは schema, title, min, max, rows を必須とし、任意で caption, ticks (1..10), direction (ltr/rtl), align (left/center/right) を受け付ける。行には label と segments・markers のいずれかが必要。区間には from < to, style (solid/dashed), closed_start, closed_end, arrow (none/start/end/both) を指定できる。候補点は value, 任意の label, symbol (dot/ring/cross/diamond), tone (neutral/success/warning/danger) を使う。
 
 Markdownからは ascii-axis のフェンスにJSONを記述し、呼び出し側が markdown_to_html(content, fence_renderers={"ascii-axis": axis_fence_html}) を渡す。図の作成元は axis_markdown(spec) で同じフェンスを生成できる。Markdown自身にはSVG描画処理を追加しない。任意のファイル・キャッシュ参照は呼び出し側で解決してから入力する（任意の外部パスやURLをMarkdownが自動参照しない）。

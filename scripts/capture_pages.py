@@ -206,7 +206,7 @@ def axis_sample(direction: str) -> dict:
     return {
         "schema": "ascii-artist-axis/1", "title": "運行予定の模式図",
         "min": 0, "max": 3, "ticks": 3,
-        "tick_labels": ["開始", "中間保存地点の確認", "完了予定時刻の確認", "終了"],
+        "tick_labels": ["開始", "中間保存ABC123確認", "完了予定XYZ456確認", "終了"],
         "rows": [
             {"label": "検証対象の処理", "segments": [{"from": 0, "to": 3, "tone": "success", "endpoints": False}]},
             {"label": "異常検査", "markers": [{"value": 2, "symbol": "cross", "tone": "danger", "label": "異常検出地点"}]},
@@ -233,10 +233,13 @@ def axis_document(spec: dict, theme: str) -> str:
 
 def capture_axes(page, results: Path, platform_adapter) -> None:
     """Use the pinned BTK geometry checker; only axis-specific contracts live here."""
+    from unittest.mock import Mock
+    from btklib.svg_text import evaluate_svg_text, observe_svg_text
     from playwright.sync_api import expect
 
     figure = "figure.ascii-artist-axis"
-    svg = figure + " > svg"
+    scroll = figure + " > [data-axis-scroll]"
+    svg = scroll + " > svg"
     text = lambda i: f"{svg} > text:nth-of-type({i})"
     legend = lambda i: f"{figure} > div > span:nth-of-type({i})"
     region = lambda i: f"{svg} > rect:nth-of-type({i})"
@@ -249,7 +252,7 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
         (results / "axis-layout.json").write_text(
             json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    def inspect(selectors, shape_selectors, direction):
+    def inspect(selectors, shape_selectors, direction, *, reachable=False):
         # Static glyphs are not interactive controls. Rectangular hit tests
         # would reject legitimate whitespace inside SVG text and outlined shapes.
         check = platform_adapter.layout_checkpoint(page, selectors, targets=[], duration_ms=250)
@@ -272,13 +275,33 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
             "els => els.slice(0,4).map(e => {const r=e.getBoundingClientRect(); return r.x+r.width/2})")
         ordered = all((b > a if direction == "ltr" else b < a)
                       for a, b in zip(centers, centers[1:]))
-        return {"btk": check, "outside_container": sorted(set(bounds)),
+        paint = observe_svg_text(page.locator(svg + " > text"), background_selector="body",
+                                 minimum_css_px=12, minimum_contrast=4.5)
+        access = []
+        if reachable:
+            for selector in selectors:
+                page.locator(selector).scroll_into_view_if_needed()
+                access.append({"selector": selector,
+                    "check": platform_adapter.layout_checkpoint(page, [selector], targets=[], duration_ms=64),
+                    "container": page.locator(scroll if selector.startswith(svg + " > ") else figure).bounding_box()})
+            page.locator(scroll).evaluate("e => e.scrollLeft=0")
+        return {"btk": check, "paint": paint, "scroll_access": access,
+                "outside_container": sorted(set(bounds)),
                 "tick_order_ok": len(centers) == 4 and ordered,
                 "tick_centers": centers, "svg_box": canvas, "figure_box": outer,
                 "region_boxes": shape_boxes}
 
     def assert_clean(observation, case):
-        assert observation["btk"]["complete"] and observation["btk"]["ok"], (case, observation)
+        # A native-size canvas may extend beyond its local scroll viewport.
+        # Retain that witness, then require every label to be reachable below.
+        assert observation["btk"]["complete"] and not observation["btk"]["overlaps"], (case, observation)
+        assert all(reason.startswith("outside:") for reason in observation["btk"]["failed"]), (case, observation)
+        assert observation["scroll_access"] and all(
+            entry["check"]["complete"] and entry["check"]["ok"] and
+            all(platform_adapter.contains_box(entry["container"], box)
+                for box in entry["check"]["final_boxes"])
+            for entry in observation["scroll_access"]), (case, observation)
+        assert observation["paint"]["status"] == "pass", (case, observation)
         assert not observation["outside_container"], (case, observation)
         assert observation["tick_order_ok"], (case, observation)
 
@@ -316,9 +339,16 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                 selectors = [figure + " > figcaption", *(text(i) for i in range(1, len(expected)+1)),
                              legend(1), legend(2)]
                 shapes = [region(1), region(2)]
-                normal = inspect(selectors, shapes, direction)
+                measured = Mock(wraps=inspect)
+                normal = measured(selectors, shapes, direction, reachable=True)
                 record(case, "normal", normal)
                 assert_clean(normal, case)
+                receipt = json.dumps(normal, sort_keys=True)
+                item = normal["paint"]["items"][0]
+                strict = evaluate_svg_text(item, minimum_css_px=item["font_css_px"] + 1,
+                                           minimum_contrast=4.5)
+                assert strict["status"] == "fail" and measured.call_count == 1
+                assert json.dumps(normal, sort_keys=True) == receipt
                 # Confirm the recorded region geometry follows the numeric axis
                 # in both directions, independently of DOM ordering.
                 tick_x = [page.locator(text(i)).evaluate("e => +e.getAttribute('x')") for i in (1, 4)]
@@ -340,6 +370,8 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                     ("region-outside", region(2), None, "outside-svg"),
                     ("legend-outside", legend(2), None, "outside-html"),
                     ("tick-order-reversed", text(1), text(4), "reverse"),
+                    ("whole-svg-shrink", svg, None, "shrink"),
+                    ("unreachable-scroll", scroll, None, "unreachable"),
                 ]
                 for name, first, second, fault in probes:
                     reset()
@@ -357,24 +389,42 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                         page.locator(first).evaluate("e => e.setAttribute('x', e.ownerSVGElement.viewBox.baseVal.width + 30)")
                     elif fault == "outside-html":
                         page.locator(first).evaluate("e => e.style.transform='translateX('+innerWidth+'px)'")
+                    elif fault == "shrink":
+                        # At 320 px this is the former responsive style that
+                        # silently passed geometry checks with ~4 px labels.
+                        page.locator(svg).evaluate(
+                            "(e, width) => {e.style.width=width;e.style.minWidth='0'}",
+                            "100%" if width == 320 else "160px")
+                    elif fault == "unreachable":
+                        page.locator(scroll).evaluate(
+                            "e => {e.style.width='100px';e.style.overflow='clip'}")
                     else:
                         page.locator(svg + " > text").evaluate_all("""els => {
                             const xs=els.slice(0,4).map(e=>e.getAttribute('x')).reverse();
                             els.slice(0,4).forEach((e,i)=>e.setAttribute('x',xs[i]));
                         }""")
-                    observation = inspect(selectors, shapes, direction)
+                    observation = inspect(selectors, shapes, direction, reachable=fault == "unreachable")
                     record(case, name, observation)
                     assert observation["btk"]["complete"], (case, name, observation)
                     if fault == "overlap":
                         assert not observation["btk"]["ok"] and any(
                             set(o["selectors"]) == {first, second} for o in observation["btk"]["overlaps"]
                         ), (case, name, observation)
+                    elif fault == "shrink":
+                        assert observation["paint"]["status"] == "fail" and any(
+                            "font_css_px" in item["failed"] for item in observation["paint"]["items"]
+                        ), (case, name, observation)
+                    elif fault == "unreachable":
+                        assert any(not entry["check"]["ok"] or any(
+                            not platform_adapter.contains_box(entry["container"], box)
+                            for box in entry["check"]["final_boxes"])
+                            for entry in observation["scroll_access"]), (case, name, observation)
                     elif fault == "reverse":
                         assert not observation["tick_order_ok"], (case, name, observation)
                     else:
                         assert first in observation["outside_container"], (case, name, observation)
                 reset()
-                restored = inspect(selectors, shapes, direction)
+                restored = inspect(selectors, shapes, direction, reachable=True)
                 record(case, "restored", restored)
                 assert_clean(restored, case)
     page.set_viewport_size({"width": 1280, "height": 900})
@@ -720,6 +770,7 @@ def composition_document(sample: dict, theme: str) -> str:
 
 def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
     """Measure the fixture composition in memory; no public page is generated."""
+    from btklib.svg_text import observe_svg_text
     from playwright.sync_api import expect
 
     evidence = []
@@ -759,16 +810,32 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
                                      for node in section.locator("[data-diagram-node]").all())
             for key in ("inspection", "schedule"):
                 svg = f"#{key} svg"
-                page.locator(svg).scroll_into_view_if_needed()
+                scroller = page.locator(f"#{key} [data-axis-scroll]")
+                scroller.scroll_into_view_if_needed()
                 selectors = [f"{svg} > text:nth-of-type({index + 1})"
                              for index in range(page.locator(svg + " > text").count())]
                 check = platform_adapter.layout_checkpoint(page, selectors, targets=[], duration_ms=250)
+                canvas = page.locator(svg).bounding_box()
+                paint = observe_svg_text(page.locator(svg + " > text"), background_selector=".ui-card",
+                                         minimum_css_px=12, minimum_contrast=4.5)
+                access = []
+                for selector in selectors:
+                    page.locator(selector).scroll_into_view_if_needed()
+                    access.append({"selector": selector,
+                        "container": scroller.bounding_box(),
+                        "check": platform_adapter.layout_checkpoint(page, [selector], targets=[], duration_ms=64)})
                 evidence.append({"theme": theme, "width": width, "figure": key,
-                                 "measurement": "browser-geometry", "input": source, **check})
+                                 "measurement": "browser-geometry-and-paint", "input": source,
+                                 "paint": paint, "scroll_access": access, **check})
                 (results / "composition-layout.json").write_text(
                     json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-                assert check["complete"] and check["ok"], (theme, width, key, check["failed"])
-                canvas = page.locator(svg).bounding_box()
+                assert check["complete"] and not check["overlaps"], (theme, width, key, check["failed"])
+                assert all(reason.startswith("outside:") for reason in check["failed"]), check
+                assert paint["status"] == "pass", (theme, width, key, paint)
+                assert access and all(entry["check"]["complete"] and entry["check"]["ok"] and
+                    all(platform_adapter.contains_box(entry["container"], box)
+                        for box in entry["check"]["final_boxes"]) for entry in access), access
+                scroller.evaluate("e => e.scrollLeft=0")
                 assert canvas and all(platform_adapter.contains_box(canvas, box) for box in check["final_boxes"])
             page.screenshot(path=results / f"composition-{theme}-{width}.png",
                             full_page=True, animations="disabled")
