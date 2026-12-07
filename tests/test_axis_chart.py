@@ -47,6 +47,19 @@ class AxisChartTests(unittest.TestCase):
         self.assertIn("範囲内", result)
         self.assertEqual(ET.fromstring(result).tag, "figure")
 
+    def test_native_canvas_scrolls_without_shrinking_labels_or_caption(self):
+        root = ET.fromstring(axis_html(figure()))
+        scroller = root.find("div[@data-axis-scroll]")
+        self.assertIsNotNone(scroller)
+        self.assertEqual(scroller.attrib["tabindex"], "0")
+        self.assertEqual(scroller.attrib["role"], "region")
+        self.assertEqual(scroller.attrib["aria-label"], figure()["title"])
+        self.assertIsNotNone(root.find("figcaption"))
+        svg = scroller.find("{http://www.w3.org/2000/svg}svg")
+        self.assertEqual(svg.attrib["viewBox"], "0 0 800 346")
+        self.assertIn("min-width:800px", svg.attrib["style"])
+        self.assertNotIn("width:100%", svg.attrib["style"])
+
     def test_markdown_producer_and_fence_bridge(self):
         spec = figure()
         source = axis_markdown(spec)
