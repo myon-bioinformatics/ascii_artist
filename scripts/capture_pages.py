@@ -372,6 +372,8 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                     ("tick-order-reversed", text(1), text(4), "reverse"),
                     ("whole-svg-shrink", svg, None, "shrink"),
                     ("blank-tick-label", text(1), None, "blank"),
+                    ("zero-width-space-tick-label", text(1), None, "blank"),
+                    ("word-joiner-tick-label", text(1), None, "blank"),
                     ("unreachable-scroll", scroll, None, "unreachable"),
                 ]
                 for name, first, second, fault in probes:
@@ -385,7 +387,12 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                         page.locator(second).evaluate(
                             "(e, selector) => e.setAttribute('x', document.querySelector(selector).getAttribute('x'))", first)
                     elif fault == "blank":
-                        page.locator(first).evaluate("e => e.textContent='\\u00a0\\u3000\\u00a0'")
+                        blank = {
+                            "blank-tick-label": "\u00a0\u3000\u00a0",
+                            "zero-width-space-tick-label": "\u00a0\u200b\u3000\u00a0",
+                            "word-joiner-tick-label": "\u00a0\u2060\u3000\u00a0",
+                        }[name]
+                        page.locator(first).evaluate("(e, value) => e.textContent=value", blank)
                     elif fault == "long":
                         page.locator(first).evaluate("e => e.textContent='界'.repeat(40)")
                     elif fault == "outside-svg":
