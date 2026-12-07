@@ -445,6 +445,10 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+STATUS_GRID_CAPTURES = tuple(f"status-grid-{theme}-{width}.png"
+                             for theme in ("github-like", "modern") for width in (320, 1280))
+
+
 def status_grid_sample() -> dict:
     """Fresh illustrative grid; real measurements and mutations belong to the browser check."""
     return {
@@ -919,7 +923,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 capture_minimal_diagnostics(page, results, platform_adapter)
                 assert_status_grid(page, platform_adapter, results)
                 capture_axes(page, results, platform_adapter)
-                responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES
+                responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):
                     data = (results / filename).read_bytes()
                     viewport = {"width": int(filename.rsplit("-", 1)[1].split(".")[0]), "height": 900} if filename in responsive_captures else receipt["viewport"]

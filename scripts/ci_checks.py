@@ -135,7 +135,7 @@ def cmd_summarize_pages_evidence() -> int:
     artifact_url = os.environ.get("ARTIFACT_URL", "")
     text = (
         f"### ASCII and diagnostics screenshot evidence: {job_status}\n"
-        "Chromium: ASCII and diagnostics plus light/dark card flows, LTR/RTL axes and the minimal composition at 320/1280px, eighteen captures, shared PNG/hash/canonical/run validation.\n"
+        "Chromium: ASCII and diagnostics plus light/dark card flows, LTR/RTL axes the minimal composition and long-label status grids at 320/1280px, twenty-two captures, shared PNG/hash/canonical/run validation.\n"
         "Measured browser geometry and intentional fault witnesses: axis-layout.json and composition-layout.json. "
         "Fixture states, PASS labels and counts are illustrative, not live CI results.\n"
         "Firefox/WebKit and real mobile devices unmeasured; Chromium narrow viewport covered; no pixel regression baseline.\n"

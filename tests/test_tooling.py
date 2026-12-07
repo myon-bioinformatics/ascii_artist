@@ -492,18 +492,21 @@ def test_fixed_inputs_do_not_restore_an_examples_cli():
     assert "import examples" not in capture_source
 
 
-def test_pages_lane_requires_original_card_axis_and_composition_evidence():
+def test_pages_lane_requires_original_card_axis_composition_and_status_grid_evidence():
     import yaml
 
     workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
     captures = ("ascii-output.png", "repository-diagnostics.png",
                 *capture_pages.CARD_CAPTURES, *capture_pages.AXIS_CAPTURES,
-                *capture_pages.COMPOSITION_CAPTURES)
-    assert len(set(captures)) == 18
+                *capture_pages.COMPOSITION_CAPTURES, *capture_pages.STATUS_GRID_CAPTURES)
+    assert len(captures) == len(set(captures)) == 22
+    assert set(capture_pages.STATUS_GRID_CAPTURES) == {
+        f"status-grid-{theme}-{width}.png"
+        for theme in ("github-like", "modern") for width in (320, 1280)}
     assert set(capture_pages.COMPOSITION_CAPTURES) == {
         f"composition-{theme}-{width}.png"
         for theme in ("github-like", "modern") for width in (320, 1280)}
-    assert '--captures ' + ','.join(captures) in workflow
+    assert workflow.split('--captures ', 1)[1].split()[0].split(',') == list(captures)
     assert 'python scripts/capture_pages.py' in workflow
     # Fixture-only changes must run the same capture lane on both events.
     config = yaml.load(workflow, Loader=yaml.BaseLoader)
