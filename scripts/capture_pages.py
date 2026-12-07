@@ -371,6 +371,7 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                     ("legend-outside", legend(2), None, "outside-html"),
                     ("tick-order-reversed", text(1), text(4), "reverse"),
                     ("whole-svg-shrink", svg, None, "shrink"),
+                    ("blank-tick-label", text(1), None, "blank"),
                     ("unreachable-scroll", scroll, None, "unreachable"),
                 ]
                 for name, first, second, fault in probes:
@@ -383,6 +384,8 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                     elif fault == "overlap":
                         page.locator(second).evaluate(
                             "(e, selector) => e.setAttribute('x', document.querySelector(selector).getAttribute('x'))", first)
+                    elif fault == "blank":
+                        page.locator(first).evaluate("e => e.textContent='\\u00a0\\u3000\\u00a0'")
                     elif fault == "long":
                         page.locator(first).evaluate("e => e.textContent='界'.repeat(40)")
                     elif fault == "outside-svg":
@@ -410,6 +413,11 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                         assert not observation["btk"]["ok"] and any(
                             set(o["selectors"]) == {first, second} for o in observation["btk"]["overlaps"]
                         ), (case, name, observation)
+                    elif fault == "blank":
+                        item = observation["paint"]["items"][0]
+                        assert item["advance"] > 0, (case, name, item)
+                        assert observation["paint"]["status"] == "fail" and "blank_label" in item["failed"], (
+                            case, name, observation)
                     elif fault == "shrink":
                         assert observation["paint"]["status"] == "fail" and any(
                             "font_css_px" in item["failed"] for item in observation["paint"]["items"]
