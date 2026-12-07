@@ -407,7 +407,7 @@ def status_grid_sample() -> dict:
 def assert_status_grid(page, platform_adapter, results: Path) -> None:
     """Check glyph geometry, solid-colour contrast and exact matrix identity."""
     import pysaiyanweboo
-    from btklib.svg_text import observe_svg_text
+    from btklib.svg_text import evaluate_svg_text, observe_svg_text
     from playwright.sync_api import expect
 
     sample = status_grid_sample()
@@ -490,6 +490,20 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     "e => e.getBoundingClientRect().top - e.ownerSVGElement.getBoundingClientRect().top")
                 record()
                 assert all(map(readable, case["labels"])), case
+                # Additional propositions must consume the same paint receipt,
+                # not trigger another locator evaluation or alter observations.
+                paint_receipt = json.dumps(case["labels"], sort_keys=True)
+                item = case["labels"][0]
+                case["paint_policy"] = {
+                    "normal": evaluate_svg_text(item, minimum_css_px=minimum_css_px,
+                                                minimum_contrast=minimum_contrast),
+                    "strict": evaluate_svg_text(item, minimum_css_px=item["font_css_px"] + 1,
+                                                minimum_contrast=minimum_contrast),
+                }
+                record()
+                assert case["paint_policy"]["normal"]["status"] == "pass", case
+                assert case["paint_policy"]["strict"]["status"] == "fail", case
+                assert json.dumps(case["labels"], sort_keys=True) == paint_receipt
                 line_counts = [len(item["lines"]) for item in case["labels"]]
                 if variant == "long":
                     assert line_counts[:2] == [11, 11], case
@@ -522,7 +536,13 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                                            "scroll_left": scroller.evaluate("e => e.scrollLeft"),
                                            "check": check})
                     record()
-                    assert check["complete"] and check["ok"], (variant, theme, width, check)
+                    snapshot = json.dumps(check, sort_keys=True)
+                    strict = platform_adapter.evaluate_layout_checkpoint(check)
+                    relaxed = platform_adapter.evaluate_layout_checkpoint(check, allow_overlap=True)
+                    case["groups"][-1]["policy"] = {"strict": strict, "relaxed": relaxed}
+                    record()
+                    assert check["complete"] and check["ok"] and strict["ok"] and relaxed["ok"], (variant, theme, width, check)
+                    assert json.dumps(check, sort_keys=True) == snapshot
                     assert outer and svg and all(
                         platform_adapter.contains_box(svg, box) and platform_adapter.contains_box(outer, box)
                         for box in check["final_boxes"]), (variant, theme, width, check)
@@ -605,6 +625,13 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     assert line_overlap["complete"] and not line_overlap["ok"] and any(
                         set(o["selectors"]) == {first_line, next_line} for o in line_overlap["overlaps"]
                     ), line_overlap
+                    snapshot = json.dumps(line_overlap, sort_keys=True)
+                    strict = platform_adapter.evaluate_layout_checkpoint(line_overlap)
+                    relaxed = platform_adapter.evaluate_layout_checkpoint(line_overlap, allow_overlap=True)
+                    case["faults"]["line_overlap_policy"] = {"strict": strict, "relaxed": relaxed}
+                    record()
+                    assert not strict["ok"] and relaxed["ok"] and relaxed["accepted"], line_overlap
+                    assert json.dumps(line_overlap, sort_keys=True) == snapshot
                     line.evaluate("(e, y) => e.setAttribute('y',y)", original_y)
 
                     second.evaluate("""(e, selector) => {
@@ -625,6 +652,10 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     case["faults"]["outside"] = outside
                     record()
                     assert outside["complete"] and not outside["ok"], outside
+                    case["faults"]["outside_policy"] = platform_adapter.evaluate_layout_checkpoint(
+                        outside, allow_overlap=True)
+                    record()
+                    assert not case["faults"]["outside_policy"]["ok"], outside
                     assert not platform_adapter.contains_box(canvas.bounding_box(), first.bounding_box()), outside
                     first.evaluate("e => e.removeAttribute('transform')")
                     case["restored_labels"] = measurements()
