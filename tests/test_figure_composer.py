@@ -43,7 +43,7 @@ class _Tags(HTMLParser):
 
 class FigureComposerTests(unittest.TestCase):
     def test_scratch_templates_are_valid_detached(self):
-        self.assertEqual(set(aa.FIGURE_KINDS), {"axis", "flow", "checklist", "diagram", "grid", "panel"})
+        self.assertEqual(set(aa.FIGURE_KINDS), {"axis", "flow", "checklist", "diagram", "grid", "panel", "set-relation"})
         for kind in aa.FIGURE_KINDS:
             with self.subTest(kind=kind):
                 first, second = aa.figure_template(kind), aa.figure_template(kind)
@@ -195,6 +195,57 @@ class FigureComposerTests(unittest.TestCase):
             self.assertEqual(oversized.returncode, 2)
             self.assertIn("exceeds 256KiB", oversized.stderr)
             self.assertFalse(oversized.stdout)
+
+
+class SetRelationTests(unittest.TestCase):
+    def test_two_set_geometry_labels_and_markdown_roundtrip(self):
+        for relation, formula in (("intersects", "A ∩ B ≠ ∅"),
+                                  ("contains_all", "B ⊆ A")):
+            with self.subTest(relation=relation):
+                spec = aa.make_figure("set-relation", title="命題 <script>",
+                                      a="観測行 & 正規", b="必須行", relation=relation)
+                before = copy.deepcopy(spec)
+                page = aa.figure_html(spec)
+                tags = _Tags(page).tags
+                ellipses = [attrs for tag, attrs in tags if tag == "ellipse"]
+                self.assertEqual([e["data-set-role"] for e in ellipses], ["a", "b"])
+                a, b = [{k: int(e[k]) for k in ("cx", "cy", "rx", "ry")}
+                        for e in ellipses]
+                self.assertEqual(a["cy"], b["cy"])
+                if relation == "intersects":
+                    self.assertEqual(a["rx"], a["ry"])
+                    self.assertEqual(a["rx"], b["rx"])
+                    self.assertTrue(0 < b["cx"] - a["cx"] < a["rx"] + b["rx"])
+                else:
+                    self.assertEqual(a["cx"], b["cx"])
+                    self.assertGreater(a["rx"], b["rx"])
+                    self.assertGreater(a["ry"], b["ry"])
+                self.assertIn(formula, page)
+                self.assertIn("観測行 &amp; 正規", page)
+                self.assertIn("&lt;script&gt;", page)
+                self.assertNotIn("<script", page)
+                body = aa.figure_markdown(spec).split("\n", 1)[1].rsplit("\n" + FENCE, 1)[0]
+                self.assertEqual(aa.parse_figure_json(body), spec)
+                self.assertEqual(aa.figure_fence_html(body), page)
+                self.assertEqual(spec, before)
+
+    def test_rejects_unknown_relations_and_geometry(self):
+        base = dict(title="Relation", a="A", b="B", relation="intersects")
+        for change in ({"relation": "union"}, {"relation": True}, {"relation": None},
+                       {"a": ""}, {"b": "bad\nlabel"}, {"a": 12},
+                       {"caption": "<" * 241}, {"area": 42}, {"html": "<script>"}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                aa.make_figure("set-relation", **(base | change))
+
+    def test_reuses_panel_for_two_propositions(self):
+        figures = [aa.make_figure("set-relation", title=relation, a="A", b="B",
+                                  relation=relation)
+                   for relation in ("intersects", "contains_all")]
+        spec = aa.make_figure("panel", title="命題", columns=2, figures=figures)
+        page = aa.figure_html(spec)
+        for figure in figures:
+            self.assertIn(aa.figure_html(figure), page)
+        self.assertEqual(aa.parse_figure_json(json.dumps(spec)), spec)
 
 
 class CompactDiagramExamplesTests(unittest.TestCase):
