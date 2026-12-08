@@ -230,3 +230,29 @@ Pages CI内で行います。組み立てた文書はブラウザの `page.set_c
 バイト数・ビューポートは、その実行で得られた計測です。図に表示する `PASS` や件数とは
 別の情報であり、模式例の状態を実際のCI結果として扱いません。数直線の意図的な異常注入検査は
 既存の `axis-layout.json` に引き続き記録します。
+
+## 二集合の関係を表す模式図
+
+`make_figure("set-relation", title=..., a=..., b=..., relation=...)` は
+明示された二集合の関係を、既存の静的 HTML/SVG 図の一部として描きます。
+`intersects` は A ∩ B ≠ ∅、`contains_all` は B ⊆ A（A が B を含む）です。
+図形の面積・距離は件数や割合を示しません。集合要素や命題の真偽を計算せず、
+呼び出し側が記録済みの関係を選択します。タイトル・A/B のラベル・任意の
+`caption` はエスケープし、任意の座標やHTMLは受け取りません。
+
+~~~python
+from ascii_artist import make_figure, figure_markdown
+
+figures = [
+    make_figure("set-relation", title="intersects", a="実行可能行",
+                b="観測行", relation="intersects"),
+    make_figure("set-relation", title="contains_all", a="観測済みプロファイル",
+                b="必須プロファイル", relation="contains_all"),
+]
+source = figure_markdown(make_figure("panel", title="命題の模式図",
+                                     columns=2, figures=figures))
+~~~
+
+Markdown/TOON 側の新しいフェンスやレンダラーは不要です。既存の
+`ascii-figure` コールバックへ渡します。既存の合成図fixtureおよび
+Pagesの320px・1280px×2テーマの検査に含めます。
