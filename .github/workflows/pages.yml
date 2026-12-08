@@ -129,6 +129,8 @@ jobs:
           persist-credentials: false
       - name: Build Pages tree
         run: python scripts/ci_checks.py build-pages
+      - name: 🔤 Every page asks for Meiryo first
+        run: python3 -S .browsertestkit/btklib/check_font_family.py _site
       - name: Assert ASCII, card flows, axes and diagnostics, then capture
         env:
           EXPECTED_SHA: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
