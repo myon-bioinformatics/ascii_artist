@@ -775,7 +775,7 @@ def composition_fragment(sample: dict) -> str:
         + section("inspection")
         + '<section id="mutations">' + ui.card(title=sample["section_titles"]["mutations"],
                                               trusted_html=table) + '</section>'
-        + section("schedule") + section("responsibility") + '</main>'
+        + section("schedule") + section("responsibility") + section("relations") + '</main>'
     )
 
 
@@ -856,6 +856,24 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
                         for box in entry["check"]["final_boxes"]) for entry in access), access
                 scroller.evaluate("e => e.scrollLeft=0")
                 assert canvas and all(platform_adapter.contains_box(canvas, box) for box in check["final_boxes"])
+            relations = page.locator("#relations .ascii-artist-set-relation")
+            expect(relations).to_have_count(2)
+            outer = page.locator("#relations").bounding_box()
+            for item, child in zip(relations.all(), specs["relations"]["data"]["figures"]):
+                data = child["data"]
+                expect(item).to_have_attribute("data-set-relation", data["relation"])
+                expect(item.locator("ellipse")).to_have_count(2)
+                expect(item.locator("svg text")).to_have_text(["A", "B"])
+                expect(item).to_contain_text(data["a"])
+                expect(item).to_contain_text(data["b"])
+                canvas = item.locator("svg").bounding_box()
+                assert outer and canvas and platform_adapter.contains_box(outer, canvas)
+                assert all(platform_adapter.contains_box(canvas, mark.bounding_box())
+                           for mark in item.locator("svg text").all())
+                paint = observe_svg_text(item.locator("svg text"),
+                                         background_selector=".ui-card",
+                                         minimum_css_px=12, minimum_contrast=4.5)
+                assert paint["status"] == "pass", (theme, width, data["relation"], paint)
             page.screenshot(path=results / f"composition-{theme}-{width}.png",
                             full_page=True, animations="disabled")
     page.set_viewport_size({"width": 1280, "height": 900})
