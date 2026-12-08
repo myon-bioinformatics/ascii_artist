@@ -503,10 +503,12 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
     def cell(y, x):
         return f'{figure} rect[data-grid-row="{y}"][data-grid-column="{x}"]'
 
-    def measurements():
-        observation = observe_svg_text(
+    def observe_columns():
+        return observe_svg_text(
             page.locator(column_selector), background_selector=".ui-card",
             minimum_css_px=minimum_css_px, minimum_contrast=minimum_contrast)
+
+    def require_columns(observation):
         if observation["count"] != len(columns):
             # Retain the provider witness even when labels disappear, so an
             # empty selection cannot become a vacuous readability success.
@@ -514,6 +516,9 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
             record()
             raise AssertionError(observation)
         return observation["items"]
+
+    def measurements():
+        return require_columns(observe_columns())
 
     def readable(item):
         return item["status"] == "pass"
@@ -627,6 +632,43 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                 if variant == "long":
                     show(0, False)
                     first, second = page.locator(col(0)), page.locator(col(1))
+
+                    # A name mutation must not let readable surviving labels
+                    # stand in for the entire declared label set. The content
+                    # and geometry stay unchanged; only the selector name moves.
+                    first.evaluate("""e => {
+                        e.setAttribute('data-mutated-grid-column-label',
+                                       e.getAttribute('data-grid-column-label'));
+                        e.removeAttribute('data-grid-column-label');
+                    }""")
+                    try:
+                        missing = observe_columns()
+                        case["faults"]["missing_column_identity"] = {
+                            "observation": missing, "expected_count": len(columns),
+                            "expected_index": 0,
+                        }
+                        record()
+                        assert missing["count"] == len(columns) - 1, missing
+                        assert missing["status"] == "pass", missing
+                        assert [item["label"] for item in missing["items"]] == columns[1:]
+                        assert page.locator(figure + " [data-mutated-grid-column-label]").all_text_contents() == columns[:1]
+                        # Exercise the real guard against this mutation, reusing
+                        # exactly the same browser receipt; no second observation.
+                        try:
+                            require_columns(missing)
+                        except AssertionError as error:
+                            assert error.args == (missing,), error
+                            assert case.pop("unexpected_label_count") == missing
+                        else:
+                            raise AssertionError("missing column identity was accepted")
+                    finally:
+                        page.locator(figure + " [data-mutated-grid-column-label]").evaluate("""e => {
+                            e.setAttribute('data-grid-column-label',
+                                           e.getAttribute('data-mutated-grid-column-label'));
+                            e.removeAttribute('data-mutated-grid-column-label');
+                        }""")
+                    assert page.locator(column_selector).all_text_contents() == columns
+
                     first.evaluate("e => e.style.fontSize='.05px'")
                     tiny = measurements()[0]
                     case["faults"]["tiny"] = tiny
