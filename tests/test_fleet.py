@@ -46,8 +46,8 @@ needs_node = pytest.mark.skipif(fleet.node(ci_jobs=("test", "vendor-locked")) is
 
 
 _PARENT_BINDINGS = {
-    "vendor/py_launch.cjs": (fleet.PARENT, "py_launch.cjs"),
-    "vendor/fleet_check.py": (fleet.PARENT, "fleet_check.py"),
+    "vendor/py_launch.cjs": (fleet.PARENT, "tools/py_launch.cjs"),
+    "vendor/fleet_check.py": (fleet.PARENT, "tools/fleet_check.py"),
     "vendor/myon-bioinformatics-LICENSE": (fleet.PARENT, "LICENSE"),
 }
 
@@ -142,7 +142,7 @@ def test_selected_python_is_ready_before_any_python_or_uv_command(workflow, name
         "prune-cache: true"))
 
 
-@pytest.mark.skipif(not (ROOT / ".vendor-sync-tools/vendor_stage.py").is_file(), reason="requires the workflow full-SHA parent checkout")
+@pytest.mark.skipif(not (ROOT / ".vendor-sync-tools/tools/vendor_stage.py").is_file(), reason="requires the workflow full-SHA parent checkout")
 def test_vendor_staging_commands_stage_locked_bytes_and_fail_closed():
     commands = fleet.vendor_staging(ROOT)
     assert all("--kind" not in command for command in commands)

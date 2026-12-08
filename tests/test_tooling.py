@@ -56,7 +56,7 @@ def test_ci_excludes_auto_vendor_updates_and_legacy_provenance():
     resolve = jobs["resolve-vendor"]["steps"]
     test = jobs[TEST_JOB]["steps"]
     assert jobs["resolve-vendor"]["permissions"] == jobs[TEST_JOB]["permissions"] == {"contents": "read"}
-    assert any(s.get("run") == "python -S .vendor-sync-tools/vendor_sync.py check --manifest vendor.lock.json" for s in resolve)
+    assert any(s.get("run") == "python -S .vendor-sync-tools/tools/vendor_sync.py check --manifest vendor.lock.json" for s in resolve)
     assert not any("vendor_sync.py recreate" in s.get("run", "") for steps in (resolve, test) for s in steps)
     needs = jobs[TEST_JOB]["needs"]
     assert "resolve-vendor" in ([needs] if isinstance(needs, str) else needs)
@@ -66,7 +66,7 @@ def test_ci_excludes_auto_vendor_updates_and_legacy_provenance():
     assert tests and download < verify < min(tests)
     assert test[download]["with"]["name"] == "vendor-snapshot"
     assert test[verify]["run"].splitlines() == [
-        "python -S .vendor-sync-tools/vendor_sync.py check --manifest vendor.lock.json"
+        "python -S .vendor-sync-tools/tools/vendor_sync.py check --manifest vendor.lock.json"
     ]
     pins = [
         s["with"]["ref"]
@@ -134,7 +134,7 @@ def test_locked_baseline_runs_without_candidate_snapshot():
     assert tests and recreate < min(tests)
     assert steps[recreate]["shell"] == "bash"
     assert steps[recreate]["run"].splitlines() == [
-        "python -S .vendor-sync-tools/vendor_sync.py recreate --manifest vendor.lock.json",
+        "python -S .vendor-sync-tools/tools/vendor_sync.py recreate --manifest vendor.lock.json",
     ]
     tool = next(s for s in steps if s.get("name") == "Fetch pinned shared vendor tool")
     assert tool["with"]["ref"] == VENDOR_SYNC_PIN
