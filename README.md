@@ -369,9 +369,8 @@ input (one `ascii_artist.py: error:` line on stderr).
 `ascii_artist.py` through the vendored shared launcher `vendor/py_launch.cjs` (pinned in
 `vendor.lock.json`); there is no per-tool `.cjs` wrapper. Arguments, stdin/stdout/stderr and the
 exit code are passed through unchanged; Python runs with `-S`. `ASCII_ARTIST_PYTHON` picks
-a Python 3.12+ interpreter for supported use. A Node older than 26 exits 2. The pinned launcher still probes
-for Python 3.9+; that discovery threshold is not this tool's support policy.
-Launcher failures (no Python 3.9+, spawn error, signal) exit 2.
+a Python 3.12+ interpreter for supported use. A Node older than 26 exits 2.
+Launcher failures (no Python 3.12+, spawn error, signal) exit 2.
 
 ## Vendoring
 
