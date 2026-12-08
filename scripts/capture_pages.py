@@ -700,6 +700,20 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     case["faults"]["line_overlap_policy"] = {"strict": strict, "relaxed": relaxed}
                     record()
                     assert not strict["ok"] and relaxed["ok"] and relaxed["accepted"], line_overlap
+                    # Relaxing a policy must not accept corrupted geometry. Reuse the same
+                    # measured overlap; only a detached synthetic receipt is changed.
+                    zero_width = json.loads(snapshot)
+                    for event in zero_width["events"]:
+                        for witness in event["overlaps"]:
+                            witness["width"] = 0
+                    zero_width["overlaps"] = [
+                        witness for event in zero_width["events"] for witness in event["overlaps"]
+                    ]
+                    assert zero_width["overlaps"], line_overlap
+                    invalid = platform_adapter.evaluate_layout_checkpoint(zero_width, allow_overlap=True)
+                    case["faults"]["invalid_overlap_policy"] = invalid
+                    record()
+                    assert not invalid["ok"] and not invalid["accepted"], invalid
                     assert json.dumps(line_overlap, sort_keys=True) == snapshot
                     line.evaluate("(e, y) => e.setAttribute('y',y)", original_y)
 
