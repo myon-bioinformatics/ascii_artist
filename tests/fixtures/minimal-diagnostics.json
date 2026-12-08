@@ -11,9 +11,41 @@
     "inspection": "意図的な異常検査",
     "mutations": "変異の実効範囲",
     "schedule": "実行予定表と経路比較",
-    "responsibility": "重複責務の検出"
+    "responsibility": "重複責務の検出",
+    "relations": "集合の関係"
   },
   "figures": {
+    "relations": {
+      "schema": "ascii-artist-figure/1",
+      "kind": "panel",
+      "data": {
+        "title": "観測証跡に対する命題（模式図）",
+        "columns": 2,
+        "figures": [
+          {
+            "schema": "ascii-artist-figure/1",
+            "kind": "set-relation",
+            "data": {
+              "title": "intersects",
+              "a": "実行可能行",
+              "b": "観測行",
+              "relation": "intersects"
+            }
+          },
+          {
+            "schema": "ascii-artist-figure/1",
+            "kind": "set-relation",
+            "data": {
+              "title": "contains_all",
+              "a": "観測済みプロファイル",
+              "b": "必須プロファイル",
+              "relation": "contains_all"
+            }
+          }
+        ],
+        "caption": "図形の面積は件数・割合を表さない。"
+      }
+    },
     "ci": {
       "schema": "ascii-artist-figure/1",
       "kind": "diagram",
