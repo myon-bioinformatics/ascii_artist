@@ -268,8 +268,10 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
             if not box or not platform_adapter.contains_box(canvas, box):
                 bounds.append(selector)
         # Order in the DOM stays numerical; the on-screen coordinates reverse.
-        centers = page.locator(f"{svg} > text").evaluate_all(
-            "els => els.slice(0,4).map(e => {const r=e.getBoundingClientRect(); return r.x+r.width/2})")
+        # Reuse the same checkpoint instead of observing the tick geometry again.
+        tick_boxes = {box["selector"]: box for box in check["final_boxes"]}
+        centers = [tick_boxes[text(i)]["x"] + tick_boxes[text(i)]["width"] / 2
+                   for i in range(1, 5) if text(i) in tick_boxes]
         ordered = all((b > a if direction == "ltr" else b < a)
                       for a, b in zip(centers, centers[1:]))
         paint = observe_svg_text(page.locator(svg + " > text"), background_selector="body",
@@ -294,7 +296,7 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
         assert observation["btk"]["complete"] and not observation["btk"]["overlaps"], (case, observation)
         assert all(reason.startswith("outside:") for reason in observation["btk"]["failed"]), (case, observation)
         assert observation["scroll_access"] and all(
-            entry["check"]["complete"] and entry["check"]["ok"] and
+            platform_adapter.evaluate_layout_checkpoint(entry["check"])["ok"] and
             all(platform_adapter.contains_box(entry["container"], box)
                 for box in entry["check"]["final_boxes"])
             for entry in observation["scroll_access"]), (case, observation)
@@ -427,7 +429,7 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                             "font_css_px" in item["failed"] for item in observation["paint"]["items"]
                         ), (case, name, observation)
                     elif fault == "unreachable":
-                        assert any(not entry["check"]["ok"] or any(
+                        assert any(not platform_adapter.evaluate_layout_checkpoint(entry["check"])["ok"] or any(
                             not platform_adapter.contains_box(entry["container"], box)
                             for box in entry["check"]["final_boxes"])
                             for entry in observation["scroll_access"]), (case, name, observation)
