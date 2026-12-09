@@ -147,10 +147,12 @@ def assert_card_diagrams(page):
                             assert marker["y"] > previous
                         previous = marker["y"]
                     expect(page.locator("[aria-current]")).to_have_count(0)
-    for filename in ("handoff-lines.json", "parallel-lanes.json",
-                     "mutation-comparison.json", "batch-comparison.json", "compact-roles.json",
-                     "evidence-reuse.json", "snapshot-transfer.json"):
-        spec = art.parse_figure_json((FIXTURES / filename).read_bytes())
+    line_specs = [(filename, art.parse_figure_json((FIXTURES / filename).read_bytes()))
+                  for filename in ("handoff-lines.json", "parallel-lanes.json",
+                                   "mutation-comparison.json", "batch-comparison.json", "compact-roles.json",
+                                   "evidence-reuse.json", "snapshot-transfer.json")]
+    line_specs.append(("currency", composition_sample()["figures"]["currency"]))
+    for filename, spec in line_specs:
         fragment = art.figure_html(spec)
         for theme in ("github-like", "modern"):
             for width in (320, 1280):
@@ -182,6 +184,18 @@ def assert_card_diagrams(page):
                     const a = node(p.dataset.diagramLineSource), b = node(p.dataset.diagramLineTarget);
                     const map = pt => new DOMPoint(pt.x, pt.y).matrixTransform(p.getScreenCTM());
                     const start = map(p.getPointAtLength(0)), end = map(p.getPointAtLength(p.getTotalLength()));
+                    const rail = svg.querySelector('[data-diagram-shared-line]');
+                    if (rail) {
+                        const origin = map(rail.getPointAtLength(0));
+                        const bounds = rail.getBBox();
+                        const railY = map(new DOMPoint(0,bounds.y+bounds.height)).y;
+                        const left = map(new DOMPoint(bounds.x,0)).x;
+                        const right = map(new DOMPoint(bounds.x+bounds.width,0)).x;
+                        return [{visible:true, x1:Math.abs(origin.x-a.x-a.width/2),
+                            y1:Math.abs(origin.y-a.bottom), x2:Math.abs(end.x-b.x-b.width/2),
+                            y2:Math.abs(end.y-b.top), branch:Math.max(Math.abs(start.x-end.x),
+                                Math.abs(start.y-railY), left-start.x, start.x-right)}];
+                    }
                     return [{visible:true, x1:Math.abs(start.x-a.x-a.width/2),
                         y1:Math.abs(start.y-a.bottom), x2:Math.abs(end.x-b.x-b.width/2),
                         y2:Math.abs(end.y-b.top)}];
@@ -189,7 +203,15 @@ def assert_card_diagrams(page):
                 assert all(e["visible"] == (width == 1280) for e in errors), (filename, errors)
                 if width == 1280:
                     assert all(max(e[k] for k in ("x1", "y1", "x2", "y2")) <= 2
-                               for e in errors), (filename, errors)
+                               and e.get("branch", 0) <= 2 for e in errors), (filename, errors)
+                if filename == "currency":
+                    rail = page.locator("[data-diagram-shared-line]")
+                    expect(rail).to_have_count(1)
+                    assert rail.is_visible() == (width == 1280)
+                    assert page.locator('[data-diagram-line-target="b"]').get_attribute("stroke-dasharray") == "5 4"
+                    if width == 320:
+                        for target in ("a", "b", "c"):
+                            assert page.locator(f'[data-diagram-edge-target="{target}"]').is_visible()
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
@@ -856,7 +878,8 @@ def composition_fragment(sample: dict) -> str:
         + section("inspection")
         + '<section id="mutations">' + ui.card(title=sample["section_titles"]["mutations"],
                                               trusted_html=table) + '</section>'
-        + section("schedule") + section("responsibility") + section("relations") + '</main>'
+        + section("schedule") + section("responsibility") + section("relations")
+        + section("currency") + '</main>'
     )
 
 
@@ -896,7 +919,7 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
             assert page.locator("#mutations .ui-stat-label").all_text_contents() == [row[0] for row in mutations["stats"]]
             assert page.locator("#mutations .ui-stat-value").evaluate_all(
                 "els => els.every(e => getComputedStyle(e).display === 'block')")
-            for key in ("ci", "setup", "responsibility"):
+            for key in ("ci", "setup", "responsibility", "currency"):
                 section = page.locator(f"#{key}")
                 data = specs[key]["data"]
                 assert section.locator("[data-diagram-node]").evaluate_all(
