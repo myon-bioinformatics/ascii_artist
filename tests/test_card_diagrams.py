@@ -204,6 +204,45 @@ class CardDiagramTests(unittest.TestCase):
         self.assertEqual(fragment.count('data-diagram-line-source='), 2)
         self.assertEqual(fragment.count('data-diagram-edge-source='), 2)
 
+    def test_mixed_fanout_uses_neutral_rail_and_individual_branch_styles(self):
+        spec = load_example("minimal-diagnostics.json")["figures"]["currency"]
+        before = copy.deepcopy(spec)
+        fragment = aa.figure_html(spec)
+        tags = Tags(fragment).tags
+        shared = [a for tag, a in tags if "data-diagram-shared-line" in a]
+        self.assertEqual(len(shared), 1)
+        self.assertEqual(shared[0]["style"], "stroke:var(--ui-muted,currentColor)")
+        branches = {a["data-diagram-line-target"]: a for tag, a in tags
+                    if "data-diagram-line-target" in a}
+        self.assertEqual(set(branches), {"a", "b", "c"})
+        for target in ("a", "c"):
+            self.assertEqual(branches[target]["style"], "stroke:#318ca8")
+            self.assertNotIn("stroke-dasharray", branches[target])
+        self.assertEqual(branches["b"]["style"], "stroke:var(--ui-muted,currentColor)")
+        self.assertEqual(branches["b"]["stroke-dasharray"], "5 4")
+        self.assertCountEqual(
+            [(a["data-diagram-edge-source"], a["data-diagram-edge-target"])
+             for _, a in tags if "data-diagram-edge-source" in a],
+            [("central", target) for target in ("a", "b", "c")],
+        )
+        self.assertEqual(spec, before)
+        self.assertEqual(aa.parse_figure_json(json.dumps(spec)), spec)
+        self.assertEqual(aa.figure_fence_html("\n".join(aa.figure_markdown(spec).splitlines()[1:-1])),
+                         fragment)
+
+    def test_mixed_fanin_still_uses_named_local_arrows(self):
+        spec = aa.make_figure(
+            "diagram", title="Merge", layout="cards", connections="lines",
+            nodes=[{"id": n, "label": n} for n in "abc"],
+            edges=[{"source": "a", "target": "c", "tone": "info"},
+                   {"source": "b", "target": "c", "style": "dashed"}],
+            rows=[["a", "b"], ["c"]],
+        )
+        fragment = aa.figure_html(spec)
+        self.assertNotIn("data-diagram-shared-line", fragment)
+        self.assertNotIn("data-diagram-line-source", fragment)
+        self.assertEqual(fragment.count("data-diagram-edge-source="), 2)
+
     def test_line_fallback_for_crossing_labelled_or_nonadjacent_edges(self):
         for edges in (
             [{"source": "a", "target": "d"}, {"source": "b", "target": "c"}],

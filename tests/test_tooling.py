@@ -437,7 +437,8 @@ def test_minimal_diagnostics_reuses_renderers_and_preserves_source_data():
     figures = sample["figures"]
     assert {key: value["kind"] for key, value in figures.items()} == {
         "ci": "diagram", "setup": "diagram", "inspection": "axis",
-        "schedule": "axis", "responsibility": "diagram", "relations": "panel"}
+        "schedule": "axis", "responsibility": "diagram", "relations": "panel",
+        "currency": "diagram"}
     original = json.dumps(sample, ensure_ascii=False)
     with mock.patch.object(capture_pages.art, "figure_html", wraps=capture_pages.art.figure_html) as render:
         fragment = capture_pages.composition_fragment(sample)

@@ -12,7 +12,8 @@
     "mutations": "変異の実効範囲",
     "schedule": "実行予定表と経路比較",
     "responsibility": "重複責務の検出",
-    "relations": "集合の関係"
+    "relations": "集合の関係",
+    "currency": "状態が異なる分岐"
   },
   "figures": {
     "relations": {
@@ -557,6 +558,80 @@
         ],
         "connections": "lines",
         "appearance": "tinted"
+      }
+    },
+    "currency": {
+      "schema": "ascii-artist-figure/1",
+      "kind": "diagram",
+      "data": {
+        "title": "中央銀行からの移動（模式図）",
+        "layout": "cards",
+        "nodes": [
+          {
+            "id": "central",
+            "label": "中央銀行",
+            "note": "",
+            "tone": "neutral",
+            "icon": ""
+          },
+          {
+            "id": "a",
+            "label": "メガバンク A",
+            "note": "移動あり",
+            "tone": "neutral",
+            "icon": ""
+          },
+          {
+            "id": "b",
+            "label": "メガバンク B",
+            "note": "移動なし",
+            "tone": "neutral",
+            "icon": ""
+          },
+          {
+            "id": "c",
+            "label": "メガバンク C",
+            "note": "移動あり",
+            "tone": "neutral",
+            "icon": ""
+          }
+        ],
+        "edges": [
+          {
+            "source": "central",
+            "target": "a",
+            "label": "",
+            "style": "solid",
+            "tone": "info"
+          },
+          {
+            "source": "central",
+            "target": "b",
+            "label": "",
+            "style": "dashed",
+            "tone": "neutral"
+          },
+          {
+            "source": "central",
+            "target": "c",
+            "label": "",
+            "style": "solid",
+            "tone": "info"
+          }
+        ],
+        "rows": [
+          [
+            "central"
+          ],
+          [
+            "a",
+            "b",
+            "c"
+          ]
+        ],
+        "connections": "lines",
+        "appearance": "tinted",
+        "caption": "状態は説明用の固定例。流量・残量・物理計算を表す値ではありません。"
       }
     }
   },
