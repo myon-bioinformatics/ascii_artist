@@ -409,6 +409,39 @@ def test_geometry_checks_have_no_local_implementation():
     assert not hasattr(capture_pages, "SimpleHTTPRequestHandler")
 
 
+def test_capture_server_start_failure_cannot_reuse_complete_receipt(tmp_path, monkeypatch):
+    from types import ModuleType
+
+    site, results = tmp_path / "site", tmp_path / "results"
+    site.mkdir()
+    results.mkdir()
+    (results / "evidence.json").write_text('{"stage": "complete"}', encoding="utf-8")
+    metadata = {"head": {"sha": "abc", "timestamp": "commit-time"}, "generated_at": "build-time"}
+    (site / "repository-diagnostics.json").write_text(json.dumps({"metadata": metadata}), encoding="utf-8")
+
+    # Fail at the provider boundary; actual HTTP lifecycle belongs to BTK's CI.
+    btk = ModuleType("btk")
+    btk.serve_static = mock.Mock(side_effect=OSError("fixture bind failed"))
+    playwright = ModuleType("playwright.sync_api")
+    playwright.expect = mock.Mock()
+    playwright.sync_playwright = mock.Mock()
+    btklib = ModuleType("btklib")
+    btklib.platform_adapter = mock.Mock()
+    for module in (btk, playwright, btklib):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setattr(capture_pages, "write_sample", mock.Mock())
+    monkeypatch.setattr(capture_pages, "write_card_samples", mock.Mock())
+
+    with pytest.raises(OSError, match="fixture bind failed"):
+        capture_pages.capture(site, results, "abc")
+    btk.serve_static.assert_called_once_with(site)
+    playwright.sync_playwright.assert_not_called()
+    receipt = json.loads((results / "evidence.json").read_text(encoding="utf-8"))
+    assert receipt["stage"] == "failed" and receipt["sha"] == "abc"
+    assert receipt["captures"] == [] and receipt["error"] == "fixture bind failed"
+
+
 def test_minimal_diagnostics_reuses_renderers_and_preserves_source_data():
     import pysaiyanweboo as ui
 
