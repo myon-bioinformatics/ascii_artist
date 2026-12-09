@@ -503,9 +503,9 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
     def cell(y, x):
         return f'{figure} rect[data-grid-row="{y}"][data-grid-column="{x}"]'
 
-    def observe_columns():
+    def observe_columns(selector=column_selector):
         return observe_svg_text(
-            page.locator(column_selector), background_selector=".ui-card",
+            page.locator(selector), background_selector=".ui-card",
             minimum_css_px=minimum_css_px, minimum_contrast=minimum_contrast)
 
     def require_columns(observation):
@@ -519,6 +519,18 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
 
     def measurements():
         return require_columns(observe_columns())
+
+    def first_measurement():
+        # Paint faults target the first column or its descendants. Keep whole-grid
+        # reads for baseline, identity faults and restoration, not each local fault.
+        observation = observe_columns(col(0))
+        case["paint_fault_observation_counts"].append(observation["count"])
+        if (observation["count"] != 1
+                or observation["items"][0]["label"] != columns[0]):
+            case["unexpected_paint_target"] = observation
+            record()
+            raise AssertionError(observation)
+        return observation["items"][0]
 
     def readable(item):
         return item["status"] == "pass"
@@ -669,8 +681,9 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                         }""")
                     assert page.locator(column_selector).all_text_contents() == columns
 
+                    case["paint_fault_observation_counts"] = []
                     first.evaluate("e => e.style.fontSize='.05px'")
-                    tiny = measurements()[0]
+                    tiny = first_measurement()
                     case["faults"]["tiny"] = tiny
                     record()
                     assert not readable(tiny), tiny
@@ -680,7 +693,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     next_line = f"{col(0)} > tspan:nth-of-type(2)"
                     line = page.locator(next_line)
                     line.evaluate("e => e.style.fontSize='.05px'")
-                    tiny_line = measurements()[0]
+                    tiny_line = first_measurement()
                     case["faults"]["tiny_line"] = tiny_line
                     record()
                     assert not readable(tiny_line), tiny_line
@@ -697,7 +710,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     ):
                         before = target.get_attribute("style")
                         target.evaluate("(e, change) => e.style.setProperty(...change)", [prop, value])
-                        observation = measurements()[0]
+                        observation = first_measurement()
                         case["faults"][name] = observation
                         record()
                         failed_paint = observation["lines"][1] if target is line else observation
@@ -713,7 +726,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     ):
                         before = target.get_attribute("style")
                         target.evaluate("(e, change) => e.style.setProperty(...change)", [prop, value])
-                        observation = measurements()[0]
+                        observation = first_measurement()
                         check = platform_adapter.layout_checkpoint(
                             page, [col(0)], targets=[], duration_ms=250)
                         case["faults"][name] = {"label": observation, "check": check}
@@ -722,6 +735,9 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                         assert (check["complete"] and not check["ok"]
                                 and f"invisible:{col(0)}" in check["failed"]), check
                         target.evaluate("(e, before) => before === null ? e.removeAttribute('style') : e.setAttribute('style',before)", before)
+                    # 2 font faults, 5 paint faults, 2 visibility faults.
+                    # Exercise the observation scope in the existing real browser lane.
+                    assert case["paint_fault_observation_counts"] == [1] * 9, case
                     case["paint_restored_labels"] = measurements()
                     record()
                     assert all(map(readable, case["paint_restored_labels"])), case
