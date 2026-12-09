@@ -1012,7 +1012,6 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                     data = (results / filename).read_bytes()
                     viewport = {"width": int(filename.rsplit("-", 1)[1].split(".")[0]), "height": 900} if filename in responsive_captures else receipt["viewport"]
                     receipt["captures"].append({"file": filename, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "viewport": viewport})
-                receipt["stage"] = "complete"
             except Exception as exc:
                 receipt["stage"] = "failed"
                 receipt["error"] = str(exc)
@@ -1027,6 +1026,12 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 except Exception as exc:
                     (results / "trace-error.txt").write_text(str(exc), encoding="utf-8")
                 browser.close()
+        receipt["stage"] = "complete"
+    except Exception as exc:
+        if receipt["stage"] != "failed":
+            receipt["stage"] = "failed"
+            receipt["error"] = str(exc)
+        raise
     finally:
         (results / "evidence.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
 
