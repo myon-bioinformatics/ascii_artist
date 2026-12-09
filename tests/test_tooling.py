@@ -405,6 +405,8 @@ def test_geometry_checks_have_no_local_implementation():
     # BrowserTestKit owns the geometry contracts and their unit tests.
     assert not hasattr(capture_pages, "contains_box")
     assert not hasattr(capture_pages, "assert_in_view")
+    assert not hasattr(capture_pages, "ThreadingHTTPServer")
+    assert not hasattr(capture_pages, "SimpleHTTPRequestHandler")
 
 
 def test_minimal_diagnostics_reuses_renderers_and_preserves_source_data():
