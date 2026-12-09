@@ -31,8 +31,10 @@ LICENSE bytes remain protected by `.gitattributes` `-text` entries. GHI is
 enrolled in the allowlist without becoming an `ascii_artist.py` runtime
 dependency.
 
-Both the primary Python matrix and the independent `vendor-locked` job load the
-verified `vendor/gh_identity.py` with `python -S` before running tests.
+The primary Python matrix and the independent `vendor-locked` job verify
+locked bytes and use the actual repository diagnostics and JUnit importer.
+The standalone `python -S` metadata equivalence test exercises the real
+provider CLI; there is no separate capability-presence smoke command.
 
 ALM agents can reproduce verification in a disposable checkout:
 

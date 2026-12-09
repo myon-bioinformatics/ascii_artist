@@ -20,14 +20,6 @@ def _append_file(env_name: str, text: str) -> None:
             handle.write(text)
 
 
-def cmd_verify_ghi() -> int:
-    path = ROOT / "vendor" / "gh_identity.py"
-    module = _cli_args.load_vendored("ascii_artist_vendor_gh_identity", path)
-    if not hasattr(module, "capabilities"):
-        raise AssertionError(f"{path} missing capabilities attribute")
-    return 0
-
-
 def cmd_sync_env(*, groups: list[str], no_dev: bool, playwright: bool) -> int:
     cmd = ["uv", "sync", "--locked"]
     if no_dev:
@@ -148,8 +140,6 @@ def cmd_summarize_pages_evidence() -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
-    subparsers.add_parser("verify-ghi", help="Verify vendored gh_identity.py loads under stdlib.")
-
     p_sync = subparsers.add_parser("sync-env", help="Sync locked uv environment and export .venv to GITHUB_PATH.")
     p_sync.add_argument("--group", action="append", default=[], help="Optional dependency group.")
     p_sync.add_argument("--no-dev", action="store_true", help="Exclude dev dependency group.")
@@ -172,8 +162,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if args.command == "verify-ghi":
-        return cmd_verify_ghi()
     if args.command == "sync-env":
         return cmd_sync_env(groups=args.group, no_dev=args.no_dev, playwright=args.playwright)
     if args.command == "fetch-xprobe":
