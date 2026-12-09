@@ -6,10 +6,7 @@ The shared CSS is embedded from the pinned PySaiyanWeBoo dependency, so no asset
 from __future__ import annotations
 
 import argparse, hashlib, html, json, os, shutil, sys
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -956,6 +953,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
 
     # Shared geometry and capture validation use the same pinned checkout.
     sys.path.insert(0, str(ROOT / ".browsertestkit"))
+    from btk import serve_static
     from btklib import platform_adapter
 
     # Do not let a previous attempt's complete receipt satisfy current coverage.
@@ -967,9 +965,6 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
     (results / "canonical.json").write_text(json.dumps(canonical, indent=2) + "\n", encoding="utf-8")
     expected_output = write_sample(site)
     expected_cards = write_card_samples(site)
-    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(site)))
-    thread = Thread(target=server.serve_forever, daemon=True)
-    thread.start()
     receipt = {
         "stage": "started", "project": "chromium", "sha": expected_sha,
         "committed_at": canonical["head"]["timestamp"], "generated_at": canonical["generated_at"],
@@ -977,14 +972,13 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
         "viewport": {"width": 1280, "height": 900}, "captures": [],
     }
     try:
-        with sync_playwright() as playwright:
+        with serve_static(site) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             context = browser.new_context(viewport=receipt["viewport"])
             context.tracing.start(screenshots=True, snapshots=True, sources=True)
             page = context.new_page()
             receipt["browser_version"] = browser.version
             try:
-                base = f"http://127.0.0.1:{server.server_port}"
                 page.goto(base + "/ascii-output.html")
                 logo = page.locator('img[src="./icon.png"]')
                 expect(logo).to_be_visible()
@@ -1018,7 +1012,6 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                     data = (results / filename).read_bytes()
                     viewport = {"width": int(filename.rsplit("-", 1)[1].split(".")[0]), "height": 900} if filename in responsive_captures else receipt["viewport"]
                     receipt["captures"].append({"file": filename, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "viewport": viewport})
-                receipt["stage"] = "complete"
             except Exception as exc:
                 receipt["stage"] = "failed"
                 receipt["error"] = str(exc)
@@ -1033,11 +1026,14 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 except Exception as exc:
                     (results / "trace-error.txt").write_text(str(exc), encoding="utf-8")
                 browser.close()
+        receipt["stage"] = "complete"
+    except Exception as exc:
+        if receipt["stage"] != "failed":
+            receipt["stage"] = "failed"
+            receipt["error"] = str(exc)
+        raise
     finally:
         (results / "evidence.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-        server.shutdown()
-        server.server_close()
-        thread.join()
 
 
 def main(argv=None):
