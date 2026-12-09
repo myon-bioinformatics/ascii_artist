@@ -14,7 +14,7 @@ from datetime import datetime, timezone; from typing import Any, Callable; from 
 # The wheel and downstream vendor copies put cli_args beside this file.
 _cli_path = Path(__file__).with_name("cli_args.py")
 if not _cli_path.is_file():
-    _cli_path = Path(__file__).resolve().parents[2] / "vendor" / "cli_args.py"
+    _cli_path = Path(__file__).resolve().parents[1] / "vendor" / "cli_args.py"
 _github_links = run_path(str(_cli_path))["github_links"]
 
 
