@@ -49,6 +49,7 @@ _PARENT_BINDINGS = {
     "vendor/py_launch.cjs": (fleet.PARENT, "tools/py_launch.cjs"),
     "vendor/fleet_check.py": (fleet.PARENT, "tools/fleet_check.py"),
     "vendor/myon-bioinformatics-LICENSE": (fleet.PARENT, "LICENSE"),
+    "AGENTS.md": (fleet.PARENT, "templates/agents/ascii_artist.md"),  # 📜 written for this repository in the parent
 }
 
 
@@ -71,6 +72,7 @@ def test_vendor_lock_matches_checked_in_bytes_and_accepted_commits():
 @pytest.mark.parametrize("variant", ["extra", "missing-license", "wrong-source", "duplicate", "case-collision", "wrong-bytes"])
 def test_vendor_binding_scope(tmp_path, variant):
     shutil.copytree(ROOT / "vendor", tmp_path / "vendor")
+    shutil.copy2(ROOT / "AGENTS.md", tmp_path / "AGENTS.md")
     lock = tmp_path / "vendor.lock.json"
     data = json.loads((ROOT / "vendor.lock.json").read_text(encoding="utf-8"))
     files = data["files"]
