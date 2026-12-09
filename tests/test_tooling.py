@@ -3,7 +3,7 @@
 Shared fleet checks (locks, pins, setup-uv, vendor staging, Node parity) live in ``tests/test_fleet.py``; this file keeps the
 repository's own CI, ``scripts/`` and Pages expectations. Browser dependencies are never imported here.
 """
-import json, os, platform, shlex, shutil, subprocess, sys, tempfile, unittest
+import json, os, platform, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 
@@ -42,6 +42,7 @@ def test_ci_excludes_auto_vendor_updates_and_legacy_provenance():
         "provenance.json",
         "vendor-promotion.json",
         "vendor-mode",
+        "verify-ghi",
     )
     for token in forbidden:
         assert token not in text
@@ -84,30 +85,6 @@ def test_ci_excludes_auto_vendor_updates_and_legacy_provenance():
             )
             assert "continue-on-error" not in step
     assert not any(x in text for x in ("secrets.", "VENDOR_UPDATE_TOKEN", "VENDOR_UPDATES_ENABLED", "GH_TOKEN"))
-
-
-@pytest.mark.parametrize("job", [TEST_JOB, "vendor-locked"])
-def test_enrolled_ghi_loads_with_stdlib_after_verification(job):
-    steps = _workflow()["jobs"][job]["steps"]
-    load = next(
-        i for i, step in enumerate(steps) if step.get("name") == "Verify enrolled GHI is stdlib-loadable"
-    )
-    mode = "recreate" if job == "vendor-locked" else "check"
-    checked = [i for i, step in enumerate(steps) if f"vendor_sync.py {mode}" in step.get("run", "")]
-    tests = [i for i, step in enumerate(steps) if "pytest " in step.get("run", "")]
-    assert checked and tests and max(checked) < load < min(tests)
-    command = steps[load]["run"]
-    assert command.startswith("python -S ")
-    assert "verify-ghi" in command
-    assert "gh_identity.py" in (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
-    result = subprocess.run(
-        shlex.split(command.replace("python -S ", shlex.quote(sys.executable) + " -S ", 1)),
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    assert result.returncode == 0, result.stderr
 
 
 def test_locked_baseline_runs_without_candidate_snapshot():

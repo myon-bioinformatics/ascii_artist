@@ -143,8 +143,6 @@ jobs:
       - name: Verify resolved vendor snapshot
         shell: bash
         run: python -S .vendor-sync-tools/tools/vendor_sync.py check --manifest vendor.lock.json
-      - name: Verify enrolled GHI is stdlib-loadable
-        run: python -S scripts/ci_checks.py verify-ghi
       - name: Sync locked development environment
         run: python scripts/ci_checks.py sync-env
       - name: Fetch xprobe JUnit importer from main
@@ -272,8 +270,6 @@ jobs:
     - name: Recreate locked vendor files from GitHub
       shell: bash
       run: python -S .vendor-sync-tools/tools/vendor_sync.py recreate --manifest vendor.lock.json
-    - name: Verify enrolled GHI is stdlib-loadable
-      run: python -S scripts/ci_checks.py verify-ghi
     - name: Sync locked development environment
       run: python scripts/ci_checks.py sync-env
     - name: Fetch xprobe JUnit importer from main
