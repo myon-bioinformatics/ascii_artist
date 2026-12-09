@@ -591,9 +591,19 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                 if variant == "long":
                     assert line_counts[:2] == [11, 11], case
                     assert case["header_css_px"] <= 260, case
-                    for item in case["labels"]:
-                        if item["lines"]:
-                            assert "".join(line["label"] for line in item["lines"]) == item["label"]
+                    # BTK validates ordered line labels against the group receipt.
+                    # Reuse the captured long-label evidence; no browser re-read.
+                    group = case["labels"][0]
+                    lines = group["lines"]
+                    assert evaluate_svg_text(group, minimum_css_px=minimum_css_px,
+                                             minimum_contrast=minimum_contrast)["status"] == "pass"
+                    for altered in (dict(group, lines=lines[::-1]),
+                                    dict(group, lines=lines[:1], line_count=1)):
+                        verdict = evaluate_svg_text(altered, minimum_css_px=minimum_css_px,
+                                                    minimum_contrast=minimum_contrast)
+                        assert verdict["status"] == "unsupported", verdict
+                        assert "inconsistent_line_labels" in verdict["unsupported"], verdict
+                    assert json.dumps(case["labels"], sort_keys=True) == paint_receipt
 
                 def show(start, include_rows):
                     scroller.evaluate("""(e, args) => {
