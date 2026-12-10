@@ -213,7 +213,7 @@ ascii_artist._topological_layers = lambda diagram: []
 def test_ci_executes_node_parity_instead_of_skipping():
     floor = None if os.name == "nt" else 26
     for job in ("test", "vendor-locked"):
-        assert "node-version: '26'" in fleet.workflow_job(ROOT, job, node_floor=floor)
+        assert "node-version: '26.15.0'" in fleet.workflow_job(ROOT, job, node_floor=floor)
 
 
 def test_no_per_tool_wrapper_and_readme_documents_the_direct_command():
