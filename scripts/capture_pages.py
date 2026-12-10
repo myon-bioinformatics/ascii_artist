@@ -312,17 +312,25 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                 "tick_centers": centers, "svg_box": canvas, "figure_box": outer,
                 "region_boxes": shape_boxes}
 
-    def assert_clean(observation, case):
+    def access_ok(entry):
+        check = entry["check"]
+        return (check["selectors"] == [entry["selector"]] and
+                platform_adapter.evaluate_layout_checkpoint(check)["ok"] and
+                all(platform_adapter.contains_box(entry["container"], box)
+                    for box in check["boxes"] + check["final_boxes"]))
+
+    def assert_clean(observation, case, selectors, expected):
         # A native-size canvas may extend beyond its local scroll viewport.
-        # Retain that witness, then require every label to be reachable below.
-        assert observation["btk"]["complete"] and not observation["btk"]["overlaps"], (case, observation)
-        assert all(reason.startswith("outside:") for reason in observation["btk"]["failed"]), (case, observation)
-        assert observation["scroll_access"] and all(
-            platform_adapter.evaluate_layout_checkpoint(entry["check"])["ok"] and
-            all(platform_adapter.contains_box(entry["container"], box)
-                for box in entry["check"]["final_boxes"])
-            for entry in observation["scroll_access"]), (case, observation)
-        assert observation["paint"]["status"] == "pass", (case, observation)
+        # Retain that witness, then require every declared label to be reachable.
+        check = observation["btk"]
+        verdict = platform_adapter.evaluate_layout_checkpoint(check)
+        assert verdict["complete"] and not check["overlaps"], (case, observation)
+        assert all(reason.startswith("outside:") for reason in verdict["failed"]), (case, observation)
+        assert [entry["selector"] for entry in observation["scroll_access"]] == selectors, (case, observation)
+        assert all(access_ok(entry) for entry in observation["scroll_access"]), (case, observation)
+        paint = observation["paint"]
+        assert paint["status"] == "pass" and paint["count"] == len(expected), (case, observation)
+        assert [item["label"] for item in paint["items"]] == expected, (case, observation)
         assert not observation["outside_container"], (case, observation)
         assert observation["tick_order_ok"], (case, observation)
 
@@ -363,7 +371,7 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                 measured = Mock(wraps=inspect)
                 normal = measured(selectors, shapes, direction, reachable=True)
                 record(case, "normal", normal)
-                assert_clean(normal, case)
+                assert_clean(normal, case, selectors, expected)
                 receipt = json.dumps(normal, sort_keys=True)
                 item = normal["paint"]["items"][0]
                 strict = evaluate_svg_text(item, minimum_css_px=item["font_css_px"] + 1,
@@ -395,6 +403,7 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                     ("blank-tick-label", text(1), None, "blank"),
                     ("zero-width-space-tick-label", text(1), None, "blank"),
                     ("word-joiner-tick-label", text(1), None, "blank"),
+                    ("missing-svg-label", text(len(expected)), None, "missing"),
                     ("unreachable-scroll", scroll, None, "unreachable"),
                 ]
                 for name, first, second, fault in probes:
@@ -426,6 +435,8 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                         page.locator(svg).evaluate(
                             "(e, width) => {e.style.width=width;e.style.minWidth='0'}",
                             "100%" if width == 320 else "160px")
+                    elif fault == "missing":
+                        page.locator(first).evaluate("e => e.remove()")
                     elif fault == "unreachable":
                         page.locator(scroll).evaluate(
                             "e => {e.style.width='100px';e.style.overflow='clip'}")
@@ -450,11 +461,21 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                         assert observation["paint"]["status"] == "fail" and any(
                             "font_css_px" in item["failed"] for item in observation["paint"]["items"]
                         ), (case, name, observation)
+                    elif fault == "missing":
+                        check = observation["btk"]
+                        verdict = platform_adapter.evaluate_layout_checkpoint(check)
+                        assert not verdict["ok"] and "missing_or_ambiguous:" + first in verdict["failed"], (
+                            case, name, observation)
+                        assert {"selector": first, "count": 0} in check["unmatched"], (case, name, observation)
+                        # Readability of surviving labels is not coverage of the declared labels.
+                        paint = observation["paint"]
+                        assert paint["status"] == "pass" and paint["count"] == len(expected) - 1, (
+                            case, name, observation)
+                        assert [item["label"] for item in paint["items"]] == expected[:-1], (
+                            case, name, observation)
                     elif fault == "unreachable":
-                        assert any(not platform_adapter.evaluate_layout_checkpoint(entry["check"])["ok"] or any(
-                            not platform_adapter.contains_box(entry["container"], box)
-                            for box in entry["check"]["final_boxes"])
-                            for entry in observation["scroll_access"]), (case, name, observation)
+                        assert any(not access_ok(entry) for entry in observation["scroll_access"]), (
+                            case, name, observation)
                     elif fault == "reverse":
                         assert not observation["tick_order_ok"], (case, name, observation)
                     else:
@@ -462,7 +483,7 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                 reset()
                 restored = inspect(selectors, shapes, direction, reachable=True)
                 record(case, "restored", restored)
-                assert_clean(restored, case)
+                assert_clean(restored, case, selectors, expected)
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
