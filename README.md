@@ -423,11 +423,12 @@ by the public resolver.
 
 Install test dependencies from the `dev` dependency group (`uv sync`); runtime distribution
 remains the single stdlib-only `ascii_artist.py`. The importer contract tests
-require a verified `xprobe.py` from commit
-`7e7015b2df69ad446b968f6fa49711b5b1dbdd3f` (Git blob
-`dbc5b7d55005d6288c072a7612584d6170c216f4`). For local pytest, set
-`PYTHONPATH=/path/to/verified/importer-directory`. CI downloads to a temporary
-file, verifies the blob, and only then makes it importable.
+require verified xprobe and Ironmate XML providers. The existing staging
+command `python scripts/ci_checks.py fetch-junit-providers` checks both Git
+blob SHA and SHA-256 before making the fixed revisions importable under
+`build/shared`. For local pytest, set `PYTHONPATH=build/shared`.
+Ironmate parses XML bytes; xprobe receives the parsed root, not XML text.
+Neither provider is a runtime dependency of the standalone renderer.
 
 Each Python job preserves raw JUnit for 14 days, even after a test failure.
 The shared collector is pinned to

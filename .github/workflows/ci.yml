@@ -146,10 +146,8 @@ jobs:
         run: python -S .vendor-sync-tools/tools/vendor_sync.py check --manifest vendor.lock.json
       - name: Sync locked development environment
         run: python scripts/ci_checks.py sync-env
-      - name: Fetch xprobe JUnit importer from main
-        env:
-          XPROBE_COMMIT: main  # 🔁 own sources follow main
-        run: python scripts/ci_checks.py fetch-xprobe --dest build/shared/xprobe.py
+      - name: Stage verified JUnit test providers
+        run: python scripts/ci_checks.py fetch-junit-providers
       - name: Compile
         run: python -m py_compile ascii_artist.py
       - name: Verify stdlib runtime isolation
@@ -273,10 +271,8 @@ jobs:
       run: python -S .vendor-sync-tools/tools/vendor_sync.py recreate --manifest vendor.lock.json
     - name: Sync locked development environment
       run: python scripts/ci_checks.py sync-env
-    - name: Fetch xprobe JUnit importer from main
-      env:
-        XPROBE_COMMIT: main  # 🔁 own sources follow main
-      run: python scripts/ci_checks.py fetch-xprobe --dest build/shared/xprobe.py
+    - name: Stage verified JUnit test providers
+      run: python scripts/ci_checks.py fetch-junit-providers
     - name: Compile
       run: python -m py_compile ascii_artist.py
     - name: Verify stdlib runtime isolation
@@ -366,10 +362,8 @@ jobs:
         run: python -S -m unittest discover -s tests -p test_ascii_artist.py -v
       - name: Sync locked development environment
         run: python scripts/ci_checks.py sync-env
-      - name: Fetch xprobe JUnit importer from main
-        env:
-          XPROBE_COMMIT: main  # 🔁 own sources follow main
-        run: python scripts/ci_checks.py fetch-xprobe --dest build/shared/xprobe.py
+      - name: Stage verified JUnit test providers
+        run: python scripts/ci_checks.py fetch-junit-providers
       - name: Run portability tests with raw JUnit
         env:
           PYTHONPATH: build/shared

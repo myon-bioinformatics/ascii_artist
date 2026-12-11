@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 import xprobe
+from xml_structure import parse_xml_element
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,9 +56,10 @@ def test_skip(): pass
         if (tmp_path / "junit.xml").exists():
             shutil.copyfile(tmp_path / "junit.xml", directory / "junit.xml")
     if junit:
-        xml = (tmp_path / "junit.xml").read_text(encoding="utf-8")
+        raw = (tmp_path / "junit.xml").read_bytes()
+        xml = raw.decode("utf-8")  # Only for checking the original redaction sentinels.
         report = xprobe.cases_from_junit(
-            xml, repository="myon-bioinformatics/ascii_artist",
+            parse_xml_element(raw), repository="myon-bioinformatics/ascii_artist",
             commit_sha=None, report_id="controlled-child")
         compact = xprobe.corpus_to_json(report["cases"], jsonl=True)
         if directory is not None:
@@ -88,7 +90,7 @@ def test_junit_failure_identity_redacts_failure_details() -> None:
 </testsuite>
 """
     report = xprobe.cases_from_junit(
-        xml,
+        parse_xml_element(xml.encode("utf-8")),
         repository="myon-bioinformatics/ascii_artist",
         commit_sha=None,
         report_id="fixture",
@@ -117,7 +119,7 @@ def test_junit_failure_identity_redacts_failure_details() -> None:
 def test_failure_identity_jsonl_is_compact_and_stable() -> None:
     xml = """<testsuite><testcase classname="a" name="b"><error>hidden</error></testcase></testsuite>"""
     cases = xprobe.cases_from_junit(
-        xml,
+        parse_xml_element(xml.encode("utf-8")),
         repository="myon-bioinformatics/ascii_artist",
         commit_sha=None,
         report_id="fixture",
@@ -126,3 +128,26 @@ def test_failure_identity_jsonl_is_compact_and_stable() -> None:
     assert encoded.count("\n") == 1
     assert json.loads(encoded)["context"]["commit_sha"] is None
     assert "hidden" not in encoded
+
+
+@pytest.mark.parametrize("raw", [b"<testsuite>", b"<!DOCTYPE testsuite><testsuite/>"])
+def test_junit_preflight_rejects_invalid_xml(raw):
+    with pytest.raises(ValueError):
+        parse_xml_element(raw)
+
+
+def test_junit_provider_rejects_old_string_input():
+    with pytest.raises(ValueError):
+        xprobe.cases_from_junit("<testsuite/>")
+
+
+def test_junit_provider_stage_rejects_unverified_bytes(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from scripts import ci_checks
+
+    provider = SimpleNamespace(public_github_raw_bytes=lambda *args: b"changed",
+                               git_blob_sha=lambda raw: "wrong")
+    monkeypatch.setattr(ci_checks._cli_args, "load_vendored", lambda *args: provider)
+    with pytest.raises(ValueError, match="provider identity mismatch"):
+        ci_checks.cmd_fetch_junit_providers(dest=tmp_path / "shared")
+    assert not (tmp_path / "shared").exists()
