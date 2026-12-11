@@ -2,8 +2,9 @@
 # Row-major numeric grid / 行列の共通データ
 
 `ascii-artist-figure/1` の `kind=grid` は 1..64 行・列の有限数値を正本とする。
-上から下に行、左から右に列。空・不揃い・bool・null・非有限値・
-JSON の安全な整数範囲外は拒否。座標や高さの意味を推定しない。
+上から下に行、左から右に列。空・不揃い・bool・非有限値・
+JSON の安全な整数範囲外は拒否。null は `items` に明示対応がある場合だけ未観測として保持する。
+座標や高さの意味を推定しない。
 
 ~~~python
 from ascii_artist import make_figure, grid_text, figure_html
@@ -19,6 +20,8 @@ rows = figure["data"]["matrix"]
 `items` は任意。指定時は全セルの値を被覆し、一意の ASCII 1文字と
 #RRGGBB 色を持つ。文字・色は投影で、原データとは独立。
 指定なしの連続数値は数値テキストで出力する。近似値をカテゴリへ勝手に丸めない。
+
+欠測セルを含む模式図も既存の grid/panel を使う。`items` に `{"value": null, "char": "?", "color": "#334155", "label": "未観測"}` を明示すれば、行列の null はゼロに置換されず、SVG は同色でも斜線で区別する。`data-grid-value="null"` と文字投影は元の欠測を保つ。数値のみの処理や3D高さに欠測を直接渡すことは意味しない。欠測の除外・補間・集計は提供元または利用側の責務。
 
 PythDRagoras の既存 SVD / LittleBit による近似は呼出側で評価してから
 復元配列を渡す。近似と完全復元は区別する。DRAgoWing へは同じ rows を

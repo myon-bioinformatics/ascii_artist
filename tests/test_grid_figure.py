@@ -77,6 +77,37 @@ class GridTests(unittest.TestCase):
             with self.subTest(data=data), self.assertRaises(ValueError):
                 aa.validate_grid(data)
 
+    def test_explicit_missing_palette_preserves_null_and_zero(self):
+        palette = [
+            {"value": 0, "char": "0", "color": "#334155"},
+            {"value": None, "char": "?", "color": "#334155", "label": "未観測"},
+        ]
+        data = {"matrix": [[None, 0, None]], "items": palette,
+                "cell_style": "blocks", "column_labels": ["null", "0", "null"],
+                "show_values": True}
+        figure = aa.make_figure("grid", **data)
+        before = copy.deepcopy(figure)
+        self.assertEqual(aa.grid_text(data), "?0?")
+        self.assertEqual(aa.grid_from_text("?0?", items=palette)["data"]["matrix"], [[None, 0, None]])
+        body = "\n".join(aa.figure_markdown(figure).splitlines()[1:-1])
+        self.assertEqual(aa.parse_figure_json(body), figure)
+        page = aa.figure_fence_html(body)
+        self.assertEqual(Cells(page).cells, [(0, 0, "null", "#334155"),
+                                              (0, 1, "0", "#334155"),
+                                              (0, 2, "null", "#334155")])
+        self.assertEqual(page.count("data-grid-missing="), 2)
+        self.assertIn(">null</text>", page)
+        self.assertNotIn("None", page)
+        panel = aa.figure_html(aa.make_figure("panel", title="比較", figures=[figure, figure]))
+        self.assertEqual(panel.count("data-grid-missing="), 4)
+        self.assertNotIn("url(#", panel)
+        self.assertEqual(figure, before)
+        for invalid in ({"matrix": [[None]]}, {"matrix": [[None]], "items": palette[:1]},
+                        {"matrix": [[0]], "items": palette + [dict(palette[1], char="X")]},
+                        {"matrix": [[None]], "colors": [["#334155"]]}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                aa.validate_grid(invalid)
+
     def test_explicit_colors_labels_and_panel(self):
         matrix = [[1.25, -2.5], [0, 4]]
         colors = [["#102030", "#ffffff"], ["#cccccc", "#338855"]]

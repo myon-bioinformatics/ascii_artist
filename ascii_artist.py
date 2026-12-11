@@ -2437,7 +2437,7 @@ def _grid_items(items):
     result, values, chars = [], set(), set()
     for raw in items:
         _figure_fields(raw, ("value", "char", "color"), ("label", "note"))
-        value = _grid_number(raw["value"])
+        value = None if raw["value"] is None else _grid_number(raw["value"])
         char, color = raw["char"], raw["color"]
         if type(char) is not str or len(char) != 1 or not 32 <= ord(char) <= 126:
             raise ValueError("grid char must be one printable ASCII character")
@@ -2456,7 +2456,7 @@ def _grid_items(items):
 
 
 def validate_grid(spec):
-    """Detached row-major numeric matrix; row zero at top, no inferred meaning."""
+    """Detached row-major numeric matrix; explicitly mapped null means unobserved."""
     return _validate_grid(spec, limit=64)
 
 
@@ -2473,7 +2473,7 @@ def _validate_grid(spec, *, limit):
     for row in raw:
         if type(row) is not list or len(row) != width:
             raise ValueError("grid matrix must be rectangular")
-        matrix.append([_grid_number(v) for v in row])
+        matrix.append([None if v is None and "items" in spec else _grid_number(v) for v in row])
     result = {"matrix": matrix}
     for key, length in (("title", 120), ("caption", 240)):
         if key in spec:
@@ -2598,23 +2598,36 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
         for x, value in enumerate(row):
             item = items.get(value, {})
             color = data["colors"][y][x] if "colors" in data else item.get("color", "#eeeeee")
-            label = " · ".join(str(v) for v in (value, item.get("label"), item.get("note"))
+            shown = "null" if value is None else str(value)
+            label = " · ".join(str(v) for v in (shown, item.get("label"), item.get("note"))
                                if v is not None and v != "")
             left = label_width + x * step
             geometry = (f'x="{left+gap/2:.5g}" y="{top+gap/2:.5g}" width="{step-gap:.5g}" '
                         f'height="{1-gap:.5g}" rx=".12"' if blocks else
                         f'x="{left}" y="{top}" width="1" height="1"')
             cells.append(f'<rect data-grid-row="{y}" data-grid-column="{x}" '
-                         f'data-grid-value="{esc(str(value), quote=True)}" '
+                         f'data-grid-value="{esc(shown, quote=True)}" '
                          f'{geometry} fill="{color}">'
                          + '<title>' + esc(label) + '</title></rect>')
-            if data.get("show_values"):
-                shown = str(value)
-                # Keep exact labels, shrink long labels; the numeric text
-                # and title remain available even for tiny cells.
-                size = min(.5, 1.35 / max(1, len(shown)))
+            if value is None or data.get("show_values"):
                 rgb = bytes.fromhex(color[1:])
                 ink = "#ffffff" if 299*rgb[0]+587*rgb[1]+114*rgb[2] < 140000 else "#111111"
+            if value is None:
+                # Fixed, inset hatch segments: no SVG pattern IDs or shared state.
+                # Missing is distinct even when its palette color equals numeric zero.
+                cell_width = step - gap
+                x0, y0 = left + gap/2, top + gap/2
+                segments = " ".join(
+                    f"M{x0+a*cell_width:.5g} {y0+b*(1-gap):.5g} "
+                    f"L{x0+c*cell_width:.5g} {y0+e*(1-gap):.5g}"
+                    for a, b, c, e in ((.12,.38,.38,.12),(.12,.72,.72,.12),
+                                       (.28,.88,.88,.28),(.62,.88,.88,.62)))
+                cells.append(f'<path data-grid-missing="" d="{segments}" fill="none" '
+                             f'stroke="{ink}" stroke-opacity=".28" stroke-width=".05" '
+                             'aria-hidden="true" pointer-events="none"/>')
+            if data.get("show_values"):
+                # Keep exact labels and the numeric text in title.
+                size = .45 if value is None and blocks else min(.5, 1.35 / max(1, len(shown)))
                 cells.append(f'<text x="{left+step/2}" y="{top+.5}" font-size="{size:.5g}" '
                              f'fill="{ink}" text-anchor="middle" dominant-baseline="central">'
                              + esc(shown) + '</text>')
@@ -2658,7 +2671,7 @@ def grid_html(spec):
     text = '<pre style="overflow:auto">' + esc(grid_text(data)) + '</pre>'
     if blocks:
         if data.get("items"):
-            body += _color_legend_html((item["color"], item.get("label") or str(item["value"]))
+            body += _color_legend_html((item["color"], item.get("label") or ("null" if item["value"] is None else str(item["value"])))
                                        for item in data["items"])
         text = '<details><summary>Text</summary>' + text + '</details>'
     caption = ('<p>' + esc(data["caption"]) + '</p>') if data.get("caption") else ""

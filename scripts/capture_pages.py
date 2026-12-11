@@ -878,6 +878,39 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def assert_missing_grid_panel(page, platform_adapter) -> None:
+    """Exercise the same panel/grid path in memory; no new screenshot or page."""
+    import pysaiyanweboo as ui
+
+    palette = [{"value": 0, "char": "0", "color": "#334155"},
+               {"value": None, "char": "?", "color": "#334155", "label": "未観測"}]
+    figures = [art.make_figure("grid", title=title, matrix=[values], items=palette,
+                              cell_style="blocks", column_labels=labels)
+               for title, values, labels in (
+                   ("変更前（模式）", [0]*6, ["0"]*6),
+                   ("変更後（模式）", [None, 0, 0, 0, 0, None], ["null", "0", "0", "0", "0", "null"]))]
+    panel = art.figure_html(art.make_figure("panel", title="欠測と観測値", figures=figures))
+    for theme in ("github-like", "modern"):
+        for width in (320, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.set_content(ui.render_document(title="欠測と観測値", theme=theme,
+                trusted_html='<main class="ui-page">' + panel + '</main>',
+                css=ui.core_css(theme=theme)))
+            page.evaluate("document.fonts.ready")
+            grids = page.locator(".ascii-artist-grid")
+            assert grids.count() == 2
+            assert grids.first.locator("[data-grid-missing]").count() == 0
+            assert grids.last.locator("[data-grid-missing]").count() == 2
+            assert grids.last.locator("rect[data-grid-value]").evaluate_all(
+                "els => els.map(e => e.dataset.gridValue)") == ["null", "0", "0", "0", "0", "null"]
+            assert grids.last.locator("[data-grid-column-label]").all_text_contents() == [
+                "null", "0", "0", "0", "0", "null"]
+            receipt = platform_adapter.layout_checkpoint(page, [".ascii-artist-panel > figcaption"],
+                                                          targets=[], duration_ms=100)
+            assert receipt["ok"], receipt
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1070,6 +1103,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_card_diagrams(page)
                 capture_minimal_diagnostics(page, results, platform_adapter)
                 assert_status_grid(page, platform_adapter, results)
+                assert_missing_grid_panel(page, platform_adapter)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):
