@@ -6,6 +6,7 @@ on:
   pull_request:
   schedule:
     - cron: "25 19 * * *" # Existing follow-main schedule
+    - cron: "25 0-18,20-23 * * *"  # 📜 hourly: follow main only when the parent's AGENTS.md template moved
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -14,7 +15,7 @@ jobs:
   python-result-parity:
     name: Python result parity
     needs: [follow-main, resolve-vendor]
-    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.resolve-vendor.result == 'success') }}
+    if: ${{ (!cancelled() && (github.event_name != 'schedule' || needs.resolve-vendor.result == 'success')) && (github.event.schedule != '25 0-18,20-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}
     permissions:
       contents: read
     runs-on: ubuntu-26.04
@@ -35,7 +36,7 @@ jobs:
     permissions:
       contents: read
     needs: [changes, follow-main]
-    if: ${{ !cancelled() && ((github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name != 'schedule' && needs.changes.outputs.product_changed == 'true')) }}
+    if: ${{ (!cancelled() && ((github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name != 'schedule' && needs.changes.outputs.product_changed == 'true'))) && (github.event.schedule != '25 0-18,20-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -91,7 +92,7 @@ jobs:
 
   changes:
     name: Change detection
-    if: github.event_name != 'schedule'
+    if: ${{ (github.event_name != 'schedule') && github.event.schedule != '25 0-18,20-23 * * *' }}
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-change-detection.yml@main
 
   test:
@@ -99,7 +100,7 @@ jobs:
     permissions:
       contents: read
     needs: [changes, follow-main, resolve-vendor]
-    if: ${{ !cancelled() && needs.resolve-vendor.result == 'success' }}
+    if: ${{ (!cancelled() && needs.resolve-vendor.result == 'success') && (github.event.schedule != '25 0-18,20-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -194,7 +195,7 @@ jobs:
 
   actionlint:
     needs: changes
-    if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.changes.result != 'success' || needs.changes.outputs.workflow_changed != 'false') }}
+    if: ${{ (!cancelled() && github.event_name != 'schedule' && (needs.changes.result != 'success' || needs.changes.outputs.workflow_changed != 'false')) && github.event.schedule != '25 0-18,20-23 * * *' }}
     permissions:
       contents: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-actionlint.yml@main
@@ -203,7 +204,7 @@ jobs:
 
   failure-identity:
     needs: [changes, follow-main, resolve-vendor, test, vendor-locked, actionlint, python-result-parity, runtime, portability, pages-after-follow]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}
+    if: ${{ (!cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure'))) && (github.event.schedule != '25 0-18,20-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}
     permissions:
       contents: read
       actions: read
@@ -221,7 +222,7 @@ jobs:
     permissions:
       contents: read
     needs: [changes, follow-main]
-    if: ${{ !cancelled() && ((github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name != 'schedule' && needs.changes.outputs.product_changed == 'true')) }}
+    if: ${{ (!cancelled() && ((github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name != 'schedule' && needs.changes.outputs.product_changed == 'true'))) && (github.event.schedule != '25 0-18,20-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -320,7 +321,7 @@ jobs:
 
   runtime:
     needs: [changes, follow-main, resolve-vendor]
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && (github.event_name != 'schedule' || needs.resolve-vendor.result == 'success') }}
+    if: ${{ (!cancelled() && github.event_name != 'pull_request' && (github.event_name != 'schedule' || needs.resolve-vendor.result == 'success')) && (github.event.schedule != '25 0-18,20-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}
     permissions:
       contents: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-stdlib-runtime.yml@main
@@ -334,7 +335,7 @@ jobs:
 
   portability:
     needs: [follow-main, resolve-vendor]
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && (github.event_name != 'schedule' || needs.resolve-vendor.result == 'success') }}
+    if: ${{ (!cancelled() && github.event_name != 'pull_request' && (github.event_name != 'schedule' || needs.resolve-vendor.result == 'success')) && (github.event.schedule != '25 0-18,20-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}
     permissions:
       contents: read
     name: Locked development (${{ matrix.os }})
@@ -389,6 +390,7 @@ jobs:
     permissions:
       contents: write
     with:
+      agents-check-cron: "25 0-18,20-23 * * *"
       node-version: "26.15.0"
       junit-report: true
       check: python scripts/ci_checks.py follow-main-check
@@ -396,7 +398,7 @@ jobs:
   # Reuse the existing Pages workflow only for an actual scheduled update.
   pages-after-follow:
     needs: [follow-main, resolve-vendor]
-    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.resolve-vendor.result == 'success' && needs.follow-main.outputs.result-commit-sha != github.sha }}
+    if: ${{ (!cancelled() && github.event_name == 'schedule' && needs.resolve-vendor.result == 'success' && needs.follow-main.outputs.result-commit-sha != github.sha) && (github.event.schedule != '25 0-18,20-23 * * *' || needs.follow-main.outputs.result-commit-sha != '') }}
     uses: ./.github/workflows/pages.yml
     permissions:
       contents: read
