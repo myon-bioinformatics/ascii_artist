@@ -582,20 +582,6 @@ class AsciiArtistTests(unittest.TestCase):
         self.assertIn("# Root", rendered)
         self.assertIn("## Child A", rendered)
 
-    def test_inventory_reports_roots_leaves_layers_and_depth(self):
-        value = ascii_artist.diagram(
-            ["a", "b", "c", "d"],
-            [("a", "b"), ("a", "c"), ("c", "d")],
-        )
-        report = ascii_artist.inventory(value)
-        self.assertEqual(report["nodes"], 4)
-        self.assertEqual(report["edges"], 3)
-        self.assertEqual(report["roots"], ["a"])
-        self.assertEqual(report["leaves"], ["b", "d"])
-        self.assertEqual(report["layers"], [["a"], ["b", "c"], ["d"]])
-        self.assertEqual(report["max_depth"], 3)
-        self.assertTrue(report["is_dag"])
-
     def test_subset_parsers_reject_unsupported_lines(self):
         with self.assertRaises(ValueError):
             ascii_artist.from_mermaid("flowchart TD\n    a ==> b")

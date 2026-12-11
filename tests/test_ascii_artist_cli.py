@@ -59,7 +59,6 @@ def test_flow_tree_templates(run):
 @pytest.mark.parametrize("target,expected", [
     ("json", lambda d: aa.to_json(d)), ("mermaid", aa.to_mermaid), ("dot", aa.to_dot),
     ("outline", aa.to_markdown_outline), ("render", lambda d: aa.render_diagram(d, charset="ascii")),
-    ("inventory", lambda d: __import__("json").dumps(aa.inventory(d), ensure_ascii=False, indent=2)),
 ])
 def test_convert_targets(run, target, expected):
     d = aa.from_json(_diagram_json())
@@ -82,6 +81,7 @@ def test_convert_sources_roundtrip(run, tmp_path, source, writer):
 
 @pytest.mark.parametrize("argv", [[], ["bogus"], ["square"], ["square", "x"], ["square", "2", "--ch", "#"],
                                   ["convert", "--from", "json"], ["convert", "--from", "xml", "--to", "json"],
+                                  ["convert", "--from", "json", "--to", "inventory"],
                                   ["box", "--style", "fancy"], ["template", "no-such"], ["flow"]])
 def test_usage_errors_exit_2(run, argv):
     rc, out, err = run(argv)
@@ -166,10 +166,12 @@ def test_documented_public_api_matches_all():
     assert sorted(re.findall(r"`([A-Za-z0-9_]+)(?:\(\))?`", section)) == sorted(aa.__all__)
 
 
-def test_public_api_unchanged():
+def test_public_api_contract():
     assert "main" not in aa.__all__
-    # Existing exports remain; card-flow migration adds six APIs, banner/table add three.
-    original = {'from_dict', 'to_markdown_outline', 'to_adjacency', 'to_dot', 'UNSUPPORTED', 'to_edges', 'from_dot', 'to_mermaid', 'Node', 'Diagram', 'from_edges', 'from_mermaid', 'SUPPORTED', 'inventory', 'from_markdown_outline', 'render_diagram', 'generate_diamond', 'from_adjacency', 'diagram', 'to_dict', 'branch', 'render_prompt_ascii', 'flow', 'from_json', 'generate_triangle', 'to_json', 'generate_box', 'list_templates', 'get_template', 'Edge', 'generate_square', 'tree'}
+    # Generic topology statistics were transferred to ONTO; no compatibility alias.
+    assert not hasattr(aa, "inventory")
+    # Other exports remain unchanged.
+    original = {'from_dict', 'to_markdown_outline', 'to_adjacency', 'to_dot', 'UNSUPPORTED', 'to_edges', 'from_dot', 'to_mermaid', 'Node', 'Diagram', 'from_edges', 'from_mermaid', 'SUPPORTED', 'from_markdown_outline', 'render_diagram', 'generate_diamond', 'from_adjacency', 'diagram', 'to_dict', 'branch', 'render_prompt_ascii', 'flow', 'from_json', 'generate_triangle', 'to_json', 'generate_box', 'list_templates', 'get_template', 'Edge', 'generate_square', 'tree'}
     additions = {"validate_flow", "flow_html", "flow_mermaid", "flow_document", "flow_css", "patch_flow",
                  "flow_markdown", "flow_fence_html", "flow_fragment_css",
                  "import_flow_workspace", "validate_flow_workspace", "read_flow_workspace",
