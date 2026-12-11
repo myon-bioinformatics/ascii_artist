@@ -274,7 +274,7 @@ def test_shared_failure_handoff_declarations():
     # Repository-specific expectations using the existing shared job reader.
     job = fleet.workflow_job(ROOT, "failure-identity")
     assert "    needs: [changes, follow-main, resolve-vendor, test, vendor-locked, actionlint, python-result-parity, runtime, portability, pages-after-follow]" in job
-    assert "    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.product_changed == 'true' || contains(needs.*.result, 'failure')) }}" in job
+    assert "    if: ${{ !cancelled() && ((github.event_name != 'pull_request' || needs.changes.outputs.product_changed == 'true') && github.event.schedule != '25 0-18,20-23 * * *' || contains(needs.*.result, 'failure')) }}" in job
     assert "      producer-failed: ${{ contains(needs.*.result, 'failure') }}" in job
     assert "      contents: read" in job
     assert "      actions: read" in job
@@ -284,7 +284,7 @@ def test_canonical_ci_keeps_schedule_and_failure_evidence():
     import yaml
     ci = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
     jobs = ci["jobs"]
-    assert ci["on"]["schedule"] == [{"cron": "25 19 * * *"}]
+    assert ci["on"]["schedule"] == [{"cron": "25 19 * * *"}, {"cron": "25 0-18,20-23 * * *"}]
     assert "workflow_dispatch" not in ci["on"]
     assert jobs["changes"]["if"] == "github.event_name != 'schedule'"
     assert "github.event_name != 'schedule'" in jobs["actionlint"]["if"]
