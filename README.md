@@ -249,12 +249,13 @@ All converters pass through the same \`Diagram\` IR instead of converting
 formats pairwise.
 
 \`\`\`text
-JSON --------\
-edge list ----\
-adjacency ------> Diagram IR ------> ASCII / Unicode
-Mermaid -------/       |            Mermaid
-DOT ----------/        |            DOT
-Markdown outline
+JSON / edge list / adjacency / Mermaid / DOT / Markdown outline
+                             |
+                             v
+                         Diagram IR
+                             |
+                             v
+JSON / Mermaid / DOT / Markdown outline / ASCII / Unicode
 \`\`\`
 
 Generic DAG topology statistics (roots, leaves, layers, depth and relation counts)
