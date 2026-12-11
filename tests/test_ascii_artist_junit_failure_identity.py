@@ -137,7 +137,7 @@ def test_junit_preflight_rejects_invalid_xml(raw):
 
 
 def test_junit_provider_rejects_old_string_input():
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError, match="ElementTree root"):
         xprobe.cases_from_junit("<testsuite/>")
 
 
