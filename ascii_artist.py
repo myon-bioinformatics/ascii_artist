@@ -2723,12 +2723,27 @@ def grid_html(spec):
             + text + caption + '</figure>')
 
 
+# Geometry is illustrative, not proportional to cardinality. The first two
+# relations are inclusive predicates; the other five distinguish RCC-5
+# relations on nonempty sets. A and B keep their roles in every diagram.
+_SET_RELATIONS = {
+    "intersects": (((59, 48, 36, 36, 39), (101, 48, 36, 36, 121)), "A ∩ B ≠ ∅"),
+    "contains_all": (((80, 48, 68, 40, 27), (80, 48, 36, 22, 80)), "B ⊆ A"),
+    "equal": (((80, 48, 39, 39, 68), (80, 48, 39, 39, 92)), "A = B"),
+    "proper_subset": (((80, 48, 20, 20, 80), (80, 48, 40, 40, 109)), "A ⊊ B"),
+    "proper_superset": (((80, 48, 40, 40, 51), (80, 48, 20, 20, 80)), "A ⊋ B"),
+    "overlap": (((59, 48, 36, 36, 39), (101, 48, 36, 36, 121)),
+                "A ∩ B ≠ ∅; A ⊄ B; B ⊄ A"),
+    "disjoint": (((40, 48, 29, 29, 40), (120, 48, 29, 29, 120)), "A ∩ B = ∅"),
+}
+
+
 def _validate_set_relation(spec):
     """An explicitly selected, non-quantitative two-set schematic."""
     _figure_fields(spec, ("title", "a", "b", "relation"), ("caption",))
     result = {key: _flow_label(spec[key], length=120) for key in ("title", "a", "b")}
     result["relation"] = _axis_choice(spec["relation"],
-                                      ("intersects", "contains_all"), "set relation")
+                                      tuple(_SET_RELATIONS), "set relation")
     if "caption" in spec:
         result["caption"] = _flow_label(spec["caption"], required=False)
     return result
@@ -2737,18 +2752,15 @@ def _validate_set_relation(spec):
 def _set_relation_html(spec):
     data = _validate_set_relation(spec)
     esc = html.escape
-    if data["relation"] == "intersects":
-        geometry = ((59, 48, 36, 36, 39), (101, 48, 36, 36, 121))
-        formula = "A ∩ B ≠ ∅"
-    else:
-        geometry = ((80, 48, 68, 40, 27), (80, 48, 36, 22, 80))
-        formula = "B ⊆ A"
+    geometry, formula = _SET_RELATIONS[data["relation"]]
     shapes, marks = [], []
     for key, (cx, cy, rx, ry, x), color in zip(
             ("a", "b"), geometry, ("#318ca8", "#27865e")):
+        # Equal sets have identical outlines; a dashed B outline exposes both.
+        dash = ' stroke-dasharray="4 3"' if key == "b" and data["relation"] == "equal" else ""
         shapes.append(f'<ellipse data-set-role="{key}" cx="{cx}" cy="{cy}" '
                       f'rx="{rx}" ry="{ry}" fill="{color}" fill-opacity=".15" '
-                      f'stroke="{color}" stroke-width="2"/>')
+                      f'stroke="{color}" stroke-width="2"{dash}/>')
         marks.append(f'<text x="{x}" y="48" text-anchor="middle" '
                      f'dominant-baseline="middle" fill="currentColor">{key.upper()}</text>')
     caption = '<p>' + esc(data["caption"]) + '</p>' if data.get("caption") else ""
