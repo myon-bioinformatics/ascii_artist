@@ -321,6 +321,16 @@ class RepositoryDiagnosticsTests(unittest.TestCase):
 
 # ──── pages capture: screenshot content and offscreen targets (scripts/capture_pages.py, no browser) ────
 
+def test_status_grid_statistics_uses_canonical_numeric_summary():
+    rows = capture_pages.status_grid_sample()["figure"]["data"]["matrix"]
+    before = [row[:] for row in rows]
+    assert capture_pages.status_grid_statistics(rows) == (("8条件", "56件", "72件"), 72)
+    assert capture_pages.status_grid_statistics([[0, 0]]) == (("1条件", "0件", "2件"), 2)
+    assert rows == before
+    with pytest.raises(ValueError):
+        capture_pages.status_grid_statistics([[1], [0, 1]])
+
+
 def test_sample_uses_real_renderer_and_escapes_html(tmp_path):
     text = capture_pages.write_sample(tmp_path)
     assert "Request <&>" in text and "Parse" in text and "Render" in text and "Done" in text

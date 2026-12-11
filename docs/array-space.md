@@ -52,6 +52,7 @@ HTML/Markdownの64×64制限は変更しない。出力ピクセル寸法は1..8
 ~~~python
 from ascii_artist import make_figure, figure_html
 from pysaiyanweboo import stat_tiles, card
+from sakanalytics import matrix_summary
 
 rows = [[0] + [1] * 7 + [0] for _ in range(8)]
 grid = make_figure("grid", title="観測地点", matrix=rows,
@@ -62,15 +63,17 @@ grid = make_figure("grid", title="観測地点", matrix=rows,
                        {"value": 0, "char": ".", "color": "#16a34a", "label": "正常・復元"},
                        {"value": 1, "char": "!", "color": "#d97706", "label": "異常注入・検出確認"},
                    ])
-stats = stat_tiles((("画面・テーマ・方向", f"{len(rows)}条件"),
-                    ("意図的な異常", f"{sum(row.count(1) for row in rows)}件"),
-                    ("全観測地点", f"{sum(map(len, rows))}件")))
+summary = matrix_summary(rows)
+flagged = next((row["count"] for row in summary["frequencies"] if row["value"] == 1), 0)
+stats = stat_tiles((("画面・テーマ・方向", f'{summary["shape"][0]}条件'),
+                    ("意図的な異常", f"{flagged}件"),
+                    ("全観測地点", f'{summary["cells"]["total"]}件')))
 fragment = card(title="ブラウザ変異検査の構成（例）",
                 trusted_html=stats + figure_html(grid))
 # fragment を既存の PSWB render_document / ページのコンテナに渡す。
 ~~~
 
-描画条件や異常の意味・集計の正本は利用側の検査証跡である。
+集計は SakAnalytics の matrix_summary()（#154、96a675e）へ譲渡する。利用側の検査証跡が観測と異常の意味の正本であり、ascii_artist.py は単一ファイルの描画・入力境界検証だけを維持する。
 配色はカテゴリを表すだけで、観測の成功を推定しない。
 
 ### 列ラベルの受け入れ検査と責務

@@ -514,6 +514,18 @@ def status_grid_sample() -> dict:
     }
 
 
+def status_grid_statistics(rows):
+    """Use canonical numeric summaries; this adapter only selects fixture labels."""
+    from scripts.ascii_artist_support import cli_args
+
+    sak = cli_args.load_vendored("ascii_artist_saka_metrics", ROOT / "vendor/saka_metrics.py")
+    summary = sak.matrix_summary(rows, max_rows=64, max_columns=64)
+    flagged = next((entry["count"] for entry in summary["frequencies"]
+                    if entry["value"] == 1), 0)
+    return (f'{summary["shape"][0]}条件', f"{flagged}件",
+            f'{summary["cells"]["total"]}件'), summary["cells"]["total"]
+
+
 def assert_status_grid(page, platform_adapter, results: Path) -> None:
     """Check glyph geometry, solid-colour contrast and exact matrix identity."""
     import pysaiyanweboo
@@ -523,8 +535,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
     sample = status_grid_sample()
     grid = art.validate_figure(sample["figure"])
     rows, labels = grid["data"]["matrix"], grid["data"]["row_labels"]
-    counts = (f"{len(rows)}条件", f"{sum(row.count(1) for row in rows)}件",
-              f"{sum(map(len, rows))}件")
+    counts, total_cells = status_grid_statistics(rows)
     stats = pysaiyanweboo.stat_tiles(tuple(zip(sample["stat_labels"], counts)))
     figure = "figure.ascii-artist-grid"
     label_selector = figure + " [data-grid-row-label]"
@@ -597,7 +608,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                 evidence.append(case)
                 record()
                 assert page.locator(".ui-stat-value").all_text_contents() == list(counts)
-                expect(page.locator(cell_selector)).to_have_count(sum(map(len, rows)))
+                expect(page.locator(cell_selector)).to_have_count(total_cells)
                 assert page.locator(label_selector).all_text_contents() == labels
                 assert page.locator(column_selector).all_text_contents() == columns
                 assert page.locator(cell_selector).evaluate_all(
