@@ -152,6 +152,13 @@ def assert_card_diagrams(page):
                                    "mutation-comparison.json", "batch-comparison.json", "compact-roles.json",
                                    "evidence-reuse.json", "snapshot-transfer.json")]
     line_specs.append(("currency", composition_sample()["figures"]["currency"]))
+    line_specs.append(("labelled-cache-branches", art.make_figure(
+        "diagram", title="キャッシュ検査（模式）", layout="cards", connections="lines",
+        nodes=[{"id": n, "label": label} for n, label in
+               (("a", "キャッシュ"), ("b", "復元"), ("c", "直接探索"))],
+        rows=[["a"], ["b", "c"]],
+        edges=[{"source": "a", "target": "b", "label": "保存済み", "tone": "success"},
+               {"source": "a", "target": "c", "label": "未保存", "style": "dashed"}])))
     for filename, spec in line_specs:
         fragment = art.figure_html(spec)
         for theme in ("github-like", "modern"):
@@ -204,6 +211,11 @@ def assert_card_diagrams(page):
                 if width == 1280:
                     assert all(max(e[k] for k in ("x1", "y1", "x2", "y2")) <= 2
                                and e.get("branch", 0) <= 2 for e in errors), (filename, errors)
+                if filename == "labelled-cache-branches":
+                    labels = page.locator("[data-diagram-route-label]")
+                    assert labels.all_text_contents() == ["保存済み", "未保存"]
+                    assert all(label.is_visible() == (width == 1280) for label in labels.all())
+                    assert page.locator('[data-diagram-line-target="c"]').get_attribute("stroke-dasharray") == "5 4"
                 if filename == "currency":
                     rail = page.locator("[data-diagram-shared-line]")
                     expect(rail).to_have_count(1)
@@ -878,6 +890,82 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def assert_cell_label_panel(page, platform_adapter) -> None:
+    """Observe native cell labels through the existing browser capture lane."""
+    import pysaiyanweboo as ui
+
+    palette = [{"value": 0, "char": "M", "label": "MISS", "color": "#697589"},
+               {"value": 1, "char": "H", "label": "HIT", "color": "#32834a"}]
+    rows = [[0, 1, 0, 1, 0, 1], [1, 0, 0, 0, 1, 1]]
+    figures = [art.make_figure("grid", title=title, matrix=[row], items=palette,
+                              cell_style="blocks", show_labels=True)
+               for title, row in zip(("正常な再生成", "連続したMISS"), rows)]
+    panel = art.figure_html(art.make_figure("panel", title="キャッシュ状態（模式）",
+                                           columns=1, figures=figures))
+    for theme in ("github-like", "modern"):
+        for width in (320, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.set_content(ui.render_document(title="キャッシュ状態", theme=theme,
+                trusted_html='<main class="ui-page">' + panel + '</main>',
+                css=ui.core_css(theme=theme)))
+            page.evaluate("document.fonts.ready")
+            grids = page.locator(".ascii-artist-grid")
+            assert grids.count() == 2
+            for i, row in enumerate(rows):
+                grid = grids.nth(i)
+                labels = grid.locator("[data-grid-cell-label]")
+                assert labels.all_text_contents() == [palette[v]["label"] for v in row]
+                assert grid.locator("rect[data-grid-value]").evaluate_all(
+                    "els => els.map(e => +e.dataset.gridValue)") == row
+                assert labels.evaluate_all("""els => els.every(e => {
+                    const box = e.getBBox(), cell = e.ownerSVGElement.querySelector(
+                        'rect[data-grid-column="' + e.dataset.gridCellLabel.split(',')[1] + '"]'
+                    ).getBBox();
+                    const scale = e.getScreenCTM();
+                    return Number.parseFloat(getComputedStyle(e).fontSize) * Math.abs(scale.a) >= 12
+                        && box.x >= cell.x && box.x + box.width <= cell.x + cell.width
+                        && box.y >= cell.y && box.y + box.height <= cell.y + cell.height;
+                })""")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            receipt = platform_adapter.layout_checkpoint(page, [".ascii-artist-panel > figcaption"],
+                                                          targets=[], duration_ms=100)
+            assert receipt["ok"], receipt
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
+def assert_missing_grid_panel(page, platform_adapter) -> None:
+    """Exercise the same panel/grid path in memory; no new screenshot or page."""
+    import pysaiyanweboo as ui
+
+    palette = [{"value": 0, "char": "0", "color": "#334155"},
+               {"value": None, "char": "?", "color": "#334155", "label": "未観測"}]
+    figures = [art.make_figure("grid", title=title, matrix=[values], items=palette,
+                              cell_style="blocks", column_labels=labels)
+               for title, values, labels in (
+                   ("変更前（模式）", [0]*6, ["0"]*6),
+                   ("変更後（模式）", [None, 0, 0, 0, 0, None], ["null", "0", "0", "0", "0", "null"]))]
+    panel = art.figure_html(art.make_figure("panel", title="欠測と観測値", figures=figures))
+    for theme in ("github-like", "modern"):
+        for width in (320, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.set_content(ui.render_document(title="欠測と観測値", theme=theme,
+                trusted_html='<main class="ui-page">' + panel + '</main>',
+                css=ui.core_css(theme=theme)))
+            page.evaluate("document.fonts.ready")
+            grids = page.locator(".ascii-artist-grid")
+            assert grids.count() == 2
+            assert grids.first.locator("[data-grid-missing]").count() == 0
+            assert grids.last.locator("[data-grid-missing]").count() == 2
+            assert grids.last.locator("rect[data-grid-value]").evaluate_all(
+                "els => els.map(e => e.dataset.gridValue)") == ["null", "0", "0", "0", "0", "null"]
+            assert grids.last.locator("[data-grid-column-label]").all_text_contents() == [
+                "null", "0", "0", "0", "0", "null"]
+            receipt = platform_adapter.layout_checkpoint(page, [".ascii-artist-panel > figcaption"],
+                                                          targets=[], duration_ms=100)
+            assert receipt["ok"], receipt
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1070,6 +1158,8 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_card_diagrams(page)
                 capture_minimal_diagnostics(page, results, platform_adapter)
                 assert_status_grid(page, platform_adapter, results)
+                assert_missing_grid_panel(page, platform_adapter)
+                assert_cell_label_panel(page, platform_adapter)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):

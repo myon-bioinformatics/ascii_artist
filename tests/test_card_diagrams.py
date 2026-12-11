@@ -243,10 +243,9 @@ class CardDiagramTests(unittest.TestCase):
         self.assertNotIn("data-diagram-line-source", fragment)
         self.assertEqual(fragment.count("data-diagram-edge-source="), 2)
 
-    def test_line_fallback_for_crossing_labelled_or_nonadjacent_edges(self):
+    def test_line_fallback_for_crossing_ambiguous_or_nonadjacent_edges(self):
         for edges in (
             [{"source": "a", "target": "d"}, {"source": "b", "target": "c"}],
-            [{"source": "a", "target": "c", "label": "explicit label"}],
             [{"source": "a", "target": "e"}],
             [{"source": "a", "target": "c"}, {"source": "b", "target": "c", "label": "other"}],
             [],
@@ -260,6 +259,27 @@ class CardDiagramTests(unittest.TestCase):
             self.assertNotIn("data-diagram-line-source", fragment)
             self.assertNotIn("data-diagram-arrow-target", fragment)
             self.assertEqual(fragment.count("data-diagram-edge-source"), len(edges))
+
+    def test_unambiguous_labelled_fanout_keeps_routes_and_exact_relations(self):
+        edges = [{"source": "a", "target": "b", "label": "保存済み", "tone": "success"},
+                 {"source": "a", "target": "c", "label": "<未保存>", "style": "dashed"}]
+        spec = aa.make_figure("diagram", title="Cache", layout="cards", connections="lines",
+                              nodes=[{"id": n, "label": n} for n in "abc"],
+                              rows=[["a"], ["b", "c"]], edges=edges)
+        before = copy.deepcopy(spec)
+        fragment = aa.figure_html(spec)
+        tags = Tags(fragment).tags
+        pairs = [(a["data-diagram-line-source"], a["data-diagram-line-target"])
+                 for _, a in tags if "data-diagram-line-source" in a]
+        self.assertCountEqual(pairs, [("a", "b"), ("a", "c")])
+        self.assertEqual(fragment.count('data-diagram-route-label=""'), 2)
+        self.assertIn("&lt;未保存&gt;", fragment)
+        self.assertNotIn("<未保存>", fragment)
+        self.assertIn("a · 保存済み", fragment)
+        self.assertIn("a · &lt;未保存&gt;", fragment)
+        self.assertEqual(spec, before)
+        body = "\n".join(aa.figure_markdown(spec).splitlines()[1:-1])
+        self.assertEqual(aa.figure_fence_html(body), fragment)
 
     def test_line_modes_strict_and_compact_icons_are_escaped(self):
         spec = load_example("compact-roles.json")

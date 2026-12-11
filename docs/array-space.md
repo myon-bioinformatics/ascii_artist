@@ -2,8 +2,9 @@
 # Row-major numeric grid / 行列の共通データ
 
 `ascii-artist-figure/1` の `kind=grid` は 1..64 行・列の有限数値を正本とする。
-上から下に行、左から右に列。空・不揃い・bool・null・非有限値・
-JSON の安全な整数範囲外は拒否。座標や高さの意味を推定しない。
+上から下に行、左から右に列。空・不揃い・bool・非有限値・
+JSON の安全な整数範囲外は拒否。null は `items` に明示対応がある場合だけ未観測として保持する。
+座標や高さの意味を推定しない。
 
 ~~~python
 from ascii_artist import make_figure, grid_text, figure_html
@@ -19,6 +20,8 @@ rows = figure["data"]["matrix"]
 `items` は任意。指定時は全セルの値を被覆し、一意の ASCII 1文字と
 #RRGGBB 色を持つ。文字・色は投影で、原データとは独立。
 指定なしの連続数値は数値テキストで出力する。近似値をカテゴリへ勝手に丸めない。
+
+欠測セルを含む模式図も既存の grid/panel を使う。`items` に `{"value": null, "char": "?", "color": "#334155", "label": "未観測"}` を明示すれば、行列の null はゼロに置換されず、SVG は同色でも斜線で区別する。`data-grid-value="null"` と文字投影は元の欠測を保つ。数値のみの処理や3D高さに欠測を直接渡すことは意味しない。欠測の除外・補間・集計は提供元または利用側の責務。
 
 PythDRagoras の既存 SVD / LittleBit による近似は呼出側で評価してから
 復元配列を渡す。近似と完全復元は区別する。DRAgoWing へは同じ rows を
@@ -44,6 +47,29 @@ HTML/Markdownの64×64制限は変更しない。出力ピクセル寸法は1..8
 列ラベルはSVG内に原文のまま表示する。既定の文字サイズは14.4 CSS px相当で、短い列名は横書きとし、blocks形式の長い列名は文字を縮小せず複数行に折り返す。結合文字を分断せず、SVGのテキスト内容は原文と完全一致する。square形式では長い列名の90度回転を維持する。いずれも必要なヘッダー領域を確保する。HTMLでは必要時に行列領域だけを横スクロールし、ページ全体を横にはみ出させない。行列の値・行列添字・文字投影は変更しない。単独SVGの明示ピクセル寸法や外部での縮小時は、この実効文字サイズを保証しない。
 `items` の色・ラベルをそのまま凡例に再利用する。数値・配列順・ASCII投影は変えない。
 既定の正方形SVGは変わらない。blocksのHTMLには文字投影を折り畳んで残す。
+
+`show_labels=True` は blocks と items の組み合わせで、セル内に既存パレットの
+label を表示する。show_values との同時指定は拒否する。使用する各カテゴリに
+1〜32表示桁のラベルが必要。数値・null・ASCII文字は正本のまま、欠測の斜線も残る。
+16px相当の文字を縮めず必要なセル幅を確保し、HTMLは行列領域だけ横スクロールする。
+たとえばキャッシュの HIT/MISS、塩基配列、テストの状態などに同じ契約を使う。
+状態の意味や異常判定は観測を提供する側で決める。
+
+~~~python
+palette = [
+    {"value": 0, "char": "M", "label": "MISS", "color": "#697589"},
+    {"value": 1, "char": "H", "label": "HIT", "color": "#32834a"},
+]
+figures = [make_figure("grid", title=title, matrix=[row], items=palette,
+                       cell_style="blocks", show_labels=True, caption=caption)
+           for title, row, caption in (
+               ("正常な再生成（模式）", [0, 1, 0, 1, 0, 1], "異常候補なし"),
+               ("連続したMISS（模式）", [1, 0, 0, 0, 1, 1], "調査候補あり"))]
+panel = make_figure("panel", title="キャッシュ状態列", columns=1, figures=figures,
+                    caption="連続MISSは確定診断ではない。")
+~~~
+
+模式値であり、実測値ではない。
 
 次は観測証跡ではなく、8条件×9地点の表示例。実運用では観測データから
 行列と件数を作り、PSWBの既存 `stat_tiles` / `card` と組み合わせる。

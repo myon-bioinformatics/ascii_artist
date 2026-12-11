@@ -2170,16 +2170,23 @@ _CARD_DIAGRAM_LINE_CSS = """
     overflow:hidden !important;clip-path:inset(50%);white-space:nowrap;
     padding:0 !important
   }
+  .aa-diagram-route-row > div > section > [data-diagram-route-label] {
+    display:block !important
+  }
 }
 """
 
 
 def _card_diagram_routes(previous, following, incoming):
-    """Return only unambiguous, unlabeled edges between simple adjacent rows."""
+    """Return unambiguous edges between simple adjacent rows; labelled fan-in stays local."""
     if not previous or max(len(previous), len(following)) > 4:
         return []
     edges = [e for target in following for e in incoming[target]]
-    if not edges or any(e["source"] not in previous or e["label"] for e in edges):
+    if not edges or any(e["source"] not in previous for e in edges):
+        return []
+    # A label can sit inside its target card only when exactly one incoming
+    # edge reaches that target. Otherwise keep the full named local relations.
+    if any(e["label"] and len(incoming[e["target"]]) != 1 for e in edges):
         return []
     pairs = [(e["source"], e["target"]) for e in edges]
     if len(pairs) != len(set(pairs)):
@@ -2291,16 +2298,25 @@ def _card_diagram_html(data):
 
     def render_node(n, routed, *, tiles=False):
         identity = n["id"]
-        arrows = []
+        arrows, route_labels = [], []
         for edge in incoming[identity]:
             source = name(nodes[edge["source"]])
             relation = " · " + edge["label"] if edge["label"] else ""
-            fallback = (' class="aa-diagram-route-fallback"'
-                        if (edge["source"], identity, edge["label"]) in routed else "")
+            is_routed = (edge["source"], identity, edge["label"]) in routed
+            fallback = ' class="aa-diagram-route-fallback"' if is_routed else ""
             style = edge.get("style", "solid")
             tone = edge.get("tone", "neutral")
             color = "var(--ui-muted,inherit)" if tone == "neutral" else _CARD_DIAGRAM_TONES[tone]
             arrow = "⇣" if style == "dashed" else "↓"
+            if is_routed and edge["label"]:
+                # At wide widths the actual connector reaches this card.
+                # Keep the complete named edge accessible and visible on narrow
+                # screens; the wide label is a visual projection of that edge.
+                route_labels.append(
+                    '<span data-diagram-route-label="" aria-hidden="true" '
+                    'style="display:none;text-align:center;overflow-wrap:anywhere;'
+                    'font-size:.85em;color:' + color + ';margin-bottom:.3em">'
+                    + esc(edge["label"]) + '</span>')
             arrows.append(
                 '<div data-diagram-edge-source="' + esc(edge["source"], quote=True)
                 + '" data-diagram-edge-target="' + esc(identity, quote=True)
@@ -2356,7 +2372,7 @@ def _card_diagram_html(data):
             'overflow-wrap:anywhere;border:' + border
             + ';border-radius:.85rem;padding:' + (".35rem" if tiles else ".65rem")
             + ';background:' + background + '">'
-            + card
+            + "".join(route_labels) + card
             + (render_rows(n["rows"], tiles=n.get("density") == "tiles") if group else "")
             + "</section></div>"
         )
@@ -2437,7 +2453,7 @@ def _grid_items(items):
     result, values, chars = [], set(), set()
     for raw in items:
         _figure_fields(raw, ("value", "char", "color"), ("label", "note"))
-        value = _grid_number(raw["value"])
+        value = None if raw["value"] is None else _grid_number(raw["value"])
         char, color = raw["char"], raw["color"]
         if type(char) is not str or len(char) != 1 or not 32 <= ord(char) <= 126:
             raise ValueError("grid char must be one printable ASCII character")
@@ -2456,12 +2472,12 @@ def _grid_items(items):
 
 
 def validate_grid(spec):
-    """Detached row-major numeric matrix; row zero at top, no inferred meaning."""
+    """Detached row-major numeric matrix; explicitly mapped null means unobserved."""
     return _validate_grid(spec, limit=64)
 
 
 def _validate_grid(spec, *, limit):
-    _figure_fields(spec, ("matrix",), ("title", "caption", "items", "colors", "show_values",
+    _figure_fields(spec, ("matrix",), ("title", "caption", "items", "colors", "show_values", "show_labels",
                                       "row_labels", "column_labels", "cell_style"))
     raw = spec["matrix"]
     if type(raw) is not list or not 1 <= len(raw) <= limit:
@@ -2473,7 +2489,7 @@ def _validate_grid(spec, *, limit):
     for row in raw:
         if type(row) is not list or len(row) != width:
             raise ValueError("grid matrix must be rectangular")
-        matrix.append([_grid_number(v) for v in row])
+        matrix.append([None if v is None and "items" in spec else _grid_number(v) for v in row])
     result = {"matrix": matrix}
     for key, length in (("title", 120), ("caption", 240)):
         if key in spec:
@@ -2500,6 +2516,19 @@ def _validate_grid(spec, *, limit):
         if type(spec["show_values"]) is not bool:
             raise ValueError("show_values must be boolean")
         result["show_values"] = spec["show_values"]
+    if "show_labels" in spec:
+        if type(spec["show_labels"]) is not bool:
+            raise ValueError("show_labels must be boolean")
+        if spec["show_labels"]:
+            if (spec.get("show_values") or spec.get("cell_style") != "blocks"
+                    or "items" not in result):
+                raise ValueError("show_labels requires blocks and items, without show_values")
+            used = {v for row in matrix for v in row}
+            for item in result["items"]:
+                if item["value"] in used and (
+                        not item.get("label") or not 1 <= display_width(item["label"]) <= 32):
+                    raise ValueError("each displayed item needs a label of 1..32 display columns")
+        result["show_labels"] = spec["show_labels"]
     for key, count, axis in (("row_labels", len(matrix), "rows"),
                              ("column_labels", width, "columns")):
         if key in spec:
@@ -2550,6 +2579,12 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
     columns = data.get("column_labels", [])
     label_width = min(8, max(2, (max(map(len, labels)) + 1) // 2)) if labels else 0
     step = 2 if blocks else 1
+    show_labels = data.get("show_labels", False)
+    if show_labels:
+        # Preserve a 16px native font; longer categorical labels widen the
+        # existing block geometry rather than shrinking the text.
+        step = max(2, .5 * max(display_width(items[v]["label"])
+                              for row in data["matrix"] for v in row) + .5)
     gap = .16 if blocks else 0
     # Keep the font fixed. Blocks have enough width for short horizontal
     # lines; square cells retain rotation rather than one-character lines.
@@ -2598,31 +2633,52 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
         for x, value in enumerate(row):
             item = items.get(value, {})
             color = data["colors"][y][x] if "colors" in data else item.get("color", "#eeeeee")
-            label = " · ".join(str(v) for v in (value, item.get("label"), item.get("note"))
+            shown = "null" if value is None else str(value)
+            label = " · ".join(str(v) for v in (shown, item.get("label"), item.get("note"))
                                if v is not None and v != "")
             left = label_width + x * step
             geometry = (f'x="{left+gap/2:.5g}" y="{top+gap/2:.5g}" width="{step-gap:.5g}" '
                         f'height="{1-gap:.5g}" rx=".12"' if blocks else
                         f'x="{left}" y="{top}" width="1" height="1"')
             cells.append(f'<rect data-grid-row="{y}" data-grid-column="{x}" '
-                         f'data-grid-value="{esc(str(value), quote=True)}" '
+                         f'data-grid-value="{esc(shown, quote=True)}" '
                          f'{geometry} fill="{color}">'
                          + '<title>' + esc(label) + '</title></rect>')
-            if data.get("show_values"):
-                shown = str(value)
-                # Keep exact labels, shrink long labels; the numeric text
-                # and title remain available even for tiny cells.
-                size = min(.5, 1.35 / max(1, len(shown)))
+            if value is None or data.get("show_values") or show_labels:
                 rgb = bytes.fromhex(color[1:])
                 ink = "#ffffff" if 299*rgb[0]+587*rgb[1]+114*rgb[2] < 140000 else "#111111"
-                cells.append(f'<text x="{left+step/2}" y="{top+.5}" font-size="{size:.5g}" '
-                             f'fill="{ink}" text-anchor="middle" dominant-baseline="central">'
+            if value is None:
+                # Fixed, inset hatch segments: no SVG pattern IDs or shared state.
+                # Missing is distinct even when its palette color equals numeric zero.
+                cell_width = step - gap
+                x0, y0 = left + gap/2, top + gap/2
+                segments = " ".join(
+                    f"M{x0+a*cell_width:.5g} {y0+b*(1-gap):.5g} "
+                    f"L{x0+c*cell_width:.5g} {y0+e*(1-gap):.5g}"
+                    for a, b, c, e in ((.12,.38,.38,.12),(.12,.72,.72,.12),
+                                       (.28,.88,.88,.28),(.62,.88,.88,.62)))
+                cells.append(f'<path data-grid-missing="" d="{segments}" fill="none" '
+                             f'stroke="{ink}" stroke-opacity=".28" stroke-width=".05" '
+                             'aria-hidden="true" pointer-events="none"/>')
+            if data.get("show_values") or show_labels:
+                # Keep the original numeric/null identity in the rect/title.
+                # Labels are a categorical projection, never replacement data.
+                if show_labels:
+                    shown = item["label"]
+                    size = .5
+                    attrs = (f' data-grid-cell-label="{y},{x}" '
+                             'font-weight="600" pointer-events="none"')
+                else:
+                    size = .45 if value is None and blocks else min(.5, 1.35 / max(1, len(shown)))
+                    attrs = ""
+                cells.append(f'<text x="{left+step/2}" y="{top+.5}" font-size="{size:.5g}"'
+                             + attrs + f' fill="{ink}" text-anchor="middle" dominant-baseline="central">'
                              + esc(shown) + '</text>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" role="img" '
             f'aria-label="{esc(title, quote=True)}" viewBox="0 0 {view_width} {view_height}" '
             f'width="{pixel_width or view_width * scale}" '
             f'height="{pixel_height or view_height * scale}" '
-            f'style="max-width:{"none" if columns else "100%"};height:auto;display:block" '
+            f'style="max-width:{"none" if columns or show_labels else "100%"};height:auto;display:block" '
             f'shape-rendering="{"geometricPrecision" if blocks else "crispEdges"}">'
             + "".join(cells) + '</svg>')
 
@@ -2649,7 +2705,7 @@ def grid_html(spec):
     if ("items" in data or "colors" in data or data.get("show_values") or blocks
             or data.get("row_labels") or data.get("column_labels")):
         body = _grid_svg(data)
-        if data.get("column_labels"):
+        if data.get("column_labels") or data.get("show_labels"):
             # Only the matrix scrolls; the caption and legend remain responsive.
             body = (f'<div data-grid-scroll="" role="region" tabindex="0" '
                     f'aria-label="{esc(title, quote=True)}" '
@@ -2658,7 +2714,7 @@ def grid_html(spec):
     text = '<pre style="overflow:auto">' + esc(grid_text(data)) + '</pre>'
     if blocks:
         if data.get("items"):
-            body += _color_legend_html((item["color"], item.get("label") or str(item["value"]))
+            body += _color_legend_html((item["color"], item.get("label") or ("null" if item["value"] is None else str(item["value"])))
                                        for item in data["items"])
         text = '<details><summary>Text</summary>' + text + '</details>'
     caption = ('<p>' + esc(data["caption"]) + '</p>') if data.get("caption") else ""

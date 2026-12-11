@@ -109,3 +109,11 @@ fences, not a second graph or chart renderer here.
 The existing Chromium lane checks the wide SVG endpoints against the actual
 card centers and vertical boundaries, mobile fallback and no viewport overflow.
 No change to the Markdown fence, CLI, dependency list or screenshot manifest.
+
+### ラベル付きの隣接行の接続
+
+`connections="lines"` の既存経路において、対象カードへの入力が1辺だけの場合は
+ラベル付きの単純な隣接行間（分岐・同列対応）も接続線を描く。広い表示では辺ラベルを
+対象カードの先頭に表示し、狭い表示では元の「出発元 · ラベル ↓」を表示する。
+複数の辺が同じカードに入るラベル付き合流、交差、非隣接行、グループ間は
+既存の明示的なローカル矢印へフォールバックする。関係の推論や新しいグラフエンジンは追加しない。
