@@ -2170,16 +2170,23 @@ _CARD_DIAGRAM_LINE_CSS = """
     overflow:hidden !important;clip-path:inset(50%);white-space:nowrap;
     padding:0 !important
   }
+  .aa-diagram-route-row > div > section > [data-diagram-route-label] {
+    display:block !important
+  }
 }
 """
 
 
 def _card_diagram_routes(previous, following, incoming):
-    """Return only unambiguous, unlabeled edges between simple adjacent rows."""
+    """Return unambiguous edges between simple adjacent rows; labelled fan-in stays local."""
     if not previous or max(len(previous), len(following)) > 4:
         return []
     edges = [e for target in following for e in incoming[target]]
-    if not edges or any(e["source"] not in previous or e["label"] for e in edges):
+    if not edges or any(e["source"] not in previous for e in edges):
+        return []
+    # A label can sit inside its target card only when exactly one incoming
+    # edge reaches that target. Otherwise keep the full named local relations.
+    if any(e["label"] and len(incoming[e["target"]]) != 1 for e in edges):
         return []
     pairs = [(e["source"], e["target"]) for e in edges]
     if len(pairs) != len(set(pairs)):
@@ -2291,16 +2298,25 @@ def _card_diagram_html(data):
 
     def render_node(n, routed, *, tiles=False):
         identity = n["id"]
-        arrows = []
+        arrows, route_labels = [], []
         for edge in incoming[identity]:
             source = name(nodes[edge["source"]])
             relation = " · " + edge["label"] if edge["label"] else ""
-            fallback = (' class="aa-diagram-route-fallback"'
-                        if (edge["source"], identity, edge["label"]) in routed else "")
+            is_routed = (edge["source"], identity, edge["label"]) in routed
+            fallback = ' class="aa-diagram-route-fallback"' if is_routed else ""
             style = edge.get("style", "solid")
             tone = edge.get("tone", "neutral")
             color = "var(--ui-muted,inherit)" if tone == "neutral" else _CARD_DIAGRAM_TONES[tone]
             arrow = "⇣" if style == "dashed" else "↓"
+            if is_routed and edge["label"]:
+                # At wide widths the actual connector reaches this card.
+                # Keep the complete named edge accessible and visible on narrow
+                # screens; the wide label is a visual projection of that edge.
+                route_labels.append(
+                    '<span data-diagram-route-label="" aria-hidden="true" '
+                    'style="display:none;text-align:center;overflow-wrap:anywhere;'
+                    'font-size:.85em;color:' + color + ';margin-bottom:.3em">'
+                    + esc(edge["label"]) + '</span>')
             arrows.append(
                 '<div data-diagram-edge-source="' + esc(edge["source"], quote=True)
                 + '" data-diagram-edge-target="' + esc(identity, quote=True)
@@ -2356,7 +2372,7 @@ def _card_diagram_html(data):
             'overflow-wrap:anywhere;border:' + border
             + ';border-radius:.85rem;padding:' + (".35rem" if tiles else ".65rem")
             + ';background:' + background + '">'
-            + card
+            + "".join(route_labels) + card
             + (render_rows(n["rows"], tiles=n.get("density") == "tiles") if group else "")
             + "</section></div>"
         )

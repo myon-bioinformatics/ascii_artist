@@ -152,6 +152,13 @@ def assert_card_diagrams(page):
                                    "mutation-comparison.json", "batch-comparison.json", "compact-roles.json",
                                    "evidence-reuse.json", "snapshot-transfer.json")]
     line_specs.append(("currency", composition_sample()["figures"]["currency"]))
+    line_specs.append(("labelled-cache-branches", art.make_figure(
+        "diagram", title="キャッシュ検査（模式）", layout="cards", connections="lines",
+        nodes=[{"id": n, "label": label} for n, label in
+               (("a", "キャッシュ"), ("b", "復元"), ("c", "直接探索"))],
+        rows=[["a"], ["b", "c"]],
+        edges=[{"source": "a", "target": "b", "label": "保存済み", "tone": "success"},
+               {"source": "a", "target": "c", "label": "未保存", "style": "dashed"}])))
     for filename, spec in line_specs:
         fragment = art.figure_html(spec)
         for theme in ("github-like", "modern"):
@@ -204,6 +211,11 @@ def assert_card_diagrams(page):
                 if width == 1280:
                     assert all(max(e[k] for k in ("x1", "y1", "x2", "y2")) <= 2
                                and e.get("branch", 0) <= 2 for e in errors), (filename, errors)
+                if filename == "labelled-cache-branches":
+                    labels = page.locator("[data-diagram-route-label]")
+                    assert labels.all_text_contents() == ["保存済み", "未保存"]
+                    assert all(label.is_visible() == (width == 1280) for label in labels.all())
+                    assert page.locator('[data-diagram-line-target="c"]').get_attribute("stroke-dasharray") == "5 4"
                 if filename == "currency":
                     rail = page.locator("[data-diagram-shared-line]")
                     expect(rail).to_have_count(1)
