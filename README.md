@@ -42,7 +42,6 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `to_mermaid()` / `from_mermaid()`
 - `to_dot()` / `from_dot()`
 - `to_markdown_outline()` / `from_markdown_outline()`
-- `inventory()`
 - `validate_flow()` / `flow_html()` / `flow_mermaid()` / `flow_document()` / `flow_css()` / `patch_flow()`
 - `flow_markdown()` / `flow_fence_html()` / `flow_fragment_css()` — rich diagram transport in Markdown, with layout owned by ascii_artist. See [card flows](docs/card-flows.md#rich-markdown-transport).
 - `import_flow_workspace()` / `validate_flow_workspace()` / `read_flow_workspace()` / `flow_workspace_bytes()` / `patch_flow_workspace()`
@@ -255,8 +254,16 @@ edge list ----\
 adjacency ------> Diagram IR ------> ASCII / Unicode
 Mermaid -------/       |            Mermaid
 DOT ----------/        |            DOT
-Markdown outline       +----------> inventory
+Markdown outline
 \`\`\`
+
+Generic DAG topology statistics (roots, leaves, layers, depth and relation counts)
+belong to ONTO's [`dag_inventory(graph, predicates=None)`](https://github.com/myon-bioinformatics/ONTO/blob/fad3841085171c31ca0236e7766392a10d550f76/ontolib/graph_algorithms.py).
+Pass the typed graph to ONTO at the composition boundary. If an edge list has
+repeated identical occurrences, retain their identities as distinct relations
+when an occurrence count is required. The renderer keeps only the validation
+and ordered frontiers needed to draw diagrams, using stdlib `graphlib`; it
+does not import ONTO or compute generic statistics.
 
 Round-trip categories are explicit:
 
@@ -318,7 +325,7 @@ $ printf '名前,値段\nりんご,120\n' | python ascii_artist.py table --align
 
 The module exposes `SUPPORTED` and `UNSUPPORTED` dictionaries so the boundary is machine-readable as well as documented.
 
-Currently supported includes deterministic shape generation, Unicode string tokens, built-in templates, a built-in banner font, plain-text tables, Diagram IR, lossless dict/JSON round trips, edge-list/adjacency adapters, Mermaid/DOT/Markdown-outline subset conversion, inventory, deterministic flow/branch/tree rendering, SDK-agnostic generator adapters, narrow wrapper sanitization, and single-file stdlib-only vendoring.
+Currently supported includes deterministic shape generation, Unicode string tokens, built-in templates, a built-in banner font, plain-text tables, Diagram IR, lossless dict/JSON round trips, edge-list/adjacency adapters, Mermaid/DOT/Markdown-outline subset conversion, deterministic flow/branch/tree rendering, SDK-agnostic generator adapters, narrow wrapper sanitization, and single-file stdlib-only vendoring.
 
 Explicitly unsupported includes terminal-cell-perfect alignment for wide glyphs, ANSI/terminal capability handling, image decoding/rendering, full Markdown parsing, general-purpose/cyclic graph layout, fuzzy prose deletion, and hard dependencies on a specific LLM SDK.
 
@@ -351,7 +358,7 @@ branch ROOT [ITEM ...] [--target TARGET] [--charset unicode|ascii]
 template NAME | templates
 banner TEXT... [--char TOKEN] [--spacing N] [--fallback CHAR]
 table [FILE] [--format csv|tsv] [--no-header] [--style ascii|double|heavy|rounded|single] [--align SPEC]
-convert [FILE] --from json|mermaid|dot|outline --to json|mermaid|dot|outline|render|inventory [--charset ...] [--layout adjacency|layered]
+convert [FILE] --from json|mermaid|dot|outline --to json|mermaid|dot|outline|render [--charset ...] [--layout adjacency|layered]
 flow-cards [--format html|fragment|mermaid] [--theme modern|github-like] [--asset-base PATH] [--no-embed-css]
 flow-patch [--pretty]
 ```

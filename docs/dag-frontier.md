@@ -1,5 +1,10 @@
 # DAG frontier performance
 
+The measurements below describe the historical deque/frontier implementation.
+The current renderer delegates cycle checking and ready frontiers to Python's
+stdlib TopologicalSorter, preserving input order within each layer. Generic
+DAG inventory belongs to ONTO (merged #95); no updated timing has been measured.
+
 DAG validation now uses a deque instead of repeatedly deleting the first element
 of a list. Layer construction visits only newly ready nodes instead of scanning
 all nodes once per layer. Each next frontier is sorted by original node position,
