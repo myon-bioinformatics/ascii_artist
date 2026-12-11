@@ -42,6 +42,56 @@
               "b": "必須プロファイル",
               "relation": "contains_all"
             }
+          },
+          {
+            "schema": "ascii-artist-figure/1",
+            "kind": "set-relation",
+            "data": {
+              "title": "一致",
+              "a": "分類体系 A",
+              "b": "分類体系 B",
+              "relation": "equal"
+            }
+          },
+          {
+            "schema": "ascii-artist-figure/1",
+            "kind": "set-relation",
+            "data": {
+              "title": "真部分集合",
+              "a": "分類体系 A",
+              "b": "分類体系 B",
+              "relation": "proper_subset"
+            }
+          },
+          {
+            "schema": "ascii-artist-figure/1",
+            "kind": "set-relation",
+            "data": {
+              "title": "真上位集合",
+              "a": "分類体系 A",
+              "b": "分類体系 B",
+              "relation": "proper_superset"
+            }
+          },
+          {
+            "schema": "ascii-artist-figure/1",
+            "kind": "set-relation",
+            "data": {
+              "title": "部分重複",
+              "a": "分類体系 A",
+              "b": "分類体系 B",
+              "relation": "overlap"
+            }
+          },
+          {
+            "schema": "ascii-artist-figure/1",
+            "kind": "set-relation",
+            "data": {
+              "title": "排他",
+              "a": "分類体系 A",
+              "b": "分類体系 B",
+              "relation": "disjoint"
+            }
           }
         ],
         "caption": "図形の面積は件数・割合を表さない。"

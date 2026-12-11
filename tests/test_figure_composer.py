@@ -229,6 +229,50 @@ class SetRelationTests(unittest.TestCase):
                 self.assertEqual(aa.figure_fence_html(body), page)
                 self.assertEqual(spec, before)
 
+    def test_rcc5_exact_schematic_relations(self):
+        cases = {
+            "equal": "A = B",
+            "proper_subset": "A ⊊ B",
+            "proper_superset": "A ⊋ B",
+            "overlap": "A ∩ B ≠ ∅; A ⊄ B; B ⊄ A",
+            "disjoint": "A ∩ B = ∅",
+        }
+        children = []
+        for relation, formula in cases.items():
+            with self.subTest(relation=relation):
+                spec = aa.make_figure("set-relation", title=relation,
+                                      a="左 <script>", b="右 & B", relation=relation)
+                children.append(spec)
+                page = aa.figure_html(spec)
+                tags = _Tags(page).tags
+                ellipses = [attrs for tag, attrs in tags if tag == "ellipse"]
+                self.assertEqual([e["data-set-role"] for e in ellipses], ["a", "b"])
+                a, b = [tuple(int(e[k]) for k in ("cx", "cy", "rx", "ry")) for e in ellipses]
+                self.assertEqual(a[1], b[1])
+                self.assertEqual(a[2], a[3])
+                self.assertEqual(b[2], b[3])
+                distance = abs(a[0] - b[0])
+                if relation == "equal":
+                    self.assertEqual(a, b)
+                    self.assertIn("stroke-dasharray", ellipses[1])
+                elif relation == "proper_subset":
+                    self.assertLess(distance + a[2], b[2])
+                elif relation == "proper_superset":
+                    self.assertLess(distance + b[2], a[2])
+                elif relation == "overlap":
+                    self.assertTrue(abs(a[2] - b[2]) < distance < a[2] + b[2])
+                else:
+                    self.assertGreater(distance, a[2] + b[2])
+                self.assertIn(formula, page)
+                self.assertIn("左 &lt;script&gt;", page)
+                self.assertIn("右 &amp; B", page)
+                self.assertNotIn("<script>", page)
+                body = aa.figure_markdown(spec).split("\n", 1)[1].rsplit("\n" + FENCE, 1)[0]
+                self.assertEqual(aa.parse_figure_json(body), spec)
+                self.assertEqual(aa.figure_fence_html(body), page)
+        panel = aa.make_figure("panel", title="RCC-5", columns=2, figures=children)
+        self.assertEqual(aa.figure_html(panel).count('class="ascii-artist-set-relation"'), 5)
+
     def test_rejects_unknown_relations_and_geometry(self):
         base = dict(title="Relation", a="A", b="B", relation="intersects")
         for change in ({"relation": "union"}, {"relation": True}, {"relation": None},

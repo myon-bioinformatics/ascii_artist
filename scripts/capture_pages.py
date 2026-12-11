@@ -1078,7 +1078,7 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
                 scroller.evaluate("e => e.scrollLeft=0")
                 assert canvas and all(platform_adapter.contains_box(canvas, box) for box in check["final_boxes"])
             relations = page.locator("#relations .ascii-artist-set-relation")
-            expect(relations).to_have_count(2)
+            expect(relations).to_have_count(len(specs["relations"]["data"]["figures"]))
             outer = page.locator("#relations").bounding_box()
             for item, child in zip(relations.all(), specs["relations"]["data"]["figures"]):
                 data = child["data"]
