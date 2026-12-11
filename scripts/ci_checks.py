@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import argparse, os, shutil, sys, tempfile
+import argparse, hashlib, os, shutil, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,13 +36,33 @@ def cmd_sync_env(*, groups: list[str], no_dev: bool, playwright: bool) -> int:
     return 0
 
 
-def cmd_fetch_xprobe(*, ref: str, dest: Path) -> int:
-    target = (ROOT / dest) if not dest.is_absolute() else dest
-    target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_suffix(target.suffix + ".tmp")
+# Test-only providers with successful integration CI. Fetch immutable bytes,
+# not main, so a provider API change cannot silently alter this test contract.
+JUNIT_PROVIDERS = (
+    ("myon-bioinformatics/xprobe", "48d62fcb7c70ecd65c1969a68b47ed1e9b5895ee",
+     "xprobe.py", "2fba6ad7c52d1eb212656c8c853fb82da62fdb43",
+     "efd9b1a9011b4d88605b6b18709dbad7f6934ac1b0d737c6150f19db333ce786"),
+    ("myon-bioinformatics/Ironmate", "4ca3375af160158f8636cf2e28db3c97555f6fdd",
+     "ironlib/xml_structure.py", "f17b1941925ec7d6e5643da3c60a3489486059ca",
+     "a884d54b700861f7eaa3a31f9cc3e60c67e31d282635940a125cd0e28309a6d5"),
+)
+
+
+def cmd_fetch_junit_providers(*, dest: Path) -> int:
+    directory = ROOT / dest
     ghi = _cli_args.load_vendored("ascii_artist_vendor_gh_identity", ROOT / "vendor" / "gh_identity.py")
-    tmp.write_bytes(ghi.public_github_raw_bytes("myon-bioinformatics/xprobe", "xprobe.py", ref))
-    tmp.replace(target)
+    verified = {}
+    for repository, commit, source, blob, digest in JUNIT_PROVIDERS:
+        raw = ghi.public_github_raw_bytes(repository, source, commit)
+        if ghi.git_blob_sha(raw) != blob or hashlib.sha256(raw).hexdigest() != digest:
+            raise ValueError(f"provider identity mismatch: {repository}@{commit}:{source}")
+        verified[Path(source).name] = raw
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, raw in verified.items():
+        target = directory / name
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_bytes(raw)
+        tmp.replace(target)
     return 0
 
 
@@ -64,7 +84,7 @@ def cmd_run_pytest(*, junitxml: Path) -> int:
 
 
 def cmd_follow_main_check() -> int:
-    cmd_fetch_xprobe(ref="main", dest=Path("build/shared/xprobe.py"))
+    cmd_fetch_junit_providers(dest=Path("build/shared"))
     runner_temp = Path(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir())
     junit_path = runner_temp / "follow-main-junit.xml"
     sep = os.pathsep
@@ -145,16 +165,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_sync.add_argument("--no-dev", action="store_true", help="Exclude dev dependency group.")
     p_sync.add_argument("--playwright", action="store_true", help="Install Chromium playwright shell.")
 
-    p_xp = subparsers.add_parser("fetch-xprobe", help="Fetch xprobe.py JUnit importer atomically.")
-    p_xp.add_argument("--ref", default=os.environ.get("XPROBE_COMMIT", "main"))
-    p_xp.add_argument("--dest", type=Path, default=Path("build/shared/xprobe.py"))
+    p_xp = subparsers.add_parser("fetch-junit-providers", help="Stage verified JUnit test providers.")
+    p_xp.add_argument("--dest", type=Path, default=Path("build/shared"))
 
     subparsers.add_parser("verify-stdlib-import", help="Verify ascii_artist imports cleanly under -S.")
 
     p_pt = subparsers.add_parser("run-pytest", help="Create report dir and execute pytest JUnit suite.")
     p_pt.add_argument("--junitxml", type=Path, required=True)
 
-    subparsers.add_parser("follow-main-check", help="Fetch xprobe and run pytest for follow-main verification.")
+    subparsers.add_parser("follow-main-check", help="Stage pinned JUnit providers and run pytest for follow-main verification.")
     subparsers.add_parser("build-pages", help="Sync brand icons, diagnostics, guide page, and demos into _site.")
     subparsers.add_parser("summarize-pages-evidence", help="Write screenshot evidence summary to GITHUB_STEP_SUMMARY.")
     return parser
@@ -164,8 +183,8 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "sync-env":
         return cmd_sync_env(groups=args.group, no_dev=args.no_dev, playwright=args.playwright)
-    if args.command == "fetch-xprobe":
-        return cmd_fetch_xprobe(ref=args.ref, dest=args.dest)
+    if args.command == "fetch-junit-providers":
+        return cmd_fetch_junit_providers(dest=args.dest)
     if args.command == "verify-stdlib-import":
         return cmd_verify_stdlib_import()
     if args.command == "run-pytest":
