@@ -878,6 +878,49 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def assert_cell_label_panel(page, platform_adapter) -> None:
+    """Observe native cell labels through the existing browser capture lane."""
+    import pysaiyanweboo as ui
+
+    palette = [{"value": 0, "char": "M", "label": "MISS", "color": "#697589"},
+               {"value": 1, "char": "H", "label": "HIT", "color": "#32834a"}]
+    rows = [[0, 1, 0, 1, 0, 1], [1, 0, 0, 0, 1, 1]]
+    figures = [art.make_figure("grid", title=title, matrix=[row], items=palette,
+                              cell_style="blocks", show_labels=True)
+               for title, row in zip(("正常な再生成", "連続したMISS"), rows)]
+    panel = art.figure_html(art.make_figure("panel", title="キャッシュ状態（模式）",
+                                           columns=1, figures=figures))
+    for theme in ("github-like", "modern"):
+        for width in (320, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.set_content(ui.render_document(title="キャッシュ状態", theme=theme,
+                trusted_html='<main class="ui-page">' + panel + '</main>',
+                css=ui.core_css(theme=theme)))
+            page.evaluate("document.fonts.ready")
+            grids = page.locator(".ascii-artist-grid")
+            assert grids.count() == 2
+            for i, row in enumerate(rows):
+                grid = grids.nth(i)
+                labels = grid.locator("[data-grid-cell-label]")
+                assert labels.all_text_contents() == [palette[v]["label"] for v in row]
+                assert grid.locator("rect[data-grid-value]").evaluate_all(
+                    "els => els.map(e => +e.dataset.gridValue)") == row
+                assert labels.evaluate_all("""els => els.every(e => {
+                    const box = e.getBBox(), cell = e.ownerSVGElement.querySelector(
+                        'rect[data-grid-column="' + e.dataset.gridCellLabel.split(',')[1] + '"]'
+                    ).getBBox();
+                    const scale = e.getScreenCTM();
+                    return Number.parseFloat(getComputedStyle(e).fontSize) * Math.abs(scale.a) >= 12
+                        && box.x >= cell.x && box.x + box.width <= cell.x + cell.width
+                        && box.y >= cell.y && box.y + box.height <= cell.y + cell.height;
+                })""")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            receipt = platform_adapter.layout_checkpoint(page, [".ascii-artist-panel > figcaption"],
+                                                          targets=[], duration_ms=100)
+            assert receipt["ok"], receipt
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 def assert_missing_grid_panel(page, platform_adapter) -> None:
     """Exercise the same panel/grid path in memory; no new screenshot or page."""
     import pysaiyanweboo as ui
@@ -1104,6 +1147,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 capture_minimal_diagnostics(page, results, platform_adapter)
                 assert_status_grid(page, platform_adapter, results)
                 assert_missing_grid_panel(page, platform_adapter)
+                assert_cell_label_panel(page, platform_adapter)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):

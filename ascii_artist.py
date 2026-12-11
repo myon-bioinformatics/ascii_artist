@@ -2461,7 +2461,7 @@ def validate_grid(spec):
 
 
 def _validate_grid(spec, *, limit):
-    _figure_fields(spec, ("matrix",), ("title", "caption", "items", "colors", "show_values",
+    _figure_fields(spec, ("matrix",), ("title", "caption", "items", "colors", "show_values", "show_labels",
                                       "row_labels", "column_labels", "cell_style"))
     raw = spec["matrix"]
     if type(raw) is not list or not 1 <= len(raw) <= limit:
@@ -2500,6 +2500,19 @@ def _validate_grid(spec, *, limit):
         if type(spec["show_values"]) is not bool:
             raise ValueError("show_values must be boolean")
         result["show_values"] = spec["show_values"]
+    if "show_labels" in spec:
+        if type(spec["show_labels"]) is not bool:
+            raise ValueError("show_labels must be boolean")
+        if spec["show_labels"]:
+            if (spec.get("show_values") or spec.get("cell_style") != "blocks"
+                    or "items" not in result):
+                raise ValueError("show_labels requires blocks and items, without show_values")
+            used = {v for row in matrix for v in row}
+            for item in result["items"]:
+                if item["value"] in used and (
+                        not item.get("label") or not 1 <= display_width(item["label"]) <= 32):
+                    raise ValueError("each displayed item needs a label of 1..32 display columns")
+        result["show_labels"] = spec["show_labels"]
     for key, count, axis in (("row_labels", len(matrix), "rows"),
                              ("column_labels", width, "columns")):
         if key in spec:
@@ -2550,6 +2563,12 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
     columns = data.get("column_labels", [])
     label_width = min(8, max(2, (max(map(len, labels)) + 1) // 2)) if labels else 0
     step = 2 if blocks else 1
+    show_labels = data.get("show_labels", False)
+    if show_labels:
+        # Preserve a 16px native font; longer categorical labels widen the
+        # existing block geometry rather than shrinking the text.
+        step = max(2, .5 * max(display_width(items[v]["label"])
+                              for row in data["matrix"] for v in row) + .5)
     gap = .16 if blocks else 0
     # Keep the font fixed. Blocks have enough width for short horizontal
     # lines; square cells retain rotation rather than one-character lines.
@@ -2609,7 +2628,7 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
                          f'data-grid-value="{esc(shown, quote=True)}" '
                          f'{geometry} fill="{color}">'
                          + '<title>' + esc(label) + '</title></rect>')
-            if value is None or data.get("show_values"):
+            if value is None or data.get("show_values") or show_labels:
                 rgb = bytes.fromhex(color[1:])
                 ink = "#ffffff" if 299*rgb[0]+587*rgb[1]+114*rgb[2] < 140000 else "#111111"
             if value is None:
@@ -2625,17 +2644,25 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
                 cells.append(f'<path data-grid-missing="" d="{segments}" fill="none" '
                              f'stroke="{ink}" stroke-opacity=".28" stroke-width=".05" '
                              'aria-hidden="true" pointer-events="none"/>')
-            if data.get("show_values"):
-                # Keep exact labels and the numeric text in title.
-                size = .45 if value is None and blocks else min(.5, 1.35 / max(1, len(shown)))
-                cells.append(f'<text x="{left+step/2}" y="{top+.5}" font-size="{size:.5g}" '
-                             f'fill="{ink}" text-anchor="middle" dominant-baseline="central">'
+            if data.get("show_values") or show_labels:
+                # Keep the original numeric/null identity in the rect/title.
+                # Labels are a categorical projection, never replacement data.
+                if show_labels:
+                    shown = item["label"]
+                    size = .5
+                    attrs = (f' data-grid-cell-label="{y},{x}" '
+                             'font-weight="600" pointer-events="none"')
+                else:
+                    size = .45 if value is None and blocks else min(.5, 1.35 / max(1, len(shown)))
+                    attrs = ""
+                cells.append(f'<text x="{left+step/2}" y="{top+.5}" font-size="{size:.5g}"'
+                             + attrs + f' fill="{ink}" text-anchor="middle" dominant-baseline="central">'
                              + esc(shown) + '</text>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" role="img" '
             f'aria-label="{esc(title, quote=True)}" viewBox="0 0 {view_width} {view_height}" '
             f'width="{pixel_width or view_width * scale}" '
             f'height="{pixel_height or view_height * scale}" '
-            f'style="max-width:{"none" if columns else "100%"};height:auto;display:block" '
+            f'style="max-width:{"none" if columns or show_labels else "100%"};height:auto;display:block" '
             f'shape-rendering="{"geometricPrecision" if blocks else "crispEdges"}">'
             + "".join(cells) + '</svg>')
 
@@ -2662,7 +2689,7 @@ def grid_html(spec):
     if ("items" in data or "colors" in data or data.get("show_values") or blocks
             or data.get("row_labels") or data.get("column_labels")):
         body = _grid_svg(data)
-        if data.get("column_labels"):
+        if data.get("column_labels") or data.get("show_labels"):
             # Only the matrix scrolls; the caption and legend remain responsive.
             body = (f'<div data-grid-scroll="" role="region" tabindex="0" '
                     f'aria-label="{esc(title, quote=True)}" '

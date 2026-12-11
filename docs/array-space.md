@@ -48,6 +48,29 @@ HTML/Markdownの64×64制限は変更しない。出力ピクセル寸法は1..8
 `items` の色・ラベルをそのまま凡例に再利用する。数値・配列順・ASCII投影は変えない。
 既定の正方形SVGは変わらない。blocksのHTMLには文字投影を折り畳んで残す。
 
+`show_labels=True` は blocks と items の組み合わせで、セル内に既存パレットの
+label を表示する。show_values との同時指定は拒否する。使用する各カテゴリに
+1〜32表示桁のラベルが必要。数値・null・ASCII文字は正本のまま、欠測の斜線も残る。
+16px相当の文字を縮めず必要なセル幅を確保し、HTMLは行列領域だけ横スクロールする。
+たとえばキャッシュの HIT/MISS、塩基配列、テストの状態などに同じ契約を使う。
+状態の意味や異常判定は観測を提供する側で決める。
+
+~~~python
+palette = [
+    {"value": 0, "char": "M", "label": "MISS", "color": "#697589"},
+    {"value": 1, "char": "H", "label": "HIT", "color": "#32834a"},
+]
+figures = [make_figure("grid", title=title, matrix=[row], items=palette,
+                       cell_style="blocks", show_labels=True, caption=caption)
+           for title, row, caption in (
+               ("正常な再生成（模式）", [0, 1, 0, 1, 0, 1], "異常候補なし"),
+               ("連続したMISS（模式）", [1, 0, 0, 0, 1, 1], "調査候補あり"))]
+panel = make_figure("panel", title="キャッシュ状態列", columns=1, figures=figures,
+                    caption="連続MISSは確定診断ではない。")
+~~~
+
+模式値であり、実測値ではない。
+
 次は観測証跡ではなく、8条件×9地点の表示例。実運用では観測データから
 行列と件数を作り、PSWBの既存 `stat_tiles` / `card` と組み合わせる。
 新しいカード・グラフエンジン・依存は不要。
