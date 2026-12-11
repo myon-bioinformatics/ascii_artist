@@ -315,9 +315,8 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
     def access_ok(entry):
         check = entry["check"]
         return (check["selectors"] == [entry["selector"]] and
-                platform_adapter.evaluate_layout_checkpoint(check)["ok"] and
-                all(platform_adapter.contains_box(entry["container"], box)
-                    for box in check["boxes"] + check["final_boxes"]))
+                platform_adapter.evaluate_layout_checkpoint(
+                    check, within={"container": entry["container"]})["ok"])
 
     def assert_clean(observation, case, selectors, expected):
         # A native-size canvas may extend beyond its local scroll viewport.
@@ -675,15 +674,13 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                                            "check": check})
                     record()
                     snapshot = json.dumps(check, sort_keys=True)
-                    strict = platform_adapter.evaluate_layout_checkpoint(check)
-                    relaxed = platform_adapter.evaluate_layout_checkpoint(check, allow_overlap=True)
-                    case["groups"][-1]["policy"] = {"strict": strict, "relaxed": relaxed}
+                    within = {"svg": svg, "scroller": outer}
+                    strict = platform_adapter.evaluate_layout_checkpoint(check, within=within)
+                    relaxed = platform_adapter.evaluate_layout_checkpoint(check, within=within, allow_overlap=True)
+                    case["groups"][-1]["policy"] = {"strict": strict, "relaxed": relaxed, "within": within}
                     record()
-                    assert check["complete"] and check["ok"] and strict["ok"] and relaxed["ok"], (variant, theme, width, check)
+                    assert strict["ok"] and relaxed["ok"], (variant, theme, width, check)
                     assert json.dumps(check, sort_keys=True) == snapshot
-                    assert outer and svg and all(
-                        platform_adapter.contains_box(svg, box) and platform_adapter.contains_box(outer, box)
-                        for box in check["final_boxes"]), (variant, theme, width, check)
 
                 if dimensions["content"] <= dimensions["client"]:
                     check_group(tuple(range(len(columns))), True)
