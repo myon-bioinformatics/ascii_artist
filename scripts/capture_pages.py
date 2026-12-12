@@ -310,25 +310,20 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                       for a, b in zip(centers, centers[1:]))
         paint = observe_svg_text(page.locator(svg + " > text"), background_selector="body",
                                  minimum_css_px=12, minimum_contrast=4.5)
-        access = []
+        access = None
         if reachable:
             for selector in selectors:
-                page.locator(selector).scroll_into_view_if_needed()
-                access.append({"selector": selector,
-                    "check": platform_adapter.layout_checkpoint(page, [selector], targets=[], duration_ms=64),
-                    "container": page.locator(scroll if selector.startswith(svg + " > ") else figure).bounding_box()})
-            page.locator(scroll).evaluate("e => e.scrollLeft=0")
+                if not selector.startswith(svg + " > "):
+                    platform_adapter.assert_in_view(page.locator(selector), page)
+            access = platform_adapter.horizontal_scroll_checkpoint(
+                page.locator(scroll),
+                selectors=[selector for selector in selectors if selector.startswith(svg + " > ")],
+                page_vertical=True)
         return {"btk": check, "paint": paint, "scroll_access": access,
                 "outside_container": sorted(set(bounds)),
                 "tick_order_ok": len(centers) == 4 and ordered,
                 "tick_centers": centers, "svg_box": canvas, "figure_box": outer,
                 "region_boxes": shape_boxes}
-
-    def access_ok(entry):
-        check = entry["check"]
-        return (check["selectors"] == [entry["selector"]] and
-                platform_adapter.evaluate_layout_checkpoint(
-                    check, within={"container": entry["container"]})["ok"])
 
     def assert_clean(observation, case, selectors, expected):
         # A native-size canvas may extend beyond its local scroll viewport.
@@ -337,8 +332,10 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
         verdict = platform_adapter.evaluate_layout_checkpoint(check)
         assert verdict["complete"] and not check["overlaps"], (case, observation)
         assert all(reason.startswith("outside:") for reason in verdict["failed"]), (case, observation)
-        assert [entry["selector"] for entry in observation["scroll_access"]] == selectors, (case, observation)
-        assert all(access_ok(entry) for entry in observation["scroll_access"]), (case, observation)
+        access = observation["scroll_access"]
+        assert [entry["selector"] for entry in access["targets"]] == [
+            selector for selector in selectors if selector.startswith(svg + " > ")], (case, observation)
+        assert access["ok"] and access["restored"] and access["page_restored"], (case, observation)
         paint = observation["paint"]
         assert paint["status"] == "pass" and paint["count"] == len(expected), (case, observation)
         assert [item["label"] for item in paint["items"]] == expected, (case, observation)
@@ -485,7 +482,7 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                         assert [item["label"] for item in paint["items"]] == expected[:-1], (
                             case, name, observation)
                     elif fault == "unreachable":
-                        assert any(not access_ok(entry) for entry in observation["scroll_access"]), (
+                        assert "not_local_scroller" in observation["scroll_access"]["failed"], (
                             case, name, observation)
                     elif fault == "reverse":
                         assert not observation["tick_order_ok"], (case, name, observation)
@@ -1058,12 +1055,8 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
                 canvas = page.locator(svg).bounding_box()
                 paint = observe_svg_text(page.locator(svg + " > text"), background_selector=".ui-card",
                                          minimum_css_px=12, minimum_contrast=4.5)
-                access = []
-                for selector in selectors:
-                    page.locator(selector).scroll_into_view_if_needed()
-                    access.append({"selector": selector,
-                        "container": scroller.bounding_box(),
-                        "check": platform_adapter.layout_checkpoint(page, [selector], targets=[], duration_ms=64)})
+                access = platform_adapter.horizontal_scroll_checkpoint(
+                    scroller, selectors=selectors, page_vertical=True)
                 evidence.append({"theme": theme, "width": width, "figure": key,
                                  "measurement": "browser-geometry-and-paint", "input": source,
                                  "paint": paint, "scroll_access": access, **check})
@@ -1072,10 +1065,8 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
                 assert check["complete"] and not check["overlaps"], (theme, width, key, check["failed"])
                 assert all(reason.startswith("outside:") for reason in check["failed"]), check
                 assert paint["status"] == "pass", (theme, width, key, paint)
-                assert access and all(entry["check"]["complete"] and entry["check"]["ok"] and
-                    all(platform_adapter.contains_box(entry["container"], box)
-                        for box in entry["check"]["final_boxes"]) for entry in access), access
-                scroller.evaluate("e => e.scrollLeft=0")
+                assert [entry["selector"] for entry in access["targets"]] == selectors, access
+                assert access["ok"] and access["restored"] and access["page_restored"], access
                 assert canvas and all(platform_adapter.contains_box(canvas, box) for box in check["final_boxes"])
             relations = page.locator("#relations .ascii-artist-set-relation")
             expect(relations).to_have_count(len(specs["relations"]["data"]["figures"]))
