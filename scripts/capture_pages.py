@@ -1029,6 +1029,7 @@ def composition_document(sample: dict, theme: str) -> str:
 
 def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
     """Measure the fixture composition in memory; no public page is generated."""
+    from unittest import TestCase
     from btklib.svg_text import observe_svg_text
     from playwright.sync_api import expect
 
@@ -1084,12 +1085,29 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
                                  "paint": paint, "scroll_access": access, **check})
                 (results / "composition-layout.json").write_text(
                     json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-                assert check["complete"] and not check["overlaps"], (theme, width, key, check["failed"])
-                assert all(reason.startswith("outside:") for reason in check["failed"]), check
+                # Stationary layout and page-moving reachability are distinct evidence.
+                # The canonical evaluator checks both endpoints and transient witnesses.
+                within = {"svg": canvas}
+                verdict = platform_adapter.evaluate_layout_checkpoint(check, within=within)
+                evidence[-1]["layout_verdict"] = verdict
+                assert verdict["complete"] and all(reason.startswith("outside:")
+                                                    for reason in verdict["failed"]), verdict
+                assert selectors and all([box["selector"] for box in check[endpoint]] == selectors
+                                         for endpoint in ("boxes", "final_boxes")), check
                 assert paint["status"] == "pass", (theme, width, key, paint)
                 assert [entry["selector"] for entry in access["targets"]] == selectors, access
                 assert access["ok"] and access["restored"] and access["page_restored"], access
-                assert canvas and all(platform_adapter.contains_box(canvas, box) for box in check["final_boxes"])
+                # Never waive stationary failures using page-vertical evidence.
+                # Both policies must refuse this incompatible receipt without another read.
+                snapshot = json.dumps([check, access], sort_keys=True)
+                for policy in (False, True):
+                    with TestCase().assertRaisesRegex(ValueError, "stationary horizontal evidence"):
+                        platform_adapter.evaluate_layout_checkpoint(
+                            check, within=within, local_scroll=access, allow_overlap=policy)
+                assert json.dumps([check, access], sort_keys=True) == snapshot
+                evidence[-1]["page_vertical_rejected_policies"] = [False, True]
+                (results / "composition-layout.json").write_text(
+                    json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             relations = page.locator("#relations .ascii-artist-set-relation")
             expect(relations).to_have_count(len(specs["relations"]["data"]["figures"]))
             outer = page.locator("#relations").bounding_box()
