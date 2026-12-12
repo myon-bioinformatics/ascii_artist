@@ -559,6 +559,8 @@ def status_grid_statistics(rows):
 
 def assert_status_grid(page, platform_adapter, results: Path) -> None:
     """Check glyph geometry, solid-colour contrast and exact matrix identity."""
+    from unittest import TestCase
+
     import pysaiyanweboo
     from btklib.svg_text import evaluate_svg_text, observe_svg_text
     from playwright.sync_api import expect
@@ -836,8 +838,9 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     original_y = line.get_attribute("y")
                     line.evaluate("(e, selector) => e.setAttribute('y',document.querySelector(selector).getAttribute('y'))",
                                   first_line)
+                    unrelated_line = f"{col(0)} > tspan:nth-of-type(4)"
                     line_overlap = platform_adapter.layout_checkpoint(
-                        page, [first_line, next_line], targets=[], duration_ms=250)
+                        page, [first_line, next_line, unrelated_line], targets=[], duration_ms=250)
                     case["faults"]["line_overlap"] = line_overlap
                     record()
                     assert line_overlap["complete"] and not line_overlap["ok"] and any(
@@ -849,6 +852,31 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     case["faults"]["line_overlap_policy"] = {"strict": strict, "relaxed": relaxed}
                     record()
                     assert not strict["ok"] and relaxed["ok"] and relaxed["accepted"], line_overlap
+                    pair_policy = [(first_line, next_line)]
+                    assert platform_adapter.evaluate_layout_checkpoint(
+                        line_overlap, allow_overlap=pair_policy)["ok"], line_overlap
+                    event = next(e for e in line_overlap["events"]
+                                 if e["reason"] == f"overlap:{first_line}:{next_line}")
+                    assert [box["selector"] for box in event["boxes"]] == [
+                        first_line, next_line, unrelated_line]
+                    same_frame = []
+                    for name, boxes in (
+                        ("missing_unrelated", event["boxes"][:-1]),
+                        ("reordered", list(reversed(event["boxes"]))),
+                    ):
+                        altered = {**line_overlap, "events": [
+                            {**e, "boxes": boxes} if e is event else e
+                            for e in line_overlap["events"]]}
+                        for policy in (True, pair_policy):
+                            with TestCase().assertRaisesRegex(
+                                ValueError, "complete finite positive boxes in every event"
+                            ):
+                                platform_adapter.evaluate_layout_checkpoint(
+                                    altered, allow_overlap=policy)
+                            same_frame.append({"mutation": name, "allow_overlap": policy})
+                    assert len(same_frame) == 4
+                    case["faults"]["same_frame_mutations"] = same_frame
+                    record()
                     # Relaxing a policy must not accept corrupted geometry. Reuse the same
                     # measured overlap; only a detached synthetic receipt is changed.
                     zero_width = json.loads(snapshot)
