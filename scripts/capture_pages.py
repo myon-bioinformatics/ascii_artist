@@ -413,6 +413,7 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                     ("word-joiner-tick-label", text(1), None, "blank"),
                     ("missing-svg-label", text(len(expected)), None, "missing"),
                     ("unreachable-scroll", scroll, None, "unreachable"),
+                    ("vertical-clipping", scroll, None, "vertical-clipping"),
                 ]
                 for name, first, second, fault in probes:
                     reset()
@@ -448,12 +449,23 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                     elif fault == "unreachable":
                         page.locator(scroll).evaluate(
                             "e => {e.style.width='100px';e.style.overflow='clip'}")
+                    elif fault == "vertical-clipping":
+                        # Preserve the SVG labels and horizontal extent; hide only extra vertical content.
+                        page.locator(scroll).evaluate("""e => {
+                            e.style.position = "relative";
+                            e.style.overflowY = "hidden";
+                            const marker = document.createElement("span");
+                            marker.style.cssText = "position:absolute;left:0;width:1px;height:20px;top:" +
+                                (e.clientHeight + 32) + "px";
+                            e.append(marker);
+                        }""")
                     else:
                         page.locator(svg + " > text").evaluate_all("""els => {
                             const xs=els.slice(0,4).map(e=>e.getAttribute('x')).reverse();
                             els.slice(0,4).forEach((e,i)=>e.setAttribute('x',xs[i]));
                         }""")
-                    observation = inspect(selectors, shapes, direction, reachable=fault == "unreachable")
+                    observation = inspect(selectors, shapes, direction,
+                                          reachable=fault in ("unreachable", "vertical-clipping"))
                     record(case, name, observation)
                     assert observation["btk"]["complete"], (case, name, observation)
                     if fault == "overlap":
@@ -484,6 +496,15 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                     elif fault == "unreachable":
                         assert "not_local_scroller" in observation["scroll_access"]["failed"], (
                             case, name, observation)
+                    elif fault == "vertical-clipping":
+                        access = observation["scroll_access"]
+                        assert access["failed"] == ["vertical_clipping"] and not access["ok"], (
+                            case, name, observation)
+                        assert access["vertical_extent"] > access["height"], (case, name, access)
+                        assert [row["selector"] for row in access["targets"]] == [
+                            selector for selector in selectors if selector.startswith(svg + " > ")], (case, access)
+                        assert all(row["failed"] == [] for row in access["targets"]), (case, access)
+                        assert access["restored"] and access["page_restored"], (case, access)
                     elif fault == "reverse":
                         assert not observation["tick_order_ok"], (case, name, observation)
                     else:
