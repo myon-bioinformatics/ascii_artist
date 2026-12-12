@@ -484,7 +484,7 @@ the composed diagnostics are assembled in the existing capture helper and checke
 with `page.set_content()`, without a standalone example CLI or a public page.
 Fixture `PASS` labels, failure states and counts are illustrative. Actual browser
 geometry is recorded separately in `axis-layout.json` and `composition-layout.json`.
-BrowserTestKit is pinned to `0a79f0c6104f8ac95a47bc716862d362627743cb`; its
+BrowserTestKit is pinned to `468244538ea7438fbd5f8e6652e3c88a88ae29e0`; its
 `btk.py check-capture-evidence` requires all 18 images and verifies PNG structure,
 bytes/hashes, canonical identity and current run. Application assertions stay here;
 no dependency is added to the stdlib single-file runtime. Failure/partial receipts
