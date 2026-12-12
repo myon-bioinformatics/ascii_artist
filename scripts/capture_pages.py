@@ -454,7 +454,8 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                         page.locator(scroll).evaluate("""e => {
                             e.style.position = "relative";
                             e.style.overflowY = "hidden";
-                            const marker = document.createElement("span");
+                            const marker = document.createElement("i");
+                            marker.setAttribute("aria-hidden", "true");
                             marker.style.cssText = "position:absolute;left:0;width:1px;height:20px;top:" +
                                 (e.clientHeight + 32) + "px";
                             e.append(marker);
