@@ -106,7 +106,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: myon-bioinformatics/BrowserTestKit
-          ref: 87ee8346c6f444e91968138776eda939c8761ddd # BTK #308; main CI 48690527500
+          ref: 0a79f0c6104f8ac95a47bc716862d362627743cb # BTK #322; canonical vertical reachability and clipping
           path: .browsertestkit
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
