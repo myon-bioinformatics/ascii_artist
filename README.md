@@ -61,7 +61,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `parse_figure_json()`
 - `FIGURE_INPUT_FORMATS` / `parse_figure()` — read a figure from JSON or TOON (the fence form, one key naming the kind); TOON uses the vendored, lock-pinned toon_format.
 - `figure_html()` / `figure_text()`
-- `figure_css()` / `FIGURE_CSS_MODES` — figure_html(spec, css="none") leaves out every <style> block (nested figures' too); figure_css(kinds or figures) returns those blocks once for the host page's own <style>. The default css="embedded" output is unchanged.
+- `figure_css()` / `FIGURE_CSS_MODES` / `FIGURE_VARIANTS` — figure_html(spec, css="none") leaves out every <style> block (nested figures' too); figure_css(kinds or figures) returns those blocks once for the host page's own <style>. The default css="embedded" output is unchanged. figure_html(spec, variant="semantic") draws bits as a table (caption, row headers, a footer row of spans with colspan), sequence as an ordered list of "from → to: label" sentences, compare as two figures in a role=group and icon-array as a meter with the glyphs hidden from screen readers; the other kinds stay classic, a figure nested in another follows the outer variant, and variant="classic" (the default) is unchanged.
 - `FIGURE_TARGETS` / `COLOR_LEVELS` / `figure_render()` / `figure_ansi()` / `render_figure()` — one entry point per target: html is figure_html; text and ansi use figure_text's renderers. ansi picks a colour level (none, attrs, 16, 256, truecolor): without color it is the 16-colour SGR of figure_text(color=True) whatever the environment; only an explicit color="auto" honours NO_COLOR, FORCE_COLOR, TERM=dumb, COLORTERM and whether the stream is a TTY; always skips those checks and is 16 colours unless color_depth names another level; never gives the plain text. A kind with no ansi renderer raises figure_text's error in every environment. width (text and ansi; None by default) is a terminal width in cells (20-240) or "auto"; flow and axis use it (see the figure CLI below), figure_text takes the same width as a number.
 - `figure_markdown()`
 - `figure_fence_html()` / `figure_fence_renderer()` — fence_renderers callbacks for the ascii-figure fence: HTML, or any figure_render target with its options.
@@ -367,7 +367,7 @@ table [FILE] [--format csv|tsv] [--no-header] [--style ascii|double|heavy|rounde
 convert [FILE] --from json|mermaid|dot|outline --to json|mermaid|dot|outline|render [--charset ...] [--layout adjacency|layered]
 flow-cards [--format html|fragment|mermaid] [--theme modern|github-like] [--asset-base PATH] [--no-embed-css]
 flow-patch [--pretty]
-figure [FILE|-] [--input-format json|toon] [--format html|ansi|text|json|markdown] [--color auto|always|never] [--color-depth auto|16|256|truecolor] [--theme dark|light] [--width N|auto] [--css embedded|none]
+figure [FILE|-] [--input-format json|toon] [--format html|ansi|text|json|markdown] [--color auto|always|never] [--color-depth auto|16|256|truecolor] [--theme dark|light] [--width N|auto] [--css embedded|none] [--variant classic|semantic]
 ```
 
 `figure --to` is an alias of `--format` (give one of them). `--color`, `--color-depth` and `--theme` apply
@@ -385,6 +385,8 @@ nested in a panel gets the width less its indent. The other kinds draw as before
 
 `--css none` (`--format html` only) writes the figure without its `<style>` blocks, for a page that writes
 `figure_css()` once; the layout is the same as with the default `--css embedded`.
+`--variant semantic` (`--format html` only) writes bits, sequence, compare and icon-array with standard
+elements; `classic` is the default.
 
 Nested `tree()` mappings are library-only (no CLI subcommand).
 The `branch` command exposes `branch()`. The `tree` command places

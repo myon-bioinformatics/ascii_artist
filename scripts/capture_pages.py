@@ -1284,6 +1284,31 @@ def assert_css_none(page):
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def assert_semantic_variant(page):
+    """variant="semantic" (bits, sequence, compare, icon-array and the figures they sit in) stays static and inside
+    320 to 1280 px in both themes, with the standard elements in place; long labels and 16 bit columns too."""
+    many = art.make_figure("bits", title="16 列", columns=16, rows=[
+        {"label": "とても長い行の見出しのラベル", "cells": [{"text": "1111", "tone": "info"}] * 16}],
+        spans=[{"from": 1, "to": 9, "label": "長い範囲の名前" * 3, "tone": "success"}, {"from": 16, "to": 16, "label": "末"}])
+    icons = art.make_figure("icon-array", title="200", icon="●", total=200, lit=120, label="とても長い説明" * 4)
+    figures = {name: spec for name, spec in figure_fixtures().items()
+               if art.figure_html(spec, variant="semantic") != art.figure_html(spec)}
+    figures.update({"many-bits": many, "many-icons": icons})
+    assert len(figures) >= 6, sorted(figures)
+    for name, spec in figures.items():
+        fragment = art.figure_html(spec, variant="semantic")
+
+        def check(width):
+            assert page.locator("[data-aa-variant=semantic]").count() >= 1, (name, width)
+            if spec["kind"] == "bits":
+                assert page.locator(".aa-sem-bits table caption").count() == 1, name
+                cells = page.evaluate("[...document.querySelectorAll('.aa-sem-bits tbody tr:first-child td')]"
+                                      ".map(td => td.getBoundingClientRect().width)")
+                assert max(cells) - min(cells) < 1, (name, width, cells)
+
+        assert_static_fits(page, fragment, check)
+
+
 def assert_sequence_ladder(page):
     """The four-party ARP ladder keeps its long labels inside 320 px; arrows point the right way."""
     fragment = art.figure_html(art.parse_figure_json((FIXTURES / "arp-four-party-sequence.json").read_bytes()))
@@ -1977,6 +2002,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_checklist_marks(page)
                 assert_tab_rows(page)
                 assert_css_none(page)
+                assert_semantic_variant(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):
