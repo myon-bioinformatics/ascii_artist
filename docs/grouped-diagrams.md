@@ -117,3 +117,13 @@ No change to the Markdown fence, CLI, dependency list or screenshot manifest.
 対象カードの先頭に表示し、狭い表示では元の「出発元 · ラベル ↓」を表示する。
 複数の辺が同じカードに入るラベル付き合流、交差、非隣接行、グループ間は
 既存の明示的なローカル矢印へフォールバックする。関係の推論や新しいグラフエンジンは追加しない。
+
+## Terminal (text and ANSI)
+
+`figure_text(spec)` writes a card diagram as a nested list: the title, then the rows
+in order with a blank line between rows, and a group's rows indented three spaces under
+it. Above each card, as in HTML, every incoming edge is written as `source · label ↓`
+(`⇣` when dashed); the card line is `step. icon label` and its note is indented below.
+Two cards with the same label are told apart by `[id]`, as in HTML. `connections`
+and `appearance` change only the HTML. With `color=True` the card and edge lines are
+drawn in their tones.

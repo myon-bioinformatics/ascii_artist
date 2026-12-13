@@ -88,7 +88,8 @@ def test_figure_text_is_plain_unicode_for_a_terminal():
     assert aa.figure_text(aa.make_figure("tree", title="t", nodes=[{"label": "a\u202eb"}])).endswith("a\\u202eb")
 
 
-def test_figure_text_refuses_kinds_without_a_text_rendering():
+def test_figure_text_refuses_kinds_without_a_text_rendering(monkeypatch):
+    monkeypatch.delitem(aa._FIGURE_ANSI, "diagram")   # stands in for a kind without a terminal renderer
     with pytest.raises(ValueError, match="figure text requires"):
         aa.figure_text(aa.figure_template("diagram"))
     window = aa.make_figure("terminal", title="w", body={"checklist": aa.figure_template("checklist")["data"]})

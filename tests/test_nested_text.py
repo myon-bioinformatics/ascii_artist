@@ -53,7 +53,8 @@ def test_terminal_bodies_other_than_tree_are_their_own_figure():
     assert aa.figure_text(titled).splitlines()[1:3] == [" Inner", ""]
 
 
-def test_nested_kinds_without_a_renderer_refuse_the_whole_figure():
+def test_nested_kinds_without_a_renderer_refuse_the_whole_figure(monkeypatch):
+    monkeypatch.delitem(aa._FIGURE_ANSI, "diagram")   # stands in for a kind without a terminal renderer
     spec = aa.make_figure("compare", title="C", sides=[
         {"label": "A", "body": {"diagram": aa.figure_template("diagram")["data"]}}, {"label": "B"}])
     with pytest.raises(ValueError, match="figure text requires"):
