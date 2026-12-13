@@ -56,8 +56,9 @@ card-board:
 - `cards`: 1–16. Each card has a unique `id`, `title`, `lines` (1–3 of
   `{text,tone}` with `tone` `plain`, `warn` or `tip`), and optionally `badge`,
   `badge_tone` (default `info`), `href` (absolute HTTPS only; the title becomes a
-  link), `diagram` (`layout: strip` only; its title defaults to the card title) and
-  `facts`.
+  link), `diagram` (`layout: strip` only; its title defaults to the card title),
+  `ui-mock` (a [UI mock](ui-mocks.md) instead of the strip, not both; its title
+  also defaults to the card title) and `facts`.
 - In a line, only a paired, nonempty `**word**` becomes `<strong>`; every other
   character, including HTML, is escaped text.
 - `table`: `columns` (1–6 of `{key,label,scale}`, `scale` `text` or `ordinal`),

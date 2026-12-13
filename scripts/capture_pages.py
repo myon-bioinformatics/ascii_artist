@@ -1403,6 +1403,43 @@ def assert_algorithm_frame(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_ui_mock(page):
+    """Every part kind fits 320 px; no real controls; the note keeps its dark-on-yellow text in both themes."""
+    every = [{"kind": "text", "text": "長い文" * 40}, {"kind": "bubble", "text": "左" * 120},
+             {"kind": "bubble", "text": "右の吹き出し https://example.com/" + "a" * 90, "side": "right"},
+             {"kind": "input", "text": "x" * 120, "icon": "🖼"},
+             {"kind": "buttons", "items": [{"label": "とても長いボタンの名前" * 5, "tone": tone, "mark": "cursor"}
+                                           for tone in ("neutral", "accent", "danger")]},
+             {"kind": "menu", "items": ["項目" * 30] * 6, "selected": 6},
+             {"kind": "checklist", "items": [{"text": "スマホで見やすい" * 8, "checked": True}, {"text": "未"}]},
+             {"kind": "lines", "count": 6}, {"kind": "image", "broken": True, "text": "崩れた画像"},
+             {"kind": "chip", "text": "↺ 戻す" * 20}]
+    fragment = (art.figure_html(art.parse_figure_json((FIXTURES / "permission-check-ui-mock.json").read_bytes()))
+                + art.figure_html(art.make_figure("ui-mock", title="全部", window_title="w" * 120, parts=every))
+                + art.figure_html(art.make_figure("ui-mock", title="付箋", chrome="note", parts=[
+                    {"kind": "text", "text": "メモ・絵文字は使わない"}, {"kind": "buttons", "items": [{"label": "OK"}]}])))
+
+    def check(width):
+        assert page.evaluate("document.querySelectorAll('button, input, select, textarea, [tabindex]').length") == 0
+        assert page.evaluate("[...document.querySelectorAll('.aa-mock')].every(el => el.getAttribute('role') === 'img'"
+                             " && el.getAttribute('aria-label').length > 0)"), width
+        note = page.evaluate("""(() => {
+          const lum = c => { const [r, g, b] = c.match(/[0-9.]+/g).slice(0, 3).map(Number)
+            .map(x => x / 255).map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+          const box = document.querySelector('.aa-mock-note');
+          return [...box.querySelectorAll('p, .aa-mock-btn')].map(el => {
+            const a = lum(getComputedStyle(el).color), b = lum(getComputedStyle(box).backgroundColor);
+            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); });
+        })()""")
+        assert len(note) == 2 and min(note) >= 4.5, (width, note)
+        right = page.locator(".aa-mock-bubble[data-mock-right]").bounding_box()
+        left = page.locator(".aa-mock-bubble:not([data-mock-right])").bounding_box()
+        assert right["x"] + right["width"] > left["x"] + left["width"], (width, left, right)
+
+    assert_static_fits(page, fragment, check)
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1622,6 +1659,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_prompt_block(page)
                 assert_terminal_window(page)
                 assert_algorithm_frame(page)
+                assert_ui_mock(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):

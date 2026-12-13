@@ -1848,7 +1848,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal", "algorithm")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal", "algorithm", "ui-mock")
 
 
 def _strict_json(source, *, name):
@@ -2837,7 +2837,7 @@ def _validate_card_board(spec):
         raise ValueError("card-board needs 1..16 cards")
     result["cards"] = []
     for raw in cards:
-        _figure_fields(raw, ("id", "title", "lines"), ("badge", "badge_tone", "diagram", "facts", "href"))
+        _figure_fields(raw, ("id", "title", "lines"), ("badge", "badge_tone", "diagram", "ui-mock", "facts", "href"))
         card = {"id": _flow_label(raw["id"], length=120),
                 "title": _flow_label(raw["title"], length=120),
                 "badge": _flow_label(raw.get("badge", ""), required=False, length=40),
@@ -2861,6 +2861,10 @@ def _validate_card_board(spec):
             if type(raw["diagram"]) is not dict or raw["diagram"].get("layout") != "strip":
                 raise ValueError("card-board diagrams use layout strip")
             card["diagram"] = _validate_strip_diagram({"title": card["title"], **raw["diagram"]})
+        if "ui-mock" in raw:
+            if type(raw["ui-mock"]) is not dict or "diagram" in raw:
+                raise ValueError("a card-board card takes one ui-mock object or one strip diagram")
+            card["ui-mock"] = _validate_ui_mock({"title": card["title"], **raw["ui-mock"]})
         if table is None:
             if "facts" in raw:
                 raise ValueError("card-board facts require a table")
@@ -2889,11 +2893,12 @@ def _card_board_html(spec):
         return f'style="--aa-c:{_BOARD_SOLID[name]}"'
 
     strips = any("diagram" in card for card in data["cards"])
+    mocks = _MOCK_CSS if any("ui-mock" in card for card in data["cards"]) else ""
     tags = ('<span class="aa-board-tags">' + "".join(
         f'<span class="aa-board-tag">{esc(tag)}</span>' for tag in data["tags"]) + '</span>'
         if data["tags"] else "")
     parts = ['<figure class="aa-board"><style>' + _BOARD_CSS + (_strip_css([c["diagram"] for c in data["cards"] if "diagram" in c]) if strips else "")
-             + '</style><figcaption>' + esc(data["title"]) + tags + '</figcaption>']
+             + mocks + '</style><figcaption>' + esc(data["title"]) + tags + '</figcaption>']
     if data.get("caption"):
         parts.append('<p>' + esc(data["caption"]) + '</p>')
     if data["legend"]:
@@ -2916,6 +2921,9 @@ def _card_board_html(spec):
         head = '<div class="aa-board-head"><strong>' + title + '</strong>' + badge + '</div>'
         body = ('<div class="aa-board-body">' + _strip_body_html(card["diagram"]) + '</div>'
                 if "diagram" in card else "")
+        if "ui-mock" in card:
+            body = '<div class="aa-board-body">' + _ui_mock_markup(card["ui-mock"]) + '</div>'
+
         lines = "".join(f'<p class="aa-board-line{_BOARD_LINE_CLASS[line["tone"]]}">'
                         + _board_strong(line["text"]) + '</p>' for line in card["lines"])
         content = ('<div class="aa-board-text">' + head + lines + '</div>' + body if rows
@@ -2951,7 +2959,7 @@ def _card_board_html(spec):
 
 # Still frames: two to eight static panels read in order, each one existing
 # figure. Motion is shown as numbered stills joined by a static ▸, never animated.
-_FRAME_BODIES = ("diagram", "grid", "checklist", "sequence", "icon-array", "terminal")
+_FRAME_BODIES = ("diagram", "grid", "checklist", "sequence", "icon-array", "terminal", "ui-mock")
 
 _FRAMES_CSS = """
 .aa-frames{container-type:inline-size;min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
@@ -3004,13 +3012,16 @@ def _frames_html(spec):
     data = _validate_frames(spec)
     esc = html.escape
     strips = [f["diagram"] for f in data["frames"] if f.get("diagram", {}).get("layout") == "strip"]
-    parts = ['<figure class="aa-frames"><style>' + _FRAMES_CSS + (_strip_css(strips) if strips else "")
+    mocks = _MOCK_CSS if any("ui-mock" in f for f in data["frames"]) else ""
+    parts = ['<figure class="aa-frames"><style>' + _FRAMES_CSS + (_strip_css(strips) if strips else "") + mocks
              + '</style><figcaption>' + esc(data["title"]) + '</figcaption><ol class="aa-frames-list">']
     for number, frame in enumerate(data["frames"]):
         kind = next(key for key in _FRAME_BODIES if key in frame)
         body = frame[kind]
         if kind == "diagram" and body["layout"] == "strip":
             inner = _strip_body_html(body)
+        elif kind == "ui-mock":
+            inner = _ui_mock_markup(body)
         else:
             inner = figure_html({"schema": FIGURE_SCHEMA, "kind": kind, "data": body})
         mark = chr(0x2460 + number) + " " if data["numbered"] else ""
@@ -4157,6 +4168,213 @@ def _algorithm_html(spec):
     return "".join(parts)
 
 
+# A small screen mock: a window, a sticky note or a bare frame holding up to ten
+# drawn parts. Nothing is a real control: buttons and fields are spans, the whole
+# mock is one image whose label reads the visible text in order. Nothing blinks.
+_MOCK_CHROMES = ("window", "note", "plain")
+_MOCK_PART_FIELDS = {
+    "text": (("text",), ()),
+    "bubble": (("text",), ("side",)),
+    "input": ((), ("text", "icon")),
+    "buttons": (("items",), ()),
+    "menu": (("items",), ("selected",)),
+    "checklist": (("items",), ()),
+    "lines": (("count",), ()),
+    "image": ((), ("text", "broken")),
+    "chip": (("text",), ()),
+}
+_MOCK_NOTE_FG, _MOCK_NOTE_BG = "#3b3000", "#fff3b0"
+
+_MOCK_CSS = """
+.aa-mock{min-width:0;max-width:min(100%,30rem);margin:1rem 0;overflow:hidden;overflow-wrap:anywhere;border:1px solid var(--ui-border,#c9ced6);border-radius:.6rem;background:var(--ui-bg,transparent);font-size:.85em;line-height:1.45}
+.aa-mock *{box-sizing:border-box}
+.aa-mock-plain{border-style:dashed}
+.aa-mock-note{--ui-fg:#3b3000;--ui-border:#c9b458;--ui-panel:#fff8cc;--ui-bg:#fff3b0;border-color:#c9b458;border-radius:.2rem;background:#fff3b0;color:#3b3000;box-shadow:2px 3px 0 #c9b458}
+.aa-mock-bar{display:flex;align-items:center;gap:.5rem;min-width:0;padding:.25rem .55rem;border-bottom:1px solid var(--ui-border,#c9ced6);background:var(--ui-panel,transparent);font-weight:700;font-size:.9em}
+.aa-mock-dots{display:flex;flex:none;gap:.25rem}
+.aa-mock-dots i{width:.55rem;height:.55rem;border-radius:50%;background:#c44747}
+.aa-mock-dots i+i{background:#b87c2d}
+.aa-mock-dots i+i+i{background:#27865e}
+.aa-mock-body{display:flex;flex-direction:column;gap:.45rem;min-width:0;padding:.55rem}
+.aa-mock-body>*{min-width:0;max-width:100%;margin:0}
+.aa-mock-bubble{align-self:flex-start;max-width:85%!important;padding:.25rem .6rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.8rem .8rem .8rem .2rem;background:var(--ui-panel,transparent)}
+.aa-mock-bubble[data-mock-right]{align-self:flex-end;border-radius:.8rem .8rem .2rem .8rem}
+.aa-mock-input{display:flex;align-items:center;gap:.4rem;padding:.25rem .3rem .25rem .6rem;border:1px solid var(--ui-border,#c9ced6);border-radius:999px}
+.aa-mock-input>span{flex:1;min-width:0}
+.aa-mock-input>i{flex:none;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--ui-fg,currentColor);opacity:.55}
+.aa-mock-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.4rem}
+.aa-mock-btn{min-width:0;padding:.15rem .7rem;border:2px solid var(--aa-c);border-radius:.45rem;font-weight:600}
+.aa-mock-btn[data-mock-tone]{font-weight:800}
+.aa-mock-btn[data-mock-cursor]{outline:2px dashed currentColor;outline-offset:2px}
+.aa-mock-btn b{margin-right:.25em}
+.aa-mock-menu{border:1px solid var(--ui-border,#c9ced6);border-radius:.45rem}
+.aa-mock-menu-head{display:flex;justify-content:space-between;gap:.4rem;padding:.2rem .5rem;border-bottom:1px solid var(--ui-border,#c9ced6);font-weight:700}
+.aa-mock-menu ul,.aa-mock-check{margin:0;padding:0;list-style:none}
+.aa-mock-menu li{padding:.1rem .5rem .1rem 1.6rem;border-left:3px solid transparent}
+.aa-mock-menu li[data-mock-selected]{padding-left:.5rem;border-left-color:currentColor;font-weight:800}
+.aa-mock-check li{display:flex;gap:.35rem}
+.aa-mock-lines{display:flex;flex-direction:column;gap:.35rem;padding:.15rem 0}
+.aa-mock-lines i{height:.45rem;border-radius:999px;background:currentColor;opacity:.22}
+.aa-mock-lines i:nth-child(3n+2){width:85%}
+.aa-mock-lines i:nth-child(3n){width:60%}
+.aa-mock-image{display:grid;place-items:center;aspect-ratio:16/9;max-height:7rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.35rem;background:var(--ui-panel,transparent);font-size:1.4em}
+.aa-mock-image[data-mock-broken]{border-style:dashed;font-weight:800}
+.aa-mock-image+p{font-size:.85em}
+.aa-mock-chip{align-self:flex-start;padding:0 .6em;border:1px solid currentColor;border-radius:999px;font-weight:700}
+"""
+
+
+def _validate_ui_mock(spec):
+    _figure_fields(spec, ("title", "parts"), ("chrome", "window_title"))
+    result = {"title": _flow_label(spec["title"], length=120),
+              "chrome": "window" if _strip_unset(spec, "chrome") else _axis_choice(
+                  spec["chrome"], _MOCK_CHROMES, "ui-mock chrome")}
+    if not _strip_unset(spec, "window_title"):
+        if result["chrome"] != "window":
+            raise ValueError("ui-mock window_title needs chrome window")
+        result["window_title"] = _flow_label(spec["window_title"], length=120)
+    parts = spec["parts"]
+    if type(parts) is not list or not 1 <= len(parts) <= 10:
+        raise ValueError("ui-mock needs 1..10 parts")
+    result["parts"] = [_validate_mock_part(raw) for raw in parts]
+    return result
+
+
+def _mock_flag(raw, key):
+    value = False if _strip_unset(raw, key) else raw[key]
+    if type(value) is not bool:
+        raise ValueError(f"ui-mock {key} must be a boolean")
+    return value
+
+
+def _mock_items(raw, limit):
+    items = raw["items"]
+    if type(items) is not list or not 1 <= len(items) <= limit:
+        raise ValueError(f"ui-mock {raw['kind']} needs 1..{limit} items")
+    return items
+
+
+def _validate_mock_part(raw):
+    kind = _axis_choice(raw.get("kind") if type(raw) is dict else None, tuple(_MOCK_PART_FIELDS), "ui-mock part kind")
+    required, optional = _MOCK_PART_FIELDS[kind]
+    _figure_fields(raw, ("kind",) + required, optional)
+    part = {"kind": kind}
+    for key in ("text", "icon"):
+        if not _strip_unset(raw, key):
+            part[key] = _flow_label(raw[key], length=120)
+    if "icon" in part and len(_clusters(part["icon"])) > 2:
+        raise ValueError("ui-mock icon must be 1 or 2 characters")
+    if kind == "bubble":
+        part["side"] = "left" if _strip_unset(raw, "side") else _axis_choice(
+            raw["side"], ("left", "right"), "ui-mock bubble side")
+    elif kind == "buttons":
+        part["items"] = []
+        for item in _mock_items(raw, 3):
+            _figure_fields(item, ("label",), ("tone", "mark"))
+            part["items"].append({
+                "label": _flow_label(item["label"], length=120),
+                "tone": "neutral" if _strip_unset(item, "tone") else _axis_choice(
+                    item["tone"], tuple(_BOARD_SOLID), "ui-mock button tone"),
+                "mark": "" if _strip_unset(item, "mark") else _axis_choice(
+                    item["mark"], ("cursor",), "ui-mock button mark")})
+    elif kind == "menu":
+        part["items"] = [_flow_label(item, length=120) for item in _mock_items(raw, 6)]
+        if not _strip_unset(raw, "selected"):
+            selected = raw["selected"]
+            if type(selected) is not int or not 1 <= selected <= len(part["items"]):
+                raise ValueError("ui-mock menu selected must be an item number in 1..len(items)")
+            part["selected"] = selected
+    elif kind == "checklist":
+        part["items"] = []
+        for item in _mock_items(raw, 6):
+            _figure_fields(item, ("text",), ("checked",))
+            part["items"].append({"text": _flow_label(item["text"], length=120),
+                                  "checked": _mock_flag(item, "checked")})
+    elif kind == "lines":
+        if type(raw["count"]) is not int or not 1 <= raw["count"] <= 6:
+            raise ValueError("ui-mock lines count must be an integer in 1..6")
+        part["count"] = raw["count"]
+    elif kind == "image":
+        part["broken"] = _mock_flag(raw, "broken")
+    return part
+
+
+def _mock_label(data):
+    """The image label: the title, then every visible text of the mock in reading order."""
+    words = [data["title"]] + ([data["window_title"]] if "window_title" in data else [])
+    for part in data["parts"]:
+        kind = part["kind"]
+        if kind in ("text", "bubble", "chip"):
+            words.append(part["text"])
+        elif kind == "input":
+            words.append("入力欄" + ("：" + part["text"] if "text" in part else ""))
+        elif kind == "buttons":
+            words.append("ボタン：" + "、".join(item["label"] + ("（ここを押す）" if item["mark"] else "")
+                                             for item in part["items"]))
+        elif kind == "menu":
+            words.append("メニュー：" + "、".join(item + ("（選択中）" if number == part.get("selected") else "")
+                                              for number, item in enumerate(part["items"], 1)))
+        elif kind == "checklist":
+            words.append("、".join(("済：" if item["checked"] else "未：") + item["text"] for item in part["items"]))
+        elif kind == "image":
+            words.append("画像" + ("（表示が壊れている）" if part["broken"] else "")
+                         + ("：" + part["text"] if "text" in part else ""))
+    return "／".join(words)
+
+
+def _ui_mock_markup(data):
+    """The mock without its style element, so a board or frames can share one copy of _MOCK_CSS."""
+    esc = html.escape
+    parts = [f'<figure class="aa-mock aa-mock-{data["chrome"]}" role="img" aria-label="'
+             + esc(_mock_label(data), quote=True) + '">']
+    if data["chrome"] == "window":
+        parts.append('<div class="aa-mock-bar"><span class="aa-mock-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+                     + esc(data.get("window_title", "")) + '</div>')
+    parts.append('<div class="aa-mock-body">')
+    for part in data["parts"]:
+        kind = part["kind"]
+        if kind == "text":
+            parts.append('<p>' + esc(part["text"]) + '</p>')
+        elif kind == "bubble":
+            right = " data-mock-right" if part["side"] == "right" else ""
+            parts.append(f'<p class="aa-mock-bubble"{right}>' + esc(part["text"]) + '</p>')
+        elif kind == "input":
+            parts.append('<div class="aa-mock-input">' + (esc(part["icon"]) if "icon" in part else "")
+                         + '<span>' + esc(part.get("text", "")) + '</span><i></i></div>')
+        elif kind == "buttons":
+            parts.append('<div class="aa-mock-buttons">' + "".join(
+                f'<span class="aa-mock-btn" style="--aa-c:{_BOARD_SOLID[item["tone"]]}"'
+                + (' data-mock-tone' if item["tone"] != "neutral" else '')
+                + (' data-mock-cursor><b>▶</b>' if item["mark"] else '>') + esc(item["label"]) + '</span>'
+                for item in part["items"]) + '</div>')
+        elif kind == "menu":
+            head = part["items"][part.get("selected", 1) - 1]
+            parts.append('<div class="aa-mock-menu"><span class="aa-mock-menu-head">' + esc(head)
+                         + '<b>▾</b></span><ul>' + "".join(
+                             ('<li data-mock-selected>✓ ' if number == part.get("selected") else '<li>') + esc(item)
+                             + '</li>' for number, item in enumerate(part["items"], 1)) + '</ul></div>')
+        elif kind == "checklist":
+            parts.append('<ul class="aa-mock-check">' + "".join(
+                '<li>' + ("☑" if item["checked"] else "☐") + '<span>' + esc(item["text"]) + '</span></li>'
+                for item in part["items"]) + '</ul>')
+        elif kind == "lines":
+            parts.append('<div class="aa-mock-lines">' + "<i></i>" * part["count"] + '</div>')
+        elif kind == "image":
+            parts.append('<div class="aa-mock-image"' + (' data-mock-broken>✕' if part["broken"] else '>🖼')
+                         + '</div>' + ('<p>' + esc(part["text"]) + '</p>' if "text" in part else ""))
+        else:
+            parts.append('<span class="aa-mock-chip">' + esc(part["text"]) + '</span>')
+    parts.append('</div></figure>')
+    return "".join(parts)
+
+
+def _ui_mock_html(spec):
+    """One static mock image; the title is its label, not a visible caption."""
+    data = _validate_ui_mock(spec)
+    markup = _ui_mock_markup(data)
+    return markup.replace('">', '"><style>' + _MOCK_CSS + '</style>', 1)
+
+
 # Geometry is illustrative, not proportional to cardinality. The first two
 # relations are inclusive predicates; the other five distinguish RCC-5
 # relations on nonempty sets. A and B keep their roles in every diagram.
@@ -4265,7 +4483,8 @@ def validate_figure(spec):
                   "tree": _validate_tree,
                   "prompt": _validate_prompt,
                   "terminal": _validate_terminal,
-                  "algorithm": _validate_algorithm}
+                  "algorithm": _validate_algorithm,
+                  "ui-mock": _validate_ui_mock}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -4315,6 +4534,8 @@ def figure_template(kind):
                            log=[{"time": "00:00:00", "actor": "shell", "text": "ok"}])
     if kind == "algorithm":
         return make_figure("algorithm", title="Untitled algorithm", lines=[{"text": "Step"}])
+    if kind == "ui-mock":
+        return make_figure("ui-mock", title="Untitled mock", parts=[{"kind": "text", "text": "Text"}])
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
@@ -4357,7 +4578,8 @@ def figure_html(spec):
                  "tree": _tree_html,
                  "prompt": _prompt_html,
                  "terminal": _terminal_html,
-                 "algorithm": _algorithm_html}
+                 "algorithm": _algorithm_html,
+                 "ui-mock": _ui_mock_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 
