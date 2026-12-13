@@ -369,7 +369,8 @@ class AsciiArtistTests(unittest.TestCase):
         joined = " ".join(ascii_artist.SUPPORTED["generation"])
         self.assertIn("banner font", joined)
         self.assertIn("tables", joined)
-        self.assertIn("ANSI color rendering", ascii_artist.UNSUPPORTED["rendering"])
+        self.assertNotIn("ANSI color rendering", ascii_artist.UNSUPPORTED["rendering"])
+        self.assertIn("ANSI SGR colour", " ".join(ascii_artist.SUPPORTED["generation"]))
         self.assertIn("image/raster rendering or image decoding", ascii_artist.UNSUPPORTED["rendering"])
 
     def test_render_uses_only_callable_protocol(self):
