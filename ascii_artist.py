@@ -108,7 +108,7 @@ SUPPORTED = {
         "Mermaid / DOT / Markdown-outline subset conversion",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
-        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence figures"
+        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene figures"
         " (16, 256 or truecolor; an explicit color=auto is NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
     ],
     "llm_adapter": [
@@ -5257,6 +5257,24 @@ def _sequence_text(data, literal, styled):
     return lines + ([literal(data["caption"])] if data.get("caption") else [])
 
 
+def _chat_scene_text(data, literal, styled, dim):
+    """The cast on one line (with a stage, the speaker marked ▶ and the others faint, as HTML dims them), then each
+    message: the speaker's name and text on the left, a right-hand message indented; "you" has no name, as in HTML."""
+    people = {person["id"]: person for person in data["cast"]}
+    speaker = data.get("speaker")
+
+    def face(person):
+        return (literal(person["icon"]) + " " if person["icon"] else "") + literal(person["name"])
+
+    cast = [("▶ " + face(person) if person["id"] == speaker else dim(face(person)) if speaker else face(person))
+            for person in data["cast"]]
+    lines = [literal(data["title"]), " · ".join(cast)]
+    for message in data["messages"]:
+        name = "" if message["who"] == "you" else face(people[message["who"]]) + ": "
+        lines.append(("        " if message["side"] == "right" else "") + name + literal(message["text"]))
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
 def _grid_term(data, literal, styled, paint):
     """grid_text's characters, each painted in its own #RRGGBB (items' color or the colors matrix): the background
     for cell_style blocks, the foreground otherwise. Without colour paint returns the text, so this is grid_text."""
@@ -5278,9 +5296,11 @@ def _grid_term(data, literal, styled, paint):
 _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "tree": _tree_text,
                 "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text,
                 "icon-array": _icon_array_text, "grid": _grid_term, "frames": _frames_text,
-                "compare": _compare_text, "bits": _bits_text, "sequence": _sequence_text}
+                "compare": _compare_text, "bits": _bits_text, "sequence": _sequence_text,
+                "chat-scene": _chat_scene_text}
 # inner(kind, data) draws a nested, already validated figure with the same helpers (lines, not joined).
-_TERM_EXTRAS = {"terminal": ("strong", "inner"), "grid": ("paint",), "frames": ("inner",), "compare": ("inner",)}
+_TERM_EXTRAS = {"terminal": ("strong", "inner"), "grid": ("paint",), "frames": ("inner",), "compare": ("inner",),
+                "chat-scene": ("dim",)}
 _TEXT_KINDS = tuple(_FIGURE_ANSI)
 _TEXT_TONE_CODES = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
 # Terminal colour levels (spec §24.3): none writes no SGR; attrs only bold; 16 is figure_text's colour (the codes
@@ -5355,7 +5375,8 @@ def _figure_term(kind, data, level, theme="dark"):
         return drawn
 
     bold = level != "none"
-    helpers = {"strong": lambda value: f"\x1b[1m{value}\x1b[22m" if bold else value, "paint": paint, "inner": lines}
+    helpers = {"strong": lambda value: f"\x1b[1m{value}\x1b[22m" if bold else value, "paint": paint, "inner": lines,
+               "dim": lambda value: f"\x1b[2m{value}\x1b[22m" if bold else value}
     return "\n".join(lines(kind, data))
 
 
