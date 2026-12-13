@@ -43,22 +43,22 @@ class BentoChecklistContrastTests(unittest.TestCase):
         self.assertIn(aa._BENTO_CHECKLIST_CSS, fragment)
         for state in STATES:
             with self.subTest(state=state):
-                rule = re.search(r'\[data-state="' + state + r'"\]>span\[aria-label\]\{color:light-dark\((#[0-9a-f]{6}),(#[0-9a-f]{6})\)!important\}',
+                rule = re.search(r'\[data-state="' + state + r'"\]>span\[aria-label\]\{color:(#[0-9a-f]{6})!important\}',
                                  fragment)
                 self.assertIsNotNone(rule, state)
-                self.assertGreaterEqual(contrast(rule.group(1), PANELS["light"]), 4.5)
-                self.assertGreaterEqual(contrast(rule.group(2), PANELS["dark"]), 4.5)
+                # Marks sit on their own white chip, so the chip is the background in both schemes.
+                self.assertGreaterEqual(contrast(rule.group(1), "#fff"), 4.5)
                 # The inline colour of the standalone mark is still in the markup; only CSS overrides it.
                 self.assertIn('style="flex:none;font-weight:700;color:' + aa._CHECKLIST_STYLES[state][1] + ';color:'
-                              + aa._CHECKLIST_MARK_COLORS[state] + '"', fragment)
+                              + aa._CHECKLIST_MARK_COLORS[state] + aa._CHECKLIST_CHIP + '"', fragment)
 
     def test_standalone_checklist_keeps_its_original_inline_colours_first(self):
         fragment = aa.figure_html(aa.make_figure("checklist", title="単独", **checklist()))
-        # Standalone marks now carry the same light-dark() colours after their original inline colour.
+        # Standalone marks now carry a dark colour on a white chip after their original inline colour.
         self.assertNotIn("aa-bento", fragment)
         for state in STATES:
             self.assertIn('style="flex:none;font-weight:700;color:' + aa._CHECKLIST_STYLES[state][1] + ';color:'
-                          + aa._CHECKLIST_MARK_COLORS[state] + '"', fragment)
+                          + aa._CHECKLIST_MARK_COLORS[state] + aa._CHECKLIST_CHIP + '"', fragment)
         plain = aa.figure_html(aa.make_figure("bento", title="格子", cards=[{"id": "a", "label": "A"}]))
         self.assertNotIn("light-dark", plain)
 

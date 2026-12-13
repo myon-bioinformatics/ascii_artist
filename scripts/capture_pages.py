@@ -1619,7 +1619,7 @@ def assert_bento_hosts(page):
 
 def assert_checklist_marks(page):
     """Checklist marks, standalone and inside frames, compare, panel, bento and terminal, meet 4.5:1 against their
-    real background in both themes from 320 to 1280 px."""
+    real background in both themes from 320 to 1280 px, and on dark pages that set no color-scheme."""
     ck = {"sections": [{"heading": "今日", "items": [{"label": "項目", "state": s}
                                                      for s in ("done", "doing", "todo", "blocked", "info")]}]}
     figure = lambda kind, **data: art.figure_html(art.make_figure(kind, **data))
@@ -1658,6 +1658,28 @@ def assert_checklist_marks(page):
             assert len(marks) == 40, (theme, width, len(marks))
             assert min(m[3] for m in marks) >= 4.5, (theme, width, [m for m in marks if m[3] < 4.5])
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, width)
+    # Pages without color-scheme (modern palette with its color-scheme removed, a dark host page) under either
+    # colour preference: the marks must not depend on color-scheme, and non-terminal marks keep their white chip.
+    modern_no_scheme = art.flow_css(theme="modern").replace("color-scheme:dark", "")
+    assert modern_no_scheme != art.flow_css(theme="modern")
+    hosts = {"modern-no-color-scheme": '<style>' + modern_no_scheme + '</style><main class="ui-page">',
+             "dark-host-no-color-scheme": '<style>body{background:#0d1117;color:#d1f7c4}</style><main>'}
+    try:
+        for scheme in ("light", "dark"):
+            page.emulate_media(color_scheme=scheme)
+            for host, head in hosts.items():
+                for width in (320, 360, 600, 1280):
+                    page.set_viewport_size({"width": width, "height": 900})
+                    page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                                     + head + fragment + '</main>')
+                    marks = page.evaluate(contrast)
+                    assert len(marks) == 40, (host, scheme, width, len(marks))
+                    assert all(m[2] == "255,255,255" for m in marks if m[0] != "terminal"), (
+                        host, scheme, width, [m for m in marks if m[0] != "terminal" and m[2] != "255,255,255"])
+                    assert min(m[3] for m in marks) >= 4.5, (host, scheme, width, [m for m in marks if m[3] < 4.5])
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (host, scheme, width)
+    finally:
+        page.emulate_media(color_scheme=None)
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
