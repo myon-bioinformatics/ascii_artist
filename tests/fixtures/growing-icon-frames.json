@@ -1,0 +1,29 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "frames",
+  "data": {
+    "title": "そろった絵が増える（22→65）",
+    "caption": "説明用の数で、計測値ではない。",
+    "numbered": true,
+    "frames": [
+      {
+        "label": "途中",
+        "icon-array": {
+          "icon": "🧑",
+          "total": 65,
+          "lit": 22,
+          "label": "22体"
+        }
+      },
+      {
+        "label": "完成",
+        "icon-array": {
+          "icon": "🧑",
+          "total": 65,
+          "lit": 65,
+          "label": "65体"
+        }
+      }
+    ]
+  }
+}

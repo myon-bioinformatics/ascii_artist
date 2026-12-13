@@ -1205,6 +1205,21 @@ def assert_bits_table(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_icon_array(page):
+    """The 22-to-65 icon frames stay inside 320 px; unlit icons are faint and lit ones are not."""
+    fragment = art.figure_html(art.parse_figure_json((FIXTURES / "growing-icon-frames.json").read_bytes()))
+
+    def check(width):
+        expect_counts = page.evaluate("[document.querySelectorAll('.aa-icons-grid span').length,"
+                                      " document.querySelectorAll('[data-icons-off]').length]")
+        assert expect_counts == [130, 43], expect_counts
+        off = page.evaluate("getComputedStyle(document.querySelector('[data-icons-off]')).opacity")
+        lit = page.evaluate("getComputedStyle(document.querySelector('.aa-icons-grid span')).opacity")
+        assert (off, lit) == ("0.18", "1"), (width, off, lit)
+
+    assert_static_fits(page, fragment, check)
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1416,6 +1431,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_cell_label_panel(page, platform_adapter)
                 assert_sequence_ladder(page)
                 assert_bits_table(page)
+                assert_icon_array(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):

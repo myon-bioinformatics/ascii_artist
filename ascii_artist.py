@@ -1848,7 +1848,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "sequence", "bits")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "sequence", "bits", "icon-array")
 
 
 def _strict_json(source, *, name):
@@ -2951,7 +2951,7 @@ def _card_board_html(spec):
 
 # Still frames: two to eight static panels read in order, each one existing
 # figure. Motion is shown as numbered stills joined by a static ▸, never animated.
-_FRAME_BODIES = ("diagram", "grid", "checklist", "sequence")
+_FRAME_BODIES = ("diagram", "grid", "checklist", "sequence", "icon-array")
 
 _FRAMES_CSS = """
 .aa-frames{container-type:inline-size;min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
@@ -3568,6 +3568,58 @@ def _bits_html(spec):
     return "".join(parts)
 
 
+# An icon array: one glyph repeated total times, the first lit ones at full
+# strength and the rest faint. It is one image to assistive technology.
+_ICONS_CSS = """
+.aa-icons{min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-icons *{box-sizing:border-box}
+.aa-icons>figcaption{font-weight:700}
+.aa-icons>p{margin:.4rem 0 0}
+.aa-icons-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(1.35rem,1fr));gap:.1rem;min-width:0;margin-top:.5rem;font-size:1.05rem;line-height:1.3;text-align:center}
+.aa-icons-grid span[data-icons-off]{opacity:.18}
+.aa-icons>.aa-icons-count{font-weight:800;font-size:1.2em}
+"""
+
+
+def _validate_icon_array(spec):
+    _figure_fields(spec, ("title", "icon", "total"), ("lit", "label", "caption"))
+    result = {"title": _flow_label(spec["title"], length=120),
+              "icon": _flow_label(spec["icon"], length=16)}
+    if len(_clusters(result["icon"])) > 2:
+        raise ValueError("icon-array icon must be 1 or 2 characters")
+    total = spec["total"]
+    if type(total) is not int or not 1 <= total <= 200:
+        raise ValueError("icon-array total must be an integer in 1..200")
+    lit = total if _strip_unset(spec, "lit") else spec["lit"]
+    if type(lit) is not int or not 0 <= lit <= total:
+        raise ValueError("icon-array lit must be an integer in 0..total")
+    result.update(total=total, lit=lit,
+                  label=_flow_label(spec.get("label", ""), required=False, length=120))
+    if "caption" in spec:
+        result["caption"] = _flow_label(spec["caption"], required=False)
+    return result
+
+
+def _icon_array_html(spec):
+    """Repeated glyphs in an auto-filling grid; unlit ones are faint, never animated."""
+    data = _validate_icon_array(spec)
+    esc = html.escape
+    icon = esc(data["icon"])
+    name = data["title"] + "：" + (data["label"] + "（" if data["label"] else "") + f'{data["lit"]}/{data["total"]}' + (
+        "）" if data["label"] else "")
+    cells = "".join(f'<span aria-hidden="true"{" data-icons-off" if index >= data["lit"] else ""}>{icon}</span>'
+                    for index in range(data["total"]))
+    parts = ['<figure class="aa-icons"><style>' + _ICONS_CSS + '</style><figcaption>' + esc(data["title"])
+             + '</figcaption><div class="aa-icons-grid" role="img" aria-label="' + esc(name, quote=True) + '">'
+             + cells + '</div>']
+    if data["label"]:
+        parts.append('<p class="aa-icons-count">' + esc(data["label"]) + '</p>')
+    if data.get("caption"):
+        parts.append('<p>' + esc(data["caption"]) + '</p>')
+    parts.append('</figure>')
+    return "".join(parts)
+
+
 # Geometry is illustrative, not proportional to cardinality. The first two
 # relations are inclusive predicates; the other five distinguish RCC-5
 # relations on nonempty sets. A and B keep their roles in every diagram.
@@ -3669,7 +3721,8 @@ def validate_figure(spec):
                   "set-relation": _validate_set_relation, "card-board": _validate_card_board,
                   "frames": _validate_frames,
                   "sequence": _validate_sequence,
-                  "bits": _validate_bits}
+                  "bits": _validate_bits,
+                  "icon-array": _validate_icon_array}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -3704,6 +3757,8 @@ def figure_template(kind):
     if kind == "bits":
         return make_figure("bits", title="Untitled bits", rows=[
             {"label": "Bits", "cells": [{"text": "1"}, {"text": "0"}]}])
+    if kind == "icon-array":
+        return make_figure("icon-array", title="Untitled icons", icon="●", total=10, lit=3)
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
@@ -3736,7 +3791,8 @@ def figure_html(spec):
                  "set-relation": _set_relation_html, "card-board": _card_board_html,
                  "frames": _frames_html,
                  "sequence": _sequence_html,
-                 "bits": _bits_html}
+                 "bits": _bits_html,
+                 "icon-array": _icon_array_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 
