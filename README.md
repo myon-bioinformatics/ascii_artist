@@ -73,8 +73,9 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 
 ```sh
 python -S ascii_artist.py figure-template checklist > draft.json
-python -S ascii_artist.py figure draft.json --to html > preview.html
-python -S ascii_artist.py figure draft.json --to markdown > article.md
+python -S ascii_artist.py figure draft.json --format html > preview.html
+python -S ascii_artist.py figure draft.json --format markdown > article.md
+python -S ascii_artist.py figure draft.json --format ansi --color auto
 python -S ascii_artist.py figure-diff previous.json current.json --to markdown > comparison.md
 ```
 
@@ -365,7 +366,14 @@ table [FILE] [--format csv|tsv] [--no-header] [--style ascii|double|heavy|rounde
 convert [FILE] --from json|mermaid|dot|outline --to json|mermaid|dot|outline|render [--charset ...] [--layout adjacency|layered]
 flow-cards [--format html|fragment|mermaid] [--theme modern|github-like] [--asset-base PATH] [--no-embed-css]
 flow-patch [--pretty]
+figure [FILE|-] [--input-format json|toon] [--format html|ansi|text|json|markdown] [--color auto|always|never] [--color-depth auto|16|256|truecolor] [--theme dark|light]
 ```
+
+`figure --to` is an alias of `--format` (give one of them). `--color`, `--color-depth` and `--theme` apply
+to `--format ansi` only. Without `--color`, ansi keeps its earlier output: SGR always, in 16 colours.
+`--color auto` follows `NO_COLOR`, `FORCE_COLOR`, `TERM=dumb` and whether stdout is a TTY, then picks
+the depth from `--color-depth`, `COLORTERM` and `TERM`. On Windows the console's escape handling is
+turned on before colour reaches a console.
 
 Nested `tree()` mappings are library-only (no CLI subcommand).
 The `branch` command exposes `branch()`. The `tree` command places
