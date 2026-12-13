@@ -4968,25 +4968,28 @@ def parse_figure_json(source):
     return validate_figure(_strict_json(source, name="figure"))
 
 
+# Kind -> canonical HTML renderer. Each takes validate_figure's data; figure_html owns validation.
+_FIGURE_HTML = {"flow": flow_html, "axis": axis_html, "checklist": checklist_html,
+                "diagram": _diagram_figure_html, "grid": grid_html, "panel": _panel_html,
+                "set-relation": _set_relation_html, "card-board": _card_board_html,
+                "frames": _frames_html,
+                "chat-scene": _chat_scene_html,
+                "sequence": _sequence_html,
+                "bits": _bits_html,
+                "icon-array": _icon_array_html,
+                "compare": _compare_html,
+                "tree": _tree_html,
+                "prompt": _prompt_html,
+                "terminal": _terminal_html,
+                "algorithm": _algorithm_html,
+                "ui-mock": _ui_mock_html,
+                "bento": _bento_html}
+
+
 def figure_html(spec):
     """Render the validated figure using its canonical renderer only."""
     normalized = validate_figure(spec)
-    renderers = {"flow": flow_html, "axis": axis_html, "checklist": checklist_html,
-                 "diagram": _diagram_figure_html, "grid": grid_html, "panel": _panel_html,
-                 "set-relation": _set_relation_html, "card-board": _card_board_html,
-                 "frames": _frames_html,
-                 "chat-scene": _chat_scene_html,
-                 "sequence": _sequence_html,
-                 "bits": _bits_html,
-                 "icon-array": _icon_array_html,
-                 "compare": _compare_html,
-                 "tree": _tree_html,
-                 "prompt": _prompt_html,
-                 "terminal": _terminal_html,
-                 "algorithm": _algorithm_html,
-                 "ui-mock": _ui_mock_html,
-                 "bento": _bento_html}
-    return renderers[normalized["kind"]](normalized["data"])
+    return _FIGURE_HTML[normalized["kind"]](normalized["data"])
 
 
 def _tree_text(data, literal, styled, prefix=""):
