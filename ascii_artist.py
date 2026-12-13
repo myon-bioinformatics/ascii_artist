@@ -3003,8 +3003,8 @@ def _frames_html(spec):
     """Numbered static panels side by side, stacked below 40rem; CSS stays in the figure."""
     data = _validate_frames(spec)
     esc = html.escape
-    strips = any(f.get("diagram", {}).get("layout") == "strip" for f in data["frames"])
-    parts = ['<figure class="aa-frames"><style>' + _FRAMES_CSS + (_STRIP_CSS if strips else "")
+    strips = [f["diagram"] for f in data["frames"] if f.get("diagram", {}).get("layout") == "strip"]
+    parts = ['<figure class="aa-frames"><style>' + _FRAMES_CSS + (_strip_css(strips) if strips else "")
              + '</style><figcaption>' + esc(data["title"]) + '</figcaption><ol class="aa-frames-list">']
     for number, frame in enumerate(data["frames"]):
         kind = next(key for key in _FRAME_BODIES if key in frame)
