@@ -1377,6 +1377,39 @@ def assert_terminal_window(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_terminal_frames(page):
+    """Two identical stepped windows: no duplicate ids, both start on their first screen, stepping one by click or
+    keyboard leaves the other alone, and a sandboxed iframe (no scripts) steps the same way."""
+    spec = art.make_figure("terminal", title="同じ図", frames=[
+        {"label": "一覧", "lines": ["🟦🟦🟦 3"]}, {"label": "詳細", "lines": ["🟦⬜⬜ 1", "x" * 300]}])
+    fragment = art.figure_html(spec) * 2
+
+    def shown(root):
+        return root.evaluate("r => [...r.querySelectorAll('.aa-term-frames')].map(f =>"
+                             " [...f.querySelectorAll('pre')].filter(p => p.checkVisibility()).map(p => p.ariaLabel))")
+
+    def check(width):
+        assert page.evaluate("(() => { const ids = [...document.querySelectorAll('[id]')].map(e => e.id);"
+                             " return ids.length === new Set(ids).size; })()"), width
+        assert shown(page.locator("body")) == [["一覧"], ["一覧"]], width
+        page.locator(".aa-term-frames").nth(1).get_by_text("詳細").click()
+        assert shown(page.locator("body")) == [["一覧"], ["詳細"]], width
+        first = page.locator(".aa-term-frames").nth(0).locator("input").first
+        first.focus()
+        page.keyboard.press("ArrowRight")
+        assert shown(page.locator("body")) == [["詳細"], ["詳細"]], width
+        page.keyboard.press("ArrowLeft")
+        assert shown(page.locator("body")) == [["一覧"], ["詳細"]], width
+
+    assert_static_fits(page, fragment, check)
+    doc = ('<!doctype html><meta charset="utf-8"><style>' + art.flow_css(theme="github-like") + '</style>'
+           '<main class="ui-page">' + fragment + '</main>')
+    page.set_content('<iframe sandbox="" style="width:640px;height:600px" srcdoc="' + html.escape(doc, quote=True) + '"></iframe>')
+    frame = page.frame_locator("iframe")
+    frame.locator(".aa-term-frames").nth(0).get_by_text("詳細").click()
+    assert shown(frame.locator("body")) == [["詳細"], ["一覧"]]
+
+
 def assert_algorithm_frame(page):
     """The pseudocode box keeps long lines inside 320 px, indents by level and tints only the hot line."""
     long_lines = [{"indent": level, "text": "とても長い日本語の手順の説明" * 6 + " https://example.com/" + "a" * 120,
@@ -1401,6 +1434,29 @@ def assert_algorithm_frame(page):
         assert page.evaluate("document.querySelectorAll('.aa-algo-lines li').length") == 46, width
 
     assert_static_fits(page, fragment, check)
+
+
+def assert_card_board_groups(page):
+    """Group headings span the whole grid row, each group starts a new row, and long labels fit 320 px."""
+    sizes = (3, 4, 3, 4, 2)
+    cards, groups, start = [], [], 0
+    for index, size in enumerate(sizes, 1):
+        ids = [f"t{start + i}" for i in range(size)]
+        start += size
+        cards += [{"id": i, "title": "道具 " + i, "lines": [{"text": "一行の説明" * (8 if i == "t4" else 1)}],
+                   "href": "https://example.com/" + i} for i in ids]
+        groups.append({"label": f"[0{index}] " + ("とても長い区分の名前" * 4 if index == 3 else "区分"), "ids": ids})
+    fragment = art.figure_html(art.make_figure("card-board", title="区分付きの目録", numbered=True,
+                                               columns=4, cards=cards, groups=groups))
+
+    def check(width):
+        grid = page.locator(".aa-board-grid").bounding_box()
+        heads = [page.locator(".aa-board-group").nth(i).bounding_box() for i in range(5)]
+        assert all(abs(h["width"] - grid["width"]) < 1 for h in heads), (width, grid, heads)
+        firsts = [page.locator(f'[data-board-card="t{n}"]').bounding_box() for n in (0, 3, 7, 10, 14)]
+        assert all(abs(f["x"] - grid["x"]) < 1 and f["y"] >= h["y"] + h["height"] - 1
+                   for f, h in zip(firsts, heads)), (width, firsts, heads)
+        assert page.evaluate("document.querySelectorAll('.aa-board-group > h5').length") == 5, width
 
 
 def assert_ui_mock(page):
@@ -1731,7 +1787,9 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_role_tree(page)
                 assert_prompt_block(page)
                 assert_terminal_window(page)
+                assert_terminal_frames(page)
                 assert_algorithm_frame(page)
+                assert_card_board_groups(page)
                 assert_ui_mock(page)
                 assert_bento_grid(page)
                 assert_bento_hub(page)
