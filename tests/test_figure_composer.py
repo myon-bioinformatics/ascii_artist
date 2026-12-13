@@ -43,7 +43,7 @@ class _Tags(HTMLParser):
 
 class FigureComposerTests(unittest.TestCase):
     def test_scratch_templates_are_valid_detached(self):
-        self.assertEqual(set(aa.FIGURE_KINDS), {"axis", "flow", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "sequence", "bits", "icon-array"})
+        self.assertEqual(set(aa.FIGURE_KINDS), {"axis", "flow", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array"})
         for kind in aa.FIGURE_KINDS:
             with self.subTest(kind=kind):
                 first, second = aa.figure_template(kind), aa.figure_template(kind)
