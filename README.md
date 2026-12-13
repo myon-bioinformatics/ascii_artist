@@ -59,6 +59,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `figure_template()`
 - `validate_figure()`
 - `parse_figure_json()`
+- `FIGURE_INPUT_FORMATS` / `parse_figure()` — read a figure from JSON or TOON (the fence form, one key naming the kind); TOON uses the vendored, lock-pinned toon_format.
 - `figure_html()` / `figure_text()`
 - `FIGURE_TARGETS` / `figure_render()` / `render_figure()` — one entry point per target: html is figure_html; text and ansi wrap figure_text (terminal options beyond the defaults arrive in later phases).
 - `figure_markdown()`

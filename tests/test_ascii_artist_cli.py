@@ -180,7 +180,7 @@ def test_public_api_contract():
                  "AXIS_SCHEMA", "validate_axis", "parse_axis_json", "axis_html",
                  "axis_markdown", "axis_fence_html",
                  "FIGURE_SCHEMA", "FIGURE_KINDS", "validate_checklist", "checklist_html",
-                 "make_figure", "figure_template", "validate_figure", "parse_figure_json",
+                 "make_figure", "figure_template", "validate_figure", "FIGURE_INPUT_FORMATS", "parse_figure", "parse_figure_json",
                  "figure_html", "figure_text", "FIGURE_TARGETS", "figure_render", "render_figure", "figure_markdown", "figure_fence_html", "json_tree",
                  "diagram_diff", "compare_diagram_figures", "validate_grid", "grid_from_text",
                  "grid_text", "grid_html", "grid_svg"}
