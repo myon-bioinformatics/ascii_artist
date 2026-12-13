@@ -108,7 +108,7 @@ SUPPORTED = {
         "Mermaid / DOT / Markdown-outline subset conversion",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
-        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene figures"
+        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene / flow figures"
         " (16, 256 or truecolor; an explicit color=auto is NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
     ],
     "llm_adapter": [
@@ -5275,6 +5275,20 @@ def _chat_scene_text(data, literal, styled, dim):
     return lines + ([literal(data["caption"])] if data.get("caption") else [])
 
 
+def _flow_text(data, literal, styled):
+    """The source cards under their label, then the numbered steps, one below another with flow()'s arrow
+    (↕ for connector both); a card's note sits indented under its title."""
+    arrow = " ↕" if data.get("connector") == "both" else " ↓"
+    lines = [literal(data["title"]), literal(data["sources_label"])]
+    for card in data["sources"]:
+        lines.append(" • " + literal(card["title"]))
+        lines += ["   " + literal(card["note"])] if card["note"] else []
+    for number, card in enumerate(data["steps"], 1):
+        lines += [arrow, f"{number}. " + literal(card["title"])]
+        lines += ["   " + literal(card["note"])] if card["note"] else []
+    return lines
+
+
 def _grid_term(data, literal, styled, paint):
     """grid_text's characters, each painted in its own #RRGGBB (items' color or the colors matrix): the background
     for cell_style blocks, the foreground otherwise. Without colour paint returns the text, so this is grid_text."""
@@ -5297,7 +5311,7 @@ _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "t
                 "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text,
                 "icon-array": _icon_array_text, "grid": _grid_term, "frames": _frames_text,
                 "compare": _compare_text, "bits": _bits_text, "sequence": _sequence_text,
-                "chat-scene": _chat_scene_text}
+                "chat-scene": _chat_scene_text, "flow": _flow_text}
 # inner(kind, data) draws a nested, already validated figure with the same helpers (lines, not joined).
 _TERM_EXTRAS = {"terminal": ("strong", "inner"), "grid": ("paint",), "frames": ("inner",), "compare": ("inner",),
                 "chat-scene": ("dim",)}

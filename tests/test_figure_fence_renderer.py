@@ -61,7 +61,7 @@ def test_each_body_is_still_validated():
     with pytest.raises(ValueError, match="duplicate JSON key"):
         render('{"schema": "x", "schema": "y"}')
     with pytest.raises(ValueError, match="figure text requires"):
-        render(json.dumps(aa.figure_template("flow")))
+        render(json.dumps(aa.figure_template("diagram")))
 
 
 def test_public():

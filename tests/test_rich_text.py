@@ -90,7 +90,7 @@ def test_figure_text_is_plain_unicode_for_a_terminal():
 
 def test_figure_text_refuses_kinds_without_a_text_rendering():
     with pytest.raises(ValueError, match="figure text requires"):
-        aa.figure_text(aa.figure_template("flow"))
+        aa.figure_text(aa.figure_template("diagram"))
     window = aa.make_figure("terminal", title="w", body={"checklist": aa.figure_template("checklist")["data"]})
     assert "○ Item" in aa.figure_text(window)                         # a checklist body draws as its own figure
     with pytest.raises(ValueError, match="checklist has no text rendering yet"):
