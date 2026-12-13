@@ -5276,6 +5276,8 @@ def _term_env(color, color_depth, env=None, stream=None):
             return "none"
     if color_depth != "auto":
         return color_depth
+    if color != "auto":
+        return "16"          # always: main's 16 colours; the environment's depth is read for auto only
     if env.get("COLORTERM", "").lower() in ("truecolor", "24bit"):
         return "truecolor"
     return "256" if "256color" in env.get("TERM", "") else "16"
@@ -5286,8 +5288,8 @@ def figure_render(spec, target="html", *, width=None, color=None, color_depth="a
     """Render a figure to one of FIGURE_TARGETS: html is figure_html; text is figure_text; ansi draws the same
     _FIGURE_ANSI renderers. Without color, ansi is what figure_render always gave: 16-colour SGR (color_depth picks
     another level), whatever the environment, and a kind with no ansi renderer raises figure_text's error. Only an
-    explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the stream's TTY (and "always" reads COLORTERM and TERM
-    for the depth) through _term_env; color="never" is the plain text. Terminal output passes through _term_clean."""
+    explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the stream's TTY through _term_env. color="always" skips the
+    environment checks and is 16 colours unless color_depth names another level; color="never" is the plain text. Terminal output passes through _term_clean."""
     target = _axis_choice(target, FIGURE_TARGETS, "figure target")
     if color is not None:
         color = _axis_choice(color, _RENDER_COLORS, "color")
