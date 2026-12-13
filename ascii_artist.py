@@ -2433,7 +2433,8 @@ _STRIP_EXTRA_CSS = """
 
 def _strip_css(diagrams):
     """Base strip CSS, plus the extras when any of the diagrams uses one."""
-    if any("boxes" in d or any(k in n for n in d["nodes"] for k in _STRIP_EXTRA_KEYS) for d in diagrams):
+    if any("boxes" in d or any(n.get("shape") == "chip" or any(k in n for k in _STRIP_EXTRA_KEYS)
+                               for n in d["nodes"]) for d in diagrams):
         return _STRIP_CSS + _STRIP_EXTRA_CSS
     return _STRIP_CSS
 

@@ -57,6 +57,11 @@ class StripExtrasTests(unittest.TestCase):
         self.assertEqual(actual, BASELINE_SHA256)
         self.assertNotIn("aa-strip-tick", aa.figure_html(aa.validate_figure(raw)))
 
+    def test_chip_without_other_extras_has_its_css(self):
+        fragment = aa.figure_html(with_node(shape="chip"))
+        self.assertIn('aa-strip-node aa-strip-chip', fragment)
+        self.assertIn('.aa-strip-chip{', fragment)
+
     def test_fixture_renders_every_extra(self):
         spec = extras_spec()
         fragment = aa.figure_html(spec)
