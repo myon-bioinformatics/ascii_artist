@@ -1848,7 +1848,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal", "algorithm")
 
 
 def _strict_json(source, *, name):
@@ -4093,6 +4093,70 @@ def _terminal_html(spec):
     return "".join(parts)
 
 
+# An algorithm frame: numbered pseudocode lines with an indent of 0..4 levels, an
+# optional input and output line and statically highlighted lines (mark hot).
+_ALGO_MARKS = ("", "hot")
+
+_ALGO_CSS = """
+.aa-algo{min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-algo *{box-sizing:border-box}
+.aa-algo>figcaption{font-weight:700}
+.aa-algo>p{margin:.5rem 0 0}
+.aa-algo-box{margin-top:.5rem;padding:.4rem .6rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.6rem;background:var(--ui-panel,transparent);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;line-height:1.55}
+.aa-algo-io{margin:0;padding:.1rem 0;color:var(--ui-muted,currentColor)}
+.aa-algo-io b{margin-right:.4em;color:inherit}
+.aa-algo-lines{margin:.2rem 0 0;padding:.25rem 0 0;border-top:1px solid var(--ui-border,#c9ced6);list-style:none;counter-reset:aa-algo}
+.aa-algo-lines li{display:grid;grid-template-columns:2.2em minmax(0,1fr);counter-increment:aa-algo;padding:.05rem 0;border-left:3px solid transparent}
+.aa-algo-lines li::before{content:counter(aa-algo)/"";color:var(--ui-muted,currentColor);text-align:right;padding-right:.6em}
+.aa-algo-lines li>span{min-width:0;padding-left:calc(var(--i)*1.4em);white-space:pre-wrap}
+.aa-algo-lines li[data-algo-hot]{border-left-color:#b87c2d;background:color-mix(in srgb,#b87c2d 18%,transparent);font-weight:700}
+.aa-algo-lines mark{background:none;color:inherit}
+"""
+
+
+def _validate_algorithm(spec):
+    _figure_fields(spec, ("title", "lines"), ("input", "output", "caption"))
+    result = {"title": _flow_label(spec["title"], length=120)}
+    for key in ("input", "output"):
+        if not _strip_unset(spec, key):
+            result[key] = _flow_label(spec[key])
+    lines = spec["lines"]
+    if type(lines) is not list or not 1 <= len(lines) <= 40:
+        raise ValueError("algorithm needs 1..40 lines")
+    result["lines"] = []
+    for raw in lines:
+        _figure_fields(raw, ("text",), ("indent", "mark"))
+        indent = 0 if _strip_unset(raw, "indent") else raw["indent"]
+        if type(indent) is not int or not 0 <= indent <= 4:
+            raise ValueError("algorithm indent must be an integer in 0..4")
+        mark = "" if _strip_unset(raw, "mark") else _axis_choice(raw["mark"], _ALGO_MARKS, "algorithm mark")
+        result["lines"].append({"indent": indent, "text": _flow_label(raw["text"]), "mark": mark})
+    if "caption" in spec:
+        result["caption"] = _flow_label(spec["caption"], required=False)
+    return result
+
+
+def _algorithm_html(spec):
+    """Numbered monospace lines in one box; a hot line is bold, barred and tinted, never animated."""
+    data = _validate_algorithm(spec)
+    esc = html.escape
+    parts = ['<figure class="aa-algo"><style>' + _ALGO_CSS + '</style><figcaption>' + esc(data["title"])
+             + '</figcaption><div class="aa-algo-box">']
+    for key, label in (("input", "入力"), ("output", "出力")):
+        if key in data:
+            parts.append(f'<p class="aa-algo-io"><b>{label}:</b>{esc(data[key])}</p>')
+    parts.append('<ol class="aa-algo-lines" role="list">')
+    for line in data["lines"]:
+        text = esc(line["text"])
+        parts.append(f'<li style="--i:{line["indent"]}"' + (' data-algo-hot' if line["mark"] else '') + '><span>'
+                     + ('<mark>' + text + '</mark>' if line["mark"] else text) + '</span></li>')
+    parts.append('</ol></div>')
+    if data.get("caption"):
+        parts.append('<p>' + esc(data["caption"]) + '</p>')
+    parts.append('</figure>')
+    return "".join(parts)
+
+
 # Geometry is illustrative, not proportional to cardinality. The first two
 # relations are inclusive predicates; the other five distinguish RCC-5
 # relations on nonempty sets. A and B keep their roles in every diagram.
@@ -4200,7 +4264,8 @@ def validate_figure(spec):
                   "compare": _validate_compare,
                   "tree": _validate_tree,
                   "prompt": _validate_prompt,
-                  "terminal": _validate_terminal}
+                  "terminal": _validate_terminal,
+                  "algorithm": _validate_algorithm}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -4248,6 +4313,8 @@ def figure_template(kind):
     if kind == "terminal":
         return make_figure("terminal", title="Untitled terminal", command="echo ok",
                            log=[{"time": "00:00:00", "actor": "shell", "text": "ok"}])
+    if kind == "algorithm":
+        return make_figure("algorithm", title="Untitled algorithm", lines=[{"text": "Step"}])
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
@@ -4289,7 +4356,8 @@ def figure_html(spec):
                  "compare": _compare_html,
                  "tree": _tree_html,
                  "prompt": _prompt_html,
-                 "terminal": _terminal_html}
+                 "terminal": _terminal_html,
+                 "algorithm": _algorithm_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 
