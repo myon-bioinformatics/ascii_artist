@@ -1848,7 +1848,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal")
 
 
 def _strict_json(source, *, name):
@@ -2951,7 +2951,7 @@ def _card_board_html(spec):
 
 # Still frames: two to eight static panels read in order, each one existing
 # figure. Motion is shown as numbered stills joined by a static ▸, never animated.
-_FRAME_BODIES = ("diagram", "grid", "checklist", "sequence", "icon-array")
+_FRAME_BODIES = ("diagram", "grid", "checklist", "sequence", "icon-array", "terminal")
 
 _FRAMES_CSS = """
 .aa-frames{container-type:inline-size;min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
@@ -3958,6 +3958,141 @@ def _prompt_html(spec):
     return "".join(parts)
 
 
+# A terminal frame: a fixed dark window (title bar, command, one figure, a log,
+# a status line and a legend). Times are data; nothing ticks, types or blinks.
+_TERM_BODIES = ("diagram", "tree", "sequence", "checklist")
+_TERM_TONES = {"neutral": "#9aa4b5", "accent": "#c3a6f0", "info": "#6cc4e0",
+               "success": "#5fd19b", "warning": "#e6b45c", "danger": "#f07a7a"}
+_TERM_FG, _TERM_BG = "#d6dbe6", "#0f1420"
+# The shared tones are tuned for light pages; inside the dark window each one is
+# swapped for its light twin so the figure keeps its contrast.
+_TERM_REMAP = (("#617083", "neutral"), ("#318ca8", "info"), ("#27865e", "success"), ("#b87c2d", "warning"),
+               ("#c44747", "danger"), ("#228466", "success"), ("#b17b2b", "warning"), ("#777", "neutral"),
+               ("#607ea7", "info"))
+
+_TERM_CSS = """
+.aa-term{--ui-bg:#0f1420;--ui-fg:#d6dbe6;--ui-muted:#9aa4b5;--ui-border:#3a4456;--ui-panel:#161c2b;--ui-accent:#c3a6f0;min-width:0;max-width:100%;margin:1rem 0;overflow:hidden;overflow-wrap:anywhere;border:1px solid #3a4456;border-radius:.7rem;background:#0f1420;color:#d6dbe6;color-scheme:dark}
+.aa-term *{box-sizing:border-box}
+.aa-term-bar{display:flex;align-items:center;gap:.6rem;min-width:0;padding:.35rem .7rem;background:#1b2232;color:#9aa4b5;font-size:.8em;font-weight:700}
+.aa-term-dots{display:flex;flex:none;gap:.3rem}
+.aa-term-dots i{width:.65rem;height:.65rem;border-radius:50%;background:#f07a7a}
+.aa-term-dots i+i{background:#e6b45c}
+.aa-term-dots i+i+i{background:#5fd19b}
+.aa-term-screen{container-type:inline-size;display:grid;gap:.6rem;min-width:0;padding:.7rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85em;line-height:1.5}
+.aa-term-screen>*{min-width:0;margin:0}
+.aa-term-cmd::before{content:"$ "/"";color:#5fd19b;font-weight:700}
+.aa-term-figure>figure{margin:0!important}
+.aa-term-figure>figure>figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.aa-term-screen a{color:#6cc4e0}
+.aa-term-log{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:.1rem .6rem;padding:0;list-style:none}
+.aa-term-log li{display:grid;grid-column:1/-1;grid-template-columns:subgrid}
+.aa-term-log time{color:#9aa4b5}
+.aa-term-log b{color:var(--aa-c)}
+.aa-term-status,.aa-term-legend{display:flex;flex-wrap:wrap;gap:.2rem .9rem;padding:.35rem 0 0;border-top:1px solid #3a4456;list-style:none;font-size:.9em}
+.aa-term-status b,.aa-term-legend span{color:var(--aa-c)}
+.aa-term-legend span{margin-right:.3em}
+.aa-term-note{color:#9aa4b5;font-size:.9em}
+@container (max-width:24rem){.aa-term-log{grid-template-columns:max-content minmax(0,1fr)}.aa-term-log span{grid-column:2}}
+""" + "".join(f'.aa-term-screen [style*="--aa-c:{old}"]{{--aa-c:{_TERM_TONES[new]}!important}}\n'
+              f'.aa-term-screen [style*="color:{old}"]{{color:{_TERM_TONES[new]}!important}}\n'
+              for old, new in _TERM_REMAP)
+
+
+def _term_tone(raw, name):
+    return "neutral" if _strip_unset(raw, "tone") else _axis_choice(raw["tone"], tuple(_TERM_TONES), name)
+
+
+def _validate_terminal(spec):
+    _figure_fields(spec, ("title",), ("command", "body", "log", "status", "legend", "caption"))
+    result = {"title": _flow_label(spec["title"], length=120)}
+    if not _strip_unset(spec, "command"):
+        result["command"] = _flow_label(spec["command"])
+    if "body" in spec:
+        body = spec["body"]
+        if type(body) is not dict or len(body) != 1 or next(iter(body)) not in _TERM_BODIES \
+                or type(next(iter(body.values()))) is not dict:
+            raise ValueError("terminal body needs exactly one of " + ", ".join(_TERM_BODIES))
+        (kind, value), = body.items()
+        if kind == "diagram" and value.get("layout") != "strip":
+            raise ValueError("terminal diagram body must be a strip")
+        figure = validate_figure({"schema": FIGURE_SCHEMA, "kind": kind,
+                                  "data": {"title": result["title"], **value}})
+        result["body"] = {kind: figure["data"]}
+    log = spec.get("log", [])
+    if type(log) is not list or len(log) > 40:
+        raise ValueError("terminal log allows at most 40 lines")
+    result["log"] = []
+    for raw in log:
+        _figure_fields(raw, ("time", "actor", "text"), ("tone",))
+        result["log"].append({"time": _flow_label(raw["time"], length=16),
+                              "actor": _flow_label(raw["actor"], length=24),
+                              "text": _flow_label(raw["text"]),
+                              "tone": _term_tone(raw, "terminal log tone")})
+    status = spec.get("status", [])
+    if type(status) is not list or len(status) > 8:
+        raise ValueError("terminal status allows at most 8 entries")
+    result["status"] = []
+    for raw in status:
+        _figure_fields(raw, ("key", "value"), ("tone",))
+        result["status"].append({"key": _flow_label(raw["key"], length=40),
+                                 "value": _flow_label(raw["value"], length=40),
+                                 "tone": _term_tone(raw, "terminal status tone")})
+    legend, keys = spec.get("legend", []), set()
+    if type(legend) is not list or len(legend) > 8:
+        raise ValueError("terminal legend allows at most 8 entries")
+    result["legend"] = []
+    for raw in legend:
+        _figure_fields(raw, ("key", "label", "tone", "mark"))
+        entry = {"key": _flow_label(raw["key"], length=40),
+                 "label": _flow_label(raw["label"], length=120),
+                 "tone": _axis_choice(raw["tone"], tuple(_TERM_TONES), "terminal legend tone"),
+                 "mark": _flow_label(raw["mark"], length=16)}
+        if len(_clusters(entry["mark"])) > 2:
+            raise ValueError("terminal legend mark must be 1 or 2 characters")
+        if entry["key"] in keys:
+            raise ValueError("duplicate terminal legend key")
+        keys.add(entry["key"])
+        result["legend"].append(entry)
+    if "caption" in spec:
+        result["caption"] = _flow_label(spec["caption"], required=False)
+    return result
+
+
+def _terminal_html(spec):
+    """A dark window with fixed colours, whatever the page theme; CSS stays in the figure."""
+    data = _validate_terminal(spec)
+    esc = html.escape
+    tone = lambda name: f' style="--aa-c:{_TERM_TONES[name]}"'
+    body = data.get("body", {})
+    strip = body.get("diagram")
+    parts = ['<figure class="aa-term"><style>' + _TERM_CSS + (_strip_css([strip]) if strip else "")
+             + '</style><figcaption class="aa-term-bar"><span class="aa-term-dots" aria-hidden="true">'
+             '<i></i><i></i><i></i></span>' + esc(data["title"]) + '</figcaption><div class="aa-term-screen">']
+    if "command" in data:
+        parts.append('<p class="aa-term-cmd"><code>' + esc(data["command"]) + '</code></p>')
+    if strip:
+        parts.append(_strip_body_html(strip))
+    elif body:
+        (kind, value), = body.items()
+        parts.append('<div class="aa-term-figure">'
+                     + figure_html({"schema": FIGURE_SCHEMA, "kind": kind, "data": value}) + '</div>')
+    if data["log"]:
+        parts.append('<ol class="aa-term-log" aria-label="ログ">' + "".join(
+            f'<li><time>{esc(x["time"])}</time><b{tone(x["tone"])}>{esc(x["actor"])}</b>'
+            f'<span>{esc(x["text"])}</span></li>' for x in data["log"]) + '</ol>')
+    if data["status"]:
+        parts.append('<ul class="aa-term-status" aria-label="状態">' + "".join(
+            f'<li>{esc(x["key"])} <b{tone(x["tone"])}>{esc(x["value"])}</b></li>' for x in data["status"]) + '</ul>')
+    if data["legend"]:
+        parts.append('<ul class="aa-term-legend" aria-label="凡例">' + "".join(
+            f'<li><span aria-hidden="true"{tone(x["tone"])}>{esc(x["mark"])}</span>{esc(x["label"])}</li>'
+            for x in data["legend"]) + '</ul>')
+    if data.get("caption"):
+        parts.append('<p class="aa-term-note">' + esc(data["caption"]) + '</p>')
+    parts.append('</div></figure>')
+    return "".join(parts)
+
+
 # Geometry is illustrative, not proportional to cardinality. The first two
 # relations are inclusive predicates; the other five distinguish RCC-5
 # relations on nonempty sets. A and B keep their roles in every diagram.
@@ -4064,7 +4199,8 @@ def validate_figure(spec):
                   "icon-array": _validate_icon_array,
                   "compare": _validate_compare,
                   "tree": _validate_tree,
-                  "prompt": _validate_prompt}
+                  "prompt": _validate_prompt,
+                  "terminal": _validate_terminal}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -4109,6 +4245,9 @@ def figure_template(kind):
                            nodes=[{"label": "Root", "children": [{"label": "Child"}]}])
     if kind == "prompt":
         return make_figure("prompt", title="Untitled prompt", steps=["Step"])
+    if kind == "terminal":
+        return make_figure("terminal", title="Untitled terminal", command="echo ok",
+                           log=[{"time": "00:00:00", "actor": "shell", "text": "ok"}])
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
@@ -4149,7 +4288,8 @@ def figure_html(spec):
                  "icon-array": _icon_array_html,
                  "compare": _compare_html,
                  "tree": _tree_html,
-                 "prompt": _prompt_html}
+                 "prompt": _prompt_html,
+                 "terminal": _terminal_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 

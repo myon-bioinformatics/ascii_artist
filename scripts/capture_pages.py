@@ -1339,6 +1339,29 @@ def assert_prompt_block(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_terminal_window(page):
+    """The terminal stays dark in both themes, fits 320 px and stacks log text under the actor when narrow."""
+    tree = {"nodes": [{"tag": "Sonnet", "tone": "danger", "label": "main", "children": [{"label": "Haiku"}]}]}
+    fragment = (art.figure_html(art.parse_figure_json((FIXTURES / "advisor-session-terminal.json").read_bytes()))
+                + art.figure_html(art.make_figure("terminal", title="長い", command="x" * 200, body={"tree": tree},
+                                                  log=[{"time": "23:59:59.999", "actor": "a-very-long-actor-name-x",
+                                                        "text": "長い本文" * 30, "tone": "danger"}])))
+
+    def check(width):
+        colours = page.evaluate("[...document.querySelectorAll('.aa-term')].map(el => {"
+                                " const s = getComputedStyle(el); return [s.backgroundColor, s.color]; })")
+        assert colours == [["rgb(15, 20, 32)", "rgb(214, 219, 230)"]] * 2, (width, colours)
+        tag = page.evaluate("getComputedStyle(document.querySelector('.aa-term .aa-tree-tag')).color")
+        assert tag == "rgb(240, 122, 122)", (width, tag)
+        time, text = (page.locator(".aa-term-log li").first.locator(sel).bounding_box() for sel in ("time", "span"))
+        if width == 320:
+            assert text["y"] >= time["y"] + time["height"] - 1, (width, time, text)
+        elif width == 1280:
+            assert abs(text["y"] - time["y"]) < 2 and text["x"] > time["x"], (width, time, text)
+
+    assert_static_fits(page, fragment, check)
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1556,6 +1579,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_compare_sides(page)
                 assert_role_tree(page)
                 assert_prompt_block(page)
+                assert_terminal_window(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):

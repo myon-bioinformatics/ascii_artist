@@ -619,3 +619,6 @@ the `tree` kind; see [trees](docs/trees.md).
 
 Paste-ready numbered instructions in one selectable block (no copy button, no
 script) are the `prompt` kind; see [prompt blocks](docs/prompt-blocks.md).
+
+A terminal window with fixed dark colours (a command, one figure, a log and a
+status line) is the `terminal` kind; see [terminal windows](docs/terminal-windows.md).
