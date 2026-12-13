@@ -76,6 +76,8 @@ __all__ = [
     "parse_figure",
     "parse_figure_json",
     "figure_html",
+    "figure_css",
+    "FIGURE_CSS_MODES",
     "figure_text",
     "FIGURE_TARGETS",
     "COLOR_LEVELS",
@@ -104,6 +106,7 @@ SUPPORTED = {
         "figure text and ANSI measured in terminal cells: CJK wide characters and emoji (pictographs, VS16, ZWJ"
         " sequences, flags) are 2 cells",
         "opt-in terminal width for figure text and ANSI (flow cards in boxes, the axis track stretched to it)",
+        "figure HTML without embedded <style> (css=\"none\") plus figure_css() once for the host page",
         "bounded numeric grid with explicit text and cell-color projections",
         "Diagram IR with deterministic flow / branch / tree rendering",
         "lossless Diagram <-> dict / JSON serialization",
@@ -5124,10 +5127,67 @@ _FIGURE_HTML = {"flow": flow_html, "axis": axis_html, "checklist": checklist_htm
                 "bento": _bento_html}
 
 
-def figure_html(spec):
-    """Render the validated figure using its canonical renderer only."""
+# Every <style> block a kind's HTML can carry (spec §24.1). figure_html(spec, css="none") leaves them out and the host
+# page writes figure_css(...) once instead. A nested figure brings its own kind's block, so the kinds a host lists
+# include the nested ones (figure_css finds them when it is given the figures). flow and the other kinds missing
+# here carry no <style>: a flow fragment uses flow_fragment_css, as before.
+_STRIP_CSS_ALL = (_STRIP_CSS, _STRIP_EXTRA_CSS)
+_FIGURE_CSS = {"diagram": (_CARD_DIAGRAM_LINE_CSS, *_STRIP_CSS_ALL),
+               "card-board": (_BOARD_CSS, *_STRIP_CSS_ALL, _BOARD_GROUP_CSS, _MOCK_CSS),
+               "frames": (_FRAMES_CSS, *_STRIP_CSS_ALL, _MOCK_CSS, _TABS_CSS),
+               "chat-scene": (_CHAT_CSS,), "sequence": (_SEQ_CSS,), "bits": (_BITS_CSS,), "icon-array": (_ICONS_CSS,),
+               "compare": (_COMPARE_CSS, *_STRIP_CSS_ALL), "tree": (_TREE_CSS, _TREE_BRANCHES_CSS),
+               "prompt": (_PROMPT_CSS,),
+               "terminal": (_TERM_CSS, _TERM_FRAMES_CSS, _TERM_CHECKLIST_CSS, *_STRIP_CSS_ALL, _TABS_CSS),
+               "algorithm": (_ALGO_CSS,), "ui-mock": (_MOCK_CSS,),
+               "bento": (_BENTO_CSS, _HUB_CSS, _BENTO_HOST_CSS, _BENTO_CHECKLIST_CSS, *_STRIP_CSS_ALL, _MOCK_CSS)}
+FIGURE_CSS_MODES = ("embedded", "none")
+_STYLE_BLOCK = re.compile(r"<style>.*?</style>", re.S)
+
+
+def _figure_kinds(value, found):
+    """Add the kind of every figure nested in validated figure data: a {"kind", "data"} pair (panel) or a body keyed
+    by its kind (frames, compare, terminal, card-board, bento, hub). An unrelated key only adds CSS, never removes."""
+    if isinstance(value, dict):
+        if value.get("kind") in FIGURE_KINDS and isinstance(value.get("data"), dict):
+            found.add(value["kind"])
+        for key, item in value.items():
+            if key in FIGURE_KINDS and isinstance(item, dict):
+                found.add(key)
+            _figure_kinds(item, found)
+    elif isinstance(value, list):
+        for item in value:
+            _figure_kinds(item, found)
+    return found
+
+
+def figure_css(kinds=None):
+    """The CSS that figure_html(spec, css="none") leaves out, each block once, for a host page to write once in a
+    <style> (spec §24.1). kinds: None for every kind, or kind names and figures (a figure adds its own kind and the
+    kinds nested in it), or one of them. The blocks are the ones the figures embed by default, unchanged."""
+    if kinds is None:
+        wanted = set(FIGURE_KINDS)
+    else:
+        wanted = set()
+        for item in [kinds] if isinstance(kinds, (str, Mapping)) else kinds:
+            if isinstance(item, str):
+                wanted.add(_axis_choice(item, FIGURE_KINDS, "figure kind"))
+            else:
+                figure = validate_figure(item)
+                wanted |= _figure_kinds(figure, {figure["kind"]})
+    blocks = []
+    for kind in FIGURE_KINDS:
+        blocks += [block for block in _FIGURE_CSS.get(kind, ()) if kind in wanted and block not in blocks]
+    return "".join(blocks)
+
+
+def figure_html(spec, *, css="embedded"):
+    """Render the validated figure using its canonical renderer only. css="none" leaves out every <style> block
+    (the nested figures' too) for a host page that writes figure_css(...) once; the markup is otherwise the same."""
+    css = _axis_choice(css, FIGURE_CSS_MODES, "figure css")
     normalized = validate_figure(spec)
-    return _FIGURE_HTML[normalized["kind"]](normalized["data"])
+    markup = _FIGURE_HTML[normalized["kind"]](normalized["data"])
+    return markup if css == "embedded" else _STYLE_BLOCK.sub("", markup)
 
 
 def _tree_text(data, literal, styled, prefix=""):
@@ -6255,12 +6315,14 @@ def _cli_figure(args: argparse.Namespace) -> str:
     if args.width is not None and args.to not in ("ansi", "text"):
         raise ValueError("--width applies to --format ansi or text only")
     sized = {} if args.width is None else {"width": args.width}
+    if args.css is not None and args.to != "html":
+        raise ValueError("--css applies to --format html only")
     try:
         spec = parse_figure(_cli_figure_bytes(args.input), input_format=args.input_format)
     except RuntimeError as exc:  # no TOON codec beside the script: a usage problem, not unreadable input
         raise ValueError(str(exc)) from exc
     if args.to == "html":
-        return figure_html(spec)
+        return figure_html(spec, css=args.css or "embedded")
     if args.to == "markdown":
         return figure_markdown(spec)
     if args.to == "json":
@@ -6436,6 +6498,9 @@ def _cli_parser() -> argparse.ArgumentParser:
     figure.add_argument("--width", type=_cli_width, metavar="N|auto",
                         help="ansi and text only: terminal cells (20-240; auto reads COLUMNS or the TTY). "
                              "Default: no width, as before")
+    figure.add_argument("--css", choices=FIGURE_CSS_MODES,
+                        help="html only: embedded keeps each figure's <style> (default); none leaves it out for a "
+                             "page that writes figure_css() once")
     comparison = commands.add_parser("figure-diff", help="compare two card figure snapshots", allow_abbrev=False)
     comparison.add_argument("before", metavar="BEFORE")
     comparison.add_argument("after", metavar="AFTER")
