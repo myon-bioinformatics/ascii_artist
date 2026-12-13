@@ -68,6 +68,19 @@ class FramesTests(unittest.TestCase):
         toon_blank = aa.validate_figure(frames(numbered=""))
         self.assertIs(toon_blank["data"]["numbered"], True)
 
+    def test_strip_extras_bring_their_css_once(self):
+        chip = {"layout": "strip", "nodes": [{"id": "p", "label": "P", "shape": "chip", "active": True}],
+                "rows": [["p"]]}
+        gauge = {"layout": "strip", "nodes": [{"id": "g", "label": "G", "shape": "meter", "value": 64,
+                                                "threshold": 75, "display": "0.64 split"}], "rows": [["g"]]}
+        fragment = aa.figure_html(frames(frames=[{"label": "一", "diagram": chip},
+                                                 {"label": "二", "diagram": gauge}]))
+        self.assertEqual(fragment.count(aa._STRIP_EXTRA_CSS), 1)
+        self.assertEqual(fragment.count(aa._STRIP_CSS), 1)
+        self.assertEqual(fragment.count("<style>"), 1)
+        self.assertNotIn(aa._STRIP_EXTRA_CSS, aa.figure_html(fixture_spec()))
+        self.assertIsNone(MOTION.search(fragment))
+
     def test_labels_are_escaped(self):
         bad = "<img src=x onerror=alert(1)>"
         fragment = aa.figure_html(frames(title=bad, caption=bad, frames=[
