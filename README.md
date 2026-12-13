@@ -140,6 +140,7 @@ The product is a single file: `ascii_artist.py`.
 - no runtime dependency on package-specific support modules
 - usable by copying one file into another project
 - suitable for vendoring as `vendor/ascii_artist.py`
+- TOON input (`parse_figure(..., input_format="toon")`) also needs the vendored codec: copy `vendor/toon_format/` next to the copied `ascii_artist.py`, keeping the `vendor/` folder (a wheel installs it as `toon_format`)
 
 
 ## Diagram IR and transform pipeline
@@ -385,6 +386,8 @@ Launcher failures (no Python 3.12+, spawn error, signal) exit 2.
 ## Vendoring
 
 Consumers may copy the single `ascii_artist.py` file into their own `vendor/` directory and pin the source revision without pulling additional runtime dependencies.
+
+TOON input is the one exception: also copy `vendor/toon_format/` so it sits at `vendor/toon_format/` beside the copied file. Without it, `parse_figure(..., input_format="toon")` raises `RuntimeError` unless a codec is passed as `toon=`.
 
 Ironmate uses this repository as the upstream source for its vendored ASCII-art module.
 

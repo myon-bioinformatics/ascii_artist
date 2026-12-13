@@ -1,5 +1,10 @@
 """parse_figure: JSON or TOON input, and every docs TOON example read through the vendored toon_format."""
 import hashlib
+import os
+import shutil
+import subprocess
+import venv
+import zipfile
 import json
 import re
 import sys
@@ -74,13 +79,13 @@ def test_bad_toon_input(source, kwargs, message):
 
 def test_missing_or_broken_provider(monkeypatch, tmp_path):
     monkeypatch.delitem(sys.modules, aa._TOON_MODULE, raising=False)
-    monkeypatch.setattr(aa, "_TOON_PROVIDER", str(tmp_path / "missing" / "__init__.py"))
+    monkeypatch.setattr(aa, "_TOON_PROVIDERS", (str(tmp_path / "missing" / "__init__.py"),))
     with pytest.raises(RuntimeError, match="vendor/toon_format"):
         aa.parse_figure(TREE, input_format="toon")
     broken = tmp_path / "broken" / "__init__.py"
     broken.parent.mkdir()
     broken.write_text("raise ImportError('broken codec')\n", encoding="utf-8")
-    monkeypatch.setattr(aa, "_TOON_PROVIDER", str(broken))
+    monkeypatch.setattr(aa, "_TOON_PROVIDERS", (str(broken),))
     with pytest.raises(ImportError, match="broken codec"):
         aa.parse_figure(TREE, input_format="toon")
     assert aa._TOON_MODULE not in sys.modules
@@ -97,3 +102,81 @@ def test_the_codec_loads_privately_from_the_locked_vendor_copy():
         e["destination"].rsplit("/", 1)[1] for e in entries)
     for entry in entries:
         assert hashlib.sha256((ROOT / entry["destination"]).read_bytes()).hexdigest() == entry["sha256"]
+
+
+class FalsyCodec:
+    """A codec object whose truth value is false; it must still be used."""
+
+    def __bool__(self):
+        return False
+
+    def loads(self, text, *, strict):
+        return {"prompt": {"title": "Falsy", "steps": ["S"]}}
+
+
+def test_a_falsy_caller_codec_is_still_used():
+    assert aa.parse_figure("anything", input_format="toon", toon=FalsyCodec())["data"]["title"] == "Falsy"
+
+
+def test_the_installed_location_beside_ascii_artist_is_found(monkeypatch, tmp_path):
+    installed = tmp_path / "toon_format"
+    shutil.copytree(ROOT / "vendor" / "toon_format", installed)
+    monkeypatch.delitem(sys.modules, aa._TOON_MODULE, raising=False)
+    monkeypatch.setattr(aa, "_TOON_PROVIDERS", (str(tmp_path / "vendor" / "toon_format" / "__init__.py"),
+                                               str(installed / "__init__.py")))
+    assert aa.parse_figure(TREE, input_format="toon")["kind"] == "tree"
+    assert Path(sys.modules[aa._TOON_MODULE].__file__).resolve() == (installed / "__init__.py").resolve()
+    monkeypatch.delitem(sys.modules, aa._TOON_MODULE, raising=False)
+
+
+def run_pip(python, *arguments, cwd):
+    return subprocess.run([str(python), "-m", "pip", *arguments], capture_output=True, text=True, cwd=cwd)
+
+
+def build_wheel(python, source, out):
+    """pip wheel. An isolated build fetches setuptools; without it, use a local copy or the environment's own."""
+    base = ["wheel", "--no-deps", "-w", str(out), str(source)]
+    attempts = [base]
+    links = Path("/usr/share/python-wheels")
+    if links.is_dir():
+        attempts.append(["wheel", "--no-deps", "--no-index", "--find-links", str(links), "-w", str(out), str(source)])
+    attempts.append(["wheel", "--no-deps", "--no-build-isolation", "-w", str(out), str(source)])
+    errors = []
+    for arguments in attempts:
+        result = run_pip(python, *arguments, cwd=out)
+        if result.returncode == 0:
+            return sorted(out.glob("ascii_artist_dev-*.whl"))[0]
+        errors.append(result.stderr[-2000:])
+    pytest.fail("could not build the wheel:\n" + "\n".join(errors))
+
+
+def test_an_installed_wheel_reads_toon(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    for name in ("pyproject.toml", "ascii_artist.py", "README.md"):
+        shutil.copy2(ROOT / name, source / name)
+    shutil.copytree(ROOT / "vendor" / "toon_format", source / "vendor" / "toon_format")
+    # uv's test environment has no pip; a stdlib venv brings its own through ensurepip.
+    builder = tmp_path / "builder"
+    venv.EnvBuilder(with_pip=True).create(builder)
+    python = builder / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    wheel = build_wheel(python, source, dist)
+    with zipfile.ZipFile(wheel) as archive:
+        names = set(archive.namelist())
+    for name in ("ascii_artist.py", "toon_format/__init__.py", "toon_format/_decoder.py", "toon_format/LICENSE"):
+        assert name in names, name
+    target = tmp_path / "installed"
+    install = run_pip(python, "install", "--no-deps", "--no-index", "--target", str(target), str(wheel), cwd=tmp_path)
+    assert install.returncode == 0, install.stderr
+    script = ("import ascii_artist as aa, sys\n"
+              "spec = aa.parse_figure(sys.argv[1], input_format='toon')\n"
+              "print(spec['kind'], spec['data']['title'])\n"
+              "print(aa._toon_codec().__file__)\n")
+    env = {**os.environ, "PYTHONPATH": str(target), "PYTHONDONTWRITEBYTECODE": "1"}
+    run = subprocess.run([sys.executable, "-c", script, TREE], capture_output=True, text=True, cwd=tmp_path, env=env)
+    assert run.returncode == 0, run.stderr
+    kind, provider = run.stdout.splitlines()
+    assert kind == "tree Plan"
+    assert Path(provider).resolve() == (target / "toon_format" / "__init__.py").resolve()

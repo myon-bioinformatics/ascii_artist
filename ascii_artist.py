@@ -5211,7 +5211,10 @@ def render_figure(kind, data, target="html", **options):
 FIGURE_INPUT_FORMATS = ("json", "toon")
 # The pinned pure-Python TOON codec (vendor.lock.json). It is read only for TOON input, under a private module name,
 # so a toon_format the caller installed elsewhere is neither used nor replaced.
-_TOON_PROVIDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "toon_format", "__init__.py")
+_TOON_HERE = os.path.dirname(os.path.abspath(__file__))
+# Beside ascii_artist.py in a checkout or a copied vendor/ folder; installed as toon_format by the wheel.
+_TOON_PROVIDERS = (os.path.join(_TOON_HERE, "vendor", "toon_format", "__init__.py"),
+                   os.path.join(_TOON_HERE, "toon_format", "__init__.py"))
 _TOON_MODULE = "_ascii_artist_toon_format"
 
 
@@ -5219,11 +5222,13 @@ def _toon_codec():
     module = sys.modules.get(_TOON_MODULE)
     if module is not None:
         return module
-    if not os.path.isfile(_TOON_PROVIDER):
-        raise RuntimeError("TOON input needs vendor/toon_format beside ascii_artist.py, or pass toon=")
+    provider = next((path for path in _TOON_PROVIDERS if os.path.isfile(path)), None)
+    if provider is None:
+        raise RuntimeError("TOON input needs vendor/toon_format (or the installed toon_format) beside "
+                           "ascii_artist.py, or pass toon=")
     import importlib.util
     spec = importlib.util.spec_from_file_location(
-        _TOON_MODULE, _TOON_PROVIDER, submodule_search_locations=[os.path.dirname(_TOON_PROVIDER)])
+        _TOON_MODULE, provider, submodule_search_locations=[os.path.dirname(provider)])
     module = importlib.util.module_from_spec(spec)
     sys.modules[_TOON_MODULE] = module
     try:
@@ -5247,7 +5252,7 @@ def parse_figure(source, *, input_format="json", toon=None):
         raise ValueError("figure input must be UTF-8 TOON")
     if len(source if type(source) is bytes else source.encode("utf-8")) > AXIS_MAX_INPUT:
         raise ValueError("figure input exceeds 256KiB")
-    document = (toon or _toon_codec()).loads(source, strict=True)
+    document = (toon if toon is not None else _toon_codec()).loads(source, strict=True)
     if type(document) is dict and len(document) == 1 and next(iter(document)) in FIGURE_KINDS:
         (kind, data), = document.items()
         document = {"schema": FIGURE_SCHEMA, "kind": kind, "data": data}
