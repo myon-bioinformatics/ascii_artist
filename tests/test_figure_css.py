@@ -66,7 +66,7 @@ def test_figure_css_takes_kinds_figures_or_nothing():
     hub = FIGURES["fixture:toolchain-hub-bento.json"]
     assert aa._TERM_CSS in aa.figure_css([hub]) and aa._HUB_CSS in aa.figure_css([hub])
     panel = aa.make_figure("panel", title="P", figures=[aa.figure_template("tree"), aa.figure_template("bits")])
-    assert aa.figure_css([panel]) == aa.figure_css(["bits", "tree"]) == aa._BITS_CSS + aa._TREE_CSS + aa._TREE_BRANCHES_CSS
+    assert aa.figure_css([panel]) == aa.figure_css(["bits", "tree"]) == aa._BITS_CSS + aa._SEM_CSS + aa._TREE_CSS + aa._TREE_BRANCHES_CSS
     assert aa.figure_css(["tree", "tree"]) == aa.figure_css("tree")
 
 

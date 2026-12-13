@@ -1,0 +1,10 @@
+{
+  "fixture:arp-four-party-sequence.json": "17825debc5ed4509421591d801384d40bba3472770b55d856a80aa09acde0904",
+  "fixture:drawn-vs-picked-compare.json": "0565851eb5dc0f5539308de77dda05057ce4fc858d38ad8bdaee828217f4695b",
+  "fixture:growing-icon-frames.json": "5a21bd524d280697d957d6e95a49cdcc71bbbf0d3147ed1248df3ff4e4eb8582",
+  "fixture:subnet-mask-bits.json": "042892cf6f4968f37b81a9d32c799f2128f4b5f1bfe1529965593069005498c5",
+  "template:bits": "5bafb58adfff7552918bad66613dfcf4a480548eba451dde342f22c98cb8c213",
+  "template:compare": "b9e4cb0c2f60a382f875b9513da436f3e6bfc06489fdccefa51b8fd47c98171a",
+  "template:icon-array": "a8c3cf2812500883a9c2d2090dd4d11c7250c8b9889272ac89d8d364ee8a3743",
+  "template:sequence": "acde0e9a835589356b76367cd4847a6fc46fd6048a03acbd320818c3fe3d73ef"
+}
