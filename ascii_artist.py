@@ -5093,59 +5093,40 @@ def _terminal_text(data, literal, styled, strong=lambda value: value):
     return lines + ([literal(data["caption"])] if data.get("caption") else []) + ["└─"]
 
 
-# The text twin of each HTML renderer: the same validated data, plain Unicode (opt-in ANSI colour), no markup.
-_TEXT_RENDERERS = {"tree": _tree_text, "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text}
-_TEXT_KINDS = ("card-board", "checklist", *_TEXT_RENDERERS)
+def _term_literal(value):
+    """Authored text for a terminal: Cc, Cf, Cs, Zl and Zp become JSON-style escapes, so it cannot write escape sequences or
+    reorder a line."""
+    return "".join(json.dumps(ch, ensure_ascii=True)[1:-1]
+                   if unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Zl", "Zp") else ch
+                   for ch in value)
 
 
-def figure_text(spec, *, color=False):
-    """Render a grid as text, or a checklist, card board, tree, prompt, algorithm or terminal as text or opt-in ANSI
-    SGR: the terminal twin of figure_html for the same figure."""
-    if type(color) is not bool:
-        raise TypeError("color must be a boolean")
-    figure = validate_figure(spec)
-    kind, data = figure["kind"], figure["data"]
-    if kind == "grid" and not color:
-        return grid_text(data)
-    if kind not in _TEXT_KINDS:
-        raise ValueError("figure text requires a grid or one of " + ", ".join(_TEXT_KINDS) + "; ANSI requires one of those")
-    if kind == "card-board" and any("diagram" in card or "ui-mock" in card for card in data["cards"]):
-        raise ValueError("card-board text does not support nested diagrams or UI mocks")
-
-    def literal(value):
-        # Do not let authored text write escape sequences or reorder a line.
-        return "".join(json.dumps(ch, ensure_ascii=True)[1:-1]
-                       if unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Zl", "Zp") else ch
-                       for ch in value)
-
-    codes = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
-
-    def styled(value, tone):
-        return f"\x1b[{codes[tone]}m{value}\x1b[0m" if color and codes[tone] else value
-
+def _checklist_text(data, literal, styled):
     parts = [literal(data["title"])]
-    if kind in _TEXT_RENDERERS:
-        extra = {"strong": lambda value: f"\x1b[1m{value}\x1b[22m" if color else value} if kind == "terminal" else {}
-        return "\n".join(_TEXT_RENDERERS[kind](data, literal, styled, **extra))
-    if kind == "checklist":
-        if data.get("progress"):
-            done, total = _checklist_counts(data)
-            filled = 20 * done // total
-            bar = styled("█" * filled, "success") + "░" * (20 - filled)
-            parts.extend((f"{done}/{total}", "[" + bar + "]"))
-        for group in data["sections"]:
-            parts.extend(("", literal(group["heading"])))
-            for item in group["items"]:
-                symbol, _, tone = _CHECKLIST_STYLES[item["state"]]
-                line = styled(symbol, tone) + " " + literal(item["label"])
-                if item["note"]:
-                    line += " — " + literal(item["note"])
-                if "url" in item:
-                    line += " (" + literal(item["url"]) + ")"
-                parts.append(line)
-        if data["caption"]:
-            parts.extend(("", literal(data["caption"])))
-        return "\n".join(parts)
+    if data.get("progress"):
+        done, total = _checklist_counts(data)
+        filled = 20 * done // total
+        bar = styled("█" * filled, "success") + "░" * (20 - filled)
+        parts.extend((f"{done}/{total}", "[" + bar + "]"))
+    for group in data["sections"]:
+        parts.extend(("", literal(group["heading"])))
+        for item in group["items"]:
+            symbol, _, tone = _CHECKLIST_STYLES[item["state"]]
+            line = styled(symbol, tone) + " " + literal(item["label"])
+            if item["note"]:
+                line += " — " + literal(item["note"])
+            if "url" in item:
+                line += " (" + literal(item["url"]) + ")"
+            parts.append(line)
+    if data["caption"]:
+        parts.extend(("", literal(data["caption"])))
+    return parts
+
+
+def _card_board_text(data, literal, styled):
+    if any("diagram" in card or "ui-mock" in card for card in data["cards"]):
+        raise ValueError("card-board text does not support nested diagrams or UI mocks")
+    parts = [literal(data["title"])]
     if data["tags"]:
         parts.append(" · ".join(map(literal, data["tags"])))
     if data.get("caption"):
@@ -5172,7 +5153,38 @@ def figure_text(spec, *, color=False):
                          for col in table["columns"])
     if data.get("footer"):
         parts.extend(("", literal(data["footer"])))
-    return "\n".join(parts)
+    return parts
+
+
+# Kind -> terminal renderer: the text twin of _FIGURE_HTML. Each takes validate_figure's data with literal() and
+# styled(text, tone) (terminal also strong(text)) and returns lines; plain Unicode, opt-in SGR colour, no markup.
+_FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "tree": _tree_text,
+                "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text}
+_TEXT_KINDS = tuple(_FIGURE_ANSI)
+_TEXT_TONE_CODES = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
+
+
+def _figure_term(kind, data, color):
+    """Lines of an already validated figure through its _FIGURE_ANSI renderer, joined."""
+    def styled(value, tone):
+        return f"\x1b[{_TEXT_TONE_CODES[tone]}m{value}\x1b[0m" if color and _TEXT_TONE_CODES[tone] else value
+
+    extra = {"strong": lambda value: f"\x1b[1m{value}\x1b[22m" if color else value} if kind == "terminal" else {}
+    return "\n".join(_FIGURE_ANSI[kind](data, _term_literal, styled, **extra))
+
+
+def figure_text(spec, *, color=False):
+    """Render a grid as text, or a checklist, card board, tree, prompt, algorithm or terminal as text or opt-in ANSI
+    SGR: the terminal twin of figure_html for the same figure."""
+    if type(color) is not bool:
+        raise TypeError("color must be a boolean")
+    figure = validate_figure(spec)
+    kind, data = figure["kind"], figure["data"]
+    if kind == "grid" and not color:
+        return grid_text(data)
+    if kind not in _FIGURE_ANSI:
+        raise ValueError("figure text requires a grid or one of " + ", ".join(_TEXT_KINDS) + "; ANSI requires one of those")
+    return _figure_term(kind, data, color)
 
 
 # Every target figure_render writes. html is figure_html; text and ansi are figure_text (ansi: its SGR colour).
