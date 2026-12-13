@@ -228,26 +228,31 @@ def assert_card_diagrams(page):
 
 
 def assert_strip_diagrams(page):
-    """The 12 strip diagrams of the agent-pattern fixture stay inside 320 and 1280 px."""
+    """The 12 agent-pattern strips and the strip-extras fixture stay inside 320 to 1280 px."""
     from playwright.sync_api import expect
 
     board = _fixture("agent-pattern-board.json")["data"]
-    for card in board["cards"]:
-        spec = art.make_figure("diagram", title=card["title"], **card["diagram"])
+    specs = [(card["id"], art.make_figure("diagram", title=card["title"], **card["diagram"]))
+             for card in board["cards"]]
+    specs.append(("strip-extras", art.parse_figure_json((FIXTURES / "strip-extras.json").read_bytes())))
+    for identity, spec in specs:
         fragment = art.figure_html(spec)
         for theme in ("github-like", "modern"):
-            for width in (320, 1280):
+            for width in (320, 360, 1280):
                 page.set_viewport_size({"width": width, "height": 900})
                 page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
                                  '<style>' + art.flow_css(theme=theme) + '</style>'
                                  '<main class="ui-page">' + fragment + '</main>')
                 expect(page.locator("[data-strip-node]")).to_have_count(len(spec["data"]["nodes"]))
                 expect(page.locator("script")).to_have_count(0)
-                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (card["id"], width)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (identity, width)
                 assert page.evaluate(
                     "[...document.querySelectorAll('figure *')].every(el => {"
                     " const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })"
-                ), (card["id"], theme, width)
+                ), (identity, theme, width)
+                if identity == "strip-extras":
+                    expect(page.locator(".aa-strip-tick")).to_have_count(2)
+                    expect(page.locator(".aa-strip-group [data-strip-node]")).to_have_count(3)
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
