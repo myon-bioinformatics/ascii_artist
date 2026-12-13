@@ -44,7 +44,7 @@ def test_grid_text_is_grid_text_and_grid_ansi_paints_the_same_characters():
 
 def test_kinds_without_a_text_twin_keep_figure_texts_error():
     with pytest.raises(ValueError, match="figure text requires"):
-        aa.figure_render(aa.figure_template("flow"), "ansi")
+        aa.figure_render(aa.figure_template("diagram"), "ansi")
 
 
 @pytest.mark.parametrize("kwargs, message", [
