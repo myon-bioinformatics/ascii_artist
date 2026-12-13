@@ -2,7 +2,7 @@
 # metadata: __all__=48 | base_sha=7c21bacfac7b60327b77f9b31a87869ef7838a7e | updated_at=2026-09-23T05:39:43Z
 """ASCII art generation, conversion, layout and text-based diagrams in one standard-library file."""
 
-import argparse, csv, hashlib, html, json, math, os, re, sys, unicodedata
+import argparse, csv, hashlib, html, inspect, json, math, os, re, sys, unicodedata
 from graphlib import CycleError, TopologicalSorter
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Literal, Mapping
@@ -84,6 +84,7 @@ __all__ = [
     "render_figure",
     "figure_markdown",
     "figure_fence_html",
+    "figure_fence_renderer",
     "diagram_diff",
     "compare_diagram_figures",
     "validate_grid",
@@ -5283,13 +5284,8 @@ def _term_env(color, color_depth, env=None, stream=None):
     return "256" if "256color" in env.get("TERM", "") else "16"
 
 
-def figure_render(spec, target="html", *, width=None, color=None, color_depth="auto", charset="auto",
-                  theme="dark", ambiguous="narrow", embed_source=False, env=None, stream=None):
-    """Render a figure to one of FIGURE_TARGETS: html is figure_html; text is figure_text; ansi draws the same
-    _FIGURE_ANSI renderers. Without color, ansi is what figure_render always gave: 16-colour SGR (color_depth picks
-    another level), whatever the environment, and a kind with no ansi renderer raises figure_text's error. Only an
-    explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the stream's TTY through _term_env. color="always" skips the
-    environment checks and is 16 colours unless color_depth names another level; color="never" is the plain text. Terminal output passes through _term_clean."""
+def _check_render_options(target, width, color, color_depth, charset, theme, ambiguous, embed_source, env, stream):
+    """Validate figure_render's target and options without rendering; returns the checked (target, color)."""
     target = _axis_choice(target, FIGURE_TARGETS, "figure target")
     if color is not None:
         color = _axis_choice(color, _RENDER_COLORS, "color")
@@ -5304,12 +5300,24 @@ def figure_render(spec, target="html", *, width=None, color=None, color_depth="a
         raise TypeError("env must be a mapping")
     if target != "ansi" and (color_depth, theme, env, stream) != ("auto", "dark", None, None):
         raise ValueError("color_depth, theme, env and stream apply to the ansi target only")
-    if target == "html":
-        if color not in (None, "auto"):
-            raise ValueError("color applies to the ansi target only")
-        return figure_html(spec)
+    if target == "html" and color not in (None, "auto"):
+        raise ValueError("color applies to the ansi target only")
     if target == "text" and color == "always":
         raise ValueError("the text target has no colour; use the ansi target")
+    return target, color
+
+
+def figure_render(spec, target="html", *, width=None, color=None, color_depth="auto", charset="auto",
+                  theme="dark", ambiguous="narrow", embed_source=False, env=None, stream=None):
+    """Render a figure to one of FIGURE_TARGETS: html is figure_html; text is figure_text; ansi draws the same
+    _FIGURE_ANSI renderers. Without color, ansi is what figure_render always gave: 16-colour SGR (color_depth picks
+    another level), whatever the environment, and a kind with no ansi renderer raises figure_text's error. Only an
+    explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the stream's TTY through _term_env. color="always" skips the
+    environment checks and is 16 colours unless color_depth names another level; color="never" is the plain text. Terminal output passes through _term_clean."""
+    target, color = _check_render_options(target, width, color, color_depth, charset, theme, ambiguous,
+                                          embed_source, env, stream)
+    if target == "html":
+        return figure_html(spec)
     if target == "text" or color == "never":
         return _term_clean(figure_text(spec))
     figure = validate_figure(spec)
@@ -5403,6 +5411,23 @@ def figure_markdown(spec):
 def figure_fence_html(source):
     """Optional callback supplied to markdown's generic fence_renderers."""
     return figure_html(parse_figure_json(source))
+
+
+def figure_fence_renderer(target="html", **options):
+    """A fence_renderers callback (fence body -> str) that renders the ascii-figure JSON fence with figure_render at
+    target, for example figure_fence_renderer("ansi", color="always") for a terminal. The target and options are
+    checked once here, and every call re-checks the body; figure_fence_html stays the HTML callback."""
+    # The defaults are figure_render's own signature defaults, so the check here sees exactly what a call would.
+    settings = {name: parameter.default for name, parameter in inspect.signature(figure_render).parameters.items()
+                if parameter.kind is parameter.KEYWORD_ONLY}
+    for name in options:
+        if name not in settings:
+            raise TypeError(f"figure_fence_renderer() got an unexpected option {name!r}")
+    _check_render_options(target, **{**settings, **options})
+
+    def render(source):
+        return figure_render(parse_figure_json(source), target, **options)
+    return render
 
 
 def _comparison_data(spec):

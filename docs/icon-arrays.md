@@ -42,3 +42,6 @@ the icon, unlit ones are `·`), then a count line: the label and `lit/total`
 nothing depends on colour, and `color=True` writes the same characters.
 An emoji sequence in the icon (a ZWJ sequence, a flag, a VS16 emoji) stays one glyph; other
 control and format characters are still written as `\uXXXX` escapes.
+This ZWJ handling is not specific to icon arrays: every text kind writes its
+authored text through the same `_term_literal`, so a ZWJ between two graphic
+characters stays in a tree label, a checklist item or any other text too.
