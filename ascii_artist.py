@@ -2,7 +2,7 @@
 # metadata: __all__=48 | base_sha=7c21bacfac7b60327b77f9b31a87869ef7838a7e | updated_at=2026-09-23T05:39:43Z
 """ASCII art generation, conversion, layout and text-based diagrams in one standard-library file."""
 
-import argparse, csv, hashlib, html, inspect, json, math, os, re, sys, unicodedata
+import argparse, csv, hashlib, html, inspect, itertools, json, math, os, re, sys, unicodedata
 from graphlib import CycleError, TopologicalSorter
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Literal, Mapping
@@ -108,7 +108,7 @@ SUPPORTED = {
         "Mermaid / DOT / Markdown-outline subset conversion",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
-        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene / flow figures"
+        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene / flow / axis / panel figures"
         " (16, 256 or truecolor; an explicit color=auto is NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
     ],
     "llm_adapter": [
@@ -5289,6 +5289,76 @@ def _flow_text(data, literal, styled):
     return lines
 
 
+_AXIS_TRACK = 41
+_AXIS_SYMBOLS = {"dot": "▲", "ring": "△", "cross": "✕", "diamond": "◇"}
+
+
+def _axis_text(data, literal, styled):
+    """The number line quantised to a fixed 41-cell track (width is a later option): regions as ┄ brackets above,
+    each row's segments as ═ (dashed ┅) with ●/○ ends or ◀/▶ arrows and its markers as ▲ (△ ✕ ◇ for the other
+    symbols), then the ticked axis and its labels. Labelled markers are listed under their row with the exact value."""
+    low, span, last = data["min"], data["max"] - data["min"], _AXIS_TRACK - 1
+
+    def at(value):
+        cell = round((value - low) / span * last)
+        return last - cell if data["direction"] == "rtl" else cell
+
+    def num(value):
+        return format(value, ".6g")
+
+    labels = [literal(row["label"]) for row in data["rows"]]
+    gutter = max(display_width(label) for label in labels)
+    pad = " " * (gutter + 2)
+    lines = [literal(data["title"])]
+    for region in data.get("regions", ()):
+        start, end = sorted((at(region["from"]), at(region["to"])))
+        bracket = "[" + "┄" * max(end - start - 1, 0) + "]"
+        lines.append((pad + " " * start + styled(bracket, region["tone"]) + "  " + literal(region["label"])).rstrip())
+    for label, row in zip(labels, data["rows"]):
+        track = [("─", "neutral")] * _AXIS_TRACK
+        for seg in row["segments"]:
+            start, end, tone = at(seg["from"]), at(seg["to"]), seg.get("tone", "info")
+            for cell in range(min(start, end), max(start, end) + 1):
+                track[cell] = ("═" if seg["style"] == "solid" else "┅", tone)
+            for cell, closed, side in ((start, seg["closed_start"], "start"), (end, seg["closed_end"], "end")):
+                if seg["arrow"] in (side, "both"):
+                    points_left = (side == "start") == (data["direction"] == "ltr")
+                    track[cell] = ("◀" if points_left else "▶", tone)
+                elif seg.get("endpoints", True):
+                    track[cell] = ("●" if closed else "○", tone)
+        for mark in row["markers"]:
+            track[at(mark["value"])] = (_AXIS_SYMBOLS[mark["symbol"]], mark["tone"])
+        lines.append(label + " " * (gutter - display_width(label) + 2) + "".join(
+            styled("".join(char for char, _ in run), tone) for tone, run in itertools.groupby(track, lambda cell: cell[1])))
+        lines += [pad + _AXIS_SYMBOLS[mark["symbol"]] + " " + num(mark["value"]) + " " + literal(mark["label"])
+                  for mark in row["markers"] if mark["label"]]
+    ticks = sorted((at(low + span * t / data["ticks"]),
+                    literal(data["tick_labels"][t]) if "tick_labels" in data else num(low + span * t / data["ticks"]))
+                   for t in range(data["ticks"] + 1))
+    rule = ["─"] * _AXIS_TRACK
+    for cell, _ in ticks:
+        rule[cell] = "┼"
+    rule[0], rule[last] = "├", "┤"
+    text = ""
+    for cell, tick in ticks:
+        start = max(cell - display_width(tick) // 2, display_width(text) + (1 if text else 0))
+        text += " " * (start - display_width(text)) + tick
+    lines += [pad + "".join(rule), (pad + text).rstrip()]
+    if data.get("legend"):
+        lines.append("   ".join(styled("■", item["tone"]) + " " + literal(item["label"]) for item in data["legend"]))
+    return lines + ([literal(data["caption"])] if data["caption"] else [])
+
+
+def _panel_text(data, literal, styled, inner):
+    """The panel's figures one below another (columns side by side need width, a later option), each drawn by its
+    own renderer and indented under the title, then the formula and caption."""
+    lines = [literal(data["title"])]
+    for child in data["figures"]:
+        lines += [""] + _indent(inner(child["kind"], child["data"]))
+    tail = [literal(data[key]) for key in ("formula", "caption") if data.get(key)]
+    return lines + ([""] + tail if tail else [])
+
+
 def _grid_term(data, literal, styled, paint):
     """grid_text's characters, each painted in its own #RRGGBB (items' color or the colors matrix): the background
     for cell_style blocks, the foreground otherwise. Without colour paint returns the text, so this is grid_text."""
@@ -5311,10 +5381,11 @@ _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "t
                 "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text,
                 "icon-array": _icon_array_text, "grid": _grid_term, "frames": _frames_text,
                 "compare": _compare_text, "bits": _bits_text, "sequence": _sequence_text,
-                "chat-scene": _chat_scene_text, "flow": _flow_text}
+                "chat-scene": _chat_scene_text, "flow": _flow_text,
+                "axis": _axis_text, "panel": _panel_text}
 # inner(kind, data) draws a nested, already validated figure with the same helpers (lines, not joined).
 _TERM_EXTRAS = {"terminal": ("strong", "inner"), "grid": ("paint",), "frames": ("inner",), "compare": ("inner",),
-                "chat-scene": ("dim",)}
+                "chat-scene": ("dim",), "panel": ("inner",)}
 _TEXT_KINDS = tuple(_FIGURE_ANSI)
 _TEXT_TONE_CODES = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
 # Terminal colour levels (spec §24.3): none writes no SGR; attrs only bold; 16 is figure_text's colour (the codes

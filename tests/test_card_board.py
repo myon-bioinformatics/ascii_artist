@@ -46,7 +46,7 @@ class CardBoardTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "nested diagrams"):
             aa.figure_text(board_spec())
         with self.assertRaisesRegex(ValueError, "ANSI requires"):
-            aa.figure_text(aa.figure_template("axis"), color=True)
+            aa.figure_text(aa.figure_template("diagram"), color=True)
 
     def test_pattern_board_renders_grid_legend_and_table(self):
         spec = board_spec()
