@@ -5914,8 +5914,11 @@ def _term_width(env=None, stream=None):
     """width="auto": a positive COLUMNS, else the TTY's columns, else 80; kept in _WIDTH_RANGE (spec §24.3)."""
     env, stream, tty = _term_inputs(env, stream)
     columns = env.get("COLUMNS", "")
-    if columns.isdecimal() and columns.isascii() and int(columns) > 0:
-        width = int(columns)
+    digits = columns.lstrip("0") if columns.isascii() and columns.isdecimal() else ""
+    if digits:
+        limit = _WIDTH_RANGE[1]
+        # Saturate before int() so oversized environment values cannot fail conversion.
+        width = limit if len(digits) > len(str(limit)) else int(digits)
     else:
         width = 80
         if tty:

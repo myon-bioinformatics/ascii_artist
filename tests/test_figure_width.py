@@ -113,7 +113,8 @@ def test_width_is_for_text_and_ansi_and_auto_reads_columns_or_the_tty():
     with pytest.raises(ValueError, match="width='auto'"):
         aa.figure_render(FLOW, "text", env={})
     boxed = {w: aa.figure_render(FLOW, "text", width=w) for w in (20, 50, 80, 240)}
-    for columns, width in (("50", 50), ("500", 240), ("5", 20), ("abc", 80), ("0", 80), ("٥٠", 80), ("", 80)):
+    for columns, width in (("50", 50), ("500", 240), ("5", 20), ("abc", 80), ("0", 80), ("٥٠", 80), ("", 80),
+                           ("9" * 5000, 240), ("0" * 5000 + "50", 50), ("0" * 5000, 80)):
         assert aa.figure_render(FLOW, "text", width="auto", env={"COLUMNS": columns}) == boxed[width]
         assert SGR.sub("", aa.figure_render(FLOW, "ansi", width="auto", env={"COLUMNS": columns},
                                             color="always")) == boxed[width]
