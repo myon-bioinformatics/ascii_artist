@@ -181,7 +181,7 @@ def test_public_api_contract():
                  "axis_markdown", "axis_fence_html",
                  "FIGURE_SCHEMA", "FIGURE_KINDS", "validate_checklist", "checklist_html",
                  "make_figure", "figure_template", "validate_figure", "parse_figure_json",
-                 "figure_html", "figure_markdown", "figure_fence_html", "json_tree",
+                 "figure_html", "figure_text", "figure_markdown", "figure_fence_html", "json_tree",
                  "diagram_diff", "compare_diagram_figures", "validate_grid", "grid_from_text",
                  "grid_text", "grid_html", "grid_svg"}
     assert set(aa.__all__) == original | additions
