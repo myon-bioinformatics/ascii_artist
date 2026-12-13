@@ -3987,6 +3987,7 @@ _TERM_CSS = """
 .aa-term-log li{display:grid;grid-column:1/-1;grid-template-columns:subgrid}
 .aa-term-log time{color:#9aa4b5}
 .aa-term-log b{color:var(--aa-c)}
+.aa-term-screen .aa-seq-msg b{color:#0f1420}
 .aa-term-status,.aa-term-legend{display:flex;flex-wrap:wrap;gap:.2rem .9rem;padding:.35rem 0 0;border-top:1px solid #3a4456;list-style:none;font-size:.9em}
 .aa-term-status b,.aa-term-legend span{color:var(--aa-c)}
 .aa-term-legend span{margin-right:.3em}

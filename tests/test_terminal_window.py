@@ -66,6 +66,37 @@ class TerminalTests(unittest.TestCase):
             self.assertIn(f'[style*="--aa-c:{old}"]{{--aa-c:{aa._TERM_TONES[new]}!important}}', aa._TERM_CSS)
             self.assertIn(f'[style*="color:{old}"]{{color:{aa._TERM_TONES[new]}!important}}', aa._TERM_CSS)
 
+    def test_sequence_badges_inside_terminal_meet_contrast(self):
+        """Effective colours: the badge fill after the terminal remap, and the badge text the terminal overrides."""
+        tones = list(aa._TERM_TONES)
+        sequence = {"actors": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
+                    "messages": [{"from": "a", "to": "b", "label": t, "tone": t} for t in tones]}
+        fragment = aa.figure_html(term(body={"sequence": sequence}))
+        rule = re.search(r"(?<!screen )\.aa-seq-msg b\{([^}]*)\}", fragment).group(1)
+        self.assertIn("background:var(--aa-c)", rule)
+        override = re.search(r"\.aa-term-screen \.aa-seq-msg b\{color:(#[0-9a-f]{6})\}", fragment)
+        badge = override.group(1) if override else re.search(r"color:(#[0-9a-f]{3,6})", rule).group(1)
+        remap = dict(aa._TERM_REMAP)
+        ratios = {}
+        for number, tone in enumerate(tones, 1):
+            shared = aa._BOARD_SOLID[tone]
+            fill = re.search(rf'data-seq-message="{number}" style="[^"]*--aa-c:([^;"]+)', fragment)
+            self.assertIsNotNone(fill, tone)
+            self.assertEqual(fill.group(1), shared)
+            if shared.startswith("var("):
+                # A tone written as a page variable takes the value the terminal pins for it.
+                name = shared[4:].split(",")[0].strip()
+                effective = re.search(re.escape(name) + r":(#[0-9a-f]{6})", aa._TERM_CSS).group(1)
+            else:
+                light = aa._TERM_TONES[remap[shared]] if shared in remap else shared
+                remapped = shared in remap and f'[style*="--aa-c:{shared}"]{{--aa-c:{light}!important}}' in fragment
+                effective = light if remapped else shared
+            ratios[tone] = round(contrast(badge, effective), 2)
+        print("badge", badge, ratios)
+        for tone, ratio in ratios.items():
+            with self.subTest(tone=tone):
+                self.assertGreaterEqual(ratio, 4.5)
+
     def test_round_trip_template_and_idempotence(self):
         spec = fixture_spec()
         page = aa.figure_html(spec)
@@ -78,7 +109,7 @@ class TerminalTests(unittest.TestCase):
         self.assertIn('<b style="--aa-c:#9aa4b5">shell</b>', template)
 
     def test_other_bodies_keep_their_title_for_screen_readers(self):
-        for kind, marker in (("tree", 'role="tree"'), ("sequence", 'class="aa-seq"'),
+        for kind, marker in (("tree", '<ul role="list"'), ("sequence", 'class="aa-seq"'),
                              ("checklist", 'class="ascii-artist-checklist"')):
             with self.subTest(kind=kind):
                 fragment = aa.figure_html(term(body={kind: body_of(kind)}))

@@ -24,9 +24,9 @@ terminal:
       rows[1]:
         - [3]: f,t,r
   log[3]{time,actor,text,tone}:
-    23:49:02,search,mapped 4 modules,info
-    23:49:04,jev,retry or stop → stop + ask,success
-    23:49:06,opus,same error x2 · advice sent,accent
+    "23:49:02",search,mapped 4 modules,info
+    "23:49:04",jev,retry or stop → stop + ask,success
+    "23:49:06",opus,same error x2 · advice sent,accent
   status[3]{key,value,tone}:
     subagents,[3/3],info
     opus,[on call],accent
@@ -48,7 +48,8 @@ terminal:
 Tones are `neutral` (default), `accent`, `info`, `success`, `warning` and `danger`;
 each one is at least 4.5:1 on the dark background. The log is a three-column grid
 (time, actor, text). In a narrow window the text goes under the actor. An empty
-TOON cell means the field is not set. Unknown fields raise `ValueError`. The Pages
+cells that contain `:` (such as times) need double quotes in
+TOON. An empty TOON cell means the field is not set. Unknown fields raise `ValueError`. The Pages
 capture lane checks [the advisor session fixture](../tests/fixtures/advisor-session-terminal.json)
 and a window with a tree body and long text at 320, 360, 600 and 1280 px, in both
 themes, for horizontal overflow and for the fixed colours.
