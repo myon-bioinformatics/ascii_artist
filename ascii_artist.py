@@ -5551,6 +5551,9 @@ def _cli_figure(args: argparse.Namespace) -> str:
         return json.dumps(spec, ensure_ascii=False, indent=2, allow_nan=False)
     if args.to == "text":
         return figure_render(spec, "text")
+    if terminal.get("color") != "never" and spec["kind"] not in _FIGURE_ANSI:
+        # The CLI names the missing renderer (spec §23) whatever the environment; figure_render keeps main's error.
+        raise ValueError(f"figure kind {spec['kind']!r} has no ansi renderer")
     if "color" not in terminal:
         # Without --color the CLI keeps its earlier bytes: SGR always, 16 colours.
         terminal = {"color": "always", "color_depth": "16", **terminal}

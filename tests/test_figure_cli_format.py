@@ -113,6 +113,21 @@ def test_terminal_options_need_ansi(run, source, target, option):
     assert (rc, out) == (2, "") and "apply to --format ansi only" in err
 
 
+@pytest.mark.parametrize("env", ({}, {"NO_COLOR": "1"}, {"TERM": "dumb"}, {"FORCE_COLOR": "1"}))
+@pytest.mark.parametrize("option", ([], ["--color", "auto"], ["--color", "always"], ["--color-depth", "256"]))
+def test_ansi_kind_error_is_the_cli_message_in_every_environment(run, tmp_path, monkeypatch, env, option):
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    path = tmp_path / "flow.json"
+    path.write_text(json.dumps(aa.figure_template("flow")), encoding="utf-8")
+    rc, out, err = run(["figure", str(path), "--format", "ansi", *option])
+    assert (rc, out) == (2, "")
+    assert err == "ascii_artist.py: error: figure kind 'flow' has no ansi renderer\n"
+    # never is the plain text, which the same figure has no twin for either
+    rc, out, err = run(["figure", str(path), "--format", "ansi", "--color", "never"])
+    assert rc == 2 and "figure text requires" in err
+
+
 def test_unsupported_ansi_kind_and_unreadable_input_keep_exit_codes(run, tmp_path):
     path = tmp_path / "grid.json"
     path.write_text(json.dumps(aa.figure_template("grid")), encoding="utf-8")
