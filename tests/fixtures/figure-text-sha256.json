@@ -24,8 +24,8 @@
     "text": "ValueError"
   },
   "fixture:chat-scene-dim-others.json": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "1add7333077a518ab787f2c237dfbc16276cb984bb5f6c9f7123ee443634aefe",
+    "text": "2212b66bf1b3bfba52c172e2fd9e44d46005aa6f8606b76b45b378353b657bec"
   },
   "fixture:compact-roles.json": {
     "ansi": "ValueError",
@@ -148,8 +148,8 @@
     "text": "7dc19626f150c9867f41c789920c2756ba22be9913ce1d155c5d810903b7600f"
   },
   "template:chat-scene": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "0095250a0dea9839f4712e9675a4e82f40db3b285f04bbb2431df6554d1e9f75",
+    "text": "0095250a0dea9839f4712e9675a4e82f40db3b285f04bbb2431df6554d1e9f75"
   },
   "template:checklist": {
     "ansi": "1498952f880d11d69e312578f4f694f629ab3001d7f6ee288f4ed188d88edef2",
