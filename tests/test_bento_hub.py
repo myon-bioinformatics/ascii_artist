@@ -24,7 +24,7 @@ def hub(cards=None, **data):
 class BentoHubTests(unittest.TestCase):
     def test_fixture_renders_centre_then_cards(self):
         fragment = aa.figure_html(fixture_spec())
-        self.assertTrue(fragment.startswith('<figure class="aa-hub"><style>' + aa._HUB_CSS + '</style><figcaption>'
+        self.assertTrue(fragment.startswith('<figure class="aa-hub"><style>' + aa._HUB_CSS + aa._BENTO_HOST_CSS + '</style><figcaption>'
                                             '道具カードが端末を囲む（投稿の配置を再構成）</figcaption><div class="aa-hub-grid">'
                                             '<div class="aa-hub-center" style="--r:2;--rs:2"><figure class="aa-term">'))
         self.assertIn('</figure></div><ul class="aa-hub-cards" role="list"><li class="aa-hub-card" data-bento-card="rea" '
@@ -58,10 +58,10 @@ class BentoHubTests(unittest.TestCase):
     def test_centres(self):
         strip = {"diagram": {"layout": "strip", "nodes": [{"id": "a", "label": "a"}], "rows": [["a"]]}}
         fragment = aa.figure_html(hub(center=strip))
-        self.assertTrue(fragment.startswith('<figure class="aa-hub"><style>' + aa._HUB_CSS + aa._STRIP_CSS + '</style>'))
+        self.assertTrue(fragment.startswith('<figure class="aa-hub"><style>' + aa._HUB_CSS + aa._BENTO_HOST_CSS + aa._STRIP_CSS + '</style>'))
         self.assertIn('<div class="aa-hub-center" data-hub-same-title style="--r:1;--rs:1"><div class="aa-strip-box">', fragment)
         mock = aa.figure_html(hub(center={"ui-mock": {"parts": [{"kind": "text", "text": "中"}]}}))
-        self.assertIn(aa._HUB_CSS + aa._MOCK_CSS + '</style>', mock)
+        self.assertIn(aa._HUB_CSS + aa._BENTO_HOST_CSS + aa._MOCK_CSS + '</style>', mock)
         self.assertIn('style="--r:1;--rs:1"><figure class="aa-mock aa-mock-window" role="img" aria-label="囲み／中">', mock)
         tree = aa.figure_html(hub(center={"tree": {"title": "別", "nodes": [{"label": "root"}]}}))
         self.assertIn('<div class="aa-hub-center" style="--r:1;--rs:1"><figure class="aa-tree">', tree)

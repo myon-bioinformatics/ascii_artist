@@ -4582,7 +4582,7 @@ def _ui_mock_html(spec):
 _BENTO_BODIES = ("diagram", "checklist", "ui-mock", "bits")
 
 _BENTO_CSS = """
-.aa-bento{container-type:inline-size;min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-bento{container-type:inline-size;min-width:0;max-width:100%;width:100%;margin:1rem 0;overflow-wrap:anywhere}
 .aa-bento *{box-sizing:border-box}
 .aa-bento>figcaption{font-weight:700}
 .aa-bento-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:minmax(4.5rem,auto);gap:.6rem;margin:.5rem 0 0;padding:0;list-style:none}
@@ -4592,6 +4592,25 @@ _BENTO_CSS = """
 .aa-bento-body>figure{margin:0!important}
 .aa-bento-body[data-bento-same-title]>figure>figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @container (max-width:40rem){.aa-bento-grid{grid-template-columns:repeat(var(--ncols),minmax(0,1fr))}.aa-bento-card{grid-column:span var(--ns);grid-row:span var(--nrs)}}
+"""
+
+# inline-size containment drops the intrinsic width, so a shrink-to-fit parent (a
+# flex child, a table cell) would collapse to 0. Give that parent, and a table
+# around it, a definite width instead.
+_BENTO_HOST_CSS = """
+:where(div,td,th,li,section,article,aside,header,footer,nav,dd,span,p,main,figure):has(> :is(.aa-bento,.aa-hub)){width:100%;min-width:0;box-sizing:border-box}
+:where(table):has(:is(.aa-bento,.aa-hub)){width:100%}
+"""
+
+# Checklist marks carry inline colours chosen for the page background. Inside a
+# bento card they sit on the panel colour, where several fall below 4.5:1, so
+# override them per colour scheme. Standalone checklists keep their inline colours.
+_BENTO_CHECKLIST_CSS = """
+.aa-bento-card .ascii-artist-checklist [data-state="done"]>span[aria-label]{color:light-dark(#1f785d,#279976)!important}
+.aa-bento-card .ascii-artist-checklist [data-state="doing"]>span[aria-label]{color:light-dark(#8e6222,#b37d2c)!important}
+.aa-bento-card .ascii-artist-checklist [data-state="todo"]>span[aria-label]{color:light-dark(#6b6b6b,#888888)!important}
+.aa-bento-card .ascii-artist-checklist [data-state="blocked"]>span[aria-label]{color:light-dark(#be3d3d,#cf6969)!important}
+.aa-bento-card .ascii-artist-checklist [data-state="info"]>span[aria-label]{color:light-dark(#516c92,#6e8aaf)!important}
 """
 
 
@@ -4649,7 +4668,7 @@ def _validate_bento(spec):
 _HUB_CENTERS = ("terminal", "diagram", "tree", "ui-mock")
 
 _HUB_CSS = """
-.aa-hub{container-type:inline-size;min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-hub{container-type:inline-size;min-width:0;max-width:100%;width:100%;margin:1rem 0;overflow-wrap:anywhere}
 .aa-hub *{box-sizing:border-box}
 .aa-hub>figcaption{font-weight:700}
 .aa-hub-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:.6rem;margin-top:.5rem;align-items:start}
@@ -4722,7 +4741,7 @@ def _hub_html(data):
     esc = html.escape
     (kind, value), = data["center"].items()
     places, start, span = _hub_places(len(data["cards"]))
-    css = _HUB_CSS + (_strip_css([value]) if kind == "diagram" else "") + (_MOCK_CSS if kind == "ui-mock" else "")
+    css = _HUB_CSS + _BENTO_HOST_CSS + (_strip_css([value]) if kind == "diagram" else "") + (_MOCK_CSS if kind == "ui-mock" else "")
     if kind == "diagram":
         center = _strip_body_html(value)
     elif kind == "ui-mock":
@@ -4767,7 +4786,8 @@ def _bento_html(spec):
     esc = html.escape
     bodies = [c["body"] for c in data["cards"] if "body" in c]
     strips = [b["diagram"] for b in bodies if "diagram" in b]
-    css = (_BENTO_CSS + (_strip_css(strips) if strips else "")
+    css = (_BENTO_CSS + _BENTO_HOST_CSS + (_BENTO_CHECKLIST_CSS if any("checklist" in b for b in bodies) else "")
+           + (_strip_css(strips) if strips else "")
            + (_MOCK_CSS if any("ui-mock" in b for b in bodies) else ""))
     narrow = data["narrow"]["columns"]
     parts = ['<figure class="aa-bento"><style>' + css + '</style><figcaption>' + esc(data["title"])
@@ -4973,25 +4993,28 @@ def parse_figure_json(source):
     return validate_figure(_strict_json(source, name="figure"))
 
 
+# Kind -> canonical HTML renderer. Each takes validate_figure's data; figure_html owns validation.
+_FIGURE_HTML = {"flow": flow_html, "axis": axis_html, "checklist": checklist_html,
+                "diagram": _diagram_figure_html, "grid": grid_html, "panel": _panel_html,
+                "set-relation": _set_relation_html, "card-board": _card_board_html,
+                "frames": _frames_html,
+                "chat-scene": _chat_scene_html,
+                "sequence": _sequence_html,
+                "bits": _bits_html,
+                "icon-array": _icon_array_html,
+                "compare": _compare_html,
+                "tree": _tree_html,
+                "prompt": _prompt_html,
+                "terminal": _terminal_html,
+                "algorithm": _algorithm_html,
+                "ui-mock": _ui_mock_html,
+                "bento": _bento_html}
+
+
 def figure_html(spec):
     """Render the validated figure using its canonical renderer only."""
     normalized = validate_figure(spec)
-    renderers = {"flow": flow_html, "axis": axis_html, "checklist": checklist_html,
-                 "diagram": _diagram_figure_html, "grid": grid_html, "panel": _panel_html,
-                 "set-relation": _set_relation_html, "card-board": _card_board_html,
-                 "frames": _frames_html,
-                 "chat-scene": _chat_scene_html,
-                 "sequence": _sequence_html,
-                 "bits": _bits_html,
-                 "icon-array": _icon_array_html,
-                 "compare": _compare_html,
-                 "tree": _tree_html,
-                 "prompt": _prompt_html,
-                 "terminal": _terminal_html,
-                 "algorithm": _algorithm_html,
-                 "ui-mock": _ui_mock_html,
-                 "bento": _bento_html}
-    return renderers[normalized["kind"]](normalized["data"])
+    return _FIGURE_HTML[normalized["kind"]](normalized["data"])
 
 
 def _tree_text(data, literal, styled, prefix=""):
@@ -5030,8 +5053,12 @@ def _terminal_text(data, literal, styled, strong=lambda value: value):
     lines = ["┌─ " + literal(data["title"])]
     if data.get("tabs"):
         # The active tab keeps a text marker ([*label*]) that does not depend on colour; ANSI also bolds it.
-        lines.append(" ".join("[*" + strong(literal(tab["label"])) + "*]" if tab["active"]
-                              else "[" + literal(tab["label"]) + "]" for tab in data["tabs"]))
+        # Labels escape the row's own markers (\ [ ] *) before literal() runs, so a label cannot
+        # imitate a marker and a backslash already in a label differs from literal()'s \uXXXX.
+        labels = [literal("".join("\\" + ch if ch in "\\[]*" else ch for ch in tab["label"]))
+                  for tab in data["tabs"]]
+        lines.append(" ".join("[*" + strong(label) + "*]" if tab["active"] else "[" + label + "]"
+                              for tab, label in zip(data["tabs"], labels)))
     lines += ["$ " + literal(data["command"])] if "command" in data else []
     for kind, value in data.get("body", {}).items():
         if kind != "tree":
