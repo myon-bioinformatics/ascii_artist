@@ -4103,10 +4103,34 @@ def _terminal_frames(raw_frames):
         labels.add(label)
         if type(lines) is not list or len(lines) > 200:
             raise ValueError("a terminal frame allows at most 200 lines")
-        # A tab becomes spaces (8 columns), so the HTML screen and the terminal text show the same line.
-        frames.append({"label": label, "lines": [_flow_label(line.expandtabs(8) if isinstance(line, str) else line,
-                                                             required=False, length=400) for line in lines]})
+        frames.append({"label": label, "lines": [_terminal_frame_line(line) for line in lines]})
     return frames
+
+
+def _terminal_frame_line(raw):
+    """A screen line: plain text, or {text, tone?, strong?} to colour and emphasise it. A tab becomes spaces (8
+    columns), so the HTML screen and the terminal text show the same line."""
+    if isinstance(raw, str):
+        return _flow_label(raw.expandtabs(8), required=False, length=400)
+    _figure_fields(raw, ("text",), ("tone", "strong"))
+    line = {"text": _flow_label(raw["text"].expandtabs(8) if isinstance(raw["text"], str) else raw["text"],
+                                required=False, length=400)}
+    if not _strip_unset(raw, "tone"):
+        line["tone"] = _term_tone(raw, "terminal line tone")
+    if not _strip_unset(raw, "strong"):
+        if type(raw["strong"]) is not bool:
+            raise ValueError("terminal line strong must be a boolean")
+        if raw["strong"]:
+            line["strong"] = True
+    return line
+
+
+def _terminal_line_html(line):
+    if isinstance(line, str):
+        return html.escape(line)
+    text = html.escape(line["text"])
+    text = f"<strong>{text}</strong>" if line.get("strong") else text
+    return f'<span style="color:{_TERM_TONES[line["tone"]]}">{text}</span>' if "tone" in line else text
 
 
 def _validate_terminal(spec):
@@ -4192,7 +4216,7 @@ def _terminal_html(spec):
         for number, frame in enumerate(data["frames"], 1):
             parts.append(f'<label><input type="radio" name="{group}"' + (" checked" if number == 1 else "")
                          + f'>{esc(frame["label"])}</label><pre tabindex="0" aria-label="{esc(frame["label"], quote=True)}">'
-                         + esc("\n".join(frame["lines"])) + '</pre>')
+                         + "\n".join(map(_terminal_line_html, frame["lines"])) + '</pre>')
         parts.append('</form>')
     if strip:
         parts.append(_strip_body_html(strip))
@@ -4517,14 +4541,20 @@ def _algorithm_text(data, literal, styled):
     return lines + ([literal(data["caption"])] if data.get("caption") else [])
 
 
-def _terminal_text(data, literal, styled):
+def _terminal_text(data, literal, styled, strong=lambda value: value):
     lines = ["┌─ " + literal(data["title"])] + (["$ " + literal(data["command"])] if "command" in data else [])
     for kind, value in data.get("body", {}).items():
         if kind != "tree":
             raise ValueError(f"terminal text supports a tree body; {kind} has no text rendering yet")
         lines += _tree_text(value["nodes"], literal, styled, prefix=" ")   # the window title stands for the body's
     for frame in data.get("frames", ()):
-        lines += ["── " + literal(frame["label"]) + " ──", *map(literal, frame["lines"])]
+        lines.append("── " + literal(frame["label"]) + " ──")
+        for line in frame["lines"]:
+            if isinstance(line, str):
+                lines.append(literal(line))
+            else:
+                text = strong(literal(line["text"])) if line.get("strong") else literal(line["text"])
+                lines.append(styled(text, line["tone"]) if "tone" in line else text)
     lines += [f'{literal(entry["time"])}  {styled(literal(entry["actor"]), entry["tone"])}  {literal(entry["text"])}'
               for entry in data["log"]]
     if data["status"]:
@@ -4565,7 +4595,8 @@ def figure_text(spec, *, color=False):
 
     parts = [literal(data["title"])]
     if kind in _TEXT_RENDERERS:
-        return "\n".join(_TEXT_RENDERERS[kind](data, literal, styled))
+        extra = {"strong": lambda value: f"\x1b[1m{value}\x1b[22m" if color else value} if kind == "terminal" else {}
+        return "\n".join(_TEXT_RENDERERS[kind](data, literal, styled, **extra))
     if kind == "checklist":
         if data.get("progress"):
             done, total = _checklist_counts(data)

@@ -94,3 +94,19 @@ def test_figure_text_refuses_kinds_without_a_text_rendering():
     window = aa.make_figure("terminal", title="w", body={"checklist": aa.figure_template("checklist")["data"]})
     with pytest.raises(ValueError, match="checklist has no text rendering yet"):
         aa.figure_text(window)                                       # no silent HTML-only meaning
+
+
+def test_frame_lines_take_a_tone_and_emphasis_in_html_and_terminal_alike():
+    spec = aa.make_figure("terminal", title="強調", frames=[{"label": "1", "lines": [
+        "ふつう", {"text": "⚠️ 注意 <b>", "tone": "warning", "strong": True}, {"text": "情報", "tone": "info"},
+        {"text": "太字だけ", "strong": True}, {"text": "そのまま", "strong": False}]}])
+    html = aa.figure_html(spec)
+    assert ('<span style="color:#e6b45c"><strong>⚠️ 注意 &lt;b&gt;</strong></span>\n'
+            '<span style="color:#6cc4e0">情報</span>\n<strong>太字だけ</strong>\nそのまま</pre>') in html
+    assert aa.figure_text(spec).splitlines()[2:7] == ["ふつう", "⚠️ 注意 <b>", "情報", "太字だけ", "そのまま"]
+    ansi = aa.figure_text(spec, color=True)
+    assert "\x1b[33m\x1b[1m⚠️ 注意 <b>\x1b[22m\x1b[0m" in ansi and "\x1b[36m情報\x1b[0m" in ansi
+    assert "\x1b[1m太字だけ\x1b[22m" in ansi
+    for bad in ({"text": "x", "tone": "pink"}, {"text": "x", "strong": "yes"}, {"text": "x", "size": 2}, {"tone": "info"}):
+        with pytest.raises(ValueError):
+            aa.make_figure("terminal", title="x", frames=[{"label": "a", "lines": [bad]}])

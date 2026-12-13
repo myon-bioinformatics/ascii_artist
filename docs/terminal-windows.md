@@ -40,7 +40,7 @@ terminal:
 | `title` | Required; shown in the title bar. |
 | `command` | Optional one-line command after a `$` prompt. |
 | `body` | Optional object with exactly one of `diagram` (strip layout only, so meters with `threshold` and `display` work), `tree`, `sequence` or `checklist`. It takes the window title, kept for screen readers only. |
-| `frames` | Optional 1 to 64 screens of `label` (up to 40 characters, distinct) and `lines` (up to 200 lines of up to 400 characters). Not with `body`. |
+| `frames` | Optional 1 to 64 screens of `label` (up to 40 characters, distinct) and `lines` (up to 200 lines of up to 400 characters). A line is text, or `text` with an optional `tone` and `strong: true` to colour and emphasise it. Not with `body`. |
 | `log` | 0 to 40 lines of `time` (a string of up to 16 characters), `actor` (up to 24), `text` and optional `tone`. |
 | `status` | 0 to 8 `key`/`value` pairs with an optional `tone`. |
 | `legend` | 0 to 8 entries of `key`, `label`, `tone` and `mark` (1 or 2 characters), as in a card board. |
@@ -74,8 +74,16 @@ terminal:
     - label: 9:00
       lines[2]: 🟦🟦⬜ 2人,窓口 1
     - label: 9:10
-      lines[2]: 🟦⬜⬜ 1人,窓口 1
+      lines[2]:
+        - 🟦⬜⬜ 1人
+        - text: ⚠️ 窓口 1 が休憩
+          tone: warning
+          strong: true
 ~~~
+
+A coloured line takes the window's dark tones (`neutral`, `accent`, `info`, `success`,
+`warning`, `danger`); `strong` draws it in bold. `figure_text` keeps the words, and with
+`color=True` (`figure --to ansi`) the same tone and bold come out as ANSI.
 
 `figure_text(spec)` writes the same window as plain Unicode text for a terminal:
 the title bar, the `$` command, each screen under a `── label ──` line, then the
