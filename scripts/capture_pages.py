@@ -1569,6 +1569,54 @@ def assert_bento_hub(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_bento_hosts(page):
+    """A bento and a hub inside a shrink-to-fit flex child or table cell keep a non-zero width that fits the page,
+    and checklist marks inside bento cards meet 4.5:1 against the card in both themes."""
+    cards = [{"id": "a", "label": "a"}, {"id": "b", "label": "b", "col_span": 2}]
+    ck = {"sections": [{"heading": "今日", "items": [{"label": "項目", "state": s}
+                                                     for s in ("done", "doing", "todo", "blocked", "info")]}]}
+    bento = art.figure_html(art.make_figure("bento", title="b", columns=3, cards=cards, narrow={"columns": 2}))
+    hub = art.figure_html(art.make_figure("bento", title="h", layout="hub", cards=[
+        {"id": "a", "label": "a"}, {"id": "b", "label": "b"}, {"id": "c", "label": "c"}, {"id": "d", "label": "d"}],
+        center={"ui-mock": {"parts": [{"kind": "text", "text": "c"}]}}))
+    marked = art.figure_html(art.make_figure("bento", title="m", cards=[{"id": "c", "label": "tasks", "body": {"checklist": ck}}]))
+    hosts = {
+        "flex-child": lambda f: '<div style="display:flex"><div>' + f + '</div></div>',
+        "table-cell": lambda f: '<table><tr><td>' + f + '</td></tr></table>',
+    }
+    contrast = r"""(() => {
+      const parse = c => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m.length > 3 ? m[3] : 1]; };
+      const lum = ([r, g, b]) => { const f = x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const over = (top, bot) => top.slice(0, 3).map((c, i) => c * top[3] + bot[i] * (1 - top[3])).concat([1]);
+      const bgOf = el => { const layers = []; let e = el;
+        while (e) { const c = parse(getComputedStyle(e).backgroundColor); if (c[3] > 0) layers.push(c); if (c[3] === 1) break; e = e.parentElement; }
+        let acc = [255, 255, 255, 1]; for (let i = layers.length - 1; i >= 0; i--) acc = over(layers[i], acc); return acc; };
+      return [...document.querySelectorAll('.aa-bento-card [data-state] > span[aria-label]')].map(el => {
+        const bg = bgOf(el), fg = over(parse(getComputedStyle(el).color), bg);
+        const a = lum(fg), b = lum(bg);
+        return [el.parentElement.dataset.state, Math.round((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) * 1000) / 1000]; });
+    })()"""
+    for theme in ("github-like", "modern"):
+        for width in (320, 360, 600, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            for host, wrap in hosts.items():
+                page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                                 '<style>' + art.flow_css(theme=theme) + '</style>'
+                                 '<main class="ui-page">' + wrap(bento) + wrap(hub) + '</main>')
+                boxes = page.evaluate("[...document.querySelectorAll('.aa-bento, .aa-hub')].map(el => {"
+                                      " const r = el.getBoundingClientRect(); return [el.className, r.width, r.left, r.right]; })")
+                assert [b[0] for b in boxes] == ["aa-bento", "aa-hub"], (theme, width, host, boxes)
+                assert all(b[1] > 0 and b[2] >= 0 and b[3] <= width for b in boxes), (theme, width, host, boxes)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, width, host)
+            page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                             '<style>' + art.flow_css(theme=theme) + '</style>'
+                             '<main class="ui-page">' + marked + '</main>')
+            marks = page.evaluate(contrast)
+            assert len(marks) == 5 and min(m[1] for m in marks) >= 4.5, (theme, width, marks)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 def assert_tab_rows(page):
     """Terminal tabs wrap beside the title and frames show their labels as tabs; only the active tab is underlined."""
     tabs = [{"label": name, "active": name == "Laptop"} for name in ("Mobile", "Tablet", "Laptop", "Desktop")]
@@ -1821,6 +1869,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_ui_mock(page)
                 assert_bento_grid(page)
                 assert_bento_hub(page)
+                assert_bento_hosts(page)
                 assert_tab_rows(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
