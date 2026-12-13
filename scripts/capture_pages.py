@@ -895,6 +895,28 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                                                             "allow_overlap": policy})
                     assert len(auxiliary_mutations) == 18
                     case["faults"]["auxiliary_mutations"] = auxiliary_mutations
+                    # Both views must retain every required projection. Cover all
+                    # nonempty subsets, including the two-field combinations.
+                    combined = []
+                    for removed in (
+                        ("occlusions",), ("shifts",), ("unmatched",),
+                        ("occlusions", "shifts"), ("occlusions", "unmatched"),
+                        ("shifts", "unmatched"), ("occlusions", "shifts", "unmatched"),
+                    ):
+                        altered = {k: v for k, v in line_overlap.items() if k not in removed}
+                        altered["events"] = [
+                            {k: v for k, v in e.items() if k not in removed}
+                            for e in line_overlap["events"]
+                        ]
+                        for policy in (False, True, pair_policy):
+                            with TestCase().assertRaisesRegex(
+                                ValueError, f"inconsistent layout checkpoint {removed[0]} evidence"
+                            ):
+                                platform_adapter.evaluate_layout_checkpoint(
+                                    altered, allow_overlap=policy)
+                            combined.append({"fields": removed, "allow_overlap": policy})
+                    assert len(combined) == 21
+                    case["faults"]["combined_auxiliary_removal"] = combined
                     assert json.dumps(line_overlap, sort_keys=True) == snapshot
                     record()
                     # Relaxing a policy must not accept corrupted geometry. Reuse the same
