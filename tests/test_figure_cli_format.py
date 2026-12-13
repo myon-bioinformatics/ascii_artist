@@ -1,0 +1,151 @@
+"""figure CLI: --format (with --to as its alias), --input-format, terminal colour options and Windows VT."""
+from __future__ import annotations
+
+import io, json, sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import ascii_artist as aa  # noqa: E402
+
+SPEC = aa.make_figure("tree", title="Plan", nodes=[
+    {"label": "root", "tag": "ok", "tone": "success",
+     "children": [{"label": "leaf", "tag": "risk", "tone": "danger"}]}])
+TOON = "tree:\n  title: Plan\n  nodes[1]:\n    - label: root\n      tag: ok\n      tone: success\n" \
+       "      children[1]{label,tag,tone}:\n        leaf,risk,danger\n"
+TARGETS = ("html", "ansi", "text", "json", "markdown")
+
+
+@pytest.fixture
+def source(tmp_path):
+    path = tmp_path / "figure.json"
+    path.write_text(json.dumps(SPEC), encoding="utf-8")
+    return str(path)
+
+
+@pytest.fixture
+def run(monkeypatch, capsys):
+    for name in ("NO_COLOR", "FORCE_COLOR", "COLORTERM"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("TERM", "xterm")
+
+    def call(argv):
+        try:
+            rc = aa.main(argv)
+        except SystemExit as exc:
+            rc = exc.code
+        out, err = capsys.readouterr()
+        return rc, out, err
+    return call
+
+
+def test_spec_tree_is_valid_and_coloured():
+    assert aa.validate_figure(SPEC) == SPEC
+    assert "\x1b[31m" in aa.figure_text(SPEC, color=True)
+
+
+@pytest.mark.parametrize("target", TARGETS)
+def test_format_and_to_alias_give_the_same_bytes(run, source, target):
+    assert run(["figure", source, "--format", target]) == run(["figure", source, "--to", target])
+
+
+def test_default_outputs_keep_their_earlier_bytes(run, source):
+    assert run(["figure", source]) == (0, aa.figure_html(SPEC) + "\n", "")
+    assert run(["figure", source, "--format", "text"]) == (0, aa.figure_text(SPEC) + "\n", "")
+    # Without --color, ansi stays SGR-always in 16 colours even when piped, as before.
+    assert run(["figure", source, "--format", "ansi"]) == (0, aa.figure_text(SPEC, color=True) + "\n", "")
+
+
+def test_format_and_to_together_is_a_usage_error(run, source):
+    rc, out, err = run(["figure", source, "--format", "text", "--to", "ansi"])
+    assert (rc, out) == (2, "") and "not allowed with" in err
+
+
+def test_toon_input_matches_json_input(run, source, tmp_path):
+    path = tmp_path / "figure.toon"
+    path.write_text(TOON, encoding="utf-8")
+    for target in TARGETS:
+        assert run(["figure", str(path), "--input-format", "toon", "--format", target]) == \
+            run(["figure", source, "--format", target])
+    rc, out, err = run(["figure", source, "--input-format", "toon"])
+    assert (rc, out) == (2, "")
+
+
+def test_missing_toon_codec_is_a_usage_error(run, monkeypatch, tmp_path):
+    monkeypatch.setattr(aa, "_TOON_PROVIDERS", ())
+    monkeypatch.setattr(aa, "_TOON_INSTALLED_NAME", "_ascii_artist_toon_absent_for_test")
+    monkeypatch.delitem(sys.modules, aa._TOON_MODULE, raising=False)
+    path = tmp_path / "figure.toon"
+    path.write_text(TOON, encoding="utf-8")
+    rc, out, err = run(["figure", str(path), "--input-format", "toon"])
+    assert (rc, out) == (2, "") and "TOON input needs" in err
+
+
+def test_color_auto_follows_the_environment(run, source, monkeypatch):
+    plain = run(["figure", source, "--format", "ansi", "--color", "auto"])
+    assert plain == (0, aa.figure_text(SPEC) + "\n", "")  # captured stdout is not a TTY
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    monkeypatch.setenv("TERM", "xterm-256color")
+    rc, out, _ = run(["figure", source, "--format", "ansi", "--color", "auto"])
+    assert rc == 0 and "\x1b[38;5;" in out
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert run(["figure", source, "--format", "ansi", "--color", "auto"]) == plain
+    assert run(["figure", source, "--format", "ansi", "--color", "never"]) == plain
+
+
+def test_color_depth_and_theme(run, source):
+    rc, dark, _ = run(["figure", source, "--format", "ansi", "--color", "always", "--color-depth", "truecolor"])
+    assert rc == 0 and "\x1b[38;2;" in dark
+    rc, light, _ = run(["figure", source, "--format", "ansi", "--color-depth", "truecolor", "--theme", "light",
+                        "--color", "always"])
+    assert rc == 0 and "\x1b[38;2;" in light and light != dark
+    # --color-depth alone keeps the always default and only changes the depth.
+    rc, deep, _ = run(["figure", source, "--format", "ansi", "--color-depth", "256"])
+    assert rc == 0 and "\x1b[38;5;" in deep
+
+
+@pytest.mark.parametrize("target", ("html", "text", "json", "markdown"))
+@pytest.mark.parametrize("option", (["--color", "always"], ["--color-depth", "16"], ["--theme", "light"]))
+def test_terminal_options_need_ansi(run, source, target, option):
+    rc, out, err = run(["figure", source, "--format", target, *option])
+    assert (rc, out) == (2, "") and "apply to --format ansi only" in err
+
+
+def test_unsupported_ansi_kind_and_unreadable_input_keep_exit_codes(run, tmp_path):
+    path = tmp_path / "grid.json"
+    path.write_text(json.dumps(aa.figure_template("grid")), encoding="utf-8")
+    assert run(["figure", str(path), "--format", "text"])[0] == 0
+    rc, out, err = run(["figure", str(path), "--format", "ansi"])
+    assert (rc, out) == (2, "") and "figure kind 'grid' has no ansi renderer" in err
+    assert run(["figure", str(tmp_path / "missing.json")])[0] == 1
+
+
+class _Stream(io.StringIO):
+    def __init__(self, tty):
+        super().__init__()
+        self.tty = tty
+
+    def isatty(self):
+        return self.tty
+
+
+def test_enable_windows_vt_only_for_sgr_on_a_windows_console():
+    calls = []
+    system = calls.append
+    assert aa._enable_windows_vt("\x1b[31mx", _Stream(True), name="posix", system=system) is False
+    assert aa._enable_windows_vt("plain", _Stream(True), name="nt", system=system) is False
+    assert aa._enable_windows_vt("\x1b[31mx", _Stream(False), name="nt", system=system) is False
+    assert aa._enable_windows_vt("\x1b[31mx", object(), name="nt", system=system) is False
+    assert calls == []
+    assert aa._enable_windows_vt("\x1b[31mx", _Stream(True), name="nt", system=system) is True
+    assert calls == [""]
+
+
+def test_enable_windows_vt_defaults_use_os(monkeypatch):
+    calls = []
+    monkeypatch.setattr(aa.os, "name", "nt")
+    monkeypatch.setattr(aa.os, "system", calls.append)
+    assert aa._enable_windows_vt("\x1b[0m", _Stream(True)) is True
+    assert calls == [""]

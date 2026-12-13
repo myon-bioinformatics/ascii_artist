@@ -5524,6 +5524,40 @@ def _cli_figure_bytes(path):
         return handle.read(AXIS_MAX_INPUT + 1)
 
 
+def _cli_figure(args: argparse.Namespace) -> str:
+    terminal = {name: value for name, value in (("color", args.color), ("color_depth", args.color_depth),
+                                                ("theme", args.theme)) if value is not None}
+    if terminal and args.to != "ansi":
+        raise ValueError("--color, --color-depth and --theme apply to --format ansi only")
+    try:
+        spec = parse_figure(_cli_figure_bytes(args.input), input_format=args.input_format)
+    except RuntimeError as exc:  # no TOON codec beside the script: a usage problem, not unreadable input
+        raise ValueError(str(exc)) from exc
+    if args.to == "html":
+        return figure_html(spec)
+    if args.to == "markdown":
+        return figure_markdown(spec)
+    if args.to == "json":
+        return json.dumps(spec, ensure_ascii=False, indent=2, allow_nan=False)
+    if args.to == "text":
+        return figure_render(spec, "text")
+    if "color" not in terminal:
+        # Without --color the CLI keeps its earlier bytes: SGR always, 16 colours.
+        terminal = {"color": "always", "color_depth": "16", **terminal}
+    return figure_render(spec, "ansi", **terminal)
+
+
+def _enable_windows_vt(text, stream, name=None, system=None):
+    """Turn on the Windows console's escape handling (os.system("")) before SGR reaches a console."""
+    if (os.name if name is None else name) != "nt" or "\x1b[" not in text:
+        return False
+    isatty = getattr(stream, "isatty", None)
+    if not callable(isatty) or not isatty():
+        return False
+    (os.system if system is None else system)("")
+    return True
+
+
 def _cli_axis(path: str) -> str:
     return axis_html(parse_axis_json(_cli_figure_bytes(path)))
 
@@ -5650,7 +5684,17 @@ def _cli_parser() -> argparse.ArgumentParser:
     figure = commands.add_parser("figure", help="render a typed JSON figure", allow_abbrev=False)
     figure.add_argument("input", nargs="?", default="-", metavar="FILE",
                         help="JSON source, - reads stdin; cache files are paths")
-    figure.add_argument("--to", choices=("html", "json", "markdown", "text", "ansi"), default="html")
+    target = figure.add_mutually_exclusive_group()
+    target.add_argument("--format", dest="to", choices=("html", "ansi", "text", "json", "markdown"), default="html",
+                        help="output format (default: %(default)s); --to is an alias")
+    target.add_argument("--to", dest="to", choices=("html", "ansi", "text", "json", "markdown"), default="html",
+                        help=argparse.SUPPRESS)
+    figure.add_argument("--input-format", choices=FIGURE_INPUT_FORMATS, default="json",
+                        help="source format (default: %(default)s); toon needs the vendored codec")
+    figure.add_argument("--color", choices=("auto", "always", "never"),
+                        help="ansi only; auto reads NO_COLOR, FORCE_COLOR, TERM and the TTY (default: always, 16 colours)")
+    figure.add_argument("--color-depth", choices=_RENDER_COLOR_DEPTHS, help="ansi only (default: auto)")
+    figure.add_argument("--theme", choices=_RENDER_THEMES, help="ansi only (default: dark)")
     comparison = commands.add_parser("figure-diff", help="compare two card figure snapshots", allow_abbrev=False)
     comparison.add_argument("before", metavar="BEFORE")
     comparison.add_argument("after", metavar="AFTER")
@@ -5689,15 +5733,8 @@ def main(argv: Iterable[str] | None = None) -> int:
         elif args.command == "figure-template":
             text = json.dumps(figure_template(args.kind), ensure_ascii=False, indent=2)
         elif args.command == "figure":
-            spec = parse_figure_json(_cli_figure_bytes(args.input))
-            if args.to == "html":
-                text = figure_html(spec)
-            elif args.to == "markdown":
-                text = figure_markdown(spec)
-            elif args.to in ("text", "ansi"):
-                text = figure_text(spec, color=args.to == "ansi")
-            else:
-                text = json.dumps(spec, ensure_ascii=False, indent=2, allow_nan=False)
+            text = _cli_figure(args)
+            _enable_windows_vt(text, sys.stdout)
         elif args.command == "figure-diff":
             if args.before == args.after == "-":
                 raise ValueError("only one comparison input can be stdin")
