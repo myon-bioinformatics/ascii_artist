@@ -2763,6 +2763,11 @@ _BOARD_CSS = """
 
 
 _BOARD_LINE_CLASS = {"plain": "", "warn": " aa-board-warn", "tip": " aa-board-tip"}
+# Written only when the board has groups, so boards without them keep their bytes.
+_BOARD_GROUP_CSS = """
+.aa-board-group{grid-column:1/-1;min-width:0;margin:.4rem 0 -.25rem;padding:0 0 .2rem;border-bottom:1px solid var(--ui-border,#c9ced6)}
+.aa-board-group>h5{margin:0;font-size:1em;font-weight:750}
+"""
 
 
 def _board_strong(text):
@@ -2816,7 +2821,7 @@ def _validate_board_table(raw):
 
 def _validate_card_board(spec):
     _figure_fields(spec, ("title", "cards"), ("caption", "legend", "columns", "table", "layout",
-                                              "numbered", "tags", "footer"))
+                                              "numbered", "tags", "footer", "groups"))
     result = {"title": _flow_label(spec["title"], length=120),
               "layout": "grid" if _strip_unset(spec, "layout") else _axis_choice(
                   spec["layout"], ("grid", "rows"), "card-board layout"),
@@ -2899,7 +2904,27 @@ def _validate_card_board(spec):
         result["cards"].append(card)
     if table is not None:
         result["table"] = table
+    if "groups" in spec:
+        _board_groups(spec["groups"], result)
     return result
+
+
+def _board_groups(raw_groups, result):
+    """Each card id in exactly one group; the cards are reordered group by group, in each group's ids order."""
+    if type(raw_groups) is not list or not 1 <= len(raw_groups) <= 16:
+        raise ValueError("card-board groups need 1..16 entries")
+    by_id = {card["id"]: card for card in result["cards"]}
+    result["groups"], order = [], []
+    for raw in raw_groups:
+        _figure_fields(raw, ("label", "ids"))
+        ids = raw["ids"]
+        if type(ids) is not list or not ids or any(type(i) is not str or i not in by_id for i in ids):
+            raise ValueError("card-board group ids must name existing cards")
+        result["groups"].append({"label": _flow_label(raw["label"], length=120), "ids": list(ids)})
+        order.extend(ids)
+    if sorted(order) != sorted(by_id):
+        raise ValueError("every card-board card must be in exactly one group")
+    result["cards"] = [by_id[i] for i in order]
 
 
 def _card_board_html(spec):
@@ -2914,7 +2939,9 @@ def _card_board_html(spec):
     tags = ('<span class="aa-board-tags">' + "".join(
         f'<span class="aa-board-tag">{esc(tag)}</span>' for tag in data["tags"]) + '</span>'
         if data["tags"] else "")
-    parts = ['<figure class="aa-board"><style>' + _BOARD_CSS + (_strip_css([c["diagram"] for c in data["cards"] if "diagram" in c]) if strips else "")
+    group_css = _BOARD_GROUP_CSS if "groups" in data else ""
+    starts = {g["ids"][0]: g["label"] for g in data.get("groups", ())}
+    parts = ['<figure class="aa-board"><style>' + _BOARD_CSS + (_strip_css([c["diagram"] for c in data["cards"] if "diagram" in c]) if strips else "") + group_css
              + '</style><figcaption>' + esc(data["title"]) + tags + '</figcaption>']
     if data.get("caption"):
         parts.append('<p>' + esc(data["caption"]) + '</p>')
@@ -2930,6 +2957,8 @@ def _card_board_html(spec):
         parts.append('<ul class="aa-board-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,'
                      f'max(15rem,calc((100% - {0.75 * (columns - 1):g}rem)/{columns}))),1fr))">')
     for number, card in enumerate(data["cards"], 1):
+        if card["id"] in starts:
+            parts.append('<li class="aa-board-group"><h5>' + esc(starts[card["id"]]) + '</h5></li>')
         badge = (f'<span class="aa-board-badge" {tone(card["badge_tone"])}>{esc(card["badge"])}</span>'
                  if card["badge"] else "")
         title = (f"{number}. " if data["numbered"] else "") + esc(card["title"])
@@ -4435,7 +4464,10 @@ def figure_text(spec, *, color=False):
     table = data.get("table")
     if table and table.get("title"):
         parts.append(literal(table["title"]))
+    starts = {g["ids"][0]: g["label"] for g in data.get("groups", ())}
     for index, card in enumerate(data["cards"], 1):
+        if card["id"] in starts:
+            parts.extend(("", literal(starts[card["id"]])))
         heading = literal(card["title"])
         if data["numbered"]:
             heading = f"{index}. {heading}"
