@@ -1,0 +1,973 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "card-board",
+  "data": {
+    "title": "AIエージェント設計パターン 12",
+    "caption": "1体で足りる場面から、人の承認が要る場面まで。色と記号は凡例のとおり。",
+    "legend": [
+      {
+        "key": "agent",
+        "label": "エージェント",
+        "tone": "accent",
+        "mark": "🤖"
+      },
+      {
+        "key": "running",
+        "label": "処理中",
+        "tone": "success",
+        "mark": "●"
+      },
+      {
+        "key": "done",
+        "label": "完了",
+        "tone": "neutral",
+        "mark": "✓"
+      },
+      {
+        "key": "stop",
+        "label": "停止・却下",
+        "tone": "danger",
+        "mark": "■"
+      },
+      {
+        "key": "cond",
+        "label": "条件・分岐",
+        "tone": "warning",
+        "mark": "◇"
+      },
+      {
+        "key": "human",
+        "label": "人間",
+        "tone": "info",
+        "mark": "👤"
+      }
+    ],
+    "table": {
+      "title": "早見表",
+      "columns": [
+        {
+          "key": "when",
+          "label": "使う場面",
+          "scale": "text"
+        },
+        {
+          "key": "cost",
+          "label": "コスト",
+          "scale": "ordinal"
+        },
+        {
+          "key": "risk",
+          "label": "リスク",
+          "scale": "ordinal"
+        },
+        {
+          "key": "watch",
+          "label": "気をつける点",
+          "scale": "text"
+        }
+      ],
+      "scale": [
+        "低",
+        "中",
+        "高"
+      ]
+    },
+    "cards": [
+      {
+        "id": "single",
+        "title": "単一実行",
+        "badge": "Single",
+        "lines": [
+          {
+            "text": "1体が最初から最後まで担当",
+            "tone": "plain"
+          },
+          {
+            "text": "小さい修正はこれが最速",
+            "tone": "warn"
+          }
+        ],
+        "facts": {
+          "when": "小さな修正・1ファイルで済む作業",
+          "cost": "低",
+          "risk": "低",
+          "watch": "見落としが1体ぶんしか防げない"
+        },
+        "diagram": {
+          "layout": "strip",
+          "nodes": [
+            {
+              "id": "a",
+              "label": "担当",
+              "tone": "success",
+              "icon": "🤖"
+            },
+            {
+              "id": "d",
+              "label": "完了",
+              "tone": "neutral",
+              "icon": "✓"
+            }
+          ],
+          "rows": [
+            [
+              "a"
+            ],
+            [
+              "d"
+            ]
+          ],
+          "edges": [
+            {
+              "source": "a",
+              "target": "d"
+            }
+          ]
+        }
+      },
+      {
+        "id": "parallel",
+        "title": "並列実行",
+        "badge": "Parallel",
+        "lines": [
+          {
+            "text": "3体へ同時に切って実行",
+            "tone": "plain"
+          },
+          {
+            "text": "独立した調査をまとめて時短",
+            "tone": "warn"
+          }
+        ],
+        "facts": {
+          "when": "互いに依存しない調査・テスト",
+          "cost": "中",
+          "risk": "中",
+          "watch": "集約の段で結果の食い違いを直す必要がある"
+        },
+        "diagram": {
+          "layout": "strip",
+          "nodes": [
+            {
+              "id": "q",
+              "label": "依頼",
+              "tone": "neutral",
+              "icon": ""
+            },
+            {
+              "id": "a",
+              "label": "A",
+              "tone": "success",
+              "icon": "🤖"
+            },
+            {
+              "id": "b",
+              "label": "B",
+              "tone": "success",
+              "icon": "🤖"
+            },
+            {
+              "id": "c",
+              "label": "C",
+              "tone": "success",
+              "icon": "🤖"
+            },
+            {
+              "id": "s",
+              "label": "集約",
+              "tone": "accent",
+              "icon": ""
+            }
+          ],
+          "rows": [
+            [
+              "q"
+            ],
+            [
+              "a",
+              "b",
+              "c"
+            ],
+            [
+              "s"
+            ]
+          ],
+          "edges": [
+            {
+              "source": "q",
+              "target": "a"
+            },
+            {
+              "source": "q",
+              "target": "b"
+            },
+            {
+              "source": "q",
+              "target": "c"
+            },
+            {
+              "source": "a",
+              "target": "s"
+            },
+            {
+              "source": "b",
+              "target": "s"
+            },
+            {
+              "source": "c",
+              "target": "s"
+            }
+          ]
+        }
+      },
+      {
+        "id": "pipeline",
+        "title": "直列実行",
+        "badge": "Pipeline",
+        "lines": [
+          {
+            "text": "調査→実装→検証を順に送る",
+            "tone": "plain"
+          },
+          {
+            "text": "前の結果が次の入力になる",
+            "tone": "warn"
+          }
+        ],
+        "facts": {
+          "when": "前の段の結果が次の段に必要な作業",
+          "cost": "中",
+          "risk": "中",
+          "watch": "前の段の誤りがそのまま後ろへ伝わる"
+        },
+        "diagram": {
+          "layout": "strip",
+          "nodes": [
+            {
+              "id": "r",
+              "label": "調査",
+              "tone": "success",
+              "icon": "🤖"
+            },
+            {
+              "id": "i",
+              "label": "実装",
+              "tone": "success",
+              "icon": "🤖"
+            },
+            {
+              "id": "v",
+              "label": "検証",
+              "tone": "success",
+              "icon": "🤖"
+            }
+          ],
+          "rows": [
+            [
+              "r"
+            ],
+            [
+              "i"
+            ],
+            [
+              "v"
+            ]
+          ],
+          "edges": [
+            {
+              "source": "r",
+              "target": "i"
+            },
+            {
+              "source": "i",
+              "target": "v"
+            }
+          ]
+        }
+      },
+      {
+        "id": "precheck",
+        "title": "事前判定",
+        "badge": "Precheck",
+        "lines": [
+          {
+            "text": "軽い判定で空振りを防ぐ",
+            "tone": "plain"
+          },
+          {
+            "text": "重い処理の無駄な起動を減らす",
+            "tone": "warn"
+          }
+        ],
+        "facts": {
+          "when": "重い処理が空振りに終わりやすいとき",
+          "cost": "低",
+          "risk": "中",
+          "watch": "判定を誤ると必要な処理まで止まる"
+        },
+        "diagram": {
+          "layout": "strip",
+          "nodes": [
+            {
+              "id": "q",
+              "label": "依頼",
+              "tone": "neutral",
+              "icon": "",
+              "shape": ""
+            },
+            {
+              "id": "j",
+              "label": "判定",
+              "tone": "warning",
+              "icon": "",
+              "shape": "decision"
+            },
+            {
+              "id": "m",
+              "label": "本処理",
+              "tone": "success",
+              "icon": "🤖",
+              "shape": ""
+            },
+            {
+              "id": "x",
+              "label": "却下",
+              "tone": "danger",
+              "icon": "■",
+              "shape": ""
+            }
+          ],
+          "rows": [
+            [
+              "q"
+            ],
+            [
+              "j"
+            ],
+            [
+              "m",
+              "x"
+            ]
+          ],
+          "edges": [
+            {
+              "source": "q",
+              "target": "j",
+              "label": "依頼"
+            },
+            {
+              "source": "j",
+              "target": "m",
+              "label": "通す"
+            },
+            {
+              "source": "j",
+              "target": "x",
+              "label": "止める"
+            }
+          ]
+        }
+      },
+      {
+        "id": "blind",
+        "title": "盲検2本",
+        "badge": "Blind Review",
+        "lines": [
+          {
+            "text": "結果を見せず2体が別々に監視",
+            "tone": "plain"
+          },
+          {
+            "text": "同じ見落としを重ねない",
+            "tone": "warn"
+          }
+        ],
+        "facts": {
+          "when": "見落としが許されない確認・レビュー",
+          "cost": "高",
+          "risk": "低",
+          "watch": "2体ぶんの費用がかかり、結果が割れたら判断役が要る"
+        },
+        "diagram": {
+          "layout": "strip",
+          "nodes": [
+            {
+              "id": "a",
+              "label": "監視A",
+              "tone": "success",
+              "icon": "🤖",
+              "shape": "",
+              "note": "OK"
+            },
+            {
+              "id": "w",
+              "label": "見せない",
+              "tone": "danger",
+              "icon": "",
+              "shape": "barrier",
+              "note": ""
+            },
+            {
+              "id": "b",
+              "label": "監視B",
+              "tone": "success",
+              "icon": "🤖",
+              "shape": "",
+              "note": "NG"
+            },
+            {
+              "id": "r",
+              "label": "結果",
+              "tone": "accent",
+              "icon": "",
+              "shape": "",
+              "note": ""
+            }
+          ],
+          "rows": [
+            [
+              "a",
+              "w",
+              "b"
+            ],
+            [
+              "r"
+            ]
+          ],
+          "edges": [
+            {
+              "source": "a",
+              "target": "r"
+            },
+            {
+              "source": "b",
+              "target": "r"
+            }
+          ]
+        }
+      },
+      {
+        "id": "worktree",
+        "title": "分割作業",
+        "badge": "Worktree",
+        "lines": [
+          {
+            "text": "別フォルダで同時に実装",
+            "tone": "plain"
+          },
+          {
+            "text": "同じファイルを取り合わない",
+            "tone": "warn"
+          }
+        ],
+        "facts": {
+          "when": "別々のファイルを同時に実装したいとき",
+          "cost": "中",
+          "risk": "中",
+          "watch": "最後に統合するとき衝突することがある"
+        },
+        "diagram": {
+          "layout": "strip",
+          "nodes": [
+            {
+              "id": "a",
+              "label": "フォルダA",
+              "tone": "success",
+              "shape": "meter",
+              "value": 70
+            },
+            {
+              "id": "b",
+              "label": "フォルダB",
+              "tone": "success",
+              "shape": "meter",
+              "value": 40
+            }
+          ],
+          "rows": [
+            [
+              "a",
+              "b"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "bounded",
+        "title": "上限停止",
+        "badge": "Bounded Loop",
+        "lines": [
+          {
+            "text": "同じ失敗が2回で自動停止",
+            "tone": "plain"
+          },
+          {
+            "text": "堂々巡りで枠を使い切らない",
+            "tone": "warn"
+          }
+        ],
+        "facts": {
+          "when": "失敗しても再試行で直ることがある作業",
+          "cost": "低",
+          "risk": "中",
+          "watch": "上限が低すぎると、直せたはずの作業を止める"
+        },
+        "diagram": {
+          "layout": "strip",
+          "nodes": [
+            {
+              "id": "r",
+              "label": "実行",
+              "tone": "success",
+              "icon": "🤖"
+            },
+            {
+              "id": "f",
+              "label": "失敗",
+              "tone": "warning",
+              "icon": ""
+            },
+            {
+              "id": "x",
+              "label": "停止",
+              "tone": "danger",
+              "icon": "■"
+            }
+          ],
+          "rows": [
+            [
+              "r"
+            ],
+            [
+              "f"
+            ],
+            [
+              "x"
+            ]
+          ],
+          "edges": [
+            {
+              "source": "r",
+              "target": "f",
+              "label": "",
+              "return": false,
+              "limit": ""
+            },
+            {
+              "source": "f",
+              "target": "x",
+              "label": "2回目",
+              "return": false,
+              "limit": ""
+            },
+            {
+              "source": "f",
+              "target": "r",
+              "label": "再試行",
+              "return": true,
+              "limit": 2
+            }
+          ]
+        }
+      },
+      {
+        "id": "hook",
+        "title": "フック遮断",
+        "badge": "Hook Guard",
+        "lines": [
+          {
+            "text": "違反はフックで即拒否",
+            "tone": "plain"
+          },
+          {
+            "text": "注意書きより確実に止まる",
+            "tone": "warn"
+          }
+        ],
+        "facts": {
+          "when": "破ってはいけない規則があるとき",
+          "cost": "低",
+          "risk": "低",
+          "watch": "フックに書かなかった違反は止まらない"
+        },
+        "diagram": {
+          "layout": "strip",
+          "nodes": [
+            {
+              "id": "q",
+              "label": "依頼",
+              "tone": "neutral",
+              "icon": "",
+              "shape": ""
+            },
+            {
+              "id": "h",
+              "label": "フック",
+              "tone": "warning",
+              "icon": "",
+              "shape": "decision"
+            },
+            {
+              "id": "r",
+              "label": "実行",
+              "tone": "success",
+              "icon": "🤖",
+              "shape": ""
+            },
+            {
+              "id": "x",
+              "label": "拒否",
+              "tone": "danger",
+              "icon": "■",
+              "shape": ""
+            }
+          ],
+          "rows": [
+            [
+              "q"
+            ],
+            [
+              "h"
+            ],
+            [
+              "r",
+              "x"
+            ]
+          ],
+          "edges": [
+            {
+              "source": "q",
+              "target": "h",
+              "label": "依頼"
+            },
+            {
+              "source": "h",
+              "target": "r",
+              "label": "適合"
+            },
+            {
+              "source": "h",
+              "target": "x",
+              "label": "違反"
+            }
+          ]
+        }
+      },
+      {
+        "id": "compact",
+        "title": "文脈圧縮",
+        "badge": "Compact",
+        "lines": [
+          {
+            "text": "膨らんだ文脈を要点へ圧縮",
+            "tone": "plain"
+          },
+          {
+            "text": "古い文脈は思い出せなくなる",
+            "tone": "warn"
+          }
+        ],
+        "facts": {
+          "when": "会話や作業履歴が長くなったとき",
+          "cost": "中",
+          "risk": "中",
+          "watch": "要点から落ちた情報は戻らない"
+        },
+        "diagram": {
+          "layout": "strip",
+          "nodes": [
+            {
+              "id": "a",
+              "label": "使用量",
+              "tone": "success",
+              "shape": "meter",
+              "value": 45
+            },
+            {
+              "id": "b",
+              "label": "使用量",
+              "tone": "warning",
+              "shape": "meter",
+              "value": 74
+            },
+            {
+              "id": "c",
+              "label": "使用量",
+              "tone": "danger",
+              "shape": "meter",
+              "value": 99
+            },
+            {
+              "id": "d",
+              "label": "圧縮後",
+              "tone": "success",
+              "shape": "meter",
+              "value": 23
+            }
+          ],
+          "rows": [
+            [
+              "a"
+            ],
+            [
+              "b"
+            ],
+            [
+              "c"
+            ],
+            [
+              "d"
+            ]
+          ],
+          "edges": [
+            {
+              "source": "a",
+              "target": "b",
+              "label": ""
+            },
+            {
+              "source": "b",
+              "target": "c",
+              "label": ""
+            },
+            {
+              "source": "c",
+              "target": "d",
+              "label": "圧縮"
+            }
+          ]
+        }
+      },
+      {
+        "id": "gate",
+        "title": "承認ゲート",
+        "badge": "Human Gate",
+        "lines": [
+          {
+            "text": "公開・課金の前だけ人が確認",
+            "tone": "plain"
+          },
+          {
+            "text": "ほかは止めずに自動で進む",
+            "tone": "warn"
+          }
+        ],
+        "facts": {
+          "when": "公開・課金・削除など取り消しにくい操作",
+          "cost": "低",
+          "risk": "低",
+          "watch": "承認が多すぎると確認が形だけになる"
+        },
+        "diagram": {
+          "layout": "strip",
+          "nodes": [
+            {
+              "id": "a",
+              "label": "自動",
+              "tone": "success",
+              "icon": "🤖"
+            },
+            {
+              "id": "h",
+              "label": "承認",
+              "tone": "info",
+              "icon": "👤"
+            },
+            {
+              "id": "p",
+              "label": "公開",
+              "tone": "neutral",
+              "icon": "✓"
+            }
+          ],
+          "rows": [
+            [
+              "a"
+            ],
+            [
+              "h"
+            ],
+            [
+              "p"
+            ]
+          ],
+          "edges": [
+            {
+              "source": "a",
+              "target": "h",
+              "label": "",
+              "skip": false
+            },
+            {
+              "source": "h",
+              "target": "p",
+              "label": "",
+              "skip": false
+            },
+            {
+              "source": "a",
+              "target": "p",
+              "label": "確認不要なものは直接",
+              "skip": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "split",
+        "title": "決定論分離",
+        "badge": "Code vs LLM",
+        "lines": [
+          {
+            "text": "計算はコード、判断だけLLM",
+            "tone": "plain"
+          },
+          {
+            "text": "数字で嘘をつかせない",
+            "tone": "warn"
+          }
+        ],
+        "facts": {
+          "when": "数値の計算や検証と、文章の判断が混ざる作業",
+          "cost": "低",
+          "risk": "低",
+          "watch": "コードとLLMの境目を決めないと責任が曖昧になる"
+        },
+        "diagram": {
+          "layout": "strip",
+          "nodes": [
+            {
+              "id": "i",
+              "label": "入力",
+              "tone": "neutral",
+              "icon": ""
+            },
+            {
+              "id": "c",
+              "label": "コード計算",
+              "tone": "success",
+              "icon": "⚙"
+            },
+            {
+              "id": "l",
+              "label": "LLM判断",
+              "tone": "accent",
+              "icon": "🤖"
+            },
+            {
+              "id": "r",
+              "label": "結果",
+              "tone": "neutral",
+              "icon": "✓"
+            }
+          ],
+          "rows": [
+            [
+              "i"
+            ],
+            [
+              "c",
+              "l"
+            ],
+            [
+              "r"
+            ]
+          ],
+          "edges": [
+            {
+              "source": "i",
+              "target": "c"
+            },
+            {
+              "source": "i",
+              "target": "l"
+            },
+            {
+              "source": "c",
+              "target": "r"
+            },
+            {
+              "source": "l",
+              "target": "r"
+            }
+          ]
+        }
+      },
+      {
+        "id": "feedback",
+        "title": "記録還流",
+        "badge": "Feedback Loop",
+        "lines": [
+          {
+            "text": "指摘をルールに書いて次へ",
+            "tone": "plain"
+          },
+          {
+            "text": "同じ指摘を二度受けない",
+            "tone": "warn"
+          }
+        ],
+        "facts": {
+          "when": "同じ指摘が何度も繰り返されるとき",
+          "cost": "低",
+          "risk": "中",
+          "watch": "誤ったルールも積み上がるので見直しが要る"
+        },
+        "diagram": {
+          "layout": "strip",
+          "nodes": [
+            {
+              "id": "r",
+              "label": "実行",
+              "tone": "success",
+              "icon": "🤖"
+            },
+            {
+              "id": "n",
+              "label": "記録",
+              "tone": "neutral",
+              "icon": ""
+            },
+            {
+              "id": "u",
+              "label": "ルール+1",
+              "tone": "accent",
+              "icon": ""
+            }
+          ],
+          "rows": [
+            [
+              "r"
+            ],
+            [
+              "n"
+            ],
+            [
+              "u"
+            ]
+          ],
+          "edges": [
+            {
+              "source": "r",
+              "target": "n",
+              "label": "",
+              "return": false
+            },
+            {
+              "source": "n",
+              "target": "u",
+              "label": "",
+              "return": false
+            },
+            {
+              "source": "u",
+              "target": "r",
+              "label": "次の実行へ",
+              "return": true
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
