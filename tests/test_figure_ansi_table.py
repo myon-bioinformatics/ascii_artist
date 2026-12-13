@@ -18,8 +18,8 @@ def test_the_table_lists_the_text_kinds_in_their_documented_order():
 def test_each_renderer_takes_validated_data_and_matches_figure_text():
     for kind in aa._FIGURE_ANSI:
         figure = aa.validate_figure(aa.figure_template(kind))
-        for color in (False, True):
-            assert aa._figure_term(kind, figure["data"], color) == aa.figure_text(figure, color=color), kind
+        for level, color in (("none", False), ("16", True)):
+            assert aa._figure_term(kind, figure["data"], level) == aa.figure_text(figure, color=color), kind
 
 
 def test_color_must_be_a_real_boolean():
