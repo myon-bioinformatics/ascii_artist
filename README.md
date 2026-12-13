@@ -604,3 +604,6 @@ The [evidence reuse](tests/fixtures/evidence-reuse.json) and [snapshot transfer]
 
 A ladder diagram of actors and numbered messages (replies, lost messages and
 phase bands) is the `sequence` kind; see [sequence ladders](docs/sequence-ladder.md).
+
+Octet or bit rows with column spans (for example the network and host parts of an
+address) are the `bits` kind; see [bit tables](docs/bit-tables.md).
