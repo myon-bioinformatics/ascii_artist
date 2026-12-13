@@ -4590,7 +4590,12 @@ def _algorithm_text(data, literal, styled):
 
 
 def _terminal_text(data, literal, styled, strong=lambda value: value):
-    lines = ["┌─ " + literal(data["title"])] + (["$ " + literal(data["command"])] if "command" in data else [])
+    lines = ["┌─ " + literal(data["title"])]
+    if data.get("tabs"):
+        # The active tab keeps a text marker ([*label*]) that does not depend on colour; ANSI also bolds it.
+        lines.append(" ".join("[*" + strong(literal(tab["label"])) + "*]" if tab["active"]
+                              else "[" + literal(tab["label"]) + "]" for tab in data["tabs"]))
+    lines += ["$ " + literal(data["command"])] if "command" in data else []
     for kind, value in data.get("body", {}).items():
         if kind != "tree":
             raise ValueError(f"terminal text supports a tree body; {kind} has no text rendering yet")

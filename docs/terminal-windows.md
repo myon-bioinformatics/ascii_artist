@@ -90,6 +90,13 @@ A coloured line takes the window's dark tones (`neutral`, `accent`, `info`, `suc
 the title bar, the `$` command, each screen under a `── label ──` line, then the
 log, status, legend and caption.
 
+`tabs` are written as their own row right under the title line: each tab in
+brackets, and the active one wrapped in asterisks inside its brackets, such as
+`[Mobile] [Tablet] [*Laptop*] [Desktop]`. The `[*…*]` marker does not rely on
+colour; with `color=True` the active label is also bold, and the marker stays.
+Labels go through the same escaping as every other text, so they cannot write
+escape sequences. A window without `tabs` keeps its earlier text.
+
 ## Tabs
 
 `tabs` (optional, 1 to 6 entries of `{label, active}`) writes a row of tab names after
