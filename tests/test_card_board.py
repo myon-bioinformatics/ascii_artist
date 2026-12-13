@@ -1,5 +1,5 @@
 """card-board figure: one validated set of cards drawn as a grid and as a table."""
-import copy, json, unittest
+import copy, json, re, subprocess, sys, unittest
 from pathlib import Path
 
 import ascii_artist as aa
@@ -24,6 +24,30 @@ TABLE = {"columns": [{"key": "cost", "label": "コスト", "scale": "ordinal"},
 
 
 class CardBoardTests(unittest.TestCase):
+    def test_terminal_badges_preserve_plain_text_and_escape_controls(self):
+        spec = board(numbered=True, footer="末尾")
+        card = spec["data"]["cards"][0]
+        card.update(badge="ask", badge_tone="warning", href="https://example.org/")
+        card["lines"][0]["text"] = "日本語\u009b31m\u202e読める"
+        plain = aa.figure_text(spec)
+        color = aa.figure_text(spec, color=True)
+        self.assertEqual(re.sub(r"\x1b\[[0-9;]+m", "", color), plain)
+        self.assertIn("\x1b[33m[ask]\x1b[0m 1. A", color)
+        self.assertIn("日本語\\u009b31m\\u202e読める", plain)
+        self.assertIn("https://example.org/", plain)
+        self.assertNotIn("\x1b", plain)
+        self.assertTrue(plain.endswith("末尾"))
+
+    def test_terminal_board_cli_and_unsupported_figure(self):
+        spec = board()
+        result = subprocess.run([sys.executable, "-S", str(ROOT / "ascii_artist.py"), "figure", "--to", "text"],
+                                input=json.dumps(spec), capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout, aa.figure_text(spec) + "\n")
+        with self.assertRaisesRegex(ValueError, "nested diagrams"):
+            aa.figure_text(board_spec())
+        with self.assertRaisesRegex(ValueError, "ANSI requires"):
+            aa.figure_text(aa.figure_template("axis"), color=True)
+
     def test_pattern_board_renders_grid_legend_and_table(self):
         spec = board_spec()
         fragment = aa.figure_html(spec)

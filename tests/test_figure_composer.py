@@ -3,7 +3,7 @@
 Stdlib-only and safe under python -S. All data is recorded/illustrative;
 this module never fetches GitHub state or infers progress from links.
 """
-import copy, json, tempfile, unittest
+import copy, json, re, tempfile, unittest
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -101,6 +101,55 @@ class FigureComposerTests(unittest.TestCase):
         self.assertEqual(page.count('data-state="done"'), 1)
         self.assertIn('aria-label="done"', page)
         self.assertIn("保留中", page)
+
+    def test_checklist_progress_uses_one_record_for_html_text_and_ansi(self):
+        labels = ("BlueProbe", "DRAgoWing", "NagoyAction", "PythDRagoras", "QueRyu", "SakAnalytics")
+        for done in (0, 3, 6):
+            with self.subTest(done=done):
+                spec = aa.make_figure(
+                    "checklist", title="Tree match", progress=True,
+                    sections=[{"heading": "Recorded states", "items": [
+                        {"label": label, "state": "done" if i < done else "blocked",
+                         "note": "一致" if i < done else "未確認"}
+                        for i, label in enumerate(labels)]}],
+                )
+                before = copy.deepcopy(spec)
+                page = aa.figure_html(spec)
+                plain, color = aa.figure_text(spec), aa.figure_text(spec, color=True)
+                progress = [attrs for tag, attrs in _Tags(page).tags if tag == "progress"]
+                self.assertEqual(len(progress), 1)
+                self.assertEqual((progress[0]["value"], progress[0]["max"]), (str(done), "6"))
+                self.assertIn(f"{done}/6", page)
+                self.assertIn(f"{done}/6\n", plain)
+                filled = 20 * done // 6
+                self.assertIn("[" + "█" * filled + "░" * (20 - filled) + "]", plain)
+                self.assertEqual(re.sub(r"\x1b\[[0-9;]+m", "", color), plain)
+                for label in labels:
+                    self.assertIn(label, page)
+                    self.assertIn(label, plain)
+                self.assertEqual(spec, before)
+                body = aa.figure_markdown(spec).split("\n", 1)[1].rsplit("\n" + FENCE, 1)[0]
+                self.assertEqual(aa.figure_fence_html(body), page)
+        result = run_cli(ROOT / "ascii_artist.py", "figure", "--to", "ansi",
+                         python_options=("-S",), stdin=json.dumps(spec), cwd=ROOT, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, aa.figure_text(spec, color=True) + "\n")
+
+    def test_checklist_progress_is_optional_and_does_not_infer_state(self):
+        spec = progress_spec()
+        self.assertNotIn("<progress ", aa.figure_html(spec))
+        spec["data"]["progress"] = False
+        self.assertNotIn("<progress ", aa.figure_html(spec))
+        spec["data"]["progress"] = True
+        plain = aa.figure_text(spec)
+        self.assertIn("1/5\n", plain)  # info and doing are not done
+        self.assertIn("https://example.org/pull/123?x=1&y=2", plain)
+        self.assertIn("使わない互換処理を削除", plain)
+        spec["data"]["sections"][0]["items"][0]["note"] = "日本語\u009b31m\u202e"
+        self.assertIn("日本語\\u009b31m\\u202e", aa.figure_text(spec))
+        for invalid in (0, 1, "true", None):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                aa.validate_figure({**spec, "data": {**spec["data"], "progress": invalid}})
 
     def test_markdown_fence_exact_generic_contract(self):
         spec = progress_spec()

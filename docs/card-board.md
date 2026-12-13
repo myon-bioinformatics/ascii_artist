@@ -77,3 +77,22 @@ author's values; the board does not compute or source them.
 [`tests/fixtures/agent-pattern-board.json`](../tests/fixtures/agent-pattern-board.json)
 is the regression input. The existing Chromium lane checks it in both layouts and
 themes at 320, 360, 600 and 1280 px without adding screenshots.
+
+## Terminal projection
+
+Use the **same typed figure** for HTML and terminal output. The host uses
+its existing Markdown/TOON decoder and passes
+`{"schema":"ascii-artist-figure/1","kind":"card-board","data":...}` to
+`figure_html(spec)` or `figure_text(spec, color=False)`. From a JSON envelope:
+
+```sh
+python -S ascii_artist.py figure board.json --to text
+python -S ascii_artist.py figure board.json --to ansi
+```
+
+Text is the default for this terminal API; ANSI is explicit and adds only
+fixed SGR colors for badges and the legend. Redirect text to logs or pipes.
+The labels, links and labeled facts remain readable without colors. Nested
+diagrams and UI mocks are not yet supported in this terminal projection and are
+rejected rather than silently dropped. Keep the original Markdown/TOON for editing:
+HTML and terminal output are projections, not lossless reverse parsers.
