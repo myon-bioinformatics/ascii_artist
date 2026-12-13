@@ -613,3 +613,6 @@ the `icon-array` kind; see [icon arrays](docs/icon-arrays.md).
 
 Two sides with a label, a body (text or one figure) and a verdict pill, side by side
 when wide, are the `compare` kind; see [comparisons](docs/comparisons.md).
+
+A role or file tree of nested nodes with tag pills, notes and CSS branch lines is
+the `tree` kind; see [trees](docs/trees.md).

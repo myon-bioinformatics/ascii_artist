@@ -1,0 +1,47 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "tree",
+  "data": {
+    "title": "役割の木（投稿の主張）",
+    "caption": "投稿の主張をそのまま木にしたもので、ドキュメントでの確認は別。",
+    "nodes": [
+      {
+        "tag": "Sonnet",
+        "tone": "danger",
+        "label": "メインのセッション",
+        "note": "コードを書く",
+        "children": [
+          {
+            "tag": "Haiku",
+            "tone": "info",
+            "label": "search",
+            "note": "リポジトリの地図"
+          },
+          {
+            "tag": "Haiku",
+            "tone": "info",
+            "label": "grep",
+            "note": "呼び出し箇所"
+          },
+          {
+            "tag": "Haiku",
+            "tone": "info",
+            "label": "docs",
+            "note": "APIリファレンス"
+          }
+        ]
+      },
+      {
+        "tag": "Opus",
+        "tone": "accent",
+        "label": "助言役（必要なときだけ）",
+        "note": "計画の確定前／同じエラー2回／完了の前"
+      },
+      {
+        "tag": "JEV",
+        "tone": "success",
+        "label": "分岐の振り分け"
+      }
+    ]
+  }
+}
