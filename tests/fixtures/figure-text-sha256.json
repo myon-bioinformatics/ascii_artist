@@ -100,7 +100,7 @@
     "text": "ValueError"
   },
   "fixture:probe-run-glyph-grid.json": {
-    "ansi": "ValueError",
+    "ansi": "5796ca2f31bf8370d5c0892b96106f9dc77c6c693d7d54d4b666668c2b3916e1",
     "text": "4979388a921da133482822c46a4044cedf527ff52d67dbbdcd805a22c49db40d"
   },
   "fixture:propose-probe-compose-algorithm.json": {
@@ -172,7 +172,7 @@
     "text": "ValueError"
   },
   "template:grid": {
-    "ansi": "ValueError",
+    "ansi": "fb9d3002d8019cddb1ca1b277086f0b4cbe6f115b2e8b4edf35dbec288427bfe",
     "text": "c12a8fbca25d6092d5d5e4c9df96ee5614c856e4b34f5d2fe46c9572c78157fc"
   },
   "template:icon-array": {

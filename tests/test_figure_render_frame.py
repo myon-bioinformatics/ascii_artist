@@ -1,4 +1,5 @@
 """figure_render / render_figure: one entry point that wraps figure_html and figure_text (spec §24.2, phase 0)."""
+import re
 import sys
 from pathlib import Path
 
@@ -34,12 +35,11 @@ def test_text_and_ansi_targets_wrap_figure_text():
         assert aa.figure_render(spec, "text", color="never") == aa.figure_text(spec), kind
 
 
-def test_grid_text_is_grid_text_and_grid_ansi_keeps_figure_texts_error():
+def test_grid_text_is_grid_text_and_grid_ansi_paints_the_same_characters():
     spec = aa.figure_template("grid")
     assert aa.figure_render(spec, "text") == aa.grid_text(aa.validate_figure(spec)["data"])
     assert aa.figure_render(spec, "ansi", color="never") == aa.figure_render(spec, "text")
-    with pytest.raises(ValueError, match="figure text requires"):
-        aa.figure_render(spec, "ansi")
+    assert re.sub(r"\x1b\[[0-9;]*m", "", aa.figure_render(spec, "ansi")) == aa.figure_render(spec, "text")
 
 
 def test_kinds_without_a_text_twin_keep_figure_texts_error():

@@ -132,8 +132,11 @@ def test_unsupported_ansi_kind_and_unreadable_input_keep_exit_codes(run, tmp_pat
     path = tmp_path / "grid.json"
     path.write_text(json.dumps(aa.figure_template("grid")), encoding="utf-8")
     assert run(["figure", str(path), "--format", "text"])[0] == 0
+    assert run(["figure", str(path), "--format", "ansi"])[0] == 0
+    path = tmp_path / "diagram.json"
+    path.write_text(json.dumps(aa.figure_template("diagram")), encoding="utf-8")
     rc, out, err = run(["figure", str(path), "--format", "ansi"])
-    assert (rc, out) == (2, "") and "figure kind 'grid' has no ansi renderer" in err
+    assert (rc, out) == (2, "") and "figure kind 'diagram' has no ansi renderer" in err
     assert run(["figure", str(tmp_path / "missing.json")])[0] == 1
 
 

@@ -30,4 +30,4 @@ def test_ansi_writes_the_same_words_and_authored_controls_are_escaped():
 
 def test_icon_array_is_a_text_kind():
     assert "icon-array" in aa._FIGURE_ANSI
-    assert aa._TEXT_KINDS[-1] == "icon-array"
+    assert "icon-array" in aa._TEXT_KINDS
