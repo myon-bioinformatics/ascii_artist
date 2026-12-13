@@ -108,7 +108,7 @@ SUPPORTED = {
         "Mermaid / DOT / Markdown-outline subset conversion",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
-        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare figures"
+        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits figures"
         " (16, 256 or truecolor; an explicit color=auto is NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
     ],
     "llm_adapter": [
@@ -5214,6 +5214,30 @@ def _compare_text(data, literal, styled, inner):
     return lines + ([literal(data["caption"])] if data.get("caption") else [])
 
 
+def _center(text, shown, width):
+    """text (shown cells wide, SGR excluded) centred in width cells; the odd cell goes to the right."""
+    left = (width - shown) // 2
+    return " " * left + text + " " * (width - shown - left)
+
+
+def _bits_text(data, literal, styled):
+    """Each row as a one-line table of equal cells (its label above), cells in their tone; spans listed below as
+    "from–to label" so the grouping survives without colour or alignment."""
+    texts = [[literal(cell["text"]) for cell in row["cells"]] for row in data["rows"]]
+    width = max(display_width(text) for row in texts for text in row)
+    rule = "─" * (width + 2)
+    lines = [literal(data["title"])]
+    for row, cells in zip(data["rows"], texts):
+        lines += [literal(row["label"])] if row["label"] else []
+        lines.append("┌" + "┬".join([rule] * data["columns"]) + "┐")
+        lines.append("│" + "│".join(_center(styled(text, cell["tone"]), display_width(text), width + 2)
+                                    for text, cell in zip(cells, row["cells"])) + "│")
+        lines.append("└" + "┴".join([rule] * data["columns"]) + "┘")
+    lines += [(f'{span["from"]}–{span["to"]} ' if span["to"] > span["from"] else f'{span["from"]} ')
+              + styled(literal(span["label"]), span["tone"]) for span in data["spans"]]
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
 def _grid_term(data, literal, styled, paint):
     """grid_text's characters, each painted in its own #RRGGBB (items' color or the colors matrix): the background
     for cell_style blocks, the foreground otherwise. Without colour paint returns the text, so this is grid_text."""
@@ -5235,7 +5259,7 @@ def _grid_term(data, literal, styled, paint):
 _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "tree": _tree_text,
                 "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text,
                 "icon-array": _icon_array_text, "grid": _grid_term, "frames": _frames_text,
-                "compare": _compare_text}
+                "compare": _compare_text, "bits": _bits_text}
 # inner(kind, data) draws a nested, already validated figure with the same helpers (lines, not joined).
 _TERM_EXTRAS = {"terminal": ("strong", "inner"), "grid": ("paint",), "frames": ("inner",), "compare": ("inner",)}
 _TEXT_KINDS = tuple(_FIGURE_ANSI)

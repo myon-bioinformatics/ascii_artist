@@ -120,8 +120,8 @@
     "text": "ValueError"
   },
   "fixture:subnet-mask-bits.json": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "ab7ede55d3d816d9d4f7baa90dfb63941421483ec0b486dd89564fc08b7a4e2b",
+    "text": "b5522ab9c8d02c6b0234986db9cfacfeec2306c55a374961a12066affd23f079"
   },
   "fixture:toolchain-hub-bento.json": {
     "ansi": "ValueError",
@@ -140,8 +140,8 @@
     "text": "ValueError"
   },
   "template:bits": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "0df9632af38b4ff960dae09a36c6ec9e4619d3a341929602e6c36522d375728a",
+    "text": "0df9632af38b4ff960dae09a36c6ec9e4619d3a341929602e6c36522d375728a"
   },
   "template:card-board": {
     "ansi": "7dc19626f150c9867f41c789920c2756ba22be9913ce1d155c5d810903b7600f",
