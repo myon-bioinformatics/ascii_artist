@@ -74,6 +74,7 @@ __all__ = [
     "validate_figure",
     "parse_figure_json",
     "figure_html",
+    "figure_text",
     "figure_markdown",
     "figure_fence_html",
     "diagram_diff",
@@ -1970,7 +1971,7 @@ def _figure_url(value):
 
 def validate_checklist(spec):
     """Validate a domain-neutral, grouped list of recorded statuses."""
-    _figure_fields(spec, ("title", "sections"), ("caption", "align"))
+    _figure_fields(spec, ("title", "sections"), ("caption", "align", "progress"))
     groups = spec["sections"]
     if type(groups) is not list or not 1 <= len(groups) <= 12:
         raise ValueError("checklist needs 1..12 sections")
@@ -1982,6 +1983,10 @@ def validate_checklist(spec):
         "align": align,
         "sections": [],
     }
+    if "progress" in spec:
+        if type(spec["progress"]) is not bool:
+            raise ValueError("checklist progress must be boolean")
+        result["progress"] = spec["progress"]
     total = 0
     for group in groups:
         _figure_fields(group, ("heading", "items"))
@@ -2008,25 +2013,42 @@ def validate_checklist(spec):
     return result
 
 
+_CHECKLIST_STYLES = {"done": ("✓", "#228466", "success"), "doing": ("◐", "#b17b2b", "warning"),
+                     "todo": ("○", "#777", "neutral"), "blocked": ("×", "#c44747", "danger"),
+                     "info": ("•", "#607ea7", "info")}
+
+
+def _checklist_counts(data):
+    """Count explicitly recorded done rows, not inferred CI or task state."""
+    done = total = 0
+    for group in data["sections"]:
+        for item in group["items"]:
+            done += item["state"] == "done"
+            total += 1
+    return done, total
+
+
 def checklist_html(spec):
     """Escaped, accessible status-list fragment; never infer completion."""
     data = validate_checklist(spec)
     esc = lambda x: html.escape(x, quote=True)
-    colors = {"done": ("✓", "#228466"), "doing": ("◐", "#b17b2b"),
-              "todo": ("○", "#777"), "blocked": ("×", "#c44747"),
-              "info": ("•", "#607ea7")}
     parts = [
         '<figure class="ascii-artist-checklist" '
         'style="max-width:52rem;min-width:0;margin:1rem auto;overflow-wrap:anywhere;'
         f'text-align:{data["align"]}">',
         f'<figcaption style="font-weight:700;font-size:1.2em">{esc(data["title"])}</figcaption>',
     ]
+    if data.get("progress"):
+        done, total = _checklist_counts(data)
+        parts.append(f'<div><strong style="font-size:1.5em">{done}/{total}</strong>'
+                     f'<progress aria-label="Completed checklist items" value="{done}" max="{total}" '
+                     f'style="display:block;width:100%;accent-color:#228466">{done}/{total}</progress></div>')
     for group in data["sections"]:
         parts.append('<section style="margin:1em 0">')
         parts.append(f'<h3 style="margin:.4em 0">{esc(group["heading"])}</h3>')
         parts.append('<ul style="padding:0;list-style:none;display:grid;gap:.8em">')
         for item in group["items"]:
-            symbol, color = colors[item["state"]]
+            symbol, color, _ = _CHECKLIST_STYLES[item["state"]]
             label = esc(item["label"])
             if "url" in item:
                 label = (f'<a href="{esc(item["url"])}" rel="noopener noreferrer">'
@@ -4583,6 +4605,76 @@ def figure_html(spec):
     return renderers[normalized["kind"]](normalized["data"])
 
 
+def figure_text(spec, *, color=False):
+    """Render a grid as text, or a checklist/card board as text or opt-in ANSI SGR."""
+    if type(color) is not bool:
+        raise TypeError("color must be a boolean")
+    figure = validate_figure(spec)
+    kind, data = figure["kind"], figure["data"]
+    if kind == "grid" and not color:
+        return grid_text(data)
+    if kind not in ("card-board", "checklist"):
+        raise ValueError("figure text requires a grid, checklist or card-board; ANSI requires checklist or card-board")
+    if kind == "card-board" and any("diagram" in card for card in data["cards"]):
+        raise ValueError("card-board text does not support nested diagrams")
+
+    def literal(value):
+        # Do not let authored text write escape sequences or reorder a line.
+        return "".join(json.dumps(ch, ensure_ascii=True)[1:-1]
+                       if unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Zl", "Zp") else ch
+                       for ch in value)
+
+    codes = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
+
+    def styled(value, tone):
+        return f"\x1b[{codes[tone]}m{value}\x1b[0m" if color and codes[tone] else value
+
+    parts = [literal(data["title"])]
+    if kind == "checklist":
+        if data.get("progress"):
+            done, total = _checklist_counts(data)
+            filled = 20 * done // total
+            bar = styled("█" * filled, "success") + "░" * (20 - filled)
+            parts.extend((f"{done}/{total}", "[" + bar + "]"))
+        for group in data["sections"]:
+            parts.extend(("", literal(group["heading"])))
+            for item in group["items"]:
+                symbol, _, tone = _CHECKLIST_STYLES[item["state"]]
+                line = styled(symbol, tone) + " " + literal(item["label"])
+                if item["note"]:
+                    line += " — " + literal(item["note"])
+                if "url" in item:
+                    line += " (" + literal(item["url"]) + ")"
+                parts.append(line)
+        if data["caption"]:
+            parts.extend(("", literal(data["caption"])))
+        return "\n".join(parts)
+    if data["tags"]:
+        parts.append(" · ".join(map(literal, data["tags"])))
+    if data.get("caption"):
+        parts.append(literal(data["caption"]))
+    parts.extend(styled(literal(f'{row["mark"]} {row["label"]}'), row["tone"]) for row in data["legend"])
+    table = data.get("table")
+    if table and table.get("title"):
+        parts.append(literal(table["title"]))
+    for index, card in enumerate(data["cards"], 1):
+        heading = literal(card["title"])
+        if data["numbered"]:
+            heading = f"{index}. {heading}"
+        if card["badge"]:
+            heading = styled("[" + literal(card["badge"]) + "]", card["badge_tone"]) + " " + heading
+        parts.extend(("", heading))
+        parts.extend("  " + literal(row["text"]) for row in card["lines"])
+        if "href" in card:
+            parts.append("  " + literal(card["href"]))
+        if table:
+            parts.extend("  " + literal(col["label"] + ": " + card["facts"][col["key"]])
+                         for col in table["columns"])
+    if data.get("footer"):
+        parts.extend(("", literal(data["footer"])))
+    return "\n".join(parts)
+
+
 def figure_markdown(spec):
     """Portable Markdown source for generic future figure requests."""
     normalized = validate_figure(spec)
@@ -4873,7 +4965,7 @@ def _cli_parser() -> argparse.ArgumentParser:
     figure = commands.add_parser("figure", help="render a typed JSON figure", allow_abbrev=False)
     figure.add_argument("input", nargs="?", default="-", metavar="FILE",
                         help="JSON source, - reads stdin; cache files are paths")
-    figure.add_argument("--to", choices=("html", "json", "markdown", "text"), default="html")
+    figure.add_argument("--to", choices=("html", "json", "markdown", "text", "ansi"), default="html")
     comparison = commands.add_parser("figure-diff", help="compare two card figure snapshots", allow_abbrev=False)
     comparison.add_argument("before", metavar="BEFORE")
     comparison.add_argument("after", metavar="AFTER")
@@ -4917,10 +5009,8 @@ def main(argv: Iterable[str] | None = None) -> int:
                 text = figure_html(spec)
             elif args.to == "markdown":
                 text = figure_markdown(spec)
-            elif args.to == "text":
-                if spec["kind"] != "grid":
-                    raise ValueError("figure --to text requires a grid")
-                text = grid_text(spec["data"])
+            elif args.to in ("text", "ansi"):
+                text = figure_text(spec, color=args.to == "ansi")
             else:
                 text = json.dumps(spec, ensure_ascii=False, indent=2, allow_nan=False)
         elif args.command == "figure-diff":

@@ -59,7 +59,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `figure_template()`
 - `validate_figure()`
 - `parse_figure_json()`
-- `figure_html()`
+- `figure_html()` / `figure_text()`
 - `figure_markdown()`
 - `figure_fence_html()`
 - `diagram_diff()` / `compare_diagram_figures()` — compare saved card figures and render the result through the existing figure API.

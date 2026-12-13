@@ -55,6 +55,39 @@
 
 `checklist` はGitHub専用ではない。項目の `label`, `state`, 任意の `note`, `url` を表示するだけ。`state` は `done`, `doing`, `todo`, `blocked`, `info` の５種類で、APIやCIを読んで状態を推測・変更しない。`url` は認証情報を含まない絶対 HTTPS のみ。未知の項目は拒否する。
 
+## 状態一覧と進捗を同じ原稿で表示する
+
+既存の `checklist` に任意の `progress: true` を指定すると、記録済みの
+`done` 件数 / 全項目数とネイティブ HTML の progress 要素を表示する。
+`doing`, `todo`, `blocked`, `info` は完了に数えない。省略または
+`false` では従来の一覧だけを表示する。分子・分母を原稿に重複記載しない。
+
+既存の Markdown + TOON 環境での記法（状態は表示用の固定例）:
+
+~~~toon
+checklist:
+  title: 最新mainとのツリー一致
+  progress: true
+  sections[1]:
+    - heading: 同期結果
+      items[6]{label,state,note}:
+        BlueProbe,done,一致
+        DRAgoWing,done,一致
+        NagoyAction,done,一致
+        PythDRagoras,done,一致
+        QueRyu,done,一致
+        SakAnalytics,done,一致
+~~~
+
+ホストは既存の TOON デコーダと RenderMarket で図のエンベロープに変換する。
+同じ検証済み図を `figure_html(spec)`、`figure_text(spec)`、
+`figure_text(spec, color=True)` に渡せる。JSON なら既存の
+`figure --to html|text|ansi` を使う。ANSI は明示選択時だけ固定 SGR を
+出力する。テキストには色なしでも状態記号、項目名、注記、リンク、
+進捗数が残る。HTML は既存のチェックリストに標準の progress を
+追加するだけで、スクリプト・外部依存を要求しない。
+表示上の完了数は与えられた状態の集計であり、CI の成功を推定しない。
+
 ## Scratch：空白から作る
 
 ~~~python
