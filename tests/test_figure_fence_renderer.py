@@ -34,6 +34,26 @@ def test_bad_targets_and_options_fail_when_the_callback_is_made(target, options,
         aa.figure_fence_renderer(target, **options)
 
 
+def test_the_check_renders_nothing(monkeypatch):
+    def refuse(*args, **kwargs):
+        raise AssertionError("the callback's check must not render a figure")
+    for name in ("figure_render", "figure_template", "figure_html", "figure_text", "_figure_term"):
+        monkeypatch.setattr(aa, name, refuse)
+    aa.figure_fence_renderer("ansi", color="always", color_depth="256", theme="light", env={})
+    assert callable(aa.figure_fence_renderer())
+
+
+@pytest.mark.parametrize("target, options, error, message", [
+    ("ansi", {"color_depth": "8"}, ValueError, "invalid color depth"),
+    ("html", {"theme": "light"}, ValueError, "ansi target only"),
+    ("ansi", {"env": [("NO_COLOR", "1")]}, TypeError, "env must be a mapping"),
+    ("ansi", {"colour": "always"}, TypeError, "unexpected option 'colour'"),
+])
+def test_more_bad_options_fail_when_the_callback_is_made(target, options, error, message):
+    with pytest.raises(error, match=message):
+        aa.figure_fence_renderer(target, **options)
+
+
 def test_each_body_is_still_validated():
     render = aa.figure_fence_renderer("text")
     with pytest.raises(ValueError, match="duplicate JSON key"):
