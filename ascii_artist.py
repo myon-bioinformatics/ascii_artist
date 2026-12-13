@@ -4402,9 +4402,13 @@ def _bento_int(raw, key, low, high, default):
 
 
 def _validate_bento(spec):
-    _figure_fields(spec, ("title", "cards"), ("columns", "narrow"))
-    result = {"title": _flow_label(spec["title"], length=120),
-              "columns": _bento_int(spec, "columns", 1, 6, 4), "narrow": {"columns": 1}}
+    _figure_fields(spec, ("title", "cards"), ("columns", "narrow", "layout", "center"))
+    result = {"title": _flow_label(spec["title"], length=120)}
+    if not _strip_unset(spec, "layout") and _axis_choice(spec["layout"], ("grid", "hub"), "bento layout") == "hub":
+        return _validate_hub(spec, result)
+    if "center" in spec:
+        raise ValueError("bento center needs layout hub")
+    result |= {"columns": _bento_int(spec, "columns", 1, 6, 4), "narrow": {"columns": 1}}
     if "narrow" in spec:
         _figure_fields(spec["narrow"], ("columns",))
         result["narrow"] = {"columns": _bento_int(spec["narrow"], "columns", 1, min(2, result["columns"]), 1)}
@@ -4437,6 +4441,112 @@ def _validate_bento(spec):
     return result
 
 
+# The hub layout of a bento: one centre figure with numbered cards around it. When
+# wide, three columns: the cards fill the top row, then the left column, the right
+# column and the bottom row, in their given order; the centre spans the side rows.
+# When narrow, the centre comes first and the cards follow in two columns, then one.
+_HUB_CENTERS = ("terminal", "diagram", "tree", "ui-mock")
+
+_HUB_CSS = """
+.aa-hub{container-type:inline-size;min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-hub *{box-sizing:border-box}
+.aa-hub>figcaption{font-weight:700}
+.aa-hub-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:.6rem;margin-top:.5rem;align-items:start}
+.aa-hub-cards{display:contents}
+.aa-hub-center{grid-column:2;grid-row:var(--r)/span var(--rs);align-self:center;min-width:0}
+.aa-hub-center figure{margin:0!important}
+.aa-hub-center[data-hub-same-title]>figure>figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.aa-hub-card{grid-column:var(--c);grid-row:var(--r);display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .45rem;min-width:0;padding:.4rem .55rem;border:1px solid var(--ui-border,#c9ced6);border-left:4px solid var(--aa-c);border-radius:.6rem;background:var(--ui-panel,transparent);font-size:.9em;line-height:1.4}
+.aa-hub-num{display:inline-grid;place-items:center;flex:none;min-width:2em;height:2em;padding:0 .2em;border:2px solid var(--aa-c);border-radius:999px;font-size:.8em;font-weight:800;font-variant-numeric:tabular-nums}
+.aa-hub-card strong{flex:1;min-width:0}
+.aa-hub-card a{color:inherit}
+.aa-hub-tag{flex-basis:100%;min-width:0;color:var(--ui-muted,currentColor);font-size:.75em;font-weight:700;letter-spacing:.04em}
+.aa-hub-done{flex:none;font-weight:800}
+.aa-hub-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@container (max-width:40rem){.aa-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.aa-hub-center{grid-column:1/-1;grid-row:auto}.aa-hub-card{grid-column:auto;grid-row:auto}}
+@container (max-width:20rem){.aa-hub-grid{grid-template-columns:minmax(0,1fr)}}
+"""
+
+
+def _validate_hub(spec, result):
+    _figure_fields(spec, ("title", "cards", "layout", "center"))
+    result["layout"] = "hub"
+    center = spec["center"]
+    if type(center) is not dict or len(center) != 1 or next(iter(center)) not in _HUB_CENTERS \
+            or type(next(iter(center.values()))) is not dict:
+        raise ValueError("bento hub center needs exactly one of " + ", ".join(_HUB_CENTERS))
+    (kind, value), = center.items()
+    if kind == "diagram" and value.get("layout") != "strip":
+        raise ValueError("bento hub diagram center must be a strip")
+    figure = validate_figure({"schema": FIGURE_SCHEMA, "kind": kind, "data": {"title": result["title"], **value}})
+    result["center"] = {kind: figure["data"]}
+    cards, ids = spec["cards"], set()
+    if type(cards) is not list or not 2 <= len(cards) <= 24:
+        raise ValueError("bento hub needs 2..24 cards")
+    result["cards"] = []
+    for raw in cards:
+        _figure_fields(raw, ("id", "label"), ("number", "tag", "tone", "done", "href"))
+        card = {"id": _flow_label(raw["id"], length=120), "label": _flow_label(raw["label"], length=120),
+                "number": _flow_label(raw.get("number", ""), required=False, length=16),
+                "tag": _flow_label(raw.get("tag", ""), required=False, length=40),
+                "tone": "neutral" if _strip_unset(raw, "tone") else _axis_choice(
+                    raw["tone"], tuple(_BOARD_SOLID), "bento tone"),
+                "done": False if _strip_unset(raw, "done") else raw["done"]}
+        if len(_clusters(card["number"])) > 3:
+            raise ValueError("bento hub number must be at most 3 characters")
+        if type(card["done"]) is not bool:
+            raise ValueError("bento hub done must be a boolean")
+        if not _strip_unset(raw, "href"):
+            card["href"] = _figure_url(raw["href"])
+        if card["id"] in ids:
+            raise ValueError("duplicate bento card id")
+        ids.add(card["id"])
+        result["cards"].append(card)
+    return result
+
+
+def _hub_places(count):
+    """(row, column) of each card and the centre's first row and row span, on a 3-column grid."""
+    edge = min(3, count // 4)
+    left = (count - 2 * edge + 1) // 2
+    right = count - 2 * edge - left
+    columns = {0: (), 1: (2,), 2: (1, 3), 3: (1, 2, 3)}[edge]
+    start = 2 if edge else 1
+    places = [(1, c) for c in columns] + [(start + i, 1) for i in range(left)] \
+        + [(start + i, 3) for i in range(right)] + [(start + left, c) for c in columns]
+    return places, start, left
+
+
+def _hub_html(data):
+    esc = html.escape
+    (kind, value), = data["center"].items()
+    places, start, span = _hub_places(len(data["cards"]))
+    css = _HUB_CSS + (_strip_css([value]) if kind == "diagram" else "") + (_MOCK_CSS if kind == "ui-mock" else "")
+    if kind == "diagram":
+        center = _strip_body_html(value)
+    elif kind == "ui-mock":
+        center = _ui_mock_markup(value)
+    else:
+        center = figure_html({"schema": FIGURE_SCHEMA, "kind": kind, "data": value})
+    same = " data-hub-same-title" if value["title"] == data["title"] else ""
+    parts = ['<figure class="aa-hub"><style>' + css + '</style><figcaption>' + esc(data["title"])
+             + f'</figcaption><div class="aa-hub-grid"><div class="aa-hub-center"{same} style="--r:{start};--rs:{span}">'
+             + center + '</div><ul class="aa-hub-cards" role="list">']
+    for card, (row, column) in zip(data["cards"], places):
+        label = esc(card["label"])
+        if "href" in card:
+            label = f'<a href="{esc(card["href"], quote=True)}">{label}</a>'
+        parts.append(f'<li class="aa-hub-card" data-bento-card="{esc(card["id"], quote=True)}" style="--aa-c:'
+                     f'{_BOARD_SOLID[card["tone"]]};--r:{row};--c:{column}">'
+                     + (f'<span class="aa-hub-num">{esc(card["number"])}</span>' if card["number"] else "")
+                     + f'<strong>{label}</strong>'
+                     + ('<span class="aa-hub-done"><span aria-hidden="true">✓</span><span class="aa-hub-sr">完了</span></span>'
+                        if card["done"] else "")
+                     + (f'<small class="aa-hub-tag">{esc(card["tag"])}</small>' if card["tag"] else "") + '</li>')
+    parts.append('</ul></div></figure>')
+    return "".join(parts)
+
+
 def _bento_body_html(card):
     (kind, value), = card["body"].items()
     if kind == "diagram":
@@ -4451,6 +4561,8 @@ def _bento_body_html(card):
 def _bento_html(spec):
     """Cards in DOM (reading) order; sizes come from span custom properties only."""
     data = _validate_bento(spec)
+    if "layout" in data:
+        return _hub_html(data)
     esc = html.escape
     bodies = [c["body"] for c in data["cards"] if "body" in c]
     strips = [b["diagram"] for b in bodies if "diagram" in b]
