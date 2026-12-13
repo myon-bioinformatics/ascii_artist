@@ -75,6 +75,9 @@ __all__ = [
     "parse_figure_json",
     "figure_html",
     "figure_text",
+    "FIGURE_TARGETS",
+    "figure_render",
+    "render_figure",
     "figure_markdown",
     "figure_fence_html",
     "diagram_diff",
@@ -5168,6 +5171,52 @@ def figure_text(spec, *, color=False):
     if data.get("footer"):
         parts.extend(("", literal(data["footer"])))
     return "\n".join(parts)
+
+
+# Every target figure_render writes. html is figure_html; text and ansi are figure_text (ansi: its SGR colour).
+FIGURE_TARGETS = ("html", "ansi", "text")
+_RENDER_COLORS = ("auto", "always", "never")
+# Options that later phases fill in (terminal width, colour depth, charset, light theme, wide ambiguous characters,
+# embedded source, environment and stream detection). Until then each accepts only its default.
+_RENDER_PENDING = {"width": None, "color_depth": "auto", "charset": "auto", "theme": "dark",
+                   "ambiguous": "narrow", "embed_source": False, "env": None, "stream": None}
+# C1 controls (U+009B is a one-byte CSI), bidi embeddings, overrides and isolates (U+202A-202E, U+2066-2069) and
+# the Unicode line and paragraph separators can move the cursor or reorder a line in a terminal; so can the
+# bidi marks U+200E, U+200F and U+061C and the byte-order mark U+FEFF (all Cf, as literal() already escapes).
+_TERM_UNSAFE = dict.fromkeys([*range(0x80, 0xA0), *range(0x202A, 0x202F), *range(0x2066, 0x206A), 0x2028, 0x2029,
+                              0x200E, 0x200F, 0x061C, 0xFEFF],
+                             "\ufffd")
+
+
+def _term_clean(text):
+    """Last line of defence for terminal output: unsafe controls become U+FFFD; ESC (for SGR) and text stay."""
+    return text.translate(_TERM_UNSAFE)
+
+
+def figure_render(spec, target="html", *, width=None, color="auto", color_depth="auto", charset="auto",
+                  theme="dark", ambiguous="narrow", embed_source=False, env=None, stream=None):
+    """Render a figure to one of FIGURE_TARGETS: html is figure_html; text and ansi wrap figure_text (ansi adds SGR
+    colour unless color="never") and pass the result through _term_clean."""
+    target = _axis_choice(target, FIGURE_TARGETS, "figure target")
+    color = _axis_choice(color, _RENDER_COLORS, "color")
+    given = {"width": width, "color_depth": color_depth, "charset": charset, "theme": theme,
+             "ambiguous": ambiguous, "embed_source": embed_source, "env": env, "stream": stream}
+    for name, value in given.items():
+        default = _RENDER_PENDING[name]
+        if type(value) is not type(default) or value != default:
+            raise ValueError(f"figure_render option {name}={value!r} is not supported yet")
+    if target == "html":
+        if color != "auto":
+            raise ValueError("color applies to the ansi target only")
+        return figure_html(spec)
+    if target == "text" and color == "always":
+        raise ValueError("the text target has no colour; use the ansi target")
+    return _term_clean(figure_text(spec, color=target == "ansi" and color != "never"))
+
+
+def render_figure(kind, data, target="html", **options):
+    """make_figure(kind, **data) rendered by figure_render to target."""
+    return figure_render(make_figure(kind, **data), target, **options)
 
 
 def figure_markdown(spec):

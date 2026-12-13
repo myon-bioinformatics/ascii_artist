@@ -60,6 +60,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `validate_figure()`
 - `parse_figure_json()`
 - `figure_html()` / `figure_text()`
+- `FIGURE_TARGETS` / `figure_render()` / `render_figure()` — one entry point per target: html is figure_html; text and ansi wrap figure_text (terminal options beyond the defaults arrive in later phases).
 - `figure_markdown()`
 - `figure_fence_html()`
 - `diagram_diff()` / `compare_diagram_figures()` — compare saved card figures and render the result through the existing figure API.
