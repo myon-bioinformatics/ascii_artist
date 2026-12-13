@@ -69,7 +69,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 
 ## 汎用図表の組み立て / Figure composition
 
-状況報告のチェックリスト・既存のフロー図・数値軸・分岐DAGを、共通 JSON `ascii-artist-figure/1` で表現できます。`figure_template(kind)` でスクラッチ雛形を得て、`make_figure(kind, **fields)` でPythonから簡単に構築できます。`figure_html` は既存の描画関数を呼び出し、専用エンジンを増やしません。`figure_markdown` は `ascii-figure` フェンスを生成します。`figure_text` は同じ図を端末向けの文字で返します（grid・checklist・card-board・tree・prompt・algorithm・terminal。`color=True` で ANSI の色）。HTML ↔ ターミナルの両方を同じ原稿から描けます。`markdown` 側に登録するのは `figure_fence_html` だけです。
+状況報告のチェックリスト・既存のフロー図・数値軸・分岐DAGを、共通 JSON `ascii-artist-figure/1` で表現できます。`figure_template(kind)` でスクラッチ雛形を得て、`make_figure(kind, **fields)` でPythonから簡単に構築できます。`figure_html` は既存の描画関数を呼び出し、専用エンジンを増やしません。`figure_markdown` は `ascii-figure` フェンスを生成します。`figure_text` は同じ図を端末向けの文字で返します（grid・checklist・card-board・tree・prompt・algorithm・terminal・icon-array。`color=True` で ANSI の色）。HTML ↔ ターミナルの両方を同じ原稿から描けます。`markdown` 側に登録するのは `figure_fence_html` だけです。
 
 ```sh
 python -S ascii_artist.py figure-template checklist > draft.json
