@@ -1848,7 +1848,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board")
 
 
 def _strict_json(source, *, name):
@@ -2591,6 +2591,253 @@ def _strip_diagram_html(data):
             + '</figcaption>' + _strip_body_html(data) + caption + '</figure>')
 
 
+# A board of small cards with a badge, one to three caption lines, an optional
+# strip diagram and the facts of one shared table. The grid and the table are
+# two projections of the same validated cards; nothing is written twice.
+_BOARD_SOLID = dict(_CARD_DIAGRAM_TONES, neutral="#617083")
+_BOARD_SCALE_TONES = {2: ("success", "danger"), 3: ("success", "warning", "danger")}
+
+_BOARD_CSS = """
+.aa-board{min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-board *{box-sizing:border-box}
+.aa-board>figcaption{font-weight:700;font-size:1.15em}
+.aa-board>p{margin:.25rem 0}
+.aa-board-legend{display:flex;flex-wrap:wrap;gap:.35rem .75rem;margin:.5rem 0 1rem;padding:0;list-style:none;font-size:.85em}
+.aa-board-legend li{display:inline-flex;align-items:center;gap:.3rem;min-width:0}
+.aa-board-mark{display:inline-grid;place-items:center;min-width:1.4em;height:1.4em;border:2px solid var(--aa-c);border-radius:.4em;color:var(--aa-c);font-weight:700;line-height:1}
+.aa-board-grid{display:grid;gap:.75rem;margin:0;padding:0;list-style:none}
+.aa-board-card{min-width:0;display:flex;flex-direction:column;gap:.5rem;padding:.75rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.85rem;background:var(--ui-panel,transparent)}
+.aa-board-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;min-width:0}
+.aa-board-head strong{min-width:0;font-weight:750}
+.aa-board-badge{flex:none;max-width:55%;padding:.1em .6em;border-radius:999px;background:var(--aa-c);color:#fff;font-size:.75em;font-weight:700;line-height:1.6;text-align:center}
+.aa-board-body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:.5rem 0}
+.aa-board-line{margin:0;font-size:.85em;line-height:1.5}
+.aa-board-warn{color:color-mix(in srgb,#c2410c 85%,var(--ui-fg,currentColor));font-weight:600}
+.aa-board-tip{color:color-mix(in srgb,#318ca8 85%,var(--ui-fg,currentColor))}
+.aa-board-tags{display:inline-flex;flex-wrap:wrap;gap:.25rem;margin-inline-start:.5rem;vertical-align:middle}
+.aa-board-tag{padding:0 .5em;border:1px solid var(--ui-border,#c9ced6);border-radius:999px;font-size:.7em;font-weight:600}
+.aa-board-head a{color:inherit}
+.aa-board-footer{margin:.75rem 0 0;font-size:.8em;color:var(--ui-muted,currentColor)}
+.aa-board-rows{grid-template-columns:minmax(0,1fr)}
+.aa-board-rows .aa-board-card{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));align-items:center;gap:.5rem .75rem}
+.aa-board-text{display:flex;flex-direction:column;gap:.5rem;min-width:0}
+.aa-board-tablewrap{container-type:inline-size;min-width:0;margin-top:1.25rem}
+.aa-board-table{width:100%;border-collapse:collapse}
+.aa-board-table caption{text-align:left;font-weight:700;padding:.25rem 0}
+.aa-board-table th,.aa-board-table td{padding:.4rem .5rem;border:1px solid var(--ui-border,#c9ced6);text-align:left;vertical-align:top}
+.aa-board-pill{display:inline-block;padding:0 .6em;border-radius:999px;background:var(--aa-c);color:#fff;font-weight:700;font-size:.85em}
+@container (max-width:40rem){.aa-board-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.aa-board-table,.aa-board-table tbody,.aa-board-table tr,.aa-board-table th,.aa-board-table td{display:block;width:100%}.aa-board-table tr{margin:0 0 .6rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.6rem}.aa-board-table th,.aa-board-table td{border:0;border-bottom:1px solid color-mix(in srgb,var(--ui-border,#c9ced6) 50%,transparent)}.aa-board-table th::before,.aa-board-table td::before{content:attr(data-label) "：";font-weight:700}}
+"""
+
+
+_BOARD_LINE_CLASS = {"plain": "", "warn": " aa-board-warn", "tip": " aa-board-tip"}
+
+
+def _board_strong(text):
+    """Escape a caption line; only paired, nonempty **word** spans become <strong>."""
+    pieces = text.split("**")
+    if len(pieces) % 2 == 0:
+        pieces[-2:] = [pieces[-2] + "**" + pieces[-1]]
+    out = []
+    for index, piece in enumerate(pieces):
+        if index % 2 and piece:
+            out.append("<strong>" + html.escape(piece) + "</strong>")
+        elif index % 2:
+            out.append("****")
+        else:
+            out.append(html.escape(piece))
+    return "".join(out)
+
+
+def _validate_board_table(raw):
+    _figure_fields(raw, ("columns",), ("title", "scale", "row_label"))
+    columns, keys = raw["columns"], set()
+    if type(columns) is not list or not 1 <= len(columns) <= 6:
+        raise ValueError("card-board table needs 1..6 columns")
+    table = {"row_label": "パターン", "columns": []}
+    if "title" in raw:
+        table["title"] = _flow_label(raw["title"], length=120)
+    if "row_label" in raw:
+        table["row_label"] = _flow_label(raw["row_label"], length=40)
+    for column in columns:
+        _figure_fields(column, ("key", "label"), ("scale",))
+        item = {"key": _flow_label(column["key"], length=40),
+                "label": _flow_label(column["label"], length=120),
+                "scale": "text" if _strip_unset(column, "scale") else _axis_choice(
+                    column["scale"], ("text", "ordinal"), "card-board column scale")}
+        if item["key"] in keys:
+            raise ValueError("duplicate card-board table column")
+        keys.add(item["key"])
+        table["columns"].append(item)
+    ordinal = any(c["scale"] == "ordinal" for c in table["columns"])
+    if ordinal != ("scale" in raw):
+        raise ValueError("card-board table scale is required exactly when a column is ordinal")
+    if ordinal:
+        scale = raw["scale"]
+        if type(scale) is not list or len(scale) not in _BOARD_SCALE_TONES:
+            raise ValueError("card-board table scale needs 2 or 3 levels")
+        table["scale"] = [_flow_label(level, length=40) for level in scale]
+        if len(set(table["scale"])) != len(scale):
+            raise ValueError("duplicate card-board scale level")
+    return table
+
+
+def _validate_card_board(spec):
+    _figure_fields(spec, ("title", "cards"), ("caption", "legend", "columns", "table", "layout",
+                                              "numbered", "tags", "footer"))
+    result = {"title": _flow_label(spec["title"], length=120),
+              "layout": "grid" if _strip_unset(spec, "layout") else _axis_choice(
+                  spec["layout"], ("grid", "rows"), "card-board layout"),
+              "numbered": spec.get("numbered", False)}
+    if type(result["numbered"]) is not bool:
+        raise ValueError("card-board numbered must be a boolean")
+    for key in ("caption", "footer"):
+        if key in spec:
+            result[key] = _flow_label(spec[key], required=False)
+    tags = spec.get("tags", [])
+    if type(tags) is not list or len(tags) > 8:
+        raise ValueError("card-board tags allow at most 8 entries")
+    result["tags"] = [_flow_label(tag, length=40) for tag in tags]
+    legend, keys = spec.get("legend", []), set()
+    if type(legend) is not list or len(legend) > 8:
+        raise ValueError("card-board legend allows at most 8 entries")
+    result["legend"] = []
+    for raw in legend:
+        _figure_fields(raw, ("key", "label", "tone", "mark"))
+        entry = {"key": _flow_label(raw["key"], length=40),
+                 "label": _flow_label(raw["label"], length=120),
+                 "tone": _axis_choice(raw["tone"], tuple(_CARD_DIAGRAM_TONES), "card-board legend tone"),
+                 "mark": _flow_label(raw["mark"], length=16)}
+        if len(_clusters(entry["mark"])) > 2:
+            raise ValueError("card-board legend mark must be 1 or 2 characters")
+        if entry["key"] in keys:
+            raise ValueError("duplicate card-board legend key")
+        keys.add(entry["key"])
+        result["legend"].append(entry)
+    if result["layout"] == "grid":
+        columns = spec.get("columns", 4)
+        if type(columns) is not int or not 1 <= columns <= 4:
+            raise ValueError("card-board columns must be 1..4")
+        result["columns"] = columns
+    elif "columns" in spec:
+        raise ValueError("card-board columns are only for layout grid")
+    table = _validate_board_table(spec["table"]) if "table" in spec else None
+    cards, ids = spec["cards"], set()
+    if type(cards) is not list or not 1 <= len(cards) <= 16:
+        raise ValueError("card-board needs 1..16 cards")
+    result["cards"] = []
+    for raw in cards:
+        _figure_fields(raw, ("id", "title", "lines"), ("badge", "badge_tone", "diagram", "facts", "href"))
+        card = {"id": _flow_label(raw["id"], length=120),
+                "title": _flow_label(raw["title"], length=120),
+                "badge": _flow_label(raw.get("badge", ""), required=False, length=40),
+                "badge_tone": "info" if _strip_unset(raw, "badge_tone") else _axis_choice(
+                    raw["badge_tone"], tuple(_CARD_DIAGRAM_TONES), "card-board badge tone"),
+                "lines": []}
+        if "href" in raw:
+            card["href"] = _figure_url(raw["href"])
+        if card["id"] in ids:
+            raise ValueError("duplicate card-board card id")
+        ids.add(card["id"])
+        if type(raw["lines"]) is not list or not 1 <= len(raw["lines"]) <= 3:
+            raise ValueError("card-board card needs 1..3 lines")
+        for line in raw["lines"]:
+            _figure_fields(line, ("text",), ("tone",))
+            card["lines"].append({
+                "text": _flow_label(line["text"]),
+                "tone": "plain" if _strip_unset(line, "tone") else _axis_choice(
+                    line["tone"], ("plain", "warn", "tip"), "card-board line tone")})
+        if "diagram" in raw:
+            if type(raw["diagram"]) is not dict or raw["diagram"].get("layout") != "strip":
+                raise ValueError("card-board diagrams use layout strip")
+            card["diagram"] = _validate_strip_diagram({"title": card["title"], **raw["diagram"]})
+        if table is None:
+            if "facts" in raw:
+                raise ValueError("card-board facts require a table")
+        else:
+            facts = raw.get("facts")
+            if type(facts) is not dict or facts.keys() != {c["key"] for c in table["columns"]}:
+                raise ValueError("card-board facts must match the table columns")
+            card["facts"] = {}
+            for column in table["columns"]:
+                value = _flow_label(facts[column["key"]], required=False)
+                if column["scale"] == "ordinal" and value not in table["scale"]:
+                    raise ValueError("card-board ordinal value is not in the table scale")
+                card["facts"][column["key"]] = value
+        result["cards"].append(card)
+    if table is not None:
+        result["table"] = table
+    return result
+
+
+def _card_board_html(spec):
+    """Static card grid plus the same cards as one table; CSS stays in the figure."""
+    data = _validate_card_board(spec)
+    esc = html.escape
+
+    def tone(name):
+        return f'style="--aa-c:{_BOARD_SOLID[name]}"'
+
+    strips = any("diagram" in card for card in data["cards"])
+    tags = ('<span class="aa-board-tags">' + "".join(
+        f'<span class="aa-board-tag">{esc(tag)}</span>' for tag in data["tags"]) + '</span>'
+        if data["tags"] else "")
+    parts = ['<figure class="aa-board"><style>' + _BOARD_CSS + (_STRIP_CSS if strips else "")
+             + '</style><figcaption>' + esc(data["title"]) + tags + '</figcaption>']
+    if data.get("caption"):
+        parts.append('<p>' + esc(data["caption"]) + '</p>')
+    if data["legend"]:
+        parts.append('<ul class="aa-board-legend" aria-label="凡例">' + "".join(
+            f'<li {tone(x["tone"])}><span class="aa-board-mark" aria-hidden="true">{esc(x["mark"])}</span>'
+            + esc(x["label"]) + '</li>' for x in data["legend"]) + '</ul>')
+    rows = data["layout"] == "rows"
+    if rows:
+        parts.append('<ul class="aa-board-grid aa-board-rows">')
+    else:
+        columns = data["columns"]
+        parts.append('<ul class="aa-board-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,'
+                     f'max(15rem,calc((100% - {0.75 * (columns - 1):g}rem)/{columns}))),1fr))">')
+    for number, card in enumerate(data["cards"], 1):
+        badge = (f'<span class="aa-board-badge" {tone(card["badge_tone"])}>{esc(card["badge"])}</span>'
+                 if card["badge"] else "")
+        title = (f"{number}. " if data["numbered"] else "") + esc(card["title"])
+        if "href" in card:
+            title = f'<a href="{esc(card["href"], quote=True)}">{title}</a>'
+        head = '<div class="aa-board-head"><strong>' + title + '</strong>' + badge + '</div>'
+        body = ('<div class="aa-board-body">' + _strip_body_html(card["diagram"]) + '</div>'
+                if "diagram" in card else "")
+        lines = "".join(f'<p class="aa-board-line{_BOARD_LINE_CLASS[line["tone"]]}">'
+                        + _board_strong(line["text"]) + '</p>' for line in card["lines"])
+        content = ('<div class="aa-board-text">' + head + lines + '</div>' + body if rows
+                   else head + body + lines)
+        parts.append('<li class="aa-board-card" data-board-card="' + esc(card["id"], quote=True)
+                     + '">' + content + '</li>')
+    parts.append('</ul>')
+    table = data.get("table")
+    if table:
+        levels = dict(zip(table.get("scale", ()), _BOARD_SCALE_TONES.get(len(table.get("scale", ())), ())))
+        row_label = esc(table["row_label"], quote=True)
+        parts.append('<div class="aa-board-tablewrap"><table class="aa-board-table">'
+                     + ('<caption>' + esc(table["title"]) + '</caption>' if "title" in table else "")
+                     + '<thead><tr><th scope="col">' + row_label + '</th>'
+                     + "".join('<th scope="col">' + esc(c["label"]) + '</th>' for c in table["columns"])
+                     + '</tr></thead><tbody>')
+        for card in data["cards"]:
+            badge = f' <small>{esc(card["badge"])}</small>' if card["badge"] else ""
+            parts.append(f'<tr><th scope="row" data-label="{row_label}">{esc(card["title"])}{badge}</th>')
+            for column in table["columns"]:
+                value = card["facts"][column["key"]]
+                shown = (f'<span class="aa-board-pill" {tone(levels[value])}>{esc(value)}</span>'
+                         if column["scale"] == "ordinal" else esc(value))
+                parts.append(f'<td data-label="{esc(column["label"], quote=True)}">{shown}</td>')
+            parts.append('</tr>')
+        parts.append('</tbody></table></div>')
+    if data.get("footer"):
+        parts.append('<p class="aa-board-footer">' + esc(data["footer"]) + '</p>')
+    parts.append('</figure>')
+    return "".join(parts)
+
+
 def _validate_diagram_figure(spec):
     """Bound the existing DAG representation at the JSON/HTML figure boundary."""
     if type(spec) is dict and spec.get("layout") == "cards":
@@ -3029,7 +3276,7 @@ def validate_figure(spec):
     validators = {"flow": validate_flow, "axis": validate_axis,
                   "checklist": validate_checklist, "diagram": _validate_diagram_figure,
                   "grid": validate_grid, "panel": _validate_panel,
-                  "set-relation": _validate_set_relation}
+                  "set-relation": _validate_set_relation, "card-board": _validate_card_board}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -3059,6 +3306,9 @@ def figure_template(kind):
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
+    if kind == "card-board":
+        return make_figure("card-board", title="Untitled board",
+                           cards=[{"id": "card", "title": "Card", "lines": [{"text": "Line"}]}])
     if kind == "panel":
         return make_figure("panel", title="Untitled panel", columns=2,
                            figures=[figure_template("grid"), figure_template("axis")])
@@ -3076,7 +3326,7 @@ def figure_html(spec):
     normalized = validate_figure(spec)
     renderers = {"flow": flow_html, "axis": axis_html, "checklist": checklist_html,
                  "diagram": _diagram_figure_html, "grid": grid_html, "panel": _panel_html,
-                 "set-relation": _set_relation_html}
+                 "set-relation": _set_relation_html, "card-board": _card_board_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 

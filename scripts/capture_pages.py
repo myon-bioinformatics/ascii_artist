@@ -251,6 +251,41 @@ def assert_strip_diagrams(page):
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def assert_card_board(page):
+    """The agent-pattern card-board (grid and rows layouts) stays inside 320 to 1280 px."""
+    from playwright.sync_api import expect
+
+    spec = art.parse_figure_json((FIXTURES / "agent-pattern-board.json").read_bytes())
+    rows = json.loads(json.dumps(spec))
+    rows["data"]["layout"] = "rows"
+    del rows["data"]["columns"]
+    for layout, figure in (("grid", spec), ("rows", rows)):
+        fragment = art.figure_html(figure)
+        for theme in ("github-like", "modern"):
+            for width in (320, 360, 600, 1280):
+                page.set_viewport_size({"width": width, "height": 900})
+                page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                                 '<style>' + art.flow_css(theme=theme) + '</style>'
+                                 '<main class="ui-page">' + fragment + '</main>')
+                cards = page.locator("[data-board-card]")
+                expect(cards).to_have_count(12)
+                expect(page.locator(".aa-board-table tbody tr")).to_have_count(12)
+                expect(page.locator("script")).to_have_count(0)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (layout, width)
+                assert page.evaluate(
+                    "[...document.querySelectorAll('figure *')].every(el => {"
+                    " const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })"
+                ), (layout, theme, width)
+                tops = [cards.nth(i).bounding_box()["y"] for i in range(4)]
+                if layout == "grid" and width == 1280:
+                    # Up to four 15rem tracks; the host's content width decides how many fit.
+                    assert tops[0] == tops[1] == tops[2], tops
+                elif layout == "rows" or width < 600:
+                    # One card per line: rows always, the grid below two 15rem tracks.
+                    assert tops == sorted(set(tops)), (layout, width, tops)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 AXIS_CAPTURES = tuple(f"axis-{theme}-{direction}-{width}.png"
                       for theme in ("github-like", "modern")
                       for direction in ("ltr", "rtl") for width in (320, 1280))
@@ -1282,6 +1317,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 capture_card_flows(page, base, results, expected_cards)
                 assert_card_diagrams(page)
                 assert_strip_diagrams(page)
+                assert_card_board(page)
                 capture_minimal_diagnostics(page, results, platform_adapter)
                 assert_status_grid(page, platform_adapter, results)
                 assert_missing_grid_panel(page, platform_adapter)
