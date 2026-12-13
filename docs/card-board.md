@@ -56,8 +56,9 @@ card-board:
 - `cards`: 1–16. Each card has a unique `id`, `title`, `lines` (1–3 of
   `{text,tone}` with `tone` `plain`, `warn` or `tip`), and optionally `badge`,
   `badge_tone` (default `info`), `href` (absolute HTTPS only; the title becomes a
-  link), `diagram` (`layout: strip` only; its title defaults to the card title) and
-  `facts`.
+  link), `diagram` (`layout: strip` only; its title defaults to the card title),
+  `ui-mock` (a [UI mock](ui-mocks.md) instead of the strip, not both; its title
+  also defaults to the card title) and `facts`.
 - `groups`: optional section headings; see [Groups](#groups).
 - In a line, only a paired, nonempty `**word**` becomes `<strong>`; every other
   character, including HTML, is escaped text.
@@ -160,6 +161,6 @@ python -S ascii_artist.py figure board.json --to ansi
 Text is the default for this terminal API; ANSI is explicit and adds only
 fixed SGR colors for badges and the legend. Redirect text to logs or pipes.
 The labels, links and labeled facts remain readable without colors. Nested
-diagrams are not yet supported in this terminal projection and are rejected
-rather than silently dropped. Keep the original Markdown/TOON for editing:
+diagrams and UI mocks are not yet supported in this terminal projection and are
+rejected rather than silently dropped. Keep the original Markdown/TOON for editing:
 HTML and terminal output are projections, not lossless reverse parsers.
