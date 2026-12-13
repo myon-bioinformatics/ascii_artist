@@ -12,8 +12,8 @@
     "text": "ValueError"
   },
   "fixture:arp-four-party-sequence.json": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "433d6c9e3617805841273f81a30ed5d42678924e471df33ee51d549b69ee3a48",
+    "text": "2916aaa0975f59fd618167f427e813ec0a0b78f121c393c6bce31da6468c01e0"
   },
   "fixture:batch-comparison.json": {
     "ansi": "ValueError",
@@ -188,8 +188,8 @@
     "text": "97b563d03a7284e5e85c0296385a5140049ce100271ee3befe39b9ac9a8c04ba"
   },
   "template:sequence": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "879f3c27993b6ea8eb4d85966c96d2cf88fd6966048a8a7b18b1ad1360473dfc",
+    "text": "8738385107245d577a640a0ea5cc5ba81796b63342b5f9e924eb75fa752a8b14"
   },
   "template:set-relation": {
     "ansi": "ValueError",

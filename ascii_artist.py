@@ -108,7 +108,7 @@ SUPPORTED = {
         "Mermaid / DOT / Markdown-outline subset conversion",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
-        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits figures"
+        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence figures"
         " (16, 256 or truecolor; an explicit color=auto is NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
     ],
     "llm_adapter": [
@@ -5238,6 +5238,25 @@ def _bits_text(data, literal, styled):
     return lines + ([literal(data["caption"])] if data.get("caption") else [])
 
 
+def _sequence_text(data, literal, styled):
+    """The ladder's numbered-sentence form (spec §28, for when the actor columns do not fit): the actors in their
+    tone, then each message as "n from ───▶ to  label" (a reply ╌╌▶, a lost one ───✕), phases as rule lines."""
+    names = {actor["id"]: literal(actor["label"]) for actor in data["actors"]}
+    lines = [literal(data["title"]),
+             " · ".join(styled((literal(actor["icon"]) + " " if actor["icon"] else "") + names[actor["id"]], actor["tone"])
+                       for actor in data["actors"])]
+    starts = {phase["from"]: phase for phase in data["phases"]}
+    for number, message in enumerate(data["messages"], 1):
+        if number in starts:
+            phase = starts[number]
+            lines.append(f'── {literal(phase["label"])}（{phase["from"]}〜{phase["to"]}）──')
+        arrow = ("╌╌▶" if message["reply"] else "──▶") if not message["lost"] else "──✕"
+        lines.append(f'{number}. {names[message["from"]]} {arrow} {names[message["to"]]}  '
+                     + styled(literal(message["label"]), message["tone"]))
+        lines += ["   " + literal(message["note"])] if message["note"] else []
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
 def _grid_term(data, literal, styled, paint):
     """grid_text's characters, each painted in its own #RRGGBB (items' color or the colors matrix): the background
     for cell_style blocks, the foreground otherwise. Without colour paint returns the text, so this is grid_text."""
@@ -5259,7 +5278,7 @@ def _grid_term(data, literal, styled, paint):
 _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "tree": _tree_text,
                 "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text,
                 "icon-array": _icon_array_text, "grid": _grid_term, "frames": _frames_text,
-                "compare": _compare_text, "bits": _bits_text}
+                "compare": _compare_text, "bits": _bits_text, "sequence": _sequence_text}
 # inner(kind, data) draws a nested, already validated figure with the same helpers (lines, not joined).
 _TERM_EXTRAS = {"terminal": ("strong", "inner"), "grid": ("paint",), "frames": ("inner",), "compare": ("inner",)}
 _TEXT_KINDS = tuple(_FIGURE_ANSI)
