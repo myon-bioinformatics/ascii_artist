@@ -1,0 +1,38 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "chat-scene",
+  "data": {
+    "title": "dim_others の例（話しているのはミナ）",
+    "stage": "dim_others",
+    "speaker": "mina",
+    "cast": [
+      {
+        "id": "mina",
+        "name": "ミナ",
+        "icon": "🧑‍🚀"
+      },
+      {
+        "id": "taro",
+        "name": "タロウ",
+        "icon": "🧑‍🔬"
+      },
+      {
+        "id": "hana",
+        "name": "ハナ",
+        "icon": "🧑‍🍳"
+      }
+    ],
+    "messages": [
+      {
+        "who": "mina",
+        "side": "left",
+        "text": "次の確認は、ファイルがあるかどうかだけで進めます。"
+      },
+      {
+        "who": "you",
+        "side": "right",
+        "text": "了解。足りないときだけ呼んでください。"
+      }
+    ]
+  }
+}
