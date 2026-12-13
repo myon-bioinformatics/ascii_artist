@@ -1848,7 +1848,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames")
 
 
 def _strict_json(source, *, name):
@@ -2838,6 +2838,82 @@ def _card_board_html(spec):
     return "".join(parts)
 
 
+
+# Still frames: two to eight static panels read in order, each one existing
+# figure. Motion is shown as numbered stills joined by a static ▸, never animated.
+_FRAME_BODIES = ("diagram", "grid", "checklist")
+
+_FRAMES_CSS = """
+.aa-frames{container-type:inline-size;min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-frames *{box-sizing:border-box}
+.aa-frames>figcaption{font-weight:700;text-align:center}
+.aa-frames-list{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0 0;padding:0;list-style:none}
+.aa-frames-item{flex:1 1 12rem;display:flex;gap:.5rem;min-width:0}
+.aa-frames-item+.aa-frames-item::before{content:"▸"/"";flex:none;align-self:center;color:var(--ui-muted,currentColor);font-weight:700}
+.aa-frames-item>figure{flex:1;min-width:0;margin:0;padding:.5rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.6rem}
+.aa-frames-item>figure>figcaption{font-weight:700;font-size:.9em;margin:0 0 .35rem}
+.aa-frames-item>figure>figure{margin:0!important}
+.aa-frames-note{margin:.35rem 0 0;font-size:.8em;color:var(--ui-muted,currentColor)}
+@container (max-width:40rem){.aa-frames-list,.aa-frames-item{display:block}.aa-frames-item+.aa-frames-item{margin-top:.25rem}.aa-frames-item+.aa-frames-item::before{display:block;content:"▾"/"";text-align:center;margin-bottom:.25rem}}
+"""
+
+
+def _validate_frames(spec):
+    _figure_fields(spec, ("title", "frames"), ("caption", "numbered"))
+    result = {"title": _flow_label(spec["title"], length=120),
+              "numbered": True if _strip_unset(spec, "numbered") else spec["numbered"]}
+    if type(result["numbered"]) is not bool:
+        raise ValueError("frames numbered must be a boolean")
+    if "caption" in spec:
+        result["caption"] = _flow_label(spec["caption"], required=False)
+    frames = spec["frames"]
+    if type(frames) is not list or not 2 <= len(frames) <= 8:
+        raise ValueError("frames needs 2..8 frames")
+    result["frames"] = []
+    for raw in frames:
+        _figure_fields(raw, ("label",), ("note",) + _FRAME_BODIES)
+        bodies = [key for key in _FRAME_BODIES if key in raw]
+        if len(bodies) != 1:
+            raise ValueError("each frame needs exactly one of " + ", ".join(_FRAME_BODIES))
+        kind = bodies[0]
+        frame = {"label": _flow_label(raw["label"], length=120)}
+        if not _strip_unset(raw, "note"):
+            frame["note"] = _flow_label(raw["note"])
+        body = raw[kind]
+        if type(body) is not dict:
+            raise ValueError("frame body must be an object")
+        figure = validate_figure({"schema": FIGURE_SCHEMA, "kind": kind,
+                                  "data": {"title": frame["label"], **body}})
+        frame[kind] = figure["data"]
+        result["frames"].append(frame)
+    return result
+
+
+def _frames_html(spec):
+    """Numbered static panels side by side, stacked below 40rem; CSS stays in the figure."""
+    data = _validate_frames(spec)
+    esc = html.escape
+    strips = any(f.get("diagram", {}).get("layout") == "strip" for f in data["frames"])
+    parts = ['<figure class="aa-frames"><style>' + _FRAMES_CSS + (_STRIP_CSS if strips else "")
+             + '</style><figcaption>' + esc(data["title"]) + '</figcaption><ol class="aa-frames-list">']
+    for number, frame in enumerate(data["frames"]):
+        kind = next(key for key in _FRAME_BODIES if key in frame)
+        body = frame[kind]
+        if kind == "diagram" and body["layout"] == "strip":
+            inner = _strip_body_html(body)
+        else:
+            inner = figure_html({"schema": FIGURE_SCHEMA, "kind": kind, "data": body})
+        mark = chr(0x2460 + number) + " " if data["numbered"] else ""
+        note = f'<p class="aa-frames-note">{esc(frame["note"])}</p>' if "note" in frame else ""
+        parts.append('<li class="aa-frames-item"><figure><figcaption>' + mark + esc(frame["label"])
+                     + '</figcaption>' + inner + note + '</figure></li>')
+    parts.append('</ol>')
+    if data.get("caption"):
+        parts.append('<p>' + esc(data["caption"]) + '</p>')
+    parts.append('</figure>')
+    return "".join(parts)
+
+
 def _validate_diagram_figure(spec):
     """Bound the existing DAG representation at the JSON/HTML figure boundary."""
     if type(spec) is dict and spec.get("layout") == "cards":
@@ -3276,7 +3352,8 @@ def validate_figure(spec):
     validators = {"flow": validate_flow, "axis": validate_axis,
                   "checklist": validate_checklist, "diagram": _validate_diagram_figure,
                   "grid": validate_grid, "panel": _validate_panel,
-                  "set-relation": _validate_set_relation, "card-board": _validate_card_board}
+                  "set-relation": _validate_set_relation, "card-board": _validate_card_board,
+                  "frames": _validate_frames}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -3309,6 +3386,12 @@ def figure_template(kind):
     if kind == "card-board":
         return make_figure("card-board", title="Untitled board",
                            cards=[{"id": "card", "title": "Card", "lines": [{"text": "Line"}]}])
+    if kind == "frames":
+        return make_figure("frames", title="Untitled frames", frames=[
+            {"label": "Before", "checklist": {"sections": [
+                {"heading": "Section", "items": [{"label": "Item", "state": "todo"}]}]}},
+            {"label": "After", "checklist": {"sections": [
+                {"heading": "Section", "items": [{"label": "Item", "state": "done"}]}]}}])
     if kind == "panel":
         return make_figure("panel", title="Untitled panel", columns=2,
                            figures=[figure_template("grid"), figure_template("axis")])
@@ -3326,7 +3409,8 @@ def figure_html(spec):
     normalized = validate_figure(spec)
     renderers = {"flow": flow_html, "axis": axis_html, "checklist": checklist_html,
                  "diagram": _diagram_figure_html, "grid": grid_html, "panel": _panel_html,
-                 "set-relation": _set_relation_html, "card-board": _card_board_html}
+                 "set-relation": _set_relation_html, "card-board": _card_board_html,
+                 "frames": _frames_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 

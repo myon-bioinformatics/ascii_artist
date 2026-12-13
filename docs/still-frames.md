@@ -1,0 +1,50 @@
+# Still frames
+
+`frames` is a typed figure kind (`ascii-artist-figure/1`) that shows a change as
+two to eight numbered still panels read in order. It replaces an animation with
+static frames: the panels sit side by side and stack when the figure is narrower
+than 40rem, joined by a static ▸ (▾ when stacked). There is no script, animation,
+transition or GIF. Like every kind in `FIGURE_KINDS`, it works as an
+`ascii-figure` envelope and as a `toon` fence named `frames`.
+
+~~~toon
+frames:
+  title: 文脈圧縮の4コマ
+  caption: 使用量が増え、圧縮で下がる。
+  numbered: true
+  frames[2]:
+    - label: 開始
+      diagram:
+        layout: strip
+        nodes[1]{id,label,tone,shape,value}:
+          a,使用量,success,meter,45
+        rows[1]:
+          - [1]: a
+    - label: 増加
+      note: 長い会話で積み上がる
+      diagram:
+        layout: strip
+        nodes[1]{id,label,tone,shape,value}:
+          a,使用量,warning,meter,82
+        rows[1]:
+          - [1]: a
+~~~
+
+## Fields
+
+| Field | Meaning |
+| --- | --- |
+| `title` | Required figure title. |
+| `caption` | Optional line under the frames. |
+| `numbered` | `true` (default; an empty TOON cell means the default) puts ①, ②, … before each label; `false` shows the label only. |
+| `frames` | 2 to 8 entries of `{label, note?, <body>}`. |
+
+Each frame has exactly one body, keyed by its figure kind: `diagram` (any
+layout; `layout: strip` is drawn inline without a second title), `grid` or
+`checklist`. The body is validated by that kind's own validator; its `title`
+defaults to the frame label. A frame cannot hold a `panel`, a `card-board` or
+another `frames`. Unknown fields raise `ValueError`.
+
+The values in [the fixture](../tests/fixtures/context-compaction-frames.json) are
+illustrative, not measurements. The Pages capture lane checks the fixture at 320,
+360, 600 and 1280 px for horizontal overflow.

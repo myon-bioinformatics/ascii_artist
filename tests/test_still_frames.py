@@ -1,0 +1,101 @@
+"""frames figure: numbered static panels of existing figures, never an animation."""
+import copy, json, re, unittest
+from pathlib import Path
+
+import ascii_artist as aa
+
+ROOT = Path(__file__).resolve().parents[1]
+FENCE = "\x60" * 3
+MOTION = re.compile(r"@keyframes|animation|transition|<script|image/gif", re.IGNORECASE)
+STRIP = {"layout": "strip", "nodes": [{"id": "n", "label": "N"}], "rows": [["n"]]}
+CHECKS = {"sections": [{"heading": "見出し", "items": [{"label": "項目", "state": "done"}]}]}
+GRID = {"matrix": [[0, 1]], "items": [{"value": 0, "char": " ", "color": "#eeeeee"},
+                                      {"value": 1, "char": "#", "color": "#27865e"}]}
+
+
+def fixture_spec():
+    return aa.parse_figure_json((ROOT / "tests" / "fixtures" / "context-compaction-frames.json").read_bytes())
+
+
+def frames(**data):
+    base = {"title": "コマ", "frames": [{"label": "一", "diagram": STRIP}, {"label": "二", "checklist": CHECKS}]}
+    base.update(data)
+    return {"schema": aa.FIGURE_SCHEMA, "kind": "frames", "data": base}
+
+
+class FramesTests(unittest.TestCase):
+    def test_fixture_renders_numbered_static_panels(self):
+        spec = fixture_spec()
+        fragment = aa.figure_html(spec)
+        self.assertTrue(fragment.startswith('<figure class="aa-frames"><style>'))
+        self.assertEqual(fragment.count('<li class="aa-frames-item"><figure><figcaption>'), 4)
+        for mark, label in zip("①②③④", ("開始", "増加", "圧縮", "再開")):
+            self.assertIn("<figcaption>" + mark + " " + label + "</figcaption>", fragment)
+        self.assertEqual(fragment.count('<div class="aa-strip-box">'), 4)
+        self.assertEqual(fragment.count('role="meter"'), 3)
+        self.assertEqual(fragment.count("<style>"), 1)
+        self.assertIn(".aa-strip-box{", fragment)
+        self.assertIn('content:"▸"/""', fragment)
+        self.assertIn('<p class="aa-frames-note">長い会話で積み上がる</p>', fragment)
+        self.assertTrue(fragment.endswith("</ol><p>使用量が増え、圧縮で下がる（説明用の値で、計測値ではない）。</p></figure>"))
+        self.assertIsNone(MOTION.search(fragment))
+        self.assertEqual(spec["data"]["frames"][0]["diagram"]["title"], "開始")
+
+    def test_round_trip_template_and_idempotence(self):
+        spec = fixture_spec()
+        page = aa.figure_html(spec)
+        body = aa.figure_markdown(spec).split("\n", 1)[1].rsplit("\n" + FENCE, 1)[0]
+        self.assertEqual(aa.parse_figure_json(body), spec)
+        self.assertEqual(aa.figure_fence_html(body), page)
+        self.assertEqual(aa.validate_figure(copy.deepcopy(spec)), spec)
+        template = aa.figure_html(aa.figure_template("frames"))
+        self.assertIn("<figcaption>① Before</figcaption>", template)
+        self.assertNotIn("aa-strip-box", template)
+        self.assertIsNone(MOTION.search(template))
+
+    def test_other_figure_bodies_unnumbered_and_titles(self):
+        fragment = aa.figure_html(frames(numbered=False, caption="", frames=[
+            {"label": "表", "note": "", "grid": dict(GRID, title="格子")},
+            {"label": "一覧", "checklist": CHECKS},
+            {"label": "層", "diagram": {"nodes": [{"id": "a", "label": "A"}], "edges": []}}]))
+        self.assertIn("<figcaption>表</figcaption>", fragment)
+        self.assertIn("<figcaption>格子</figcaption>", fragment)
+        self.assertIn('<figure class="ascii-artist-diagram"', fragment)
+        self.assertNotIn('<p class="aa-frames-note">', fragment)
+        self.assertNotIn(".aa-strip-box{", fragment)
+        self.assertTrue(fragment.endswith("</li></ol></figure>"))
+        self.assertIsNone(MOTION.search(fragment))
+        toon_blank = aa.validate_figure(frames(numbered=""))
+        self.assertIs(toon_blank["data"]["numbered"], True)
+
+    def test_labels_are_escaped(self):
+        bad = "<img src=x onerror=alert(1)>"
+        fragment = aa.figure_html(frames(title=bad, caption=bad, frames=[
+            {"label": bad, "note": bad, "diagram": STRIP}, {"label": "二", "checklist": CHECKS}]))
+        self.assertNotIn("<img", fragment)
+        self.assertEqual(fragment.count("&lt;img src=x onerror=alert(1)&gt;"), 5)
+
+    def test_invalid_frames_are_rejected(self):
+        one = {"label": "一", "diagram": STRIP}
+        cases = {
+            "one frame": {"frames": [one]},
+            "nine frames": {"frames": [one] * 9},
+            "not a list": {"frames": "x"},
+            "empty label": {"frames": [dict(one, label=" "), one]},
+            "no body": {"frames": [{"label": "一"}, one]},
+            "two bodies": {"frames": [dict(one, checklist=CHECKS), one]},
+            "panel body": {"frames": [{"label": "一", "panel": {}}, one]},
+            "body type": {"frames": [{"label": "一", "diagram": []}, one]},
+            "bad body": {"frames": [{"label": "一", "diagram": {"layout": "strip", "nodes": [], "rows": []}}, one]},
+            "unknown field": {"frames": [dict(one, motion="loop"), one]},
+            "numbered type": {"numbered": "yes"},
+            "top field": {"transition": "fade"},
+        }
+        for name, data in cases.items():
+            with self.subTest(name=name):
+                with self.assertRaises(ValueError):
+                    aa.validate_figure(frames(**data))
+
+
+if __name__ == "__main__":
+    unittest.main()
