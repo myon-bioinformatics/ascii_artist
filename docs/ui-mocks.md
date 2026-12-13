@@ -138,3 +138,15 @@ The Pages capture lane checks [the fixture](../tests/fixtures/permission-check-u
 a window with every part kind and long text, and a note, at 320, 360, 600 and
 1280 px in both themes, for horizontal overflow, for the absence of real controls
 and for the note's text contrast.
+
+## Terminal (text and ANSI)
+
+`figure_text(spec)` writes the title, then the mock as one box sized to its widest
+part, so no terminal width is needed. A `window` box is rounded, with its
+`window_title` in a bar above a rule (the three dots are left out); `note` is square and
+`plain` dashed, as in HTML. Each part takes its own lines: a bubble is `「text」`
+(right-aligned for `side: right`), an input `[ icon text ]`, buttons `[label]` in their
+tone with `▶` before the one under the cursor, a menu its head with `▾` and then every
+item (`✓` before the selected one), checklist items `☑` or `☐`, lines faint rules, an
+image `[▨]` (`[✕]` when broken) and a chip `(text)`. Inside a card board or a frame the
+mock draws the same way, without repeating its title.

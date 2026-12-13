@@ -96,8 +96,8 @@
     "text": "f3aa1c21fcecd9499ed148e6b153269f6eae82e00a550753fc3b4d4ac24a603c"
   },
   "fixture:permission-check-ui-mock.json": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "a7f77151a19ed67c4761b4076191bf64cea25c449e6398934829bb4c390a22a3",
+    "text": "8f37dc057b5fc0069e82edf8d24f834547fa5df960ad1509461f5bb0f538e7e6"
   },
   "fixture:probe-run-glyph-grid.json": {
     "ansi": "5796ca2f31bf8370d5c0892b96106f9dc77c6c693d7d54d4b666668c2b3916e1",
@@ -192,8 +192,8 @@
     "text": "8738385107245d577a640a0ea5cc5ba81796b63342b5f9e924eb75fa752a8b14"
   },
   "template:set-relation": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "1d5521130d41403e0de04c058bc130b30822493fd4432fc3bfd1a6be360398b8",
+    "text": "f2f8ae63330d9c6e98a0c3bffb8c5af2cbcb829c9e3ac86d236f686b61f70cdd"
   },
   "template:terminal": {
     "ansi": "b2028b42a2f0643eb048be99bb0d222490626282405a90245369c7017e28528f",
@@ -204,7 +204,7 @@
     "text": "0cc796c3a0ed5a9843435ad154b278add345d3fa8b032c1771ff3ddef7a9a0db"
   },
   "template:ui-mock": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "6f4a7e8fea6b6a5575de4ca253635b09a3097c04827a53f6f590d3373f55dd16",
+    "text": "6f4a7e8fea6b6a5575de4ca253635b09a3097c04827a53f6f590d3373f55dd16"
   }
 }
