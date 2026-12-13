@@ -40,3 +40,5 @@ not set. Unknown fields raise `ValueError`. The Pages capture lane checks
 the icon, unlit ones are `·`), then a count line: the label and `lit/total`
 (`12体 — 12/23`), or `lit/total` alone. The count says how many are lit, so
 nothing depends on colour, and `color=True` writes the same characters.
+An emoji sequence in the icon (a ZWJ sequence, a flag, a VS16 emoji) stays one glyph; other
+control and format characters are still written as `\uXXXX` escapes.

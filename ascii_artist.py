@@ -5095,10 +5095,16 @@ def _terminal_text(data, literal, styled, strong=lambda value: value):
 
 def _term_literal(value):
     """Authored text for a terminal: Cc, Cf, Cs, Zl and Zp become JSON-style escapes, so it cannot write escape sequences or
-    reorder a line."""
-    return "".join(json.dumps(ch, ensure_ascii=True)[1:-1]
+    reorder a line. The one exception is U+200D (ZWJ) between two graphic characters: it only joins an emoji sequence
+    such as a person with a laptop, never moves the cursor, so the sequence stays one glyph. A ZWJ at an edge or next
+    to a space or another control is still escaped."""
+    def graphic(ch):
+        return unicodedata.category(ch)[0] not in "CZ"
+
+    return "".join(ch if ch == "\u200d" and 0 < i < len(value) - 1 and graphic(value[i - 1]) and graphic(value[i + 1])
+                   else json.dumps(ch, ensure_ascii=True)[1:-1]
                    if unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Zl", "Zp") else ch
-                   for ch in value)
+                   for i, ch in enumerate(value))
 
 
 def _checklist_text(data, literal, styled):
