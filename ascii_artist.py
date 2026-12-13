@@ -5212,9 +5212,11 @@ FIGURE_INPUT_FORMATS = ("json", "toon")
 # The pinned pure-Python TOON codec (vendor.lock.json). It is read only for TOON input, under a private module name,
 # so a toon_format the caller installed elsewhere is neither used nor replaced.
 _TOON_HERE = os.path.dirname(os.path.abspath(__file__))
-# Beside ascii_artist.py in a checkout or a copied vendor/ folder; installed as toon_format by the wheel.
+# Beside ascii_artist.py in a checkout or a copied vendor/ folder; installed as _ascii_artist_toon by the wheel,
+# so an unrelated top-level toon_format is never used or shadowed.
 _TOON_PROVIDERS = (os.path.join(_TOON_HERE, "vendor", "toon_format", "__init__.py"),
-                   os.path.join(_TOON_HERE, "toon_format", "__init__.py"))
+                   os.path.join(_TOON_HERE, "_ascii_artist_toon", "__init__.py"))
+_TOON_INSTALLED_NAME = "_ascii_artist_toon"
 _TOON_MODULE = "_ascii_artist_toon_format"
 
 
@@ -5223,10 +5225,15 @@ def _toon_codec():
     if module is not None:
         return module
     provider = next((path for path in _TOON_PROVIDERS if os.path.isfile(path)), None)
-    if provider is None:
-        raise RuntimeError("TOON input needs vendor/toon_format (or the installed toon_format) beside "
-                           "ascii_artist.py, or pass toon=")
     import importlib.util
+    if provider is None:
+        found = importlib.util.find_spec(_TOON_INSTALLED_NAME)
+        locations = list(found.submodule_search_locations or ()) if found is not None else []
+        if locations and os.path.isfile(os.path.join(locations[0], "__init__.py")):
+            provider = os.path.join(locations[0], "__init__.py")
+    if provider is None:
+        raise RuntimeError("TOON input needs vendor/toon_format (or the installed _ascii_artist_toon) beside "
+                           "ascii_artist.py, or pass toon=")
     spec = importlib.util.spec_from_file_location(
         _TOON_MODULE, provider, submodule_search_locations=[os.path.dirname(provider)])
     module = importlib.util.module_from_spec(spec)

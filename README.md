@@ -140,7 +140,7 @@ The product is a single file: `ascii_artist.py`.
 - no runtime dependency on package-specific support modules
 - usable by copying one file into another project
 - suitable for vendoring as `vendor/ascii_artist.py`
-- TOON input (`parse_figure(..., input_format="toon")`) also needs the vendored codec: copy `vendor/toon_format/` next to the copied `ascii_artist.py`, keeping the `vendor/` folder (a wheel installs it as `toon_format`)
+- TOON input (`parse_figure(..., input_format="toon")`) also needs the vendored codec: copy `vendor/toon_format/` next to the copied `ascii_artist.py`, keeping the `vendor/` folder (a wheel installs it as `_ascii_artist_toon`, so it does not collide with a top-level `toon_format`)
 
 
 ## Diagram IR and transform pipeline
