@@ -1193,6 +1193,18 @@ def assert_sequence_ladder(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_bits_table(page):
+    """The subnet-mask bits table keeps four equal cells per row inside 320 px."""
+    fragment = art.figure_html(art.parse_figure_json((FIXTURES / "subnet-mask-bits.json").read_bytes()))
+
+    def check(width):
+        cells = [page.locator(".aa-bits-cell").nth(i).bounding_box() for i in range(4)]
+        assert max(c["width"] for c in cells) - min(c["width"] for c in cells) < 1, (width, cells)
+        assert max(c["y"] for c in cells) - min(c["y"] for c in cells) < 1, (width, cells)
+
+    assert_static_fits(page, fragment, check)
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1403,6 +1415,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_missing_grid_panel(page, platform_adapter)
                 assert_cell_label_panel(page, platform_adapter)
                 assert_sequence_ladder(page)
+                assert_bits_table(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):

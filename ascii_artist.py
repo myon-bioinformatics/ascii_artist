@@ -1848,7 +1848,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "sequence")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "sequence", "bits")
 
 
 def _strict_json(source, *, name):
@@ -3487,6 +3487,87 @@ def _sequence_html(spec):
     return "".join(parts)
 
 
+# Octet and bit tables: rows of equal-width cells with optional column spans
+# (for example the network and host parts of an address). Numbers use tabular figures.
+_BITS_CSS = """
+.aa-bits{min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-bits *{box-sizing:border-box}
+.aa-bits>figcaption{font-weight:700}
+.aa-bits>p{margin:.5rem 0 0}
+.aa-bits-wrap{container-type:inline-size;min-width:0;margin-top:.5rem}
+.aa-bits-grid{display:grid;gap:.25rem;min-width:0}
+.aa-bits-label{grid-column:1/-1;font-size:.75em;font-weight:700;color:var(--ui-muted,currentColor)}
+.aa-bits-cell{min-width:0;padding:.3rem .1rem;border:2px solid var(--aa-c);border-radius:.45rem;background:color-mix(in srgb,var(--aa-c) 12%,transparent);text-align:center;font-weight:700;font-variant-numeric:tabular-nums;font-size:clamp(.6rem,4.5cqi,1rem)}
+.aa-bits-span{min-width:0;padding:.25rem .4rem;border-radius:.45rem;background:var(--aa-c);color:#fff;text-align:center;font-size:.8em;font-weight:700}
+"""
+
+
+def _validate_bits(spec):
+    _figure_fields(spec, ("title", "rows"), ("caption", "columns", "spans"))
+    result = {"title": _flow_label(spec["title"], length=120)}
+    if "caption" in spec:
+        result["caption"] = _flow_label(spec["caption"], required=False)
+    rows = spec["rows"]
+    if type(rows) is not list or not 1 <= len(rows) <= 16:
+        raise ValueError("bits needs 1..16 rows")
+    first = rows[0].get("cells") if type(rows[0]) is dict else None
+    columns = (len(first) if type(first) is list else 0) if _strip_unset(spec, "columns") else spec["columns"]
+    if type(columns) is not int or not 1 <= columns <= 16:
+        raise ValueError("bits columns must be 1..16")
+    result["columns"], result["rows"] = columns, []
+    for raw in rows:
+        _figure_fields(raw, ("cells",), ("label",))
+        cells = raw["cells"]
+        if type(cells) is not list or len(cells) != columns:
+            raise ValueError("every bits row needs exactly columns cells")
+        row = {"label": _flow_label(raw.get("label", ""), required=False, length=120), "cells": []}
+        for cell in cells:
+            _figure_fields(cell, ("text",), ("tone",))
+            row["cells"].append({"text": _flow_label(cell["text"], length=16),
+                                 "tone": "neutral" if _strip_unset(cell, "tone") else _axis_choice(
+                                     cell["tone"], tuple(_BOARD_SOLID), "bits tone")})
+        result["rows"].append(row)
+    spans, used = spec.get("spans", []), set()
+    if type(spans) is not list or len(spans) > 16:
+        raise ValueError("bits allows at most 16 spans")
+    result["spans"] = []
+    for raw in spans:
+        _figure_fields(raw, ("from", "to", "label"), ("tone",))
+        first, end = raw["from"], raw["to"]
+        if type(first) is not int or type(end) is not int or not 1 <= first <= end <= columns:
+            raise ValueError("bits span needs 1-based columns from <= to")
+        covered = set(range(first, end + 1))
+        if covered & used:
+            raise ValueError("bits spans cannot overlap")
+        used |= covered
+        result["spans"].append({"from": first, "to": end, "label": _flow_label(raw["label"], length=120),
+                                "tone": "neutral" if _strip_unset(raw, "tone") else _axis_choice(
+                                    raw["tone"], tuple(_BOARD_SOLID), "bits tone")})
+    return result
+
+
+def _bits_html(spec):
+    """Equal-width cell rows plus span bars; the cells shrink with the figure width."""
+    data = _validate_bits(spec)
+    esc = html.escape
+    parts = ['<figure class="aa-bits"><style>' + _BITS_CSS + '</style><figcaption>' + esc(data["title"])
+             + '</figcaption><div class="aa-bits-wrap"><div class="aa-bits-grid" role="group" aria-label="'
+             + esc(data["title"], quote=True) + f'" style="grid-template-columns:repeat({data["columns"]},minmax(0,1fr))">']
+    for row in data["rows"]:
+        if row["label"]:
+            parts.append('<div class="aa-bits-label">' + esc(row["label"]) + '</div>')
+        parts.extend(f'<div class="aa-bits-cell" style="--aa-c:{_BOARD_SOLID[cell["tone"]]}">{esc(cell["text"])}</div>'
+                     for cell in row["cells"])
+    for span in data["spans"]:
+        parts.append(f'<div class="aa-bits-span" style="--aa-c:{_BOARD_SOLID[span["tone"]]};'
+                     f'grid-column:{span["from"]}/{span["to"] + 1}">{esc(span["label"])}</div>')
+    parts.append('</div></div>')
+    if data.get("caption"):
+        parts.append('<p>' + esc(data["caption"]) + '</p>')
+    parts.append('</figure>')
+    return "".join(parts)
+
+
 # Geometry is illustrative, not proportional to cardinality. The first two
 # relations are inclusive predicates; the other five distinguish RCC-5
 # relations on nonempty sets. A and B keep their roles in every diagram.
@@ -3587,7 +3668,8 @@ def validate_figure(spec):
                   "grid": validate_grid, "panel": _validate_panel,
                   "set-relation": _validate_set_relation, "card-board": _validate_card_board,
                   "frames": _validate_frames,
-                  "sequence": _validate_sequence}
+                  "sequence": _validate_sequence,
+                  "bits": _validate_bits}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -3619,6 +3701,9 @@ def figure_template(kind):
                            actors=[{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
                            messages=[{"from": "a", "to": "b", "label": "Request"},
                                      {"from": "b", "to": "a", "label": "Reply", "reply": True}])
+    if kind == "bits":
+        return make_figure("bits", title="Untitled bits", rows=[
+            {"label": "Bits", "cells": [{"text": "1"}, {"text": "0"}]}])
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
@@ -3650,7 +3735,8 @@ def figure_html(spec):
                  "diagram": _diagram_figure_html, "grid": grid_html, "panel": _panel_html,
                  "set-relation": _set_relation_html, "card-board": _card_board_html,
                  "frames": _frames_html,
-                 "sequence": _sequence_html}
+                 "sequence": _sequence_html,
+                 "bits": _bits_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 

@@ -1,0 +1,67 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "bits",
+  "data": {
+    "title": "サブネットマスク（例）",
+    "caption": "説明用のアドレスで、実在の機器の設定ではない。",
+    "columns": 4,
+    "rows": [
+      {
+        "label": "IPアドレス",
+        "cells": [
+          {
+            "text": "192",
+            "tone": "info"
+          },
+          {
+            "text": "168",
+            "tone": "info"
+          },
+          {
+            "text": "10",
+            "tone": "info"
+          },
+          {
+            "text": "25",
+            "tone": "warning"
+          }
+        ]
+      },
+      {
+        "label": "マスク",
+        "cells": [
+          {
+            "text": "255",
+            "tone": "info"
+          },
+          {
+            "text": "255",
+            "tone": "info"
+          },
+          {
+            "text": "255",
+            "tone": "info"
+          },
+          {
+            "text": "0",
+            "tone": "warning"
+          }
+        ]
+      }
+    ],
+    "spans": [
+      {
+        "from": 1,
+        "to": 3,
+        "label": "ネットワーク部 (/24)",
+        "tone": "info"
+      },
+      {
+        "from": 4,
+        "to": 4,
+        "label": "ホスト部",
+        "tone": "warning"
+      }
+    ]
+  }
+}
