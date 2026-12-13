@@ -1220,6 +1220,22 @@ def assert_icon_array(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_compare_sides(page):
+    """The two sides sit side by side when wide and stack below two 11rem tracks."""
+    fragment = art.figure_html(art.parse_figure_json((FIXTURES / "drawn-vs-picked-compare.json").read_bytes()))
+
+    def check(width):
+        left, right = (page.locator(".aa-compare-side").nth(i).bounding_box() for i in range(2))
+        if width == 1280:
+            assert left["y"] == right["y"] and left["x"] < right["x"], (width, left, right)
+        elif width == 320:
+            assert right["y"] >= left["y"] + left["height"], (width, left, right)
+        hidden = page.locator("[data-compare-same-title] figcaption").bounding_box()
+        assert hidden["width"] <= 1 and hidden["height"] <= 1, (width, hidden)
+
+    assert_static_fits(page, fragment, check)
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1432,6 +1448,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_sequence_ladder(page)
                 assert_bits_table(page)
                 assert_icon_array(page)
+                assert_compare_sides(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):

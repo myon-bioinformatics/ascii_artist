@@ -606,3 +606,6 @@ address) are the `bits` kind; see [bit tables](docs/bit-tables.md).
 
 One glyph repeated up to 200 times, with the first ones lit and the rest faint, is
 the `icon-array` kind; see [icon arrays](docs/icon-arrays.md).
+
+Two sides with a label, a body (text or one figure) and a verdict pill, side by side
+when wide, are the `compare` kind; see [comparisons](docs/comparisons.md).

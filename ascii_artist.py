@@ -1848,7 +1848,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "sequence", "bits", "icon-array")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "sequence", "bits", "icon-array", "compare")
 
 
 def _strict_json(source, *, name):
@@ -3620,6 +3620,92 @@ def _icon_array_html(spec):
     return "".join(parts)
 
 
+# A two-sided comparison: each side has a label, an optional body (one existing
+# figure or a short text) and an optional verdict pill. Side by side when wide.
+_COMPARE_BODIES = ("diagram", "grid", "checklist", "sequence", "icon-array", "bits")
+
+_COMPARE_CSS = """
+.aa-compare{min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-compare *{box-sizing:border-box}
+.aa-compare>figcaption{font-weight:700}
+.aa-compare>p{margin:.5rem 0 0}
+.aa-compare-grid{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));min-width:0;margin-top:.5rem}
+.aa-compare-side{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;min-width:0;padding:.5rem;border:2px solid var(--aa-c);border-radius:.7rem}
+.aa-compare-side>*{max-width:100%}
+.aa-compare-label{color:var(--aa-c);font-size:.9em}
+.aa-compare-side>.aa-compare-body,.aa-compare-side>.aa-strip-box{align-self:stretch;min-width:0}
+.aa-compare-body>figure{margin:0!important}
+.aa-compare-body[data-compare-same-title]>figure>figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.aa-compare-text{margin:0}
+.aa-compare-verdict{padding:0 .6em;border-radius:999px;background:var(--aa-c);color:#fff;font-size:.78em;font-weight:700}
+"""
+
+
+def _validate_compare(spec):
+    _figure_fields(spec, ("title", "sides"), ("caption",))
+    result = {"title": _flow_label(spec["title"], length=120)}
+    if "caption" in spec:
+        result["caption"] = _flow_label(spec["caption"], required=False)
+    sides = spec["sides"]
+    if type(sides) is not list or len(sides) != 2:
+        raise ValueError("compare needs exactly 2 sides")
+    result["sides"] = []
+    for raw in sides:
+        _figure_fields(raw, ("label",), ("tone", "verdict", "body"))
+        side = {"label": _flow_label(raw["label"], length=120),
+                "tone": "neutral" if _strip_unset(raw, "tone") else _axis_choice(
+                    raw["tone"], tuple(_BOARD_SOLID), "compare tone"),
+                "verdict": _flow_label(raw.get("verdict", ""), required=False, length=120)}
+        if "body" in raw:
+            body = raw["body"]
+            if type(body) is not dict or len(body) != 1:
+                raise ValueError("compare body needs exactly one of text, " + ", ".join(_COMPARE_BODIES))
+            (kind, value), = body.items()
+            if kind == "text":
+                side["body"] = {"text": _flow_label(value, length=400)}
+            elif kind in _COMPARE_BODIES and type(value) is dict:
+                figure = validate_figure({"schema": FIGURE_SCHEMA, "kind": kind,
+                                          "data": {"title": side["label"], **value}})
+                side["body"] = {kind: figure["data"]}
+            else:
+                raise ValueError("compare body needs exactly one of text, " + ", ".join(_COMPARE_BODIES))
+        result["sides"].append(side)
+    return result
+
+
+def _compare_html(spec):
+    """Two bordered sides that stack below two 11rem tracks; CSS stays in the figure."""
+    data = _validate_compare(spec)
+    esc = html.escape
+    strips = [s["body"]["diagram"] for s in data["sides"]
+              if "diagram" in s.get("body", {}) and s["body"]["diagram"]["layout"] == "strip"]
+    parts = ['<figure class="aa-compare"><style>' + _COMPARE_CSS + (_strip_css(strips) if strips else "")
+             + '</style><figcaption>' + esc(data["title"]) + '</figcaption><div class="aa-compare-grid">']
+    for side in data["sides"]:
+        parts.append(f'<div class="aa-compare-side" style="--aa-c:{_BOARD_SOLID[side["tone"]]}">'
+                     f'<strong class="aa-compare-label">{esc(side["label"])}</strong>')
+        body = side.get("body")
+        if body and "text" in body:
+            parts.append('<p class="aa-compare-text">' + esc(body["text"]) + '</p>')
+        elif body:
+            (kind, value), = body.items()
+            if kind == "diagram" and value["layout"] == "strip":
+                parts.append(_strip_body_html(value))
+            else:
+                # A body titled like its side keeps the title for screen readers only.
+                same = " data-compare-same-title" if value["title"] == side["label"] else ""
+                parts.append(f'<div class="aa-compare-body"{same}>'
+                             + figure_html({"schema": FIGURE_SCHEMA, "kind": kind, "data": value}) + '</div>')
+        if side["verdict"]:
+            parts.append('<span class="aa-compare-verdict">' + esc(side["verdict"]) + '</span>')
+        parts.append('</div>')
+    parts.append('</div>')
+    if data.get("caption"):
+        parts.append('<p>' + esc(data["caption"]) + '</p>')
+    parts.append('</figure>')
+    return "".join(parts)
+
+
 # Geometry is illustrative, not proportional to cardinality. The first two
 # relations are inclusive predicates; the other five distinguish RCC-5
 # relations on nonempty sets. A and B keep their roles in every diagram.
@@ -3722,7 +3808,8 @@ def validate_figure(spec):
                   "frames": _validate_frames,
                   "sequence": _validate_sequence,
                   "bits": _validate_bits,
-                  "icon-array": _validate_icon_array}
+                  "icon-array": _validate_icon_array,
+                  "compare": _validate_compare}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -3759,6 +3846,9 @@ def figure_template(kind):
             {"label": "Bits", "cells": [{"text": "1"}, {"text": "0"}]}])
     if kind == "icon-array":
         return make_figure("icon-array", title="Untitled icons", icon="●", total=10, lit=3)
+    if kind == "compare":
+        return make_figure("compare", title="Untitled comparison", sides=[
+            {"label": "Before", "body": {"text": "Text"}}, {"label": "After", "body": {"text": "Text"}}])
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
@@ -3792,7 +3882,8 @@ def figure_html(spec):
                  "frames": _frames_html,
                  "sequence": _sequence_html,
                  "bits": _bits_html,
-                 "icon-array": _icon_array_html}
+                 "icon-array": _icon_array_html,
+                 "compare": _compare_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 
