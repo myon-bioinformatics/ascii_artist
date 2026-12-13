@@ -87,6 +87,16 @@ class SequenceTests(unittest.TestCase):
                                  [str(i) for i in range(1, count + 1)])
                 self.assertIsNone(MOTION.search(fragment))
 
+    def test_sequence_can_be_a_frame_body(self):
+        tcp = seq()["data"]
+        del tcp["title"]
+        fragment = aa.figure_html({"schema": aa.FIGURE_SCHEMA, "kind": "frames", "data": {
+            "title": "コマ", "frames": [{"label": "一", "sequence": tcp},
+                                       {"label": "二", "sequence": dict(tcp, messages=tcp["messages"][:1])}]}})
+        self.assertEqual(fragment.count('<figure class="aa-seq">'), 2)
+        self.assertIn('<figcaption>① 一</figcaption><figure class="aa-seq"><style>', fragment)
+        self.assertIsNone(MOTION.search(fragment))
+
     def test_text_is_escaped(self):
         bad = "<img src=x onerror=alert(1)>"
         fragment = aa.figure_html(seq(
