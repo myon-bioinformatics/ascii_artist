@@ -1377,6 +1377,32 @@ def assert_terminal_window(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_algorithm_frame(page):
+    """The pseudocode box keeps long lines inside 320 px, indents by level and tints only the hot line."""
+    long_lines = [{"indent": level, "text": "とても長い日本語の手順の説明" * 6 + " https://example.com/" + "a" * 120,
+                   "mark": "hot" if level == 2 else ""} for level in range(5)]
+    fragment = (art.figure_html(art.parse_figure_json((FIXTURES / "propose-probe-compose-algorithm.json").read_bytes()))
+                + art.figure_html(art.make_figure("algorithm", title="長い行", input="x" * 150, output="y" * 150,
+                                                  lines=long_lines * 8)))
+
+    def check(width):
+        left = page.evaluate("[...document.querySelectorAll('.aa-algo-lines')[1].querySelectorAll('li > span')]"
+                             ".slice(0, 5).map(el => { const r = document.createRange(); r.selectNodeContents(el);"
+                             " return r.getClientRects()[0].left; })")
+        assert all(b > a + 8 for a, b in zip(left, left[1:])), (width, left)
+        numbers = page.evaluate("[...document.querySelectorAll('.aa-algo-lines')[0].querySelectorAll('li')]"
+                                ".map(el => [getComputedStyle(el, '::before').content,"
+                                " getComputedStyle(el).counterIncrement])")
+        assert numbers == [['counter(aa-algo) / ""', "aa-algo 1"]] * 6, (width, numbers)
+        hot = page.evaluate("[...document.querySelectorAll('.aa-algo-lines')[0].querySelectorAll('li')]"
+                            ".map(el => [getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)',"
+                            " getComputedStyle(el).fontWeight])")
+        assert hot == [[False, "400"], [True, "700"]] + [[False, "400"]] * 4, (width, hot)
+        assert page.evaluate("document.querySelectorAll('.aa-algo-lines li').length") == 46, width
+
+    assert_static_fits(page, fragment, check)
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1595,6 +1621,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_role_tree(page)
                 assert_prompt_block(page)
                 assert_terminal_window(page)
+                assert_algorithm_frame(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):

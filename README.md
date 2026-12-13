@@ -622,3 +622,6 @@ script) are the `prompt` kind; see [prompt blocks](docs/prompt-blocks.md).
 
 A terminal window with fixed dark colours (a command, one figure, a log and a
 status line) is the `terminal` kind; see [terminal windows](docs/terminal-windows.md).
+
+Numbered pseudocode with an input and output line, indents and highlighted lines is
+the `algorithm` kind; see [algorithm frames](docs/algorithm-frames.md).
