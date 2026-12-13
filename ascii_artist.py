@@ -74,6 +74,7 @@ __all__ = [
     "validate_figure",
     "parse_figure_json",
     "figure_html",
+    "figure_text",
     "figure_markdown",
     "figure_fence_html",
     "diagram_diff",
@@ -4361,6 +4362,57 @@ def figure_html(spec):
     return renderers[normalized["kind"]](normalized["data"])
 
 
+def figure_text(spec, *, color=False):
+    """Render a grid as text or a card board as text/opt-in ANSI SGR."""
+    if type(color) is not bool:
+        raise TypeError("color must be a boolean")
+    figure = validate_figure(spec)
+    kind, data = figure["kind"], figure["data"]
+    if kind == "grid" and not color:
+        return grid_text(data)
+    if kind != "card-board":
+        raise ValueError("figure text requires a grid or card-board; ANSI requires card-board")
+    if any("diagram" in card for card in data["cards"]):
+        raise ValueError("card-board text does not support nested diagrams")
+
+    def literal(value):
+        # Do not let authored text write escape sequences or reorder a line.
+        return "".join(json.dumps(ch, ensure_ascii=True)[1:-1]
+                       if unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Zl", "Zp") else ch
+                       for ch in value)
+
+    codes = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
+
+    def styled(value, tone):
+        return f"\x1b[{codes[tone]}m{value}\x1b[0m" if color and codes[tone] else value
+
+    parts = [literal(data["title"])]
+    if data["tags"]:
+        parts.append(" · ".join(map(literal, data["tags"])))
+    if data.get("caption"):
+        parts.append(literal(data["caption"]))
+    parts.extend(styled(literal(f'{row["mark"]} {row["label"]}'), row["tone"]) for row in data["legend"])
+    table = data.get("table")
+    if table and table.get("title"):
+        parts.append(literal(table["title"]))
+    for index, card in enumerate(data["cards"], 1):
+        heading = literal(card["title"])
+        if data["numbered"]:
+            heading = f"{index}. {heading}"
+        if card["badge"]:
+            heading = styled("[" + literal(card["badge"]) + "]", card["badge_tone"]) + " " + heading
+        parts.extend(("", heading))
+        parts.extend("  " + literal(row["text"]) for row in card["lines"])
+        if "href" in card:
+            parts.append("  " + literal(card["href"]))
+        if table:
+            parts.extend("  " + literal(col["label"] + ": " + card["facts"][col["key"]])
+                         for col in table["columns"])
+    if data.get("footer"):
+        parts.extend(("", literal(data["footer"])))
+    return "\n".join(parts)
+
+
 def figure_markdown(spec):
     """Portable Markdown source for generic future figure requests."""
     normalized = validate_figure(spec)
@@ -4651,7 +4703,7 @@ def _cli_parser() -> argparse.ArgumentParser:
     figure = commands.add_parser("figure", help="render a typed JSON figure", allow_abbrev=False)
     figure.add_argument("input", nargs="?", default="-", metavar="FILE",
                         help="JSON source, - reads stdin; cache files are paths")
-    figure.add_argument("--to", choices=("html", "json", "markdown", "text"), default="html")
+    figure.add_argument("--to", choices=("html", "json", "markdown", "text", "ansi"), default="html")
     comparison = commands.add_parser("figure-diff", help="compare two card figure snapshots", allow_abbrev=False)
     comparison.add_argument("before", metavar="BEFORE")
     comparison.add_argument("after", metavar="AFTER")
@@ -4695,10 +4747,8 @@ def main(argv: Iterable[str] | None = None) -> int:
                 text = figure_html(spec)
             elif args.to == "markdown":
                 text = figure_markdown(spec)
-            elif args.to == "text":
-                if spec["kind"] != "grid":
-                    raise ValueError("figure --to text requires a grid")
-                text = grid_text(spec["data"])
+            elif args.to in ("text", "ansi"):
+                text = figure_text(spec, color=args.to == "ansi")
             else:
                 text = json.dumps(spec, ensure_ascii=False, indent=2, allow_nan=False)
         elif args.command == "figure-diff":
