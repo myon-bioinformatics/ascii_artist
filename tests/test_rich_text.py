@@ -28,8 +28,13 @@ def test_terminal_frames_step_with_native_radios_only():
     assert not MOTION.search(html)
     assert html.count('type="radio"') == 2 and html.count(" checked") == 1
     assert '<pre tabindex="0" aria-label="9:10">🟦⬜⬜ 1人</pre>' in html
-    assert ".aa-term-frames>input:checked+label+pre{display:block}" in html
-    assert html == aa.figure_html(frames_spec())                 # same source, same radio group name
+    assert ".aa-term-frames>label:has(>input:checked)+pre{display:block}" in html
+    assert html == aa.figure_html(frames_spec())                 # same source, same HTML
+    # Two identical windows on one page: no ids to collide, and each window is its own form (its own radio group).
+    page = html + aa.figure_html(frames_spec())
+    assert " id=" not in page and " for=" not in page
+    assert page.count('<form class="aa-term-frames">') == 2 and page.count("</form>") == 2
+    assert re.search(r'<label><input type="radio" name="aa-term-[0-9a-f]{12}" checked>9:00</label>', html)
 
 
 def test_terminal_frames_are_validated():
@@ -60,6 +65,9 @@ def test_figure_text_is_plain_unicode_for_a_terminal():
     assert aa.figure_text(branches_spec()) == "\n".join([
         "道具の地図", "├─ 書く", "│  ├─ 📝 Markdown", "│  └─ 🧾 TOON", "└─ 描く", "   └─ 🔤 ascii_artist"])
     text = aa.figure_text(frames_spec())
+    every = aa.figure_text(aa.make_figure("terminal", title="t", frames=[{"label": f"{n}", "lines": [f"line {n}"]}
+                                                                         for n in range(64)]))
+    assert all(f"── {n} ──\nline {n}" in every for n in range(64))             # every frame of the record is readable
     assert text.splitlines() == ["┌─ 列", "$ queue watch", "── 9:00 ──", "🟦🟦⬜ 2人", "窓口 1",
                                  "── 9:10 ──", "🟦⬜⬜ 1人", "└─"]
     for kind in ("tree", "terminal", "prompt", "algorithm"):
@@ -74,3 +82,6 @@ def test_figure_text_is_plain_unicode_for_a_terminal():
 def test_figure_text_refuses_kinds_without_a_text_rendering():
     with pytest.raises(ValueError, match="figure text requires"):
         aa.figure_text(aa.figure_template("flow"))
+    window = aa.make_figure("terminal", title="w", body={"checklist": aa.figure_template("checklist")["data"]})
+    with pytest.raises(ValueError, match="checklist has no text rendering yet"):
+        aa.figure_text(window)                                       # no silent HTML-only meaning

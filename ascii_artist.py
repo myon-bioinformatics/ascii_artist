@@ -4040,13 +4040,13 @@ _TERM_CSS = """
 .aa-term-legend span{margin-right:.3em}
 .aa-term-note{color:#9aa4b5;font-size:.9em}
 @container (max-width:24rem){.aa-term-log{grid-template-columns:max-content minmax(0,1fr)}.aa-term-log span{grid-column:2}}
-.aa-term-frames{position:relative;display:flex;flex-wrap:wrap;gap:.25rem;min-width:0}
-.aa-term-frames>input{position:absolute;inline-size:1px;block-size:1px;margin:0;opacity:0;pointer-events:none}
-.aa-term-frames>label{padding:0 .5em;border:1px solid #3a4456;border-radius:.3rem;color:#9aa4b5;cursor:pointer;font-size:.9em}
+.aa-term-frames{position:relative;display:flex;flex-wrap:wrap;gap:.25rem;min-width:0;margin:0}
+.aa-term-frames>label{position:relative;padding:0 .5em;border:1px solid #3a4456;border-radius:.3rem;color:#9aa4b5;cursor:pointer;font-size:.9em}
+.aa-term-frames>label>input{position:absolute;inset:0;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:pointer}
 .aa-term-frames>pre{order:1;display:none;flex-basis:100%;min-width:0;margin:.25rem 0 0;overflow-x:auto;font:inherit;white-space:pre}
-.aa-term-frames>input:checked+label{background:#d6dbe6;color:#0f1420}
-.aa-term-frames>input:focus-visible+label{outline:2px solid #6cc4e0;outline-offset:1px}
-.aa-term-frames>input:checked+label+pre{display:block}
+.aa-term-frames>label:has(>input:checked){background:#d6dbe6;color:#0f1420}
+.aa-term-frames>label:has(>input:focus-visible){outline:2px solid #6cc4e0;outline-offset:1px}
+.aa-term-frames>label:has(>input:checked)+pre{display:block}
 """ + "".join(f'.aa-term-screen [style*="--aa-c:{old}"]{{--aa-c:{_TERM_TONES[new]}!important}}\n'
               f'.aa-term-screen [style*="color:{old}"]{{color:{_TERM_TONES[new]}!important}}\n'
               for old, new in _TERM_REMAP)
@@ -4146,16 +4146,17 @@ def _terminal_html(spec):
     if "command" in data:
         parts.append('<p class="aa-term-cmd"><code>' + esc(data["command"]) + '</code></p>')
     if "frames" in data:
-        # Native radios and :checked step the screens; no script. The group name comes from the value, so a build and a
-        # preview of the same figure draw the same HTML (two identical figures on one page share it).
+        # Native radios step the screens with no script. Each window is its own <form>, so the browser keeps its radio
+        # group apart from every other window, including an identical one; labels wrap their radio, so no id is needed.
+        # The name is only a fallback for a host that puts the window inside its own <form> (the parser drops a nested
+        # form): it comes from the figure's data, so a preview and a build draw the same HTML. It is not an instance id.
         group = "aa-term-" + hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:12]
-        parts.append('<div class="aa-term-frames">')
+        parts.append('<form class="aa-term-frames">')
         for number, frame in enumerate(data["frames"], 1):
-            label = esc(frame["label"], quote=True)
-            parts.append(f'<input type="radio" name="{group}" id="{group}-{number}"' + (" checked" if number == 1 else "")
-                         + f'><label for="{group}-{number}">{esc(frame["label"])}</label>'
-                         f'<pre tabindex="0" aria-label="{label}">' + esc("\n".join(frame["lines"])) + '</pre>')
-        parts.append('</div>')
+            parts.append(f'<label><input type="radio" name="{group}"' + (" checked" if number == 1 else "")
+                         + f'>{esc(frame["label"])}</label><pre tabindex="0" aria-label="{esc(frame["label"], quote=True)}">'
+                         + esc("\n".join(frame["lines"])) + '</pre>')
+        parts.append('</form>')
     if strip:
         parts.append(_strip_body_html(strip))
     elif body:
