@@ -1114,6 +1114,48 @@ def assert_missing_grid_panel(page, platform_adapter) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def assert_static_fits(page, fragment, check=None):
+    """One static figure stays inside 320 to 1280 px in both themes; check(width) adds kind-specific asserts."""
+    from playwright.sync_api import expect
+
+    for theme in ("github-like", "modern"):
+        for width in (320, 360, 600, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                             '<style>' + art.flow_css(theme=theme) + '</style>'
+                             '<main class="ui-page">' + fragment + '</main>')
+            expect(page.locator("script")).to_have_count(0)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, width)
+            assert page.evaluate(
+                "[...document.querySelectorAll('figure *')].every(el => {"
+                " const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })"
+            ), (theme, width)
+            assert page.evaluate(
+                "[...document.querySelectorAll('figure, figure *')].every(el => {"
+                " const s = getComputedStyle(el); return s.animationName === 'none'"
+                " && s.transitionDuration === '0s'; })"
+            ), (theme, width)
+            if check:
+                check(width)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
+def assert_sequence_ladder(page):
+    """The four-party ARP ladder keeps its long labels inside 320 px; arrows point the right way."""
+    fragment = art.figure_html(art.parse_figure_json((FIXTURES / "arp-four-party-sequence.json").read_bytes()))
+
+    def check(width):
+        actors = [page.locator(".aa-seq-actor").nth(i).bounding_box() for i in range(4)]
+        assert all(a["x"] < b["x"] for a, b in zip(actors, actors[1:])), (width, actors)
+        reply = page.locator('[data-seq-message="4"] i').bounding_box()
+        centre = lambda box: box["x"] + box["width"] / 2
+        # The reply line runs between the first and third lifelines.
+        assert abs(reply["x"] - centre(actors[0])) < 2 and abs(reply["x"] + reply["width"] - centre(actors[2])) < 2, (
+            width, reply, actors)
+
+    assert_static_fits(page, fragment, check)
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1322,6 +1364,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_status_grid(page, platform_adapter, results)
                 assert_missing_grid_panel(page, platform_adapter)
                 assert_cell_label_panel(page, platform_adapter)
+                assert_sequence_ladder(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):

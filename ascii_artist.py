@@ -1848,7 +1848,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "sequence")
 
 
 def _strict_json(source, *, name):
@@ -3178,6 +3178,129 @@ def grid_html(spec):
             + text + caption + '</figure>')
 
 
+# A sequence (ladder) diagram: actors as columns, numbered messages as rows.
+# Lifelines are a static background; replies are dashed and lost messages end in ✕.
+_SEQ_CSS = """
+.aa-seq{min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-seq *{box-sizing:border-box}
+.aa-seq>figcaption{font-weight:700}
+.aa-seq>p{margin:.5rem 0 0}
+.aa-seq-grid{display:grid;gap:.35rem 0;min-width:0;margin-top:.5rem}
+.aa-seq-actor{justify-self:center;max-width:100%;min-width:0;padding:.2rem .5rem;border:2px solid var(--aa-c);border-radius:.6rem;color:var(--aa-c);font-weight:700;font-size:.8em;text-align:center;background:linear-gradient(color-mix(in srgb,var(--aa-c) 10%,transparent),color-mix(in srgb,var(--aa-c) 10%,transparent)),var(--ui-bg,#fff)}
+.aa-seq-phase{grid-column:1/-1;margin:.25rem 0 0;padding:.1rem .5rem;border-radius:.4rem;background:color-mix(in srgb,var(--ui-muted,#617083) 14%,var(--ui-bg,#fff));font-size:.75em;font-weight:700;text-align:center}
+.aa-seq-msg{position:relative;min-width:0;margin-inline:calc(50% / var(--aa-span));text-align:center;font-size:.78em;line-height:1.3}
+.aa-seq-msg b{display:inline-grid;place-items:center;min-width:1.3em;height:1.3em;margin-right:.25em;border-radius:50%;background:var(--aa-c);color:#fff;font-size:.9em}
+.aa-seq-msg small{display:block;color:var(--ui-muted,currentColor)}
+.aa-seq-msg i{display:block;height:0;margin-top:.15rem;border-bottom:2px solid var(--aa-c);position:relative}
+.aa-seq-reply i{border-bottom-style:dashed}
+.aa-seq-msg i::after{content:"";position:absolute;bottom:-5px;width:0;height:0;border:4px solid transparent}
+.aa-seq-r i::after{right:-1px;border-left:7px solid var(--aa-c);border-right:0}
+.aa-seq-l i::after{left:-1px;border-right:7px solid var(--aa-c);border-left:0}
+.aa-seq-lost i::after{content:"✕"/"";border:0;bottom:-.65em;color:var(--aa-c);font-style:normal}
+.aa-seq-lost.aa-seq-r i::after{right:-.2em}
+.aa-seq-lost.aa-seq-l i::after{left:-.2em}
+.aa-seq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+"""
+
+
+def _seq_flag(raw, key):
+    if _strip_unset(raw, key):
+        return False
+    if type(raw[key]) is not bool:
+        raise ValueError("sequence reply and lost must be booleans")
+    return raw[key]
+
+
+def _validate_sequence(spec):
+    _figure_fields(spec, ("title", "actors", "messages"), ("caption", "phases"))
+    result = {"title": _flow_label(spec["title"], length=120)}
+    if "caption" in spec:
+        result["caption"] = _flow_label(spec["caption"], required=False)
+    actors, ids = spec["actors"], set()
+    if type(actors) is not list or not 2 <= len(actors) <= 5:
+        raise ValueError("sequence needs 2..5 actors")
+    result["actors"] = []
+    for raw in actors:
+        _figure_fields(raw, ("id", "label"), ("tone", "icon"))
+        actor = {"id": _flow_label(raw["id"], length=40),
+                 "label": _flow_label(raw["label"], length=120),
+                 "tone": "neutral" if _strip_unset(raw, "tone") else _axis_choice(
+                     raw["tone"], tuple(_BOARD_SOLID), "sequence tone"),
+                 "icon": _flow_label(raw.get("icon", ""), required=False, length=16)}
+        if actor["id"] in ids:
+            raise ValueError("duplicate sequence actor id")
+        ids.add(actor["id"])
+        result["actors"].append(actor)
+    messages = spec["messages"]
+    if type(messages) is not list or not 1 <= len(messages) <= 24:
+        raise ValueError("sequence needs 1..24 messages")
+    result["messages"] = []
+    for raw in messages:
+        _figure_fields(raw, ("from", "to", "label"), ("note", "reply", "lost", "tone"))
+        ends = (raw["from"], raw["to"])
+        if any(type(end) is not str or end not in ids for end in ends):
+            raise ValueError("sequence message endpoints must be actor ids")
+        if ends[0] == ends[1]:
+            raise ValueError("sequence message cannot go from an actor to itself")
+        message = {"from": ends[0], "to": ends[1], "label": _flow_label(raw["label"], length=120),
+                   "note": _flow_label(raw.get("note", ""), required=False, length=120),
+                   "reply": _seq_flag(raw, "reply"), "lost": _seq_flag(raw, "lost"),
+                   "tone": "info" if _strip_unset(raw, "tone") else _axis_choice(
+                       raw["tone"], tuple(_BOARD_SOLID), "sequence tone")}
+        result["messages"].append(message)
+    phases, last = spec.get("phases", []), 0
+    if type(phases) is not list or len(phases) > 8:
+        raise ValueError("sequence allows at most 8 phases")
+    result["phases"] = []
+    for raw in phases:
+        _figure_fields(raw, ("label", "from", "to"))
+        first, end = raw["from"], raw["to"]
+        if (type(first) is not int or type(end) is not int
+                or not last < first <= end <= len(messages)):
+            raise ValueError("sequence phases are ordered, nonoverlapping 1-based message ranges")
+        last = end
+        result["phases"].append({"label": _flow_label(raw["label"], length=120), "from": first, "to": end})
+    return result
+
+
+def _sequence_html(spec):
+    """Static ladder: actor columns, numbered message rows and optional phase bands."""
+    data = _validate_sequence(spec)
+    esc = html.escape
+    count = len(data["actors"])
+    column = {a["id"]: i for i, a in enumerate(data["actors"])}
+    names = {a["id"]: a["label"] for a in data["actors"]}
+    lines = ",".join(f"linear-gradient(var(--ui-border,#c9ced6),var(--ui-border,#c9ced6)) "
+                     f"calc({2 * i + 1} * 100% / {2 * count}) 0/1px 100% no-repeat" for i in range(count))
+    parts = ['<figure class="aa-seq"><style>' + _SEQ_CSS + '</style><figcaption>' + esc(data["title"])
+             + '</figcaption><div class="aa-seq-grid" role="group" aria-label="' + esc(data["title"], quote=True)
+             + f'" style="grid-template-columns:repeat({count},minmax(0,1fr));background:{lines}">']
+    for index, actor in enumerate(data["actors"]):
+        icon = f'<span aria-hidden="true">{esc(actor["icon"])}</span> ' if actor["icon"] else ""
+        parts.append(f'<div class="aa-seq-actor" style="--aa-c:{_BOARD_SOLID[actor["tone"]]};grid-column:{index + 1}">'
+                     + icon + esc(actor["label"]) + '</div>')
+    starts = {p["from"]: p for p in data["phases"]}
+    for number, message in enumerate(data["messages"], 1):
+        if number in starts:
+            phase = starts[number]
+            parts.append(f'<div class="aa-seq-phase">{esc(phase["label"])}（{phase["from"]}〜{phase["to"]}）</div>')
+        source, target = column[message["from"]], column[message["to"]]
+        low, span = min(source, target), abs(source - target) + 1
+        classes = "aa-seq-msg aa-seq-" + ("r" if target > source else "l")
+        classes += " aa-seq-reply" if message["reply"] else ""
+        classes += " aa-seq-lost" if message["lost"] else ""
+        route = names[message["from"]] + " → " + names[message["to"]] + ("（届かない）" if message["lost"] else "") + "："
+        note = f'<small>{esc(message["note"])}</small>' if message["note"] else ""
+        parts.append(f'<div class="{classes}" data-seq-message="{number}" style="grid-column:{low + 1}/span {span};'
+                     f'--aa-span:{span};--aa-c:{_BOARD_SOLID[message["tone"]]}"><b>{number}</b>'
+                     f'<span class="aa-seq-sr">{esc(route)}</span>{esc(message["label"])}{note}<i></i></div>')
+    parts.append('</div>')
+    if data.get("caption"):
+        parts.append('<p>' + esc(data["caption"]) + '</p>')
+    parts.append('</figure>')
+    return "".join(parts)
+
+
 # Geometry is illustrative, not proportional to cardinality. The first two
 # relations are inclusive predicates; the other five distinguish RCC-5
 # relations on nonempty sets. A and B keep their roles in every diagram.
@@ -3276,7 +3399,8 @@ def validate_figure(spec):
     validators = {"flow": validate_flow, "axis": validate_axis,
                   "checklist": validate_checklist, "diagram": _validate_diagram_figure,
                   "grid": validate_grid, "panel": _validate_panel,
-                  "set-relation": _validate_set_relation, "card-board": _validate_card_board}
+                  "set-relation": _validate_set_relation, "card-board": _validate_card_board,
+                  "sequence": _validate_sequence}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -3303,6 +3427,11 @@ def figure_template(kind):
         return make_figure("grid", title="Untitled grid", matrix=[[0, 1], [1, 0]],
                            items=[{"value": 0, "char": " ", "color": "#eeeeee"},
                                   {"value": 1, "char": "#", "color": "#27865e"}])
+    if kind == "sequence":
+        return make_figure("sequence", title="Untitled sequence",
+                           actors=[{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
+                           messages=[{"from": "a", "to": "b", "label": "Request"},
+                                     {"from": "b", "to": "a", "label": "Reply", "reply": True}])
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
@@ -3326,7 +3455,8 @@ def figure_html(spec):
     normalized = validate_figure(spec)
     renderers = {"flow": flow_html, "axis": axis_html, "checklist": checklist_html,
                  "diagram": _diagram_figure_html, "grid": grid_html, "panel": _panel_html,
-                 "set-relation": _set_relation_html, "card-board": _card_board_html}
+                 "set-relation": _set_relation_html, "card-board": _card_board_html,
+                 "sequence": _sequence_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 

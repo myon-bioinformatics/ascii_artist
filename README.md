@@ -594,3 +594,6 @@ A sheet of small cards with badges, two-tone captions, a legend and a quick-refe
 table from the same data is the `card-board` kind; see [card boards](docs/card-board.md).
 
 The [evidence reuse](tests/fixtures/evidence-reuse.json) and [snapshot transfer](tests/fixtures/snapshot-transfer.json) examples use explicit branching, directional connectors and side-by-side comparison panels. They are illustrative, not CI or compression evidence.
+
+A ladder diagram of actors and numbered messages (replies, lost messages and
+phase bands) is the `sequence` kind; see [sequence ladders](docs/sequence-ladder.md).
