@@ -921,20 +921,25 @@ def _cell_width(text):
     character followed by VS16 (U+FE0F) is 2; a ZWJ sequence, a skin-tone modifier on its base and a pair of regional
     indicators (a flag) count as one 2-cell glyph; combining, format and other zero-width marks are 0; the rest is
     1, ambiguous-width characters included."""
-    width, last, joined, flag = 0, 0, False, False
+    width, last, joined, flag, emoji = 0, 0, False, False, False
     for ch in text:
         code = ord(ch)
+        category = unicodedata.category(ch)
+        pictograph = category == "So" and (0x2600 <= code <= 0x27BF or 0x1F300 <= code <= 0x1FAFF)
         if ch == "\u200d":
-            joined = last == 2
+            joined = emoji
             continue
         if ch == "\ufe0f":
             width, last = width + (1 if last == 1 else 0), 2 if last else 0
             continue
-        if unicodedata.combining(ch) or unicodedata.category(ch) in ("Mn", "Me", "Cf"):
+        if unicodedata.combining(ch) or category in ("Mn", "Me", "Cf"):
             continue
-        if joined or (0x1F3FB <= code <= 0x1F3FF and last):
+        # Width alone isn't evidence of an emoji sequence: don't hide CJK or Latin text.
+        if (joined and pictograph) or (0x1F3FB <= code <= 0x1F3FF and emoji):
             joined = False
             continue
+        joined = False
+        emoji = pictograph
         if 0x1F1E6 <= code <= 0x1F1FF:
             flag = not flag
             if not flag:

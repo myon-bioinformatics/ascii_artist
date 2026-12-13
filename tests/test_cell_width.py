@@ -23,6 +23,8 @@ KEYCAP = "1\ufe0f\u20e3"
 
 @pytest.mark.parametrize(("text", "cells"), [
     (FRAME, 2), (LOCK, 2), (HEART, 2), (TECHNOLOGIST, 2), (FAMILY, 2), (RAINBOW, 2), (THUMB, 2), (FLAG, 2),
+    ("界\u200dA", 3), (LOCK + "\u200dA", 3), ("界\u200d" + LOCK, 4),
+    ("\U0001F9D1\u200d\u2695\ufe0f", 2),
     (KEYCAP, 2), ("日本", 4), ("e\u0301", 1), ("①─", 2), ("a\u200db", 2), ("\u200d" + LOCK, 2), ("\ufe0f", 0),
     ("\U0001F3FD", 2), ("\U0001F1EF", 2), (FLAG + "\U0001F1EF", 4), ("x\U0001F1EFy", 4), (FRAME + " 見本", 7),
 ])
