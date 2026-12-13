@@ -154,6 +154,17 @@ and a 24-card hub with a UI mock centre, links and long text at 320, 360, 600 an
 below the centre when wide, for the centre first when narrow, for the DOM order
 and for the tag contrast.
 
+## Terminal (text and ANSI)
+
+`figure_text(spec)` writes a grid's cards in reading order: a blank line, the card's
+label (in its tone with `color=True`) and its body indented three spaces below, drawn
+by the body kind's own renderer. A body titled like its card does not repeat the
+title. `col_span`, `row_span` and the column counts only size the HTML grid and carry
+no meaning, so the text leaves them out and stacks the cards. A hub writes its centre
+figure first, indented, then one line per card in the given order:
+`[number] label ✓ — tag (href)`, with the number in the card's tone (the label, when
+there is no number). `✓` stands for `done: true`.
+
 ## 既知の制限
 
 bento と hub の図は `container-type: inline-size` を持つため、内容に合わせた幅になる親の中では本来の幅が 0 になります。#221 で、図を直接の子に持つ親と、図を含む `table` に幅を与えて直しました。ただし、次の置き方では図の幅がまだ 0 になります（手元の Chromium で、320px と 1280px、bento と hub の両方で確認）。

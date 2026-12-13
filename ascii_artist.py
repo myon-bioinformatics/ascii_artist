@@ -108,7 +108,7 @@ SUPPORTED = {
         "Mermaid / DOT / Markdown-outline subset conversion",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
-        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene / flow / axis / panel / diagram / set-relation / ui-mock figures"
+        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene / flow / axis / panel / diagram / set-relation / ui-mock / bento figures"
         " (16, 256 or truecolor; an explicit color=auto is NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
     ],
     "llm_adapter": [
@@ -5571,6 +5571,28 @@ def _ui_mock_text(data, literal, styled, dim):
     return lines + [bl + h * (inner + 2) + br]
 
 
+def _bento_text(data, literal, styled, inner):
+    """grid: the cards in reading order, each its label in its tone with its body indented below. The spans only size
+    the HTML grid and carry no meaning, so they are left out. hub (spec §28): the centre figure first, then the cards
+    one per line as "[number] label ✓ — tag (href)", the number in the card's tone (the label when it has none)."""
+    lines = [literal(data["title"])]
+    if data.get("layout") == "hub":
+        (kind, value), = data["center"].items()
+        lines += [""] + _indent(inner(kind, value, untitled=value["title"] == data["title"])) + [""]
+        for card in data["cards"]:
+            label = literal(card["label"])
+            lines.append((styled("[" + literal(card["number"]) + "]", card["tone"]) + " " + label if card["number"]
+                          else styled(label, card["tone"])) + (" ✓" if card["done"] else "")
+                         + (" — " + literal(card["tag"]) if card["tag"] else "")
+                         + (" (" + literal(card["href"]) + ")" if "href" in card else ""))
+        return lines
+    for card in data["cards"]:
+        lines += ["", styled(literal(card["label"]), card["tone"])]
+        for kind, value in card.get("body", {}).items():
+            lines += _indent(inner(kind, value, untitled=value["title"] == card["label"]))
+    return lines
+
+
 # Kind -> terminal renderer: the text twin of _FIGURE_HTML. Each takes validate_figure's data with literal() and
 # styled(text, tone) and returns lines; plain Unicode, opt-in SGR colour, no markup. A kind named in _TERM_EXTRAS
 # also gets those keyword helpers (strong(text) for bold, paint(text, hex, background) for a direct colour).
@@ -5580,10 +5602,10 @@ _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "t
                 "compare": _compare_text, "bits": _bits_text, "sequence": _sequence_text,
                 "chat-scene": _chat_scene_text, "flow": _flow_text,
                 "axis": _axis_text, "panel": _panel_text, "diagram": _diagram_text,
-                "set-relation": _set_relation_text, "ui-mock": _ui_mock_text}
+                "set-relation": _set_relation_text, "ui-mock": _ui_mock_text, "bento": _bento_text}
 # inner(kind, data) draws a nested, already validated figure with the same helpers (lines, not joined).
 _TERM_EXTRAS = {"terminal": ("strong", "inner"), "grid": ("paint",), "frames": ("inner",), "compare": ("inner",),
-                "chat-scene": ("dim",), "panel": ("inner",), "card-board": ("inner",), "ui-mock": ("dim",)}
+                "chat-scene": ("dim",), "panel": ("inner",), "card-board": ("inner",), "ui-mock": ("dim",), "bento": ("inner",)}
 _TEXT_KINDS = tuple(_FIGURE_ANSI)
 _TEXT_TONE_CODES = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
 # Terminal colour levels (spec §24.3): none writes no SGR; attrs only bold; 16 is figure_text's colour (the codes

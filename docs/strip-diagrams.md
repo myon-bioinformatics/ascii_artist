@@ -84,5 +84,5 @@ HTML arrow shows. A box is a `┌ label` … `└` bracket whose member lines st
 with `┃` at the threshold and `（しきい値 NN%）` after it. Items are indented `◇` lines,
 and return and skip edges follow as `↺` and `↷` lines. With `color=True` each node,
 box, arrow and rail is drawn in its tone; without colour the text is the same. A strip
-inside a card board, a frame or a terminal draws the same way, without
+inside a card board, a frame, a terminal or a bento card draws the same way, without
 repeating its title.
