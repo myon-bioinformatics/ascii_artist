@@ -33,3 +33,12 @@ The grid is one `role="img"` whose `aria-label` is the title, the label and
 not set. Unknown fields raise `ValueError`. The Pages capture lane checks
 [the 22-to-65 frames fixture](../tests/fixtures/growing-icon-frames.json) at 320,
 360, 600 and 1280 px for horizontal overflow.
+
+## Text and ANSI
+
+`figure_text(spec)` writes the title, then the glyphs ten to a row (lit ones are
+the icon, unlit ones are `·`), then a count line: the label and `lit/total`
+(`12体 — 12/23`), or `lit/total` alone. The count says how many are lit, so
+nothing depends on colour, and `color=True` writes the same characters.
+An emoji sequence in the icon (a ZWJ sequence, a flag, a VS16 emoji) stays one glyph; other
+control and format characters are still written as `\uXXXX` escapes.

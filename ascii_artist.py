@@ -5099,10 +5099,16 @@ def _terminal_text(data, literal, styled, strong=lambda value: value):
 
 def _term_literal(value):
     """Authored text for a terminal: Cc, Cf, Cs, Zl and Zp become JSON-style escapes, so it cannot write escape sequences or
-    reorder a line."""
-    return "".join(json.dumps(ch, ensure_ascii=True)[1:-1]
+    reorder a line. The one exception is U+200D (ZWJ) between two graphic characters: it only joins an emoji sequence
+    such as a person with a laptop, never moves the cursor, so the sequence stays one glyph. A ZWJ at an edge or next
+    to a space or another control is still escaped."""
+    def graphic(ch):
+        return unicodedata.category(ch)[0] not in "CZ"
+
+    return "".join(ch if ch == "\u200d" and 0 < i < len(value) - 1 and graphic(value[i - 1]) and graphic(value[i + 1])
+                   else json.dumps(ch, ensure_ascii=True)[1:-1]
                    if unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Zl", "Zp") else ch
-                   for ch in value)
+                   for i, ch in enumerate(value))
 
 
 def _checklist_text(data, literal, styled):
@@ -5160,10 +5166,22 @@ def _card_board_text(data, literal, styled):
     return parts
 
 
+def _icon_array_text(data, literal, styled):
+    """Ten glyphs a row: lit ones are the icon, unlit ones are a middle dot, and the count line always says lit/total,
+    so nothing depends on colour."""
+    icon = literal(data["icon"])
+    cells = [icon] * data["lit"] + ["·"] * (data["total"] - data["lit"])
+    lines = [literal(data["title"])] + ["".join(cells[i:i + 10]) for i in range(0, len(cells), 10)]
+    count = f'{data["lit"]}/{data["total"]}'
+    lines.append(literal(data["label"]) + " — " + count if data["label"] else count)
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
 # Kind -> terminal renderer: the text twin of _FIGURE_HTML. Each takes validate_figure's data with literal() and
 # styled(text, tone) (terminal also strong(text)) and returns lines; plain Unicode, opt-in SGR colour, no markup.
 _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "tree": _tree_text,
-                "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text}
+                "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text,
+                "icon-array": _icon_array_text}
 _TEXT_KINDS = tuple(_FIGURE_ANSI)
 _TEXT_TONE_CODES = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
 # Terminal colour levels (spec §24.3): none writes no SGR; attrs only bold; 16 is figure_text's colour (the codes
@@ -5208,8 +5226,8 @@ def _figure_text_error():
 
 
 def figure_text(spec, *, color=False):
-    """Render a grid as text, or a checklist, card board, tree, prompt, algorithm or terminal as text or opt-in ANSI
-    SGR: the terminal twin of figure_html for the same figure."""
+    """Render a grid as text, or a checklist, card board, tree, prompt, algorithm, terminal or icon array as text or
+    opt-in ANSI SGR: the terminal twin of figure_html for the same figure."""
     if type(color) is not bool:
         raise TypeError("color must be a boolean")
     figure = validate_figure(spec)
@@ -5259,6 +5277,8 @@ def _term_env(color, color_depth, env=None, stream=None):
             return "none"
     if color_depth != "auto":
         return color_depth
+    if color != "auto":
+        return "16"          # always: main's 16 colours; the environment's depth is read for auto only
     if env.get("COLORTERM", "").lower() in ("truecolor", "24bit"):
         return "truecolor"
     return "256" if "256color" in env.get("TERM", "") else "16"
@@ -5266,6 +5286,15 @@ def _term_env(color, color_depth, env=None, stream=None):
 
 def _check_render_options(target, width, color, color_depth, charset, theme, ambiguous, embed_source, env, stream):
     """Validate figure_render's target and options without rendering; returns the checked (target, color)."""
+
+
+def figure_render(spec, target="html", *, width=None, color=None, color_depth="auto", charset="auto",
+                  theme="dark", ambiguous="narrow", embed_source=False, env=None, stream=None):
+    """Render a figure to one of FIGURE_TARGETS: html is figure_html; text is figure_text; ansi draws the same
+    _FIGURE_ANSI renderers. Without color, ansi is what figure_render always gave: 16-colour SGR (color_depth picks
+    another level), whatever the environment, and a kind with no ansi renderer raises figure_text's error. Only an
+    explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the stream's TTY through _term_env. color="always" skips the
+    environment checks and is 16 colours unless color_depth names another level; color="never" is the plain text. Terminal output passes through _term_clean."""
     target = _axis_choice(target, FIGURE_TARGETS, "figure target")
     if color is not None:
         color = _axis_choice(color, _RENDER_COLORS, "color")
@@ -5292,8 +5321,8 @@ def figure_render(spec, target="html", *, width=None, color=None, color_depth="a
     """Render a figure to one of FIGURE_TARGETS: html is figure_html; text is figure_text; ansi draws the same
     _FIGURE_ANSI renderers. Without color, ansi is what figure_render always gave: 16-colour SGR (color_depth picks
     another level), whatever the environment, and a kind with no ansi renderer raises figure_text's error. Only an
-    explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the stream's TTY (and "always" reads COLORTERM and TERM
-    for the depth) through _term_env; color="never" is the plain text. Terminal output passes through _term_clean."""
+    explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the stream's TTY through _term_env. color="always" skips the
+    environment checks and is 16 colours unless color_depth names another level; color="never" is the plain text. Terminal output passes through _term_clean."""
     target, color = _check_render_options(target, width, color, color_depth, charset, theme, ambiguous,
                                           embed_source, env, stream)
     if target == "html":
@@ -5558,6 +5587,43 @@ def _cli_figure_bytes(path):
         return handle.read(AXIS_MAX_INPUT + 1)
 
 
+def _cli_figure(args: argparse.Namespace) -> str:
+    terminal = {name: value for name, value in (("color", args.color), ("color_depth", args.color_depth),
+                                                ("theme", args.theme)) if value is not None}
+    if terminal and args.to != "ansi":
+        raise ValueError("--color, --color-depth and --theme apply to --format ansi only")
+    try:
+        spec = parse_figure(_cli_figure_bytes(args.input), input_format=args.input_format)
+    except RuntimeError as exc:  # no TOON codec beside the script: a usage problem, not unreadable input
+        raise ValueError(str(exc)) from exc
+    if args.to == "html":
+        return figure_html(spec)
+    if args.to == "markdown":
+        return figure_markdown(spec)
+    if args.to == "json":
+        return json.dumps(spec, ensure_ascii=False, indent=2, allow_nan=False)
+    if args.to == "text":
+        return figure_render(spec, "text")
+    if terminal.get("color") != "never" and spec["kind"] not in _FIGURE_ANSI:
+        # The CLI names the missing renderer (spec §23) whatever the environment; figure_render keeps main's error.
+        raise ValueError(f"figure kind {spec['kind']!r} has no ansi renderer")
+    if "color" not in terminal:
+        # Without --color the CLI keeps its earlier bytes: SGR always, 16 colours.
+        terminal = {"color": "always", "color_depth": "16", **terminal}
+    return figure_render(spec, "ansi", **terminal)
+
+
+def _enable_windows_vt(text, stream, name=None, system=None):
+    """Turn on the Windows console's escape handling (os.system("")) before SGR reaches a console."""
+    if (os.name if name is None else name) != "nt" or "\x1b[" not in text:
+        return False
+    isatty = getattr(stream, "isatty", None)
+    if not callable(isatty) or not isatty():
+        return False
+    (os.system if system is None else system)("")
+    return True
+
+
 def _cli_axis(path: str) -> str:
     return axis_html(parse_axis_json(_cli_figure_bytes(path)))
 
@@ -5684,7 +5750,17 @@ def _cli_parser() -> argparse.ArgumentParser:
     figure = commands.add_parser("figure", help="render a typed JSON figure", allow_abbrev=False)
     figure.add_argument("input", nargs="?", default="-", metavar="FILE",
                         help="JSON source, - reads stdin; cache files are paths")
-    figure.add_argument("--to", choices=("html", "json", "markdown", "text", "ansi"), default="html")
+    target = figure.add_mutually_exclusive_group()
+    target.add_argument("--format", dest="to", choices=("html", "ansi", "text", "json", "markdown"), default="html",
+                        help="output format (default: %(default)s); --to is an alias")
+    target.add_argument("--to", dest="to", choices=("html", "ansi", "text", "json", "markdown"), default="html",
+                        help=argparse.SUPPRESS)
+    figure.add_argument("--input-format", choices=FIGURE_INPUT_FORMATS, default="json",
+                        help="source format (default: %(default)s); toon needs the vendored codec")
+    figure.add_argument("--color", choices=("auto", "always", "never"),
+                        help="ansi only; auto reads NO_COLOR, FORCE_COLOR, TERM and the TTY (default: always, 16 colours)")
+    figure.add_argument("--color-depth", choices=_RENDER_COLOR_DEPTHS, help="ansi only (default: auto)")
+    figure.add_argument("--theme", choices=_RENDER_THEMES, help="ansi only (default: dark)")
     comparison = commands.add_parser("figure-diff", help="compare two card figure snapshots", allow_abbrev=False)
     comparison.add_argument("before", metavar="BEFORE")
     comparison.add_argument("after", metavar="AFTER")
@@ -5723,15 +5799,8 @@ def main(argv: Iterable[str] | None = None) -> int:
         elif args.command == "figure-template":
             text = json.dumps(figure_template(args.kind), ensure_ascii=False, indent=2)
         elif args.command == "figure":
-            spec = parse_figure_json(_cli_figure_bytes(args.input))
-            if args.to == "html":
-                text = figure_html(spec)
-            elif args.to == "markdown":
-                text = figure_markdown(spec)
-            elif args.to in ("text", "ansi"):
-                text = figure_text(spec, color=args.to == "ansi")
-            else:
-                text = json.dumps(spec, ensure_ascii=False, indent=2, allow_nan=False)
+            text = _cli_figure(args)
+            _enable_windows_vt(text, sys.stdout)
         elif args.command == "figure-diff":
             if args.before == args.after == "-":
                 raise ValueError("only one comparison input can be stdin")

@@ -82,8 +82,9 @@ checklist:
 ホストは既存の TOON デコーダと RenderMarket で図のエンベロープに変換する。
 同じ検証済み図を `figure_html(spec)`、`figure_text(spec)`、
 `figure_text(spec, color=True)` に渡せる。JSON なら既存の
-`figure --to html|text|ansi` を使う。ANSI は明示選択時だけ固定 SGR を
-出力する。テキストには色なしでも状態記号、項目名、注記、リンク、
+`figure --format html|text|ansi`（`--to` は別名）を使う。TOON なら
+`--input-format toon` を足す。ANSI は明示選択時だけ固定 SGR を
+出力する。`--color auto` を付けると NO_COLOR・FORCE_COLOR・TERM・TTY に従う。テキストには色なしでも状態記号、項目名、注記、リンク、
 進捗数が残る。HTML は既存のチェックリストに標準の progress を
 追加するだけで、スクリプト・外部依存を要求しない。
 表示上の完了数は与えられた状態の集計であり、CI の成功を推定しない。
