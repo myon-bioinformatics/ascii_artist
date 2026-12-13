@@ -132,8 +132,8 @@
     "text": "059e5912c60ae0939c6da5cb3693e262420d3b2ed7dded1c02cb2b3a7d0f2493"
   },
   "template:axis": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "cd46c434de2e32a07de04acd88c33cb703faeb57124672185e4fa8f8420b3106",
+    "text": "cd46c434de2e32a07de04acd88c33cb703faeb57124672185e4fa8f8420b3106"
   },
   "template:bento": {
     "ansi": "ValueError",
@@ -180,8 +180,8 @@
     "text": "6e7dee6459e75bfb1e7ae916f8df04aa7f068c9ed652be89515880a2202e0e08"
   },
   "template:panel": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "60cd999b12d01a737285fb1c47627b3811364a3f0a2dc1d29b90c8781c4d6d0e",
+    "text": "d8c0443b546abca46f7af5a123a49473341e4e9413974e199234147ab0e5e683"
   },
   "template:prompt": {
     "ansi": "97b563d03a7284e5e85c0296385a5140049ce100271ee3befe39b9ac9a8c04ba",
