@@ -1,0 +1,210 @@
+{
+  "fixture:advisor-session-terminal.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:advisor-setup-prompt.json": {
+    "ansi": "61c5298755d75acf10a5b2f6afab2ac3ea86c7af7847f54dead35805fc669b7a",
+    "text": "b1560e25415a0665210f22a4b46444a7bab3da09c09c4bb6b1cc1e975788ed92"
+  },
+  "fixture:agent-pattern-board.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:arp-four-party-sequence.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:batch-comparison.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:branch-diagram.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:chat-scene-dim-others.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:compact-roles.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:context-compaction-frames.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:drawn-vs-picked-compare.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:evidence-reuse.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:figure-binary-layout.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:figure-checklist.json": {
+    "ansi": "8880002a897718b6a2ee22a4a83e7cf438347e16ee1ac4d4d71c8dfe4f76202a",
+    "text": "6efb7e57e0fc26beaf33b42b205c675935a5a0a939dae9f215c12b4b0f59b6b7"
+  },
+  "fixture:figure-ci-comparison.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:figure-ci-pytest-path.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:figure-ci-recovery.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:figure-ci-responsibility.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:grouped-diagram.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:growing-icon-frames.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:handoff-lines.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:lifecycle-diagram.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:model-roles-tree.json": {
+    "ansi": "c1b01e1c437f5b1e600e97a03e35b6bf5d16abc96f0b9ede48eac4d20bf68922",
+    "text": "54755a62ec1598df6830875ebb03dbae1b4b0cf99fb223da296aeba5e5379e65"
+  },
+  "fixture:mutation-comparison.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:parallel-lanes.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:permission-check-ui-mock.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:probe-run-glyph-grid.json": {
+    "ansi": "ValueError",
+    "text": "4979388a921da133482822c46a4044cedf527ff52d67dbbdcd805a22c49db40d"
+  },
+  "fixture:propose-probe-compose-algorithm.json": {
+    "ansi": "588fe361922dda54a72a21efb40962f8048184c50ca6246f37ca4df1f3d4ce38",
+    "text": "c27b1d965a585888cda0a024ca58d1850d54ce3f9317d876fb78c5ba168cc2f7"
+  },
+  "fixture:responsive-bento-grid.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:snapshot-transfer.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:strip-extras.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:subnet-mask-bits.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "fixture:toolchain-hub-bento.json": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "template:algorithm": {
+    "ansi": "059e5912c60ae0939c6da5cb3693e262420d3b2ed7dded1c02cb2b3a7d0f2493",
+    "text": "059e5912c60ae0939c6da5cb3693e262420d3b2ed7dded1c02cb2b3a7d0f2493"
+  },
+  "template:axis": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "template:bento": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "template:bits": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "template:card-board": {
+    "ansi": "7dc19626f150c9867f41c789920c2756ba22be9913ce1d155c5d810903b7600f",
+    "text": "7dc19626f150c9867f41c789920c2756ba22be9913ce1d155c5d810903b7600f"
+  },
+  "template:chat-scene": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "template:checklist": {
+    "ansi": "1498952f880d11d69e312578f4f694f629ab3001d7f6ee288f4ed188d88edef2",
+    "text": "1498952f880d11d69e312578f4f694f629ab3001d7f6ee288f4ed188d88edef2"
+  },
+  "template:compare": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "template:diagram": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "template:flow": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "template:frames": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "template:grid": {
+    "ansi": "ValueError",
+    "text": "c12a8fbca25d6092d5d5e4c9df96ee5614c856e4b34f5d2fe46c9572c78157fc"
+  },
+  "template:icon-array": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "template:panel": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "template:prompt": {
+    "ansi": "97b563d03a7284e5e85c0296385a5140049ce100271ee3befe39b9ac9a8c04ba",
+    "text": "97b563d03a7284e5e85c0296385a5140049ce100271ee3befe39b9ac9a8c04ba"
+  },
+  "template:sequence": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "template:set-relation": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  },
+  "template:terminal": {
+    "ansi": "b2028b42a2f0643eb048be99bb0d222490626282405a90245369c7017e28528f",
+    "text": "b2028b42a2f0643eb048be99bb0d222490626282405a90245369c7017e28528f"
+  },
+  "template:tree": {
+    "ansi": "0cc796c3a0ed5a9843435ad154b278add345d3fa8b032c1771ff3ddef7a9a0db",
+    "text": "0cc796c3a0ed5a9843435ad154b278add345d3fa8b032c1771ff3ddef7a9a0db"
+  },
+  "template:ui-mock": {
+    "ansi": "ValueError",
+    "text": "ValueError"
+  }
+}

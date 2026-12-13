@@ -28,8 +28,8 @@ def test_text_and_ansi_targets_wrap_figure_text():
     for kind in TEXT_KINDS:
         spec = aa.figure_template(kind)
         assert aa.figure_render(spec, "text") == aa.figure_text(spec), kind
-        assert aa.figure_render(spec, "ansi", env={}) == aa.figure_text(spec), kind        # auto, no TTY
-        assert aa.figure_render(spec, "ansi", color="always", env={}) == aa.figure_text(spec, color=True), kind
+        assert aa.figure_render(spec, "ansi") == aa.figure_text(spec, color=True), kind
+        assert aa.figure_render(spec, "ansi", color="always") == aa.figure_text(spec, color=True), kind
         assert aa.figure_render(spec, "ansi", color="never") == aa.figure_text(spec), kind
         assert aa.figure_render(spec, "text", color="never") == aa.figure_text(spec), kind
 
@@ -38,15 +38,13 @@ def test_grid_text_is_grid_text_and_grid_ansi_keeps_figure_texts_error():
     spec = aa.figure_template("grid")
     assert aa.figure_render(spec, "text") == aa.grid_text(aa.validate_figure(spec)["data"])
     assert aa.figure_render(spec, "ansi", color="never") == aa.figure_render(spec, "text")
-    with pytest.raises(ValueError, match="figure kind 'grid' has no ansi renderer"):
-        aa.figure_render(spec, "ansi", color="always")
-
-
-def test_kinds_without_a_text_twin_keep_their_errors():
-    with pytest.raises(ValueError, match="figure kind 'flow' has no ansi renderer"):
-        aa.figure_render(aa.figure_template("flow"), "ansi", color="always")
     with pytest.raises(ValueError, match="figure text requires"):
-        aa.figure_render(aa.figure_template("flow"), "ansi", color="never")
+        aa.figure_render(spec, "ansi")
+
+
+def test_kinds_without_a_text_twin_keep_figure_texts_error():
+    with pytest.raises(ValueError, match="figure text requires"):
+        aa.figure_render(aa.figure_template("flow"), "ansi")
 
 
 @pytest.mark.parametrize("kwargs, message", [

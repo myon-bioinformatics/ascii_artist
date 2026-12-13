@@ -102,18 +102,18 @@ def test_16_is_figure_texts_colour_and_256_truecolor_use_the_theme():
 
 
 def test_attrs_keeps_bold_and_drops_colour():
-    out = aa.figure_ansi(terminal(), env={"NO_COLOR": "1"}, stream=TTY)
+    out = aa.figure_ansi(terminal(), color="auto", env={"NO_COLOR": "1"}, stream=TTY)
     assert "\x1b[1mbold\x1b[22m" in out
     assert not re.search(r"\x1b\[(3|9)\d", out)
-    assert aa.figure_ansi(tree(), env={"NO_COLOR": "1"}, stream=TTY) == aa.figure_text(tree())
+    assert aa.figure_ansi(tree(), color="auto", env={"NO_COLOR": "1"}, stream=TTY) == aa.figure_text(tree())
 
 
 def test_auto_follows_the_injected_environment():
     spec = tree()
-    assert aa.figure_ansi(spec, env={}, stream=PIPE) == aa.figure_text(spec)
-    assert aa.figure_ansi(spec, env={"FORCE_COLOR": "1"}, stream=PIPE) == aa.figure_text(spec, color=True)
+    assert aa.figure_ansi(spec, color="auto", env={}, stream=PIPE) == aa.figure_text(spec)
+    assert aa.figure_ansi(spec, color="auto", env={"FORCE_COLOR": "1"}, stream=PIPE) == aa.figure_text(spec, color=True)
     data = {"title": "P", "nodes": [{"label": "R", "tag": "t", "tone": "info"}]}
-    assert aa.render_figure("tree", data, "ansi", env={}, stream=TTY) == aa.figure_text(
+    assert aa.render_figure("tree", data, "ansi", color="auto", env={}, stream=TTY) == aa.figure_text(
         aa.make_figure("tree", **data), color=True)
 
 
