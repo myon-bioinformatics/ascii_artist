@@ -164,3 +164,31 @@ def test_enable_windows_vt_defaults_use_os(monkeypatch):
     monkeypatch.setattr(aa.os, "system", calls.append)
     assert aa._enable_windows_vt("\x1b[0m", _Stream(True)) is True
     assert calls == [""]
+
+
+@pytest.fixture
+def toned(tmp_path):
+    spec = aa.make_figure("tree", title="Plan", nodes=[{"label": "root", "tag": "hot", "tone": "danger"}])
+    path = tmp_path / "toned.json"
+    path.write_text(json.dumps(spec), encoding="utf-8")
+    return str(path), spec
+
+
+@pytest.mark.parametrize("option", ([], ["--color", "always"]))
+def test_cli_always_is_16_colours_under_truecolor_and_256color(run, toned, monkeypatch, option):
+    path, spec = toned
+    monkeypatch.setenv("COLORTERM", "truecolor")
+    monkeypatch.setenv("TERM", "xterm-256color")
+    rc, out, _ = run(["figure", path, "--format", "ansi", *option])
+    assert (rc, out) == (0, aa.figure_text(spec, color=True) + "\n", )[:2]
+    assert "\x1b[31m" in out and "\x1b[38;" not in out
+
+
+@pytest.mark.parametrize("option, marker", ((["--color", "always", "--color-depth", "truecolor"], "\x1b[38;2;"),
+                                            (["--color", "always", "--color-depth", "256"], "\x1b[38;5;"),
+                                            (["--color-depth", "256"], "\x1b[38;5;")))
+def test_cli_explicit_depth_is_respected_with_always(run, toned, monkeypatch, option, marker):
+    path, _ = toned
+    monkeypatch.setenv("COLORTERM", "truecolor")
+    rc, out, _ = run(["figure", path, "--format", "ansi", *option])
+    assert rc == 0 and marker in out
