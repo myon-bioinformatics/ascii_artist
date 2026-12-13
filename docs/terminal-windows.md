@@ -1,0 +1,55 @@
+# Terminal windows
+
+`terminal` is a typed figure kind (`ascii-artist-figure/1`) that draws a terminal
+window: a title bar with three decorative dots, an optional `$` command, one
+figure as the output, a log, a status line and a legend. The window always uses
+**fixed dark colours** (text `#d6dbe6` on `#0f1420`, 13:1), whatever the page
+theme. Inside it the shared tones are swapped for lighter twins so that a nested
+tree, sequence, strip or checklist keeps its contrast. Times are data: nothing
+ticks, types or blinks, and there is no script, animation or transition. Like
+every kind in `FIGURE_KINDS`, it works as an `ascii-figure` envelope and as a
+`toon` fence named `terminal`. It is also a [still frames](still-frames.md) body.
+
+~~~toon
+terminal:
+  title: ~/app · zsh
+  command: claude --model sonnet --advisor opus
+  body:
+    diagram:
+      layout: strip
+      nodes[3]{id,label,tone,shape,value,threshold,display}:
+        f,which file,warning,meter,64,75,0.64 split
+        t,which tool,success,meter,81,75,0.81 sharp
+        r,retry or stop,success,meter,98,75,0.98 sharp
+      rows[1]:
+        - [3]: f,t,r
+  log[3]{time,actor,text,tone}:
+    "23:49:02",search,mapped 4 modules,info
+    "23:49:04",jev,retry or stop → stop + ask,success
+    "23:49:06",opus,same error x2 · advice sent,accent
+  status[3]{key,value,tone}:
+    subagents,[3/3],info
+    opus,[on call],accent
+    jev,[1647 forks],success
+~~~
+
+## Fields
+
+| Field | Meaning |
+| --- | --- |
+| `title` | Required; shown in the title bar. |
+| `command` | Optional one-line command after a `$` prompt. |
+| `body` | Optional object with exactly one of `diagram` (strip layout only, so meters with `threshold` and `display` work), `tree`, `sequence` or `checklist`. It takes the window title, kept for screen readers only. |
+| `log` | 0 to 40 lines of `time` (a string of up to 16 characters), `actor` (up to 24), `text` and optional `tone`. |
+| `status` | 0 to 8 `key`/`value` pairs with an optional `tone`. |
+| `legend` | 0 to 8 entries of `key`, `label`, `tone` and `mark` (1 or 2 characters), as in a card board. |
+| `caption` | Optional muted line at the bottom of the window. |
+
+Tones are `neutral` (default), `accent`, `info`, `success`, `warning` and `danger`;
+each one is at least 4.5:1 on the dark background. The log is a three-column grid
+(time, actor, text). In a narrow window the text goes under the actor. An empty
+cells that contain `:` (such as times) need double quotes in
+TOON. An empty TOON cell means the field is not set. Unknown fields raise `ValueError`. The Pages
+capture lane checks [the advisor session fixture](../tests/fixtures/advisor-session-terminal.json)
+and a window with a tree body and long text at 320, 360, 600 and 1280 px, in both
+themes, for horizontal overflow and for the fixed colours.

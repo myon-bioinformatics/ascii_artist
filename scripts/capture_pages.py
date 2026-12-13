@@ -1339,6 +1339,44 @@ def assert_prompt_block(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_terminal_window(page):
+    """The terminal stays dark in both themes, fits 320 px and stacks log text under the actor when narrow."""
+    tree = {"nodes": [{"tag": "Sonnet", "tone": "danger", "label": "main", "children": [{"label": "Haiku"}]}]}
+    fragment = (art.figure_html(art.parse_figure_json((FIXTURES / "advisor-session-terminal.json").read_bytes()))
+                + art.figure_html(art.make_figure("terminal", title="長い", command="x" * 200, body={"tree": tree},
+                                                  log=[{"time": "23:59:59.999", "actor": "a-very-long-actor-name-x",
+                                                        "text": "長い本文" * 30, "tone": "danger"}])))
+
+    tones = ("neutral", "accent", "info", "success", "warning", "danger")
+    fragment += art.figure_html(art.make_figure("terminal", title="番号", body={"sequence": {
+        "actors": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
+        "messages": [{"from": "a", "to": "b", "label": t, "tone": t} for t in tones]}}))
+
+    def check(width):
+        badges = page.evaluate("""(() => {
+          const lum = c => { const [r, g, b] = c.match(/[0-9.]+/g).slice(0, 3).map(Number)
+            .map(x => x / 255).map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+          return [...document.querySelectorAll('.aa-term .aa-seq-msg b')].map(el => {
+            const s = getComputedStyle(el); const hi = Math.max(lum(s.color), lum(s.backgroundColor));
+            const lo = Math.min(lum(s.color), lum(s.backgroundColor));
+            return [s.color, s.backgroundColor, Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100]; });
+        })()""")
+        assert len(badges) == 6 and all(ratio >= 4.5 for _, _, ratio in badges), (width, badges)
+        colours = page.evaluate("[...document.querySelectorAll('.aa-term')].map(el => {"
+                                " const s = getComputedStyle(el); return [s.backgroundColor, s.color]; })")
+        assert colours == [["rgb(15, 20, 32)", "rgb(214, 219, 230)"]] * 3, (width, colours)
+        tag = page.evaluate("getComputedStyle(document.querySelector('.aa-term .aa-tree-tag')).color")
+        assert tag == "rgb(240, 122, 122)", (width, tag)
+        time, text = (page.locator(".aa-term-log li").first.locator(sel).bounding_box() for sel in ("time", "span"))
+        if width == 320:
+            assert text["y"] >= time["y"] + time["height"] - 1, (width, time, text)
+        elif width == 1280:
+            assert abs(text["y"] - time["y"]) < 2 and text["x"] > time["x"], (width, time, text)
+
+    assert_static_fits(page, fragment, check)
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1556,6 +1594,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_compare_sides(page)
                 assert_role_tree(page)
                 assert_prompt_block(page)
+                assert_terminal_window(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):

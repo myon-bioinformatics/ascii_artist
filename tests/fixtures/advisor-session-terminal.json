@@ -1,0 +1,87 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "terminal",
+  "data": {
+    "title": "~/app · zsh",
+    "command": "claude --model sonnet --advisor opus",
+    "body": {
+      "diagram": {
+        "layout": "strip",
+        "nodes": [
+          {
+            "id": "f",
+            "label": "which file",
+            "tone": "warning",
+            "shape": "meter",
+            "value": 64,
+            "threshold": 75,
+            "display": "0.64 split"
+          },
+          {
+            "id": "t",
+            "label": "which tool",
+            "tone": "success",
+            "shape": "meter",
+            "value": 81,
+            "threshold": 75,
+            "display": "0.81 sharp"
+          },
+          {
+            "id": "r",
+            "label": "retry or stop",
+            "tone": "success",
+            "shape": "meter",
+            "value": 98,
+            "threshold": 75,
+            "display": "0.98 sharp"
+          }
+        ],
+        "rows": [
+          [
+            "f",
+            "t",
+            "r"
+          ]
+        ]
+      }
+    },
+    "log": [
+      {
+        "time": "23:49:02",
+        "actor": "search",
+        "text": "mapped 4 modules",
+        "tone": "info"
+      },
+      {
+        "time": "23:49:04",
+        "actor": "jev",
+        "text": "retry or stop → stop + ask",
+        "tone": "success"
+      },
+      {
+        "time": "23:49:06",
+        "actor": "opus",
+        "text": "same error x2 · advice sent",
+        "tone": "accent"
+      }
+    ],
+    "status": [
+      {
+        "key": "subagents",
+        "value": "[3/3]",
+        "tone": "info"
+      },
+      {
+        "key": "opus",
+        "value": "[on call]",
+        "tone": "accent"
+      },
+      {
+        "key": "jev",
+        "value": "[1647 forks]",
+        "tone": "success"
+      }
+    ],
+    "caption": "投稿の画面を書き起こした説明用の値で、計測値ではない。"
+  }
+}
