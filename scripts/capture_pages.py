@@ -1436,6 +1436,31 @@ def assert_algorithm_frame(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_card_board_groups(page):
+    """Group headings span the whole grid row, each group starts a new row, and long labels fit 320 px."""
+    sizes = (3, 4, 3, 4, 2)
+    cards, groups, start = [], [], 0
+    for index, size in enumerate(sizes, 1):
+        ids = [f"t{start + i}" for i in range(size)]
+        start += size
+        cards += [{"id": i, "title": "道具 " + i, "lines": [{"text": "一行の説明" * (8 if i == "t4" else 1)}],
+                   "href": "https://example.com/" + i} for i in ids]
+        groups.append({"label": f"[0{index}] " + ("とても長い区分の名前" * 4 if index == 3 else "区分"), "ids": ids})
+    fragment = art.figure_html(art.make_figure("card-board", title="区分付きの目録", numbered=True,
+                                               columns=4, cards=cards, groups=groups))
+
+    def check(width):
+        grid = page.locator(".aa-board-grid").bounding_box()
+        heads = [page.locator(".aa-board-group").nth(i).bounding_box() for i in range(5)]
+        assert all(abs(h["width"] - grid["width"]) < 1 for h in heads), (width, grid, heads)
+        firsts = [page.locator(f'[data-board-card="t{n}"]').bounding_box() for n in (0, 3, 7, 10, 14)]
+        assert all(abs(f["x"] - grid["x"]) < 1 and f["y"] >= h["y"] + h["height"] - 1
+                   for f, h in zip(firsts, heads)), (width, firsts, heads)
+        assert page.evaluate("document.querySelectorAll('.aa-board-group > h5').length") == 5, width
+
+    assert_static_fits(page, fragment, check)
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1656,6 +1681,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_terminal_window(page)
                 assert_terminal_frames(page)
                 assert_algorithm_frame(page)
+                assert_card_board_groups(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):
