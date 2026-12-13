@@ -590,4 +590,7 @@ and compact icon-led cards, see [grouped card diagrams](docs/grouped-diagrams.md
 For a small left-to-right flow with decision, barrier and meter nodes, and listed
 return/skip edges, use `layout="strip"`; see [strip diagrams](docs/strip-diagrams.md).
 
+A sheet of small cards with badges, two-tone captions, a legend and a quick-reference
+table from the same data is the `card-board` kind; see [card boards](docs/card-board.md).
+
 The [evidence reuse](tests/fixtures/evidence-reuse.json) and [snapshot transfer](tests/fixtures/snapshot-transfer.json) examples use explicit branching, directional connectors and side-by-side comparison panels. They are illustrative, not CI or compression evidence.
