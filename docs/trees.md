@@ -48,8 +48,8 @@ Each node has:
 | `icon` | Optional decorative glyph (one or two characters, hidden from screen readers). |
 | `children` | Optional list of nodes; the tree is at most 6 levels deep and 128 nodes in total. |
 
-The list is `role="tree"` with `treeitem` and `group` roles; a node with
-children is marked `aria-expanded="true"` because it never folds. An empty TOON
+The output is a nested HTML list, not an interactive tree widget. List semantics
+remain explicit when CSS hides the default bullet markers. An empty TOON
 cell (or an empty `children` list) means the field is not set. Unknown fields raise
 `ValueError`. The Pages capture lane checks
 [the role tree fixture](../tests/fixtures/model-roles-tree.json) and a six-level

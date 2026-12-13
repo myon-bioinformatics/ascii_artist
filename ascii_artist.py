@@ -3892,9 +3892,8 @@ def _tree_items_html(nodes):
         if "note" in node:
             row.append('<small class="aa-tree-note">' + esc(node["note"]) + '</small>')
         kids = node.get("children")
-        out.append('<li role="treeitem"' + (' aria-expanded="true"' if kids else '')
-                   + '><span class="aa-tree-row">' + " ".join(row) + '</span>'
-                   + ('<ul role="group">' + _tree_items_html(kids) + '</ul>' if kids else '') + '</li>')
+        out.append('<li><span class="aa-tree-row">' + " ".join(row) + '</span>'
+                   + ('<ul role="list">' + _tree_items_html(kids) + '</ul>' if kids else '') + '</li>')
     return "".join(out)
 
 
@@ -3903,7 +3902,7 @@ def _tree_html(spec):
     data = _validate_tree(spec)
     esc = html.escape
     parts = ['<figure class="aa-tree"><style>' + _TREE_CSS + '</style><figcaption>' + esc(data["title"])
-             + '</figcaption><ul role="tree" aria-label="' + esc(data["title"], quote=True) + '">'
+             + '</figcaption><ul role="list" aria-label="' + esc(data["title"], quote=True) + '">'
              + _tree_items_html(data["nodes"]) + '</ul>']
     if data.get("caption"):
         parts.append('<p>' + esc(data["caption"]) + '</p>')

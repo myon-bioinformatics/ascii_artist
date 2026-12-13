@@ -28,15 +28,17 @@ class TreeTests(unittest.TestCase):
     def test_fixture_renders_nested_tree(self):
         fragment = aa.figure_html(fixture_spec())
         self.assertTrue(fragment.startswith('<figure class="aa-tree"><style>'))
-        self.assertIn('<ul role="tree" aria-label="役割の木（投稿の主張）">', fragment)
-        self.assertEqual(fragment.count('role="treeitem"'), 6)
-        self.assertEqual(fragment.count('<ul role="group">'), 1)
-        self.assertIn('<li role="treeitem" aria-expanded="true"><span class="aa-tree-row">'
+        self.assertIn('<ul role="list" aria-label="役割の木（投稿の主張）">', fragment)
+        self.assertEqual(fragment.count('<li>'), 6)
+        for interactive in ('role="tree"', 'role="treeitem"', 'aria-expanded=', 'tabindex='):
+            self.assertNotIn(interactive, fragment)
+        self.assertEqual(fragment.count('<ul role="list">'), 1)
+        self.assertIn('<li><span class="aa-tree-row">'
                       '<span class="aa-tree-tag" style="--aa-c:#c44747">Sonnet</span> '
                       '<span class="aa-tree-label">メインのセッション</span> '
-                      '<small class="aa-tree-note">コードを書く</small></span><ul role="group">', fragment)
+                      '<small class="aa-tree-note">コードを書く</small></span><ul role="list">', fragment)
         self.assertEqual(fragment.count('style="--aa-c:#318ca8">Haiku</span>'), 3)
-        self.assertIn('<li role="treeitem"><span class="aa-tree-row"><span class="aa-tree-tag" '
+        self.assertIn('<li><span class="aa-tree-row"><span class="aa-tree-tag" '
                       'style="--aa-c:#27865e">JEV</span> <span class="aa-tree-label">分岐の振り分け</span></span></li>',
                       fragment)
         self.assertTrue(fragment.endswith('</ul><p>投稿の主張をそのまま木にしたもので、ドキュメントでの確認は別。</p></figure>'))
@@ -51,7 +53,7 @@ class TreeTests(unittest.TestCase):
         self.assertEqual(aa.figure_fence_html(body), page)
         self.assertEqual(aa.validate_figure(copy.deepcopy(spec)), spec)
         template = aa.figure_html(aa.figure_template("tree"))
-        self.assertIn('<span class="aa-tree-label">Root</span></span><ul role="group"><li role="treeitem">', template)
+        self.assertIn('<span class="aa-tree-label">Root</span></span><ul role="list"><li>', template)
         self.assertIsNone(MOTION.search(template))
 
     def test_file_tree_icons_defaults_and_limits(self):
@@ -63,11 +65,11 @@ class TreeTests(unittest.TestCase):
         fragment = aa.figure_html(tree(nodes))
         self.assertIn('<span class="aa-tree-icon" aria-hidden="true">📁</span> '
                       '<span class="aa-tree-tag" style="--aa-c:#617083">dir</span>', fragment)
-        self.assertIn('<li role="treeitem"><span class="aa-tree-row"><span class="aa-tree-label">plain</span>', fragment)
+        self.assertIn('<li><span class="aa-tree-row"><span class="aa-tree-label">plain</span>', fragment)
         self.assertNotIn("<p>", fragment)
-        self.assertEqual(aa.figure_html(tree(chain(6))).count('<ul role="group">'), 5)
+        self.assertEqual(aa.figure_html(tree(chain(6))).count('<ul role="list">'), 5)
         wide = [{"label": "r", "children": [{"label": str(i)} for i in range(127)]}]
-        self.assertEqual(aa.figure_html(tree(wide)).count('role="treeitem"'), 128)
+        self.assertEqual(aa.figure_html(tree(wide)).count('<li>'), 128)
 
     def test_text_is_escaped(self):
         bad = "<img src=x onerror=alert(1)>"
