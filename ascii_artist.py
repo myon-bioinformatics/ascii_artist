@@ -5032,8 +5032,12 @@ def _terminal_text(data, literal, styled, strong=lambda value: value):
     lines = ["┌─ " + literal(data["title"])]
     if data.get("tabs"):
         # The active tab keeps a text marker ([*label*]) that does not depend on colour; ANSI also bolds it.
-        lines.append(" ".join("[*" + strong(literal(tab["label"])) + "*]" if tab["active"]
-                              else "[" + literal(tab["label"]) + "]" for tab in data["tabs"]))
+        # Labels escape the row's own markers (\ [ ] *) before literal() runs, so a label cannot
+        # imitate a marker and a backslash already in a label differs from literal()'s \uXXXX.
+        labels = [literal("".join("\\" + ch if ch in "\\[]*" else ch for ch in tab["label"]))
+                  for tab in data["tabs"]]
+        lines.append(" ".join("[*" + strong(label) + "*]" if tab["active"] else "[" + label + "]"
+                              for tab, label in zip(data["tabs"], labels)))
     lines += ["$ " + literal(data["command"])] if "command" in data else []
     for kind, value in data.get("body", {}).items():
         if kind != "tree":

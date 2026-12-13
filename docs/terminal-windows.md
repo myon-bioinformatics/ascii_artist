@@ -95,7 +95,13 @@ brackets, and the active one wrapped in asterisks inside its brackets, such as
 `[Mobile] [Tablet] [*Laptop*] [Desktop]`. The `[*…*]` marker does not rely on
 colour; with `color=True` the active label is also bold, and the marker stays.
 Labels go through the same escaping as every other text, so they cannot write
-escape sequences. A window without `tabs` keeps its earlier text.
+escape sequences. Before that, each label escapes `\`, `[`, `]` and `*` with a
+backslash, so a label such as `*Laptop*` or `a] [b` cannot look like the `[*…*]`
+marker or like two tabs, and a backslash written in a label (`\\u202e`) differs
+from the `\u202e` that stands for a control character. For example, a non-active
+`*Laptop*` is written `[\*Laptop\*]`, the single label `a] [b` is `[a\] \[b]`, and
+an active `a*b` is `[*a\*b*]`. Labels without these four characters, and windows
+without `tabs`, keep their earlier text.
 
 ## Tabs
 
