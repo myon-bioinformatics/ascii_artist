@@ -56,7 +56,8 @@ def test_more_bad_options_fail_when_the_callback_is_made(target, options, error,
         aa.figure_fence_renderer(target, **options)
 
 
-def test_each_body_is_still_validated():
+def test_each_body_is_still_validated(monkeypatch):
+    monkeypatch.delitem(aa._FIGURE_ANSI, "diagram")   # stands in for a kind without a terminal renderer
     render = aa.figure_fence_renderer("text")
     with pytest.raises(ValueError, match="duplicate JSON key"):
         render('{"schema": "x", "schema": "y"}')

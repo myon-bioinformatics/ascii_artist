@@ -94,7 +94,8 @@ def test_explicit_auto_is_what_reads_the_environment(hostile_env, monkeypatch):
 @pytest.mark.parametrize("kind", ("set-relation", "diagram"))
 @pytest.mark.parametrize("tty", (False, True))
 @pytest.mark.parametrize("color", (None, "auto", "always"))
-def test_kinds_without_an_ansi_renderer_raise_main_error_in_every_environment(kind, tty, color):
+def test_kinds_without_an_ansi_renderer_raise_main_error_in_every_environment(kind, tty, color, monkeypatch):
+    monkeypatch.delitem(aa._FIGURE_ANSI, kind, raising=False)   # a kind without a terminal renderer
     spec = aa.figure_template(kind)
     options = {} if color is None else {"color": color}
     for env in ({}, {"NO_COLOR": "1"}, {"TERM": "dumb"}, {"FORCE_COLOR": "1"}):

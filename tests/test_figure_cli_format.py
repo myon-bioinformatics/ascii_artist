@@ -116,6 +116,7 @@ def test_terminal_options_need_ansi(run, source, target, option):
 @pytest.mark.parametrize("env", ({}, {"NO_COLOR": "1"}, {"TERM": "dumb"}, {"FORCE_COLOR": "1"}))
 @pytest.mark.parametrize("option", ([], ["--color", "auto"], ["--color", "always"], ["--color-depth", "256"]))
 def test_ansi_kind_error_is_the_cli_message_in_every_environment(run, tmp_path, monkeypatch, env, option):
+    monkeypatch.delitem(aa._FIGURE_ANSI, "diagram")   # stands in for a kind without a terminal renderer
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     path = tmp_path / "diagram.json"
@@ -128,7 +129,8 @@ def test_ansi_kind_error_is_the_cli_message_in_every_environment(run, tmp_path, 
     assert rc == 2 and "figure text requires" in err
 
 
-def test_unsupported_ansi_kind_and_unreadable_input_keep_exit_codes(run, tmp_path):
+def test_unsupported_ansi_kind_and_unreadable_input_keep_exit_codes(run, tmp_path, monkeypatch):
+    monkeypatch.delitem(aa._FIGURE_ANSI, "diagram")   # stands in for a kind without a terminal renderer
     path = tmp_path / "grid.json"
     path.write_text(json.dumps(aa.figure_template("grid")), encoding="utf-8")
     assert run(["figure", str(path), "--format", "text"])[0] == 0

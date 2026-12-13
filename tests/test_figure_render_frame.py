@@ -42,7 +42,8 @@ def test_grid_text_is_grid_text_and_grid_ansi_paints_the_same_characters():
     assert re.sub(r"\x1b\[[0-9;]*m", "", aa.figure_render(spec, "ansi")) == aa.figure_render(spec, "text")
 
 
-def test_kinds_without_a_text_twin_keep_figure_texts_error():
+def test_kinds_without_a_text_twin_keep_figure_texts_error(monkeypatch):
+    monkeypatch.delitem(aa._FIGURE_ANSI, "diagram")   # stands in for a kind without a terminal renderer
     with pytest.raises(ValueError, match="figure text requires"):
         aa.figure_render(aa.figure_template("diagram"), "ansi")
 

@@ -1,5 +1,6 @@
 """card-board figure: one validated set of cards drawn as a grid and as a table."""
 import copy, json, re, subprocess, sys, unittest
+from unittest import mock
 from pathlib import Path
 
 import ascii_artist as aa
@@ -43,10 +44,12 @@ class CardBoardTests(unittest.TestCase):
         result = subprocess.run([sys.executable, "-S", str(ROOT / "ascii_artist.py"), "figure", "--to", "text"],
                                 input=json.dumps(spec), capture_output=True, text=True, encoding="utf-8", check=True)
         self.assertEqual(result.stdout, aa.figure_text(spec) + "\n")
-        with self.assertRaisesRegex(ValueError, "nested diagrams"):
-            aa.figure_text(board_spec())
-        with self.assertRaisesRegex(ValueError, "ANSI requires"):
-            aa.figure_text(aa.figure_template("diagram"), color=True)
+        self.assertIn("\n[Single] 単一実行\n  1体が最初から最後まで担当\n  小さい修正はこれが最速\n  🤖 担当\n   ↓\n  ✓ 完了\n",
+                      aa.figure_text(board_spec()))
+        with mock.patch.dict(aa._FIGURE_ANSI):
+            del aa._FIGURE_ANSI["diagram"]          # stands in for a kind without a terminal renderer
+            with self.assertRaisesRegex(ValueError, "ANSI requires"):
+                aa.figure_text(aa.figure_template("diagram"), color=True)
 
     def test_pattern_board_renders_grid_legend_and_table(self):
         spec = board_spec()

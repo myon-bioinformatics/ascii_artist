@@ -108,7 +108,7 @@ SUPPORTED = {
         "Mermaid / DOT / Markdown-outline subset conversion",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
-        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene / flow / axis / panel figures"
+        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene / flow / axis / panel / diagram figures"
         " (16, 256 or truecolor; an explicit color=auto is NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
     ],
     "llm_adapter": [
@@ -5136,9 +5136,9 @@ def _checklist_text(data, literal, styled):
     return parts
 
 
-def _card_board_text(data, literal, styled):
-    if any("diagram" in card or "ui-mock" in card for card in data["cards"]):
-        raise ValueError("card-board text does not support nested diagrams or UI mocks")
+def _card_board_text(data, literal, styled, inner):
+    if any("ui-mock" in card for card in data["cards"]):
+        raise ValueError("card-board text does not support nested UI mocks")
     parts = [literal(data["title"])]
     if data["tags"]:
         parts.append(" · ".join(map(literal, data["tags"])))
@@ -5159,6 +5159,9 @@ def _card_board_text(data, literal, styled):
             heading = styled("[" + literal(card["badge"]) + "]", card["badge_tone"]) + " " + heading
         parts.extend(("", heading))
         parts.extend("  " + literal(row["text"]) for row in card["lines"])
+        if "diagram" in card:
+            # The strip is titled like its card (the validator gives it the card title), so it draws untitled.
+            parts.extend(_indent(inner("diagram", card["diagram"], untitled=True), "  "))
         if "href" in card:
             parts.append("  " + literal(card["href"]))
         if table:
@@ -5374,6 +5377,112 @@ def _grid_term(data, literal, styled, paint):
                      for i, v in enumerate(row)) for r, row in enumerate(rows)]
 
 
+def _diagram_text(data, literal, styled):
+    """layered and adjacency: render_diagram's own text under the title. cards and strip have their own forms."""
+    if data["layout"] == "cards":
+        return _card_diagram_text(data, literal, styled)
+    if data["layout"] == "strip":
+        return _strip_text(data, literal, styled)
+    value = from_dict({"nodes": data["nodes"], "edges": data["edges"]})
+    text = render_diagram(value, charset=data["charset"], layout=data["layout"])
+    return [literal(data["title"])] + [literal(line) for line in text.split("\n")]
+
+
+def _diagram_names(data):
+    """name(id): the node's label, with [id] after it when two nodes share the label (as the HTML names them)."""
+    nodes = {n["id"]: n for n in data["nodes"]}
+    counts = {}
+    for n in nodes.values():
+        counts[n["label"]] = counts.get(n["label"], 0) + 1
+    return nodes, lambda identity: nodes[identity]["label"] + (f" [{identity}]" if counts[nodes[identity]["label"]] > 1 else "")
+
+
+def _card_diagram_text(data, literal, styled):
+    """The card grid as a list (spec §28: a large diagram becomes a nested list). Rows are separated by a blank line
+    and a group's rows are indented under it. Above each card, as in HTML, every incoming edge is written as
+    "source · label ↓" (⇣ when dashed) in its tone; the card is "step. icon label" in its tone, its note below."""
+    nodes, name = _diagram_names(data)
+    incoming = {identity: [] for identity in nodes}
+    for edge in data["edges"]:
+        incoming[edge["target"]].append(edge)
+
+    def rows(raw_rows, prefix):
+        lines = []
+        for number, row in enumerate(raw_rows):
+            lines += [""] if number else []
+            for identity in row:
+                node = nodes[identity]
+                for edge in incoming[identity]:
+                    text = name(edge["source"]) + (" · " + edge["label"] if edge["label"] else "")
+                    arrow = " ⇣" if edge.get("style") == "dashed" else " ↓"
+                    lines.append(prefix + styled(literal(text) + arrow, edge.get("tone", "neutral")))
+                lines.append(prefix + (f'{node["step"]}. ' if "step" in node else "")
+                             + (literal(node["icon"]) + " " if node["icon"] else "")
+                             + styled(literal(name(identity)), node["tone"]))
+                lines += [prefix + "   " + literal(node["note"])] if node["note"] else []
+                lines += rows(node["rows"], prefix + "   ") if "rows" in node else []
+        return lines
+
+    return [literal(data["title"])] + rows(data["rows"], "") + ([literal(data["caption"])] if data.get("caption") else [])
+
+
+_STRIP_TEXT_SHAPES = {"decision": "◇ ", "barrier": "▧ "}
+
+
+def _strip_text(data, literal, styled):
+    """Each stage's nodes one per line with an arrow line between stages (↓, ⇣ when dashed, with the label HTML
+    shows); a box is a ┌ label … └ bracket around its members. Marks as in HTML: ▶ active, ✓ chosen, ◇ decision,
+    ▧ barrier, (chip); a meter adds its shown value and a 20-cell bar (┃ at the threshold). Returns and skips
+    follow as ↺ / ↷ lines."""
+    nodes, name = _diagram_names(data)
+
+    def node_lines(node, prefix):
+        mark = "▶ " if node.get("active") else "✓ " if node.get("chosen") else ""
+        text = mark + _STRIP_TEXT_SHAPES.get(node.get("shape"), "") \
+            + (literal(node["icon"]) + " " if node["icon"] else "") + literal(node["label"])
+        line = styled("(" + text + ")" if node.get("shape") == "chip" else text, node["tone"])
+        if node.get("shape") == "meter":
+            filled = node["value"] // 5
+            cells = ["█"] * filled + ["░"] * (20 - filled)
+            if "threshold" in node:
+                cells[min(node["threshold"] // 5, 19)] = "┃"
+            bar = "".join(cells[:filled])
+            line += (" " + literal(node.get("display") or f'{node["value"]}%') + " ["
+                     + (styled(bar, node["tone"]) if bar else "") + "".join(cells[filled:]) + "]"
+                     + (f'（しきい値 {node["threshold"]}%）' if "threshold" in node else ""))
+        lines = [prefix + line] + ([prefix + "   " + literal(node["note"])] if node["note"] else [])
+        return lines + [prefix + "   ◇ " + literal(item) for item in node.get("items", ())]
+
+    box_of = {identity: box for box in data.get("boxes", ()) for identity in box["members"]}
+    stage = {identity: index for index, row in enumerate(data["rows"]) for identity in row}
+    forward = [e for e in data["edges"] if not e.get("return") and not e.get("skip")]
+    lines = [literal(data["title"])]
+    for index, row in enumerate(data["rows"]):
+        if index:
+            between = [e for e in forward if stage[e["source"]] == index - 1]
+            shown = next((e for e in between if e["label"]), between[0] if between else None)
+            arrow = ("⇣" if shown and shown.get("style") == "dashed" else "↓") \
+                + (" " + literal(shown["label"]) if shown and shown["label"] else "")
+            lines.append(" " + styled(arrow, shown.get("tone", "neutral") if shown else "neutral"))
+        drawn = set()
+        for identity in row:
+            box = box_of.get(identity)
+            if box is None:
+                lines += node_lines(nodes[identity], "")
+            elif id(box) not in drawn:
+                drawn.add(id(box))
+                lines.append(styled("┌ " + literal(box["label"]), box["tone"]))
+                for member in row:
+                    lines += node_lines(nodes[member], "│ ") if box_of.get(member) is box else []
+                lines.append(styled("└", box["tone"]))
+    for edge in data["edges"]:
+        if edge.get("return") or edge.get("skip"):
+            text = edge["label"] or name(edge["source"]) + " → " + name(edge["target"])
+            lines.append(styled(("↺ " if edge.get("return") else "↷ ") + literal(text)
+                                + (f' · 上限 {edge["limit"]}回' if "limit" in edge else ""), edge.get("tone", "neutral")))
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
 # Kind -> terminal renderer: the text twin of _FIGURE_HTML. Each takes validate_figure's data with literal() and
 # styled(text, tone) and returns lines; plain Unicode, opt-in SGR colour, no markup. A kind named in _TERM_EXTRAS
 # also gets those keyword helpers (strong(text) for bold, paint(text, hex, background) for a direct colour).
@@ -5382,10 +5491,10 @@ _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "t
                 "icon-array": _icon_array_text, "grid": _grid_term, "frames": _frames_text,
                 "compare": _compare_text, "bits": _bits_text, "sequence": _sequence_text,
                 "chat-scene": _chat_scene_text, "flow": _flow_text,
-                "axis": _axis_text, "panel": _panel_text}
+                "axis": _axis_text, "panel": _panel_text, "diagram": _diagram_text}
 # inner(kind, data) draws a nested, already validated figure with the same helpers (lines, not joined).
 _TERM_EXTRAS = {"terminal": ("strong", "inner"), "grid": ("paint",), "frames": ("inner",), "compare": ("inner",),
-                "chat-scene": ("dim",), "panel": ("inner",)}
+                "chat-scene": ("dim",), "panel": ("inner",), "card-board": ("inner",)}
 _TEXT_KINDS = tuple(_FIGURE_ANSI)
 _TEXT_TONE_CODES = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
 # Terminal colour levels (spec §24.3): none writes no SGR; attrs only bold; 16 is figure_text's colour (the codes
