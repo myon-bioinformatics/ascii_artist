@@ -5156,10 +5156,22 @@ def _card_board_text(data, literal, styled):
     return parts
 
 
+def _icon_array_text(data, literal, styled):
+    """Ten glyphs a row: lit ones are the icon, unlit ones are a middle dot, and the count line always says lit/total,
+    so nothing depends on colour."""
+    icon = literal(data["icon"])
+    cells = [icon] * data["lit"] + ["·"] * (data["total"] - data["lit"])
+    lines = [literal(data["title"])] + ["".join(cells[i:i + 10]) for i in range(0, len(cells), 10)]
+    count = f'{data["lit"]}/{data["total"]}'
+    lines.append(literal(data["label"]) + " — " + count if data["label"] else count)
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
 # Kind -> terminal renderer: the text twin of _FIGURE_HTML. Each takes validate_figure's data with literal() and
 # styled(text, tone) (terminal also strong(text)) and returns lines; plain Unicode, opt-in SGR colour, no markup.
 _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "tree": _tree_text,
-                "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text}
+                "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text,
+                "icon-array": _icon_array_text}
 _TEXT_KINDS = tuple(_FIGURE_ANSI)
 _TEXT_TONE_CODES = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
 
@@ -5174,8 +5186,8 @@ def _figure_term(kind, data, color):
 
 
 def figure_text(spec, *, color=False):
-    """Render a grid as text, or a checklist, card board, tree, prompt, algorithm or terminal as text or opt-in ANSI
-    SGR: the terminal twin of figure_html for the same figure."""
+    """Render a grid as text, or a checklist, card board, tree, prompt, algorithm, terminal or icon array as text or
+    opt-in ANSI SGR: the terminal twin of figure_html for the same figure."""
     if type(color) is not bool:
         raise TypeError("color must be a boolean")
     figure = validate_figure(spec)
