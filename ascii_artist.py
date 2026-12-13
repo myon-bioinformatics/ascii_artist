@@ -4615,8 +4615,8 @@ def figure_text(spec, *, color=False):
         return grid_text(data)
     if kind not in ("card-board", "checklist"):
         raise ValueError("figure text requires a grid, checklist or card-board; ANSI requires checklist or card-board")
-    if kind == "card-board" and any("diagram" in card for card in data["cards"]):
-        raise ValueError("card-board text does not support nested diagrams")
+    if kind == "card-board" and any("diagram" in card or "ui-mock" in card for card in data["cards"]):
+        raise ValueError("card-board text does not support nested diagrams or UI mocks")
 
     def literal(value):
         # Do not let authored text write escape sequences or reorder a line.

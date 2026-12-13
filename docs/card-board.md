@@ -93,6 +93,6 @@ python -S ascii_artist.py figure board.json --to ansi
 Text is the default for this terminal API; ANSI is explicit and adds only
 fixed SGR colors for badges and the legend. Redirect text to logs or pipes.
 The labels, links and labeled facts remain readable without colors. Nested
-diagrams are not yet supported in this terminal projection and are rejected
-rather than silently dropped. Keep the original Markdown/TOON for editing:
+diagrams and UI mocks are not yet supported in this terminal projection and are
+rejected rather than silently dropped. Keep the original Markdown/TOON for editing:
 HTML and terminal output are projections, not lossless reverse parsers.
