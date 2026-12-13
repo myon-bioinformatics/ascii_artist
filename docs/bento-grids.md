@@ -153,3 +153,15 @@ and a 24-card hub with a UI mock centre, links and long text at 320, 360, 600 an
 1280 px, in both themes, for horizontal overflow, for cards above, beside and
 below the centre when wide, for the centre first when narrow, for the DOM order
 and for the tag contrast.
+
+## 既知の制限
+
+bento と hub の図は `container-type: inline-size` を持つため、内容に合わせた幅になる親の中では本来の幅が 0 になります。#221 で、図を直接の子に持つ親と、図を含む `table` に幅を与えて直しました。ただし、次の置き方では図の幅がまだ 0 になります（手元の Chromium で、320px と 1280px、bento と hub の両方で確認）。
+
+- flex の子の中で、flex の子と図の間に包む要素が2段以上ある場合。たとえば `<div style="display:flex"><div><div>図</div></div></div>`。包む要素が1段（flex の子が図を直接持つ）なら幅は出ます。
+- `display: inline-flex` の中で、図が包む要素の中にある場合。たとえば `<div style="display:inline-flex"><div>図</div></div>`。図が `inline-flex` の直接の子なら幅は出ます。
+- `display: inline-grid` の中で、図が包む要素の中にある場合。図が `inline-grid` の直接の子なら幅は出ます。
+- grid の列が内容幅で決まる場合のうち、`grid-template-columns: auto 1fr`、`max-content`、`fit-content(...)`。
+  - 列が `auto` 1つだけの場合と、`auto auto` の場合は、幅が出ます。
+
+このような場所に置くときは、親に幅を指定するか（たとえば `width: 100%` や `flex: 1`）、図を通常のブロックとして置いてください。

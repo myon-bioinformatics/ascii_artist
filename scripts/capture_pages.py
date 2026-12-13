@@ -1617,6 +1617,72 @@ def assert_bento_hosts(page):
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def assert_checklist_marks(page):
+    """Checklist marks, standalone and inside frames, compare, panel, bento and terminal, meet 4.5:1 against their
+    real background in both themes from 320 to 1280 px, and on dark pages that set no color-scheme."""
+    ck = {"sections": [{"heading": "今日", "items": [{"label": "項目", "state": s}
+                                                     for s in ("done", "doing", "todo", "blocked", "info")]}]}
+    figure = lambda kind, **data: art.figure_html(art.make_figure(kind, **data))
+    fragment = (
+        figure("checklist", title="単独", **ck)
+        + figure("frames", title="コマ", frames=[{"label": "1", "checklist": ck},
+                                                {"label": "2", "terminal": {"body": {"checklist": ck}}}])
+        + figure("compare", title="比較", sides=[{"label": "前", "body": {"checklist": ck}},
+                                                {"label": "後", "body": {"checklist": ck}}])
+        + figure("panel", title="パネル", figures=[{"schema": art.FIGURE_SCHEMA, "kind": "checklist",
+                                                   "data": {"title": "中", **ck}}])
+        + figure("bento", title="格子", cards=[{"id": "c", "label": "tasks", "body": {"checklist": ck}}])
+        + figure("terminal", title="端末", body={"checklist": ck}))
+    contrast = r"""(() => {
+      const parse = c => { const m = c.match(/[\d.]+/g).map(Number); return [m[0], m[1], m[2], m.length > 3 ? m[3] : 1]; };
+      const lum = ([r, g, b]) => { const f = x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const over = (top, bot) => top.slice(0, 3).map((c, i) => c * top[3] + bot[i] * (1 - top[3])).concat([1]);
+      const bgOf = el => { const layers = []; let e = el;
+        while (e) { const c = parse(getComputedStyle(e).backgroundColor); if (c[3] > 0) layers.push(c); if (c[3] === 1) break; e = e.parentElement; }
+        let acc = [255, 255, 255, 1]; for (let i = layers.length - 1; i >= 0; i--) acc = over(layers[i], acc); return acc; };
+      return [...document.querySelectorAll('.ascii-artist-checklist [data-state] > span[aria-label]')].map(el => {
+        const bg = bgOf(el), fg = over(parse(getComputedStyle(el).color), bg);
+        const a = lum(fg), b = lum(bg);
+        const where = el.closest('.aa-term') ? 'terminal' : el.closest('.aa-bento-card') ? 'bento' : 'page';
+        return [where, el.parentElement.dataset.state, bg.slice(0, 3).map(Math.round).join(','),
+                Math.round((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) * 1000) / 1000]; });
+    })()"""
+    for theme in ("github-like", "modern"):
+        for width in (320, 360, 600, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                             '<style>' + art.flow_css(theme=theme) + '</style>'
+                             '<main class="ui-page">' + fragment + '</main>')
+            marks = page.evaluate(contrast)
+            assert len(marks) == 40, (theme, width, len(marks))
+            assert min(m[3] for m in marks) >= 4.5, (theme, width, [m for m in marks if m[3] < 4.5])
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, width)
+    # Pages without color-scheme (modern palette with its color-scheme removed, a dark host page) under either
+    # colour preference: the marks must not depend on color-scheme, and non-terminal marks keep their white chip.
+    modern_no_scheme = art.flow_css(theme="modern").replace("color-scheme:dark", "")
+    assert modern_no_scheme != art.flow_css(theme="modern")
+    hosts = {"modern-no-color-scheme": '<style>' + modern_no_scheme + '</style><main class="ui-page">',
+             "dark-host-no-color-scheme": '<style>body{background:#0d1117;color:#d1f7c4}</style><main>'}
+    try:
+        for scheme in ("light", "dark"):
+            page.emulate_media(color_scheme=scheme)
+            for host, head in hosts.items():
+                for width in (320, 360, 600, 1280):
+                    page.set_viewport_size({"width": width, "height": 900})
+                    page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                                     + head + fragment + '</main>')
+                    marks = page.evaluate(contrast)
+                    assert len(marks) == 40, (host, scheme, width, len(marks))
+                    assert all(m[2] == "255,255,255" for m in marks if m[0] != "terminal"), (
+                        host, scheme, width, [m for m in marks if m[0] != "terminal" and m[2] != "255,255,255"])
+                    assert min(m[3] for m in marks) >= 4.5, (host, scheme, width, [m for m in marks if m[3] < 4.5])
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (host, scheme, width)
+    finally:
+        page.emulate_media(color_scheme=None)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 def assert_tab_rows(page):
     """Terminal tabs wrap beside the title and frames show their labels as tabs; only the active tab is underlined."""
     tabs = [{"label": name, "active": name == "Laptop"} for name in ("Mobile", "Tablet", "Laptop", "Desktop")]
@@ -1870,6 +1936,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_bento_grid(page)
                 assert_bento_hub(page)
                 assert_bento_hosts(page)
+                assert_checklist_marks(page)
                 assert_tab_rows(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES

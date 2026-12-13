@@ -2017,6 +2017,14 @@ _CHECKLIST_STYLES = {"done": ("✓", "#228466", "success"), "doing": ("◐", "#b
                      "todo": ("○", "#777", "neutral"), "blocked": ("×", "#c44747", "danger"),
                      "info": ("•", "#607ea7", "info")}
 
+# The inline colours above were picked for a white page and fall below 4.5:1 on the
+# dark theme and on bento cards. They stay first so the terminal remap still finds
+# them. light-dark() follows color-scheme, which a dark host page may not set, so
+# each mark instead gets a dark colour on its own white chip, whatever the page.
+# The terminal remap sets the mark colour with !important and clears the chip.
+_CHECKLIST_MARK_COLORS = {"done": "#1f785d", "doing": "#8e6222", "todo": "#6b6b6b",
+                          "blocked": "#be3d3d", "info": "#516c92"}
+_CHECKLIST_CHIP = ";background:#fff;border-radius:.2em"
 
 def _checklist_counts(data):
     """Count explicitly recorded done rows, not inferred CI or task state."""
@@ -2056,7 +2064,8 @@ def checklist_html(spec):
             parts.append('<li data-state="' + item["state"]
                          + '" style="display:flex;align-items:flex-start;gap:.6rem;text-align:left">')
             parts.append('<span aria-label="' + item["state"]
-                         + '" style="flex:none;font-weight:700;color:' + color + '">'
+                         + '" style="flex:none;font-weight:700;color:' + color + ';color:'
+                         + _CHECKLIST_MARK_COLORS[item["state"]] + _CHECKLIST_CHIP + '">'
                          + symbol + '</span>')
             parts.append('<div style="min-width:0">')
             parts.append('<strong>' + label + '</strong>')
@@ -4128,6 +4137,9 @@ _TERM_CSS = """
               for old, new in _TERM_REMAP)
 
 
+# Only a window whose body is a checklist carries this rule, so other windows keep their bytes:
+# the checklist marks bring a white chip, which is cleared here so the remapped tone shows.
+_TERM_CHECKLIST_CSS = '.aa-term-screen .ascii-artist-checklist [data-state]>span[aria-label]{background:transparent!important}'
 # Only a window with frames carries these rules, so a window without them keeps its bytes.
 _TERM_FRAMES_CSS = """
 .aa-term-frames{position:relative;display:flex;flex-wrap:wrap;gap:.25rem;min-width:0;margin:0}
@@ -4258,6 +4270,7 @@ def _terminal_html(spec):
     strip = body.get("diagram")
     tabs = data.get("tabs")
     parts = ['<figure class="aa-term"><style>' + _TERM_CSS + (_TERM_FRAMES_CSS if "frames" in data else "")
+             + (_TERM_CHECKLIST_CSS if "checklist" in body else "")
              + (_strip_css([strip]) if strip else "")
              + (_TABS_CSS if tabs else "")
              + '</style><figcaption class="aa-term-bar"><span class="aa-term-dots" aria-hidden="true">'
@@ -4601,11 +4614,11 @@ _BENTO_HOST_CSS = """
 # bento card they sit on the panel colour, where several fall below 4.5:1, so
 # override them per colour scheme. Standalone checklists keep their inline colours.
 _BENTO_CHECKLIST_CSS = """
-.aa-bento-card .ascii-artist-checklist [data-state="done"]>span[aria-label]{color:light-dark(#1f785d,#279976)!important}
-.aa-bento-card .ascii-artist-checklist [data-state="doing"]>span[aria-label]{color:light-dark(#8e6222,#b37d2c)!important}
-.aa-bento-card .ascii-artist-checklist [data-state="todo"]>span[aria-label]{color:light-dark(#6b6b6b,#888888)!important}
-.aa-bento-card .ascii-artist-checklist [data-state="blocked"]>span[aria-label]{color:light-dark(#be3d3d,#cf6969)!important}
-.aa-bento-card .ascii-artist-checklist [data-state="info"]>span[aria-label]{color:light-dark(#516c92,#6e8aaf)!important}
+.aa-bento-card .ascii-artist-checklist [data-state="done"]>span[aria-label]{color:#1f785d!important}
+.aa-bento-card .ascii-artist-checklist [data-state="doing"]>span[aria-label]{color:#8e6222!important}
+.aa-bento-card .ascii-artist-checklist [data-state="todo"]>span[aria-label]{color:#6b6b6b!important}
+.aa-bento-card .ascii-artist-checklist [data-state="blocked"]>span[aria-label]{color:#be3d3d!important}
+.aa-bento-card .ascii-artist-checklist [data-state="info"]>span[aria-label]{color:#516c92!important}
 """
 
 
