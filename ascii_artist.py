@@ -84,6 +84,7 @@ __all__ = [
     "render_figure",
     "figure_markdown",
     "figure_fence_html",
+    "figure_fence_renderer",
     "diagram_diff",
     "compare_diagram_figures",
     "validate_grid",
@@ -5373,6 +5374,17 @@ def figure_markdown(spec):
 def figure_fence_html(source):
     """Optional callback supplied to markdown's generic fence_renderers."""
     return figure_html(parse_figure_json(source))
+
+
+def figure_fence_renderer(target="html", **options):
+    """A fence_renderers callback (fence body -> str) that renders the ascii-figure JSON fence with figure_render at
+    target, for example figure_fence_renderer("ansi", color="always") for a terminal. The target and options are
+    checked once here, and every call re-checks the body; figure_fence_html stays the HTML callback."""
+    figure_render(figure_template("tree"), target, **options)
+
+    def render(source):
+        return figure_render(parse_figure_json(source), target, **options)
+    return render
 
 
 def _comparison_data(spec):
