@@ -61,7 +61,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `parse_figure_json()`
 - `FIGURE_INPUT_FORMATS` / `parse_figure()` — read a figure from JSON or TOON (the fence form, one key naming the kind); TOON uses the vendored, lock-pinned toon_format.
 - `figure_html()` / `figure_text()`
-- `FIGURE_TARGETS` / `figure_render()` / `render_figure()` — one entry point per target: html is figure_html; text and ansi wrap figure_text (terminal options beyond the defaults arrive in later phases).
+- `FIGURE_TARGETS` / `COLOR_LEVELS` / `figure_render()` / `figure_ansi()` / `render_figure()` — one entry point per target: html is figure_html; text and ansi use figure_text's renderers. ansi picks a colour level (none, attrs, 16, 256, truecolor): color auto honours NO_COLOR, FORCE_COLOR, TERM=dumb, COLORTERM and whether the stream is a TTY; always and never override it.
 - `figure_markdown()`
 - `figure_fence_html()`
 - `diagram_diff()` / `compare_diagram_figures()` — compare saved card figures and render the result through the existing figure API.

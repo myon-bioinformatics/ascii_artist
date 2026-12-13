@@ -78,7 +78,9 @@ __all__ = [
     "figure_html",
     "figure_text",
     "FIGURE_TARGETS",
+    "COLOR_LEVELS",
     "figure_render",
+    "figure_ansi",
     "render_figure",
     "figure_markdown",
     "figure_fence_html",
@@ -105,6 +107,8 @@ SUPPORTED = {
         "Mermaid / DOT / Markdown-outline subset conversion",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
+        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal figures"
+        " (16, 256 or truecolor; NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
     ],
     "llm_adapter": [
         "plain callable generator",
@@ -129,7 +133,6 @@ UNSUPPORTED = {
         "automatic monospace capability detection",
     ],
     "rendering": [
-        "ANSI color rendering",
         "terminal capability negotiation",
         "image/raster rendering or image decoding",
         "banner glyphs outside the built-in A-Z / 0-9 / punctuation set",
@@ -5162,14 +5165,40 @@ _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "t
                 "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text}
 _TEXT_KINDS = tuple(_FIGURE_ANSI)
 _TEXT_TONE_CODES = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
+# Terminal colour levels (spec §24.3): none writes no SGR; attrs only bold; 16 is figure_text's colour (the codes
+# above, neutral uncoloured); 256 and truecolor draw every tone from the theme's hex.
+COLOR_LEVELS = ("none", "attrs", "16", "256", "truecolor")
+_TONE_HEX = {"dark": _TERM_TONES,
+             "light": {tone: re.findall(r"#[0-9a-f]{6}", value)[-1] for tone, value in _BOARD_SOLID.items()}}
 
 
-def _figure_term(kind, data, color):
-    """Lines of an already validated figure through its _FIGURE_ANSI renderer, joined."""
+def _xterm_256(hex_color):
+    """Nearest xterm-256 index (the 6x6x6 cube or the 24 greys) by squared RGB distance."""
+    rgb = tuple(int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    steps = (0, 95, 135, 175, 215, 255)
+    candidates = [(16 + 36 * r + 6 * g + b, (steps[r], steps[g], steps[b]))
+                  for r in range(6) for g in range(6) for b in range(6)]
+    candidates += [(232 + i, (8 + 10 * i,) * 3) for i in range(24)]
+    return min(candidates, key=lambda item: (sum((a - b) ** 2 for a, b in zip(rgb, item[1])), item[0]))[0]
+
+
+def _tone_sgr(tone, level, theme):
+    if level == "16":
+        return str(_TEXT_TONE_CODES[tone]) if _TEXT_TONE_CODES[tone] else ""
+    hex_color = _TONE_HEX[theme][tone]
+    if level == "256":
+        return f"38;5;{_xterm_256(hex_color)}"
+    return "38;2;" + ";".join(str(int(hex_color[i:i + 2], 16)) for i in (1, 3, 5))
+
+
+def _figure_term(kind, data, level, theme="dark"):
+    """Lines of an already validated figure through its _FIGURE_ANSI renderer at one colour level, joined."""
     def styled(value, tone):
-        return f"\x1b[{_TEXT_TONE_CODES[tone]}m{value}\x1b[0m" if color and _TEXT_TONE_CODES[tone] else value
+        code = _tone_sgr(tone, level, theme) if level not in ("none", "attrs") else ""
+        return f"\x1b[{code}m{value}\x1b[0m" if code else value
 
-    extra = {"strong": lambda value: f"\x1b[1m{value}\x1b[22m" if color else value} if kind == "terminal" else {}
+    bold = level != "none"
+    extra = {"strong": lambda value: f"\x1b[1m{value}\x1b[22m" if bold else value} if kind == "terminal" else {}
     return "\n".join(_FIGURE_ANSI[kind](data, _term_literal, styled, **extra))
 
 
@@ -5184,16 +5213,17 @@ def figure_text(spec, *, color=False):
         return grid_text(data)
     if kind not in _FIGURE_ANSI:
         raise ValueError("figure text requires a grid or one of " + ", ".join(_TEXT_KINDS) + "; ANSI requires one of those")
-    return _figure_term(kind, data, color)
+    return _figure_term(kind, data, "16" if color else "none")
 
 
-# Every target figure_render writes. html is figure_html; text and ansi are figure_text (ansi: its SGR colour).
+# Every target figure_render writes. html is figure_html; text and ansi are figure_text's renderers (_FIGURE_ANSI).
 FIGURE_TARGETS = ("html", "ansi", "text")
 _RENDER_COLORS = ("auto", "always", "never")
-# Options that later phases fill in (terminal width, colour depth, charset, light theme, wide ambiguous characters,
-# embedded source, environment and stream detection). Until then each accepts only its default.
-_RENDER_PENDING = {"width": None, "color_depth": "auto", "charset": "auto", "theme": "dark",
-                   "ambiguous": "narrow", "embed_source": False, "env": None, "stream": None}
+_RENDER_COLOR_DEPTHS = ("auto", "16", "256", "truecolor")
+_RENDER_THEMES = ("dark", "light")
+# Options that later phases fill in (terminal width, charset, wide ambiguous characters, embedded source). Until
+# then each accepts only its default.
+_RENDER_PENDING = {"width": None, "charset": "auto", "ambiguous": "narrow", "embed_source": False}
 # C1 controls (U+009B is a one-byte CSI), bidi embeddings, overrides and isolates (U+202A-202E, U+2066-2069) and
 # the Unicode line and paragraph separators can move the cursor or reorder a line in a terminal; so can the
 # bidi marks U+200E, U+200F and U+061C and the byte-order mark U+FEFF (all Cf, as literal() already escapes).
@@ -5207,25 +5237,64 @@ def _term_clean(text):
     return text.translate(_TERM_UNSAFE)
 
 
+def _term_env(color, color_depth, env=None, stream=None):
+    """Colour level for terminal output (spec §24.3). The only reader of os.environ and the stream's isatty."""
+    if color == "never":
+        return "none"
+    env = os.environ if env is None else env
+    stream = sys.stdout if stream is None else stream
+    try:
+        tty = bool(stream.isatty())
+    except (AttributeError, ValueError):            # no isatty, or a closed stream
+        tty = False
+    if color == "auto":
+        if env.get("NO_COLOR", ""):
+            return "attrs" if tty else "none"
+        if env.get("TERM", "") == "dumb" or (not tty and env.get("FORCE_COLOR", "") in ("", "0")):
+            return "none"
+    if color_depth != "auto":
+        return color_depth
+    if env.get("COLORTERM", "").lower() in ("truecolor", "24bit"):
+        return "truecolor"
+    return "256" if "256color" in env.get("TERM", "") else "16"
+
+
 def figure_render(spec, target="html", *, width=None, color="auto", color_depth="auto", charset="auto",
                   theme="dark", ambiguous="narrow", embed_source=False, env=None, stream=None):
-    """Render a figure to one of FIGURE_TARGETS: html is figure_html; text and ansi wrap figure_text (ansi adds SGR
-    colour unless color="never") and pass the result through _term_clean."""
+    """Render a figure to one of FIGURE_TARGETS: html is figure_html; text is figure_text; ansi draws the same
+    _FIGURE_ANSI renderers at the colour level _term_env picks (color auto reads NO_COLOR, FORCE_COLOR, TERM,
+    COLORTERM and the stream's TTY). Terminal output passes through _term_clean."""
     target = _axis_choice(target, FIGURE_TARGETS, "figure target")
     color = _axis_choice(color, _RENDER_COLORS, "color")
-    given = {"width": width, "color_depth": color_depth, "charset": charset, "theme": theme,
-             "ambiguous": ambiguous, "embed_source": embed_source, "env": env, "stream": stream}
+    color_depth = _axis_choice(color_depth, _RENDER_COLOR_DEPTHS, "color depth")
+    theme = _axis_choice(theme, _RENDER_THEMES, "theme")
+    given = {"width": width, "charset": charset, "ambiguous": ambiguous, "embed_source": embed_source}
     for name, value in given.items():
         default = _RENDER_PENDING[name]
         if type(value) is not type(default) or value != default:
             raise ValueError(f"figure_render option {name}={value!r} is not supported yet")
+    if env is not None and not isinstance(env, Mapping):
+        raise TypeError("env must be a mapping")
+    if target != "ansi" and (color_depth, theme, env, stream) != ("auto", "dark", None, None):
+        raise ValueError("color_depth, theme, env and stream apply to the ansi target only")
     if target == "html":
         if color != "auto":
             raise ValueError("color applies to the ansi target only")
         return figure_html(spec)
     if target == "text" and color == "always":
         raise ValueError("the text target has no colour; use the ansi target")
-    return _term_clean(figure_text(spec, color=target == "ansi" and color != "never"))
+    level = _term_env(color, color_depth, env, stream) if target == "ansi" else "none"
+    if level == "none":
+        return _term_clean(figure_text(spec))
+    figure = validate_figure(spec)
+    if figure["kind"] not in _FIGURE_ANSI:
+        raise ValueError(f"figure kind {figure['kind']!r} has no ansi renderer")
+    return _term_clean(_figure_term(figure["kind"], figure["data"], level, theme))
+
+
+def figure_ansi(spec, **options):
+    """figure_render(spec, "ansi", **options)."""
+    return figure_render(spec, "ansi", **options)
 
 
 def render_figure(kind, data, target="html", **options):
