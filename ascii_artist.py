@@ -5365,8 +5365,18 @@ def _grid_term(data, literal, styled, paint):
     background = data.get("cell_style") == "blocks"
     if "items" in data:
         items = {item["value"]: item for item in data["items"]}
-        return ["".join(paint(items[v].get("glyph", items[v]["char"]), items[v]["color"], background) for v in row)
-                for row in data["matrix"]]
+        lines = []
+        for row in data["matrix"]:
+            cells = []
+            for v in row:
+                item = items[v]
+                text = item.get("glyph", item["char"])
+                shown = paint(text, item["color"], background)
+                # Only the coloured path escapes: without colour paint returns the text, and this stays grid_text
+                # (a nested grid's plain text too). With colour, glyph and char go through literal() like other text.
+                cells.append(shown if shown == text else paint(literal(text), item["color"], background))
+            lines.append("".join(cells))
+        return lines
     rows = [[str(v) for v in row] for row in data["matrix"]]
     widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
     colors = data.get("colors")
