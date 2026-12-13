@@ -41,8 +41,8 @@ class CardBoardTests(unittest.TestCase):
     def test_terminal_board_cli_and_unsupported_figure(self):
         spec = board()
         result = subprocess.run([sys.executable, "-S", str(ROOT / "ascii_artist.py"), "figure", "--to", "text"],
-                                input=json.dumps(spec).encode("ascii"), capture_output=True, check=True)
-        self.assertEqual(result.stdout.decode("utf-8"), aa.figure_text(spec) + "\n")
+                                input=json.dumps(spec), capture_output=True, text=True, encoding="utf-8", check=True)
+        self.assertEqual(result.stdout, aa.figure_text(spec) + "\n")
         with self.assertRaisesRegex(ValueError, "nested diagrams"):
             aa.figure_text(board_spec())
         with self.assertRaisesRegex(ValueError, "ANSI requires"):
