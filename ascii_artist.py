@@ -2387,10 +2387,216 @@ def _card_diagram_html(data):
             + render_rows(data["rows"]) + caption + "</figure>")
 
 
+# A compact left-to-right strip is one more static view of explicit stages.
+# Rows are stages; return and skip relations are listed below the stages and
+# never drawn as inferred routes. Only layout "strip" accepts these fields.
+_STRIP_SHAPES = ("decision", "barrier", "meter")
+
+_STRIP_CSS = """
+.aa-strip-box{container-type:inline-size;min-width:0;overflow-wrap:anywhere}
+.aa-strip-box *{box-sizing:border-box}
+.aa-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35rem;min-width:0}
+.aa-strip-stage{display:flex;flex-direction:column;gap:.3rem;min-width:0}
+.aa-strip-node{position:relative;min-width:0;padding:.3rem .5rem;border:2px solid var(--aa-c);border-radius:.6rem;background:color-mix(in srgb,var(--aa-c) 10%,transparent);text-align:center;font-size:.8em;font-weight:650;line-height:1.35}
+.aa-strip-node small{display:block;font-weight:700;font-size:.85em}
+.aa-strip-arrow{display:flex;flex-direction:column;align-items:center;color:var(--ui-muted,currentColor);font-size:.8em;line-height:1.2}
+.aa-strip-arrow::before{content:"→"}
+.aa-strip-arrow[data-strip-style="dashed"]::before{content:"⇢"}
+.aa-strip-arrow small{font-size:.75em;max-width:6em;text-align:center}
+.aa-strip-decision{border:0;background:none;padding:.55rem .9rem;z-index:0}
+.aa-strip-decision::before{content:"";position:absolute;inset:50% auto auto 50%;width:72%;aspect-ratio:1;max-height:100%;translate:-50% -50%;rotate:45deg;border:2px solid var(--aa-c);background:color-mix(in srgb,var(--aa-c) 10%,transparent);z-index:-1}
+.aa-strip-barrier{border-style:dashed;background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--aa-c) 14%,transparent) 4px 8px)}
+.aa-strip-meter{display:grid;gap:.2rem;min-width:5.5rem}
+.aa-strip-bar{display:block;height:.55rem;border:1px solid var(--aa-c);border-radius:999px;overflow:hidden}
+.aa-strip-bar i{display:block;height:100%;background:var(--aa-c)}
+.aa-strip-rails{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem;margin:.35rem 0 0;padding:0;list-style:none;font-size:.75em;color:var(--ui-muted,currentColor)}
+.aa-strip-rails li{padding:.05em .6em;border:1px dashed currentColor;border-radius:999px}
+.aa-strip-rails li[data-strip-style="solid"]{border-style:solid}
+@container (max-width:14rem){.aa-strip{flex-direction:column}.aa-strip-arrow::before{content:"↓"}.aa-strip-arrow[data-strip-style="dashed"]::before{content:"⇣"}.aa-strip-stage{flex-direction:row;flex-wrap:wrap;justify-content:center}}
+"""
+
+
+def _strip_unset(raw, key):
+    """A TOON table spells an empty cell as ''; treat it like an omitted field."""
+    return raw.get(key, "") == ""
+
+
+def _validate_strip_diagram(spec):
+    _figure_fields(spec, ("title", "nodes", "rows", "layout"), ("edges", "caption"))
+    title = _flow_label(spec["title"], length=120)
+    raw_nodes, raw_edges = spec["nodes"], spec.get("edges", [])
+    if type(raw_nodes) is not list or not 1 <= len(raw_nodes) <= 64:
+        raise ValueError("diagram needs 1..64 nodes")
+    if type(raw_edges) is not list or len(raw_edges) > 256:
+        raise ValueError("diagram allows at most 256 edges")
+    nodes, edges, seen_edges = [], [], set()
+    for raw in raw_nodes:
+        _figure_fields(raw, ("id", "label"), ("note", "tone", "icon", "shape", "value"))
+        node = {
+            "id": _flow_label(raw["id"], length=120),
+            "label": _flow_label(raw["label"], length=240),
+            "note": _flow_label(raw.get("note", ""), required=False),
+            "tone": "neutral" if _strip_unset(raw, "tone") else _axis_choice(
+                raw["tone"], tuple(_CARD_DIAGRAM_TONES), "diagram tone"),
+            "icon": _flow_label(raw.get("icon", ""), required=False, length=16),
+        }
+        if not _strip_unset(raw, "shape"):
+            node["shape"] = _axis_choice(raw["shape"], _STRIP_SHAPES, "strip shape")
+        if node.get("shape") == "meter":
+            value = raw.get("value", "")
+            if type(value) is not int or not 0 <= value <= 100:
+                raise ValueError("strip meter needs an integer value in 0..100")
+            node["value"] = value
+        elif not _strip_unset(raw, "value"):
+            raise ValueError("strip value is only for meter nodes")
+        nodes.append(node)
+    for raw in raw_edges:
+        _figure_fields(raw, ("source", "target"), ("label", "style", "tone", "return", "limit", "skip"))
+        edge = {
+            "source": _flow_label(raw["source"], length=120),
+            "target": _flow_label(raw["target"], length=120),
+            "label": _flow_label(raw.get("label", ""), required=False, length=120),
+        }
+        if not _strip_unset(raw, "style"):
+            edge["style"] = _axis_choice(raw["style"], ("solid", "dashed"), "diagram edge style")
+        if not _strip_unset(raw, "tone"):
+            edge["tone"] = _axis_choice(raw["tone"], tuple(_CARD_DIAGRAM_TONES), "diagram edge tone")
+        for key in ("return", "skip"):
+            if not _strip_unset(raw, key):
+                if type(raw[key]) is not bool:
+                    raise ValueError("strip edge return and skip must be booleans")
+                if raw[key]:
+                    edge[key] = True
+        if edge.get("return") and edge.get("skip"):
+            raise ValueError("strip edge cannot both return and skip")
+        if not _strip_unset(raw, "limit"):
+            if not edge.get("return"):
+                raise ValueError("strip limit requires a return edge")
+            if type(raw["limit"]) is not int or not 1 <= raw["limit"] <= 99:
+                raise ValueError("strip limit must be an integer in 1..99")
+            edge["limit"] = raw["limit"]
+        key = (edge["source"], edge["target"], edge["label"])
+        if key in seen_edges:
+            raise ValueError("duplicate diagram edge")
+        seen_edges.add(key)
+        edges.append(edge)
+    # Forward and skip edges keep the canonical DAG check; only an explicit
+    # return edge may point back, and its endpoints must still exist.
+    diagram([Node(n["id"], n["label"]) for n in nodes],
+            [(e["source"], e["target"]) for e in edges if not e.get("return")])
+    known = {n["id"] for n in nodes}
+    if any(e["source"] not in known or e["target"] not in known for e in edges):
+        raise ValueError("every edge endpoint must reference a known node")
+    rows, stage = spec["rows"], {}
+    if type(rows) is not list or not 1 <= len(rows) <= 64:
+        raise ValueError("strip rows must be a nonempty list of at most 64 stages")
+    for index, row in enumerate(rows):
+        if type(row) is not list or not 1 <= len(row) <= 64:
+            raise ValueError("diagram row needs 1..64 node IDs")
+        for identity in row:
+            if type(identity) is not str or identity not in known:
+                raise ValueError("diagram row references unknown node")
+            if identity in stage:
+                raise ValueError("diagram node placed more than once (or containment cycle)")
+            stage[identity] = index
+    if stage.keys() != known:
+        raise ValueError("every diagram node must be placed exactly once")
+    for edge in edges:
+        gap = stage[edge["target"]] - stage[edge["source"]]
+        if edge.get("return"):
+            fits = gap <= 0
+        elif edge.get("skip"):
+            fits = gap >= 2
+        else:
+            fits = gap == 1
+        if not fits:
+            raise ValueError("strip edges reach the next stage; mark backward edges "
+                             "return and edges to later stages skip")
+    result = {"title": title, "layout": "strip", "nodes": nodes, "edges": edges,
+              "rows": [list(row) for row in rows]}
+    if "caption" in spec:
+        result["caption"] = _flow_label(spec["caption"], required=False)
+    return result
+
+
+def _strip_body_html(data):
+    """Static stages, arrows and rails; the CSS is supplied once by the caller."""
+    esc = html.escape
+    nodes = {n["id"]: n for n in data["nodes"]}
+    counts = {}
+    for n in nodes.values():
+        counts[n["label"]] = counts.get(n["label"], 0) + 1
+
+    def name(identity):
+        n = nodes[identity]
+        return n["label"] + (f' [{identity}]' if counts[n["label"]] > 1 else "")
+
+    def edge_attrs(edge):
+        attrs = f' data-strip-style="{edge["style"]}"' if "style" in edge else ""
+        if edge.get("tone", "neutral") != "neutral":
+            attrs += f' style="color:{_CARD_DIAGRAM_TONES[edge["tone"]]}"'
+        return attrs
+
+    def node_html(n):
+        shape = n.get("shape")
+        attrs = ('class="aa-strip-node' + (f' aa-strip-{shape}' if shape else "") + '" data-strip-node="'
+                 + esc(n["id"], quote=True) + f'" style="--aa-c:{_CARD_DIAGRAM_TONES[n["tone"]]}"')
+        text = (esc(n["icon"]) + " " if n["icon"] else "") + esc(n["label"])
+        note = f'<small>{esc(n["note"])}</small>' if n["note"] else ""
+        if shape == "meter":
+            value = n["value"]
+            return (f'<div {attrs} role="meter" aria-valuenow="{value}" aria-valuemin="0" '
+                    f'aria-valuemax="100" aria-label="{esc(name(n["id"]), quote=True)} {value}%">'
+                    f'<span>{text} {value}%</span><span class="aa-strip-bar">'
+                    f'<i style="width:{value}%"></i></span>{note}</div>')
+        return f'<div {attrs}>{text}{note}</div>'
+
+    relations = "、".join(
+        name(e["source"]) + " → " + name(e["target"]) + (f'（{e["label"]}）' if e["label"] else "")
+        for e in data["edges"])
+    label = data["title"] + ("：" + relations if relations else "")
+    stage = {identity: i for i, row in enumerate(data["rows"]) for identity in row}
+    forward = [e for e in data["edges"] if not e.get("return") and not e.get("skip")]
+    parts = ['<div class="aa-strip-box"><div class="aa-strip" role="group" aria-label="'
+             + esc(label, quote=True) + '">']
+    for index, row in enumerate(data["rows"]):
+        if index:
+            between = [e for e in forward if stage[e["source"]] == index - 1]
+            shown = next((e for e in between if e["label"]), between[0] if between else None)
+            attrs = edge_attrs(shown) if shown else ""
+            small = f'<small>{esc(shown["label"])}</small>' if shown and shown["label"] else ""
+            parts.append(f'<span class="aa-strip-arrow" aria-hidden="true"{attrs}>{small}</span>')
+        parts.append('<div class="aa-strip-stage">' + "".join(node_html(nodes[i]) for i in row) + "</div>")
+    parts.append("</div>")
+    rails = [e for e in data["edges"] if e.get("return") or e.get("skip")]
+    if rails:
+        parts.append('<ul class="aa-strip-rails">')
+        for edge in rails:
+            kind = "return" if edge.get("return") else "skip"
+            text = edge["label"] or name(edge["source"]) + " → " + name(edge["target"])
+            limit = f' · 上限 {edge["limit"]}回' if "limit" in edge else ""
+            parts.append(f'<li data-strip-rail="{kind}"{edge_attrs(edge)}>'
+                         + ("↺ " if kind == "return" else "↷ ") + esc(text) + limit + "</li>")
+        parts.append("</ul>")
+    parts.append("</div>")
+    return "".join(parts)
+
+
+def _strip_diagram_html(data):
+    esc = html.escape
+    caption = '<p>' + esc(data["caption"]) + '</p>' if data.get("caption") else ""
+    return ('<figure class="ascii-artist-strip-diagram" style="min-width:0;max-width:100%;margin:1rem 0">'
+            '<style>' + _STRIP_CSS + '</style>'
+            '<figcaption style="font-weight:700;text-align:center">' + esc(data["title"])
+            + '</figcaption>' + _strip_body_html(data) + caption + '</figure>')
+
+
 def _validate_diagram_figure(spec):
     """Bound the existing DAG representation at the JSON/HTML figure boundary."""
     if type(spec) is dict and spec.get("layout") == "cards":
         return _validate_card_diagram(spec)
+    if type(spec) is dict and spec.get("layout") == "strip":
+        return _validate_strip_diagram(spec)
     _figure_fields(spec, ("title", "nodes", "edges"), ("layout", "charset"))
     title = _flow_label(spec["title"], length=120)
     nodes, edges = spec["nodes"], spec["edges"]
@@ -2418,6 +2624,8 @@ def _diagram_figure_html(spec):
     data = _validate_diagram_figure(spec)
     if data["layout"] == "cards":
         return _card_diagram_html(data)
+    if data["layout"] == "strip":
+        return _strip_diagram_html(data)
     value = from_dict({"nodes": data["nodes"], "edges": data["edges"]})
     text = render_diagram(value, charset=data["charset"], layout=data["layout"])
     return ('<figure class="ascii-artist-diagram" style="min-width:0;margin:1rem 0">'

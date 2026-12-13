@@ -227,6 +227,30 @@ def assert_card_diagrams(page):
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def assert_strip_diagrams(page):
+    """The 12 strip diagrams of the agent-pattern fixture stay inside 320 and 1280 px."""
+    from playwright.sync_api import expect
+
+    board = _fixture("agent-pattern-board.json")["data"]
+    for card in board["cards"]:
+        spec = art.make_figure("diagram", title=card["title"], **card["diagram"])
+        fragment = art.figure_html(spec)
+        for theme in ("github-like", "modern"):
+            for width in (320, 1280):
+                page.set_viewport_size({"width": width, "height": 900})
+                page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                                 '<style>' + art.flow_css(theme=theme) + '</style>'
+                                 '<main class="ui-page">' + fragment + '</main>')
+                expect(page.locator("[data-strip-node]")).to_have_count(len(spec["data"]["nodes"]))
+                expect(page.locator("script")).to_have_count(0)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (card["id"], width)
+                assert page.evaluate(
+                    "[...document.querySelectorAll('figure *')].every(el => {"
+                    " const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })"
+                ), (card["id"], theme, width)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 AXIS_CAPTURES = tuple(f"axis-{theme}-{direction}-{width}.png"
                       for theme in ("github-like", "modern")
                       for direction in ("ltr", "rtl") for width in (320, 1280))
@@ -1257,6 +1281,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 page.screenshot(path=results / "repository-diagnostics.png", animations="disabled")
                 capture_card_flows(page, base, results, expected_cards)
                 assert_card_diagrams(page)
+                assert_strip_diagrams(page)
                 capture_minimal_diagnostics(page, results, platform_adapter)
                 assert_status_grid(page, platform_adapter, results)
                 assert_missing_grid_panel(page, platform_adapter)

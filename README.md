@@ -587,4 +587,7 @@ on each numbered card; the presentation does not infer execution or progress.
 For simple explicit adjacent-row connectors, dashed edges, comparison groups,
 and compact icon-led cards, see [grouped card diagrams](docs/grouped-diagrams.md#adjacent-row-connectors-compact-cards-and-comparisons).
 
+For a small left-to-right flow with decision, barrier and meter nodes, and listed
+return/skip edges, use `layout="strip"`; see [strip diagrams](docs/strip-diagrams.md).
+
 The [evidence reuse](tests/fixtures/evidence-reuse.json) and [snapshot transfer](tests/fixtures/snapshot-transfer.json) examples use explicit branching, directional connectors and side-by-side comparison panels. They are illustrative, not CI or compression evidence.
