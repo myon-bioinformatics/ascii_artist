@@ -61,7 +61,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `parse_figure_json()`
 - `FIGURE_INPUT_FORMATS` / `parse_figure()` — read a figure from JSON or TOON (the fence form, one key naming the kind); TOON uses the vendored, lock-pinned toon_format.
 - `figure_html()` / `figure_text()`
-- `FIGURE_TARGETS` / `COLOR_LEVELS` / `figure_render()` / `figure_ansi()` / `render_figure()` — one entry point per target: html is figure_html; text and ansi use figure_text's renderers. ansi picks a colour level (none, attrs, 16, 256, truecolor): without color it is the 16-colour SGR of figure_text(color=True) whatever the environment; only an explicit color="auto" honours NO_COLOR, FORCE_COLOR, TERM=dumb, COLORTERM and whether the stream is a TTY; always skips those checks and is 16 colours unless color_depth names another level; never gives the plain text. A kind with no ansi renderer raises figure_text's error in every environment.
+- `FIGURE_TARGETS` / `COLOR_LEVELS` / `figure_render()` / `figure_ansi()` / `render_figure()` — one entry point per target: html is figure_html; text and ansi use figure_text's renderers. ansi picks a colour level (none, attrs, 16, 256, truecolor): without color it is the 16-colour SGR of figure_text(color=True) whatever the environment; only an explicit color="auto" honours NO_COLOR, FORCE_COLOR, TERM=dumb, COLORTERM and whether the stream is a TTY; always skips those checks and is 16 colours unless color_depth names another level; never gives the plain text. A kind with no ansi renderer raises figure_text's error in every environment. width (text and ansi; None by default) is a terminal width in cells (20-240) or "auto"; flow and axis use it (see the figure CLI below), figure_text takes the same width as a number.
 - `figure_markdown()`
 - `figure_fence_html()` / `figure_fence_renderer()` — fence_renderers callbacks for the ascii-figure fence: HTML, or any figure_render target with its options.
 - `diagram_diff()` / `compare_diagram_figures()` — compare saved card figures and render the result through the existing figure API.
@@ -366,7 +366,7 @@ table [FILE] [--format csv|tsv] [--no-header] [--style ascii|double|heavy|rounde
 convert [FILE] --from json|mermaid|dot|outline --to json|mermaid|dot|outline|render [--charset ...] [--layout adjacency|layered]
 flow-cards [--format html|fragment|mermaid] [--theme modern|github-like] [--asset-base PATH] [--no-embed-css]
 flow-patch [--pretty]
-figure [FILE|-] [--input-format json|toon] [--format html|ansi|text|json|markdown] [--color auto|always|never] [--color-depth auto|16|256|truecolor] [--theme dark|light]
+figure [FILE|-] [--input-format json|toon] [--format html|ansi|text|json|markdown] [--color auto|always|never] [--color-depth auto|16|256|truecolor] [--theme dark|light] [--width N|auto]
 ```
 
 `figure --to` is an alias of `--format` (give one of them). `--color`, `--color-depth` and `--theme` apply
@@ -374,6 +374,13 @@ to `--format ansi` only. Without `--color`, ansi keeps its earlier output: SGR a
 `--color auto` follows `NO_COLOR`, `FORCE_COLOR`, `TERM=dumb` and whether stdout is a TTY, then picks
 the depth from `--color-depth`, `COLORTERM` and `TERM`. On Windows the console's escape handling is
 turned on before colour reaches a console.
+
+`--width` (`--format ansi` or `text` only) gives the terminal width in cells, 20 to 240; `auto` reads
+`COLUMNS`, then the TTY's width, then 80, kept in that range. Without it nothing changes. With it a flow boxes
+each card (one box width, as wide as the widest card needs and no wider than the terminal; text wraps inside) and
+an axis stretches its track to the cells its row labels leave (labels go above their track when fewer than 11
+cells would remain); the axis title, marker lines, tick labels, legend and caption wrap to the width, and a figure
+nested in a panel gets the width less its indent. The other kinds draw as before for now.
 
 Nested `tree()` mappings are library-only (no CLI subcommand).
 The `branch` command exposes `branch()`. The `tree` command places

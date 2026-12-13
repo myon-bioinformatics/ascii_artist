@@ -60,7 +60,7 @@ def test_bad_target_and_colour_choices(kwargs, message):
 
 
 @pytest.mark.parametrize("name, value", [
-    ("width", 40), ("charset", "ascii"), ("ambiguous", "wide"), ("embed_source", True), ("embed_source", 0),
+    ("charset", "ascii"), ("ambiguous", "wide"), ("embed_source", True), ("embed_source", 0),
 ])
 def test_later_phase_options_accept_only_their_defaults(name, value):
     spec = aa.figure_template("tree")
