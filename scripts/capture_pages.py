@@ -1496,6 +1496,79 @@ def assert_ui_mock(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_bento_grid(page):
+    """Spans hold when wide; the container query switches to the narrow columns; bodies and long text fit 320 px."""
+    bodies = [{"id": "s", "label": "strip", "col_span": 2, "body": {"diagram": {"layout": "strip", "nodes": [
+                  {"id": "a", "label": "とても長い段の名前" * 4}, {"id": "b", "label": "b"}], "rows": [["a", "b"]]}}},
+              {"id": "c", "label": "checklist", "row_span": 3, "body": {"checklist": {"sections": [
+                  {"heading": "見出し", "items": [{"label": "長い項目" * 12, "state": "done"}]}]}}},
+              {"id": "m", "label": "ui-mock", "body": {"ui-mock": {"parts": [
+                  {"kind": "buttons", "items": [{"label": "とても長いボタン" * 4, "mark": "cursor"}]}]}}},
+              {"id": "b", "label": "bits", "body": {"bits": {"rows": [{"label": "mask", "cells": [
+                  {"text": "255"}, {"text": "255"}, {"text": "255"}, {"text": "0"}]}]}}},
+              {"id": "l", "label": "https://example.com/" + "a" * 100, "col_span": 6}]
+    fragment = (art.figure_html(art.parse_figure_json((FIXTURES / "responsive-bento-grid.json").read_bytes()))
+                + art.figure_html(art.make_figure("bento", title="中身", columns=6, cards=bodies)))
+
+    def check(width):
+        box = lambda card: page.locator(f'.aa-bento [data-bento-card="{card}"]').first.bounding_box()
+        stats, about, hero, media = (box(c) for c in ("stats", "about", "hero", "media"))
+        if width == 1280:
+            assert abs(hero["width"] - (stats["width"] * 2 + (about["x"] - stats["x"] - stats["width"]))) < 2, (width, hero)
+            assert media["height"] > stats["height"] * 1.8, (width, media, stats)
+            assert abs(stats["y"] - hero["y"]) < 1 and hero["x"] > about["x"], (width, stats, hero)
+        else:
+            assert abs(stats["width"] - about["width"]) < 1 and abs(stats["y"] - about["y"]) < 1, (width, stats, about)
+            assert abs(hero["width"] - (about["x"] + about["width"] - stats["x"])) < 2, (width, hero)
+        assert page.evaluate("[...document.querySelectorAll('.aa-bento-card')].map(el => el.dataset.bentoCard).join()") == (
+            "stats,about,hero,media,feat,feed,promo,tasks,card,s,c,m,b,l"), width
+        columns = page.evaluate("getComputedStyle(document.querySelectorAll('.aa-bento-grid')[1]).gridTemplateColumns.split(' ').length")
+        assert columns == (6 if width == 1280 else 1), (width, columns)
+
+    assert_static_fits(page, fragment, check)
+
+
+def assert_bento_hub(page):
+    """The hub keeps cards around the centre when wide, puts the centre first when narrow and fits 320 px."""
+    many = [{"id": str(i), "number": f"{i:02}", "label": "とても長い道具の名前" * 3 if i == 4 else f"tool {i}",
+             "tag": "MOBILE & APPS" * (3 if i == 5 else 1), "done": i % 2 == 0,
+             "href": "https://example.com/" + "a" * 80 if i == 6 else ""} for i in range(1, 25)]
+    fragment = (art.figure_html(art.parse_figure_json((FIXTURES / "toolchain-hub-bento.json").read_bytes()))
+                + art.figure_html(art.make_figure("bento", title="24枚", layout="hub", cards=many, center={"ui-mock": {
+                    "parts": [{"kind": "text", "text": "中央の模型"}, {"kind": "lines", "count": 3}]}})))
+
+    def check(width):
+        hub = page.locator(".aa-hub").first
+        center = hub.locator(".aa-hub-center").bounding_box()
+        cards = [hub.locator(".aa-hub-card").nth(i).bounding_box() for i in range(6)]
+        if width == 1280:
+            top, bottom = cards[0], cards[5]
+            left, right = cards[1:3], cards[3:5]
+            assert top["y"] + top["height"] <= center["y"] + 1 and bottom["y"] >= center["y"] + center["height"] - 1, (
+                width, top, center, bottom)
+            assert all(c["x"] + c["width"] <= center["x"] + 1 for c in left), (width, left, center)
+            assert all(c["x"] >= center["x"] + center["width"] - 1 for c in right), (width, right, center)
+        else:
+            assert all(c["y"] >= center["y"] + center["height"] - 1 for c in cards), (width, center, cards)
+            columns = 1 if width < 400 else 2
+            assert len({round(c["x"]) for c in cards}) == columns, (width, cards)
+        order = page.evaluate("[...document.querySelector('.aa-hub-grid').children].map(el => el.className)")
+        assert order == ["aa-hub-center", "aa-hub-cards"], (width, order)
+        assert page.evaluate("[...document.querySelectorAll('.aa-hub')[1].querySelectorAll('.aa-hub-num')]"
+                             ".map(el => el.textContent).join()") == ",".join(f"{i:02}" for i in range(1, 25)), width
+        tags = page.evaluate("""(() => {
+          const lum = c => { const [r, g, b] = c.match(/[0-9.]+/g).slice(0, 3).map(Number)
+            .map(x => x / 255).map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+          return [...document.querySelectorAll('.aa-hub-tag')].map(el => {
+            const a = lum(getComputedStyle(el).color), b = lum(getComputedStyle(el.parentElement).backgroundColor);
+            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); });
+        })()""")
+        assert len(tags) == 30 and min(tags) >= 4.5, (width, min(tags))
+
+    assert_static_fits(page, fragment, check)
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1718,6 +1791,8 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_algorithm_frame(page)
                 assert_card_board_groups(page)
                 assert_ui_mock(page)
+                assert_bento_grid(page)
+                assert_bento_hub(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):
