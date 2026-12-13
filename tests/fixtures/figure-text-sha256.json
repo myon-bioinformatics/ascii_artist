@@ -36,8 +36,8 @@
     "text": "ValueError"
   },
   "fixture:drawn-vs-picked-compare.json": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "4fafa00627cf836ef6766781c057ee2fd226a5460c6d58ed1048b0d525722705",
+    "text": "40be73d1a64c8788b8a9634b5536954f290e9784a95075c7abb4c76f99e183b9"
   },
   "fixture:evidence-reuse.json": {
     "ansi": "ValueError",
@@ -72,8 +72,8 @@
     "text": "ValueError"
   },
   "fixture:growing-icon-frames.json": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "d42177496f6b616ba3502d9c5b513b6be20ec0daf3b8450f0589d064d31c01ea",
+    "text": "d42177496f6b616ba3502d9c5b513b6be20ec0daf3b8450f0589d064d31c01ea"
   },
   "fixture:handoff-lines.json": {
     "ansi": "ValueError",
@@ -156,8 +156,8 @@
     "text": "1498952f880d11d69e312578f4f694f629ab3001d7f6ee288f4ed188d88edef2"
   },
   "template:compare": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "2f8863b9b03397a93a59ef93f4c7fbd6ccb46e5981404d8a6beb0be50837a3d9",
+    "text": "2f8863b9b03397a93a59ef93f4c7fbd6ccb46e5981404d8a6beb0be50837a3d9"
   },
   "template:diagram": {
     "ansi": "ValueError",
@@ -168,8 +168,8 @@
     "text": "ValueError"
   },
   "template:frames": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "5f046c0c5a662d3d87c853d92500696a1f2ef22645f8cc303dca10ee5c149c43",
+    "text": "4598190134b8df9f041a81ed89e1e38ec25f087e698f28d3cafcd5c4841f1e96"
   },
   "template:grid": {
     "ansi": "fb9d3002d8019cddb1ca1b277086f0b4cbe6f115b2e8b4edf35dbec288427bfe",

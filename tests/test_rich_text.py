@@ -92,8 +92,9 @@ def test_figure_text_refuses_kinds_without_a_text_rendering():
     with pytest.raises(ValueError, match="figure text requires"):
         aa.figure_text(aa.figure_template("flow"))
     window = aa.make_figure("terminal", title="w", body={"checklist": aa.figure_template("checklist")["data"]})
+    assert "○ Item" in aa.figure_text(window)                         # a checklist body draws as its own figure
     with pytest.raises(ValueError, match="checklist has no text rendering yet"):
-        aa.figure_text(window)                                       # no silent HTML-only meaning
+        aa._terminal_text(aa.validate_figure(window)["data"], aa._term_literal, lambda text, tone: text)
 
 
 def test_frame_lines_take_a_tone_and_emphasis_in_html_and_terminal_alike():

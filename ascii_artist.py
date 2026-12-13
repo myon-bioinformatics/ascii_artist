@@ -108,7 +108,7 @@ SUPPORTED = {
         "Mermaid / DOT / Markdown-outline subset conversion",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
-        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid figures"
+        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare figures"
         " (16, 256 or truecolor; an explicit color=auto is NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
     ],
     "llm_adapter": [
@@ -5066,7 +5066,7 @@ def _algorithm_text(data, literal, styled):
     return lines + ([literal(data["caption"])] if data.get("caption") else [])
 
 
-def _terminal_text(data, literal, styled, strong=lambda value: value):
+def _terminal_text(data, literal, styled, strong=lambda value: value, inner=None):
     lines = ["┌─ " + literal(data["title"])]
     if data.get("tabs"):
         # The active tab keeps a text marker ([*label*]) that does not depend on colour; ANSI also bolds it.
@@ -5079,7 +5079,10 @@ def _terminal_text(data, literal, styled, strong=lambda value: value):
     lines += ["$ " + literal(data["command"])] if "command" in data else []
     for kind, value in data.get("body", {}).items():
         if kind != "tree":
-            raise ValueError(f"terminal text supports a tree body; {kind} has no text rendering yet")
+            if inner is None:
+                raise ValueError(f"terminal text supports a tree body; {kind} has no text rendering yet")
+            lines += _indent(inner(kind, value, untitled=value.get("title") == data["title"]), " ")
+            continue
         lines += _tree_text(value["nodes"], literal, styled, prefix=" ")   # the window title stands for the body's
     for frame in data.get("frames", ()):
         lines.append("── " + literal(frame["label"]) + " ──")
@@ -5177,6 +5180,40 @@ def _icon_array_text(data, literal, styled):
     return lines + ([literal(data["caption"])] if data.get("caption") else [])
 
 
+def _indent(lines, prefix="   "):
+    return [prefix + line if line else "" for line in lines]
+
+
+def _frames_text(data, literal, styled, inner):
+    """Frames one below another (spec §28: stacked when the row does not fit; width is a later option), each under
+    its number and label like the HTML figcaption, its figure indented below."""
+    lines = [literal(data["title"])]
+    for number, frame in enumerate(data["frames"]):
+        kind = next(key for key in _FRAME_BODIES if key in frame)
+        mark = chr(0x2460 + number) + " " if data["numbered"] else ""
+        lines.append(mark + literal(frame["label"]))
+        body = frame[kind]
+        lines += _indent(inner(kind, body, untitled=body.get("title") == frame["label"]))
+        lines += ["   " + literal(frame["note"])] if "note" in frame else []
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
+def _compare_text(data, literal, styled, inner):
+    """The two sides one below the other: the label in its tone between rules, the body (text or a figure) and the
+    verdict indented below it."""
+    lines = [literal(data["title"])]
+    for side in data["sides"]:
+        lines.append("── " + styled(literal(side["label"]), side["tone"]) + " ──")
+        body = side.get("body")
+        if body and "text" in body:
+            lines.append("   " + literal(body["text"]))
+        elif body:
+            (kind, value), = body.items()
+            lines += _indent(inner(kind, value, untitled=value.get("title") == side["label"]))
+        lines += ["   → " + styled(literal(side["verdict"]), side["tone"])] if side["verdict"] else []
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
 def _grid_term(data, literal, styled, paint):
     """grid_text's characters, each painted in its own #RRGGBB (items' color or the colors matrix): the background
     for cell_style blocks, the foreground otherwise. Without colour paint returns the text, so this is grid_text."""
@@ -5197,8 +5234,10 @@ def _grid_term(data, literal, styled, paint):
 # also gets those keyword helpers (strong(text) for bold, paint(text, hex, background) for a direct colour).
 _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "tree": _tree_text,
                 "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text,
-                "icon-array": _icon_array_text, "grid": _grid_term}
-_TERM_EXTRAS = {"terminal": ("strong",), "grid": ("paint",)}
+                "icon-array": _icon_array_text, "grid": _grid_term, "frames": _frames_text,
+                "compare": _compare_text}
+# inner(kind, data) draws a nested, already validated figure with the same helpers (lines, not joined).
+_TERM_EXTRAS = {"terminal": ("strong", "inner"), "grid": ("paint",), "frames": ("inner",), "compare": ("inner",)}
 _TEXT_KINDS = tuple(_FIGURE_ANSI)
 _TEXT_TONE_CODES = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
 # Terminal colour levels (spec §24.3): none writes no SGR; attrs only bold; 16 is figure_text's colour (the codes
@@ -5262,10 +5301,19 @@ def _figure_term(kind, data, level, theme="dark"):
     def paint(value, hex_color, background=False):
         return f"\x1b[{_hex_sgr(hex_color, level, background)}m{value}\x1b[0m" if level not in ("none", "attrs") else value
 
+    def lines(kind, data, untitled=False):
+        """untitled: a nested figure titled like the label above it (as HTML hides that repeat) drops the title."""
+        if kind not in _FIGURE_ANSI:
+            raise _figure_text_error()
+        drawn = _FIGURE_ANSI[kind]({**data, "title": ""} if untitled else data, _term_literal, styled,
+                                   **{name: helpers[name] for name in _TERM_EXTRAS.get(kind, ())})
+        while untitled and drawn and drawn[0] == "":
+            drawn = drawn[1:]
+        return drawn
+
     bold = level != "none"
-    helpers = {"strong": lambda value: f"\x1b[1m{value}\x1b[22m" if bold else value, "paint": paint}
-    extra = {name: helpers[name] for name in _TERM_EXTRAS.get(kind, ())}
-    return "\n".join(_FIGURE_ANSI[kind](data, _term_literal, styled, **extra))
+    helpers = {"strong": lambda value: f"\x1b[1m{value}\x1b[22m" if bold else value, "paint": paint, "inner": lines}
+    return "\n".join(lines(kind, data))
 
 
 def _figure_text_error():

@@ -65,6 +65,6 @@ def test_16_colours_follow_the_hue_and_greys_the_lightness(color, code):
 
 
 def test_grid_is_a_text_kind_and_the_error_message_keeps_its_wording():
-    assert aa._TEXT_KINDS[-1] == "grid" and aa._TERM_EXTRAS["grid"] == ("paint",)
-    with pytest.raises(ValueError, match=r"^figure text requires a grid or one of card-board, .*icon-array; ANSI"):
+    assert "grid" in aa._TEXT_KINDS and aa._TERM_EXTRAS["grid"] == ("paint",)
+    with pytest.raises(ValueError, match=r"^figure text requires a grid or one of card-board, .*icon-array, frames"):
         aa.figure_text(aa.figure_template("diagram"))
