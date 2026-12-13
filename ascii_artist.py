@@ -1848,7 +1848,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree")
 
 
 def _strict_json(source, *, name):
@@ -3818,6 +3818,99 @@ def _compare_html(spec):
     return "".join(parts)
 
 
+# A tree: nested nodes with an optional tag pill, tone, note and icon. Branches
+# are CSS borders, so the text still reads as a nested list without styles.
+_TREE_CSS = """
+.aa-tree{min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-tree *{box-sizing:border-box}
+.aa-tree>figcaption{font-weight:700}
+.aa-tree>p{margin:.5rem 0 0}
+.aa-tree ul{margin:0;padding:0;list-style:none}
+.aa-tree>ul{margin-top:.5rem}
+.aa-tree li{position:relative;min-width:0}
+.aa-tree li li{padding-left:1.1rem}
+.aa-tree li li::before{content:"";position:absolute;left:.35rem;top:0;width:.6rem;height:.95em;border-left:2px solid var(--ui-border,#c9ced6);border-bottom:2px solid var(--ui-border,#c9ced6);border-bottom-left-radius:.3rem}
+.aa-tree li li:not(:last-child)::after{content:"";position:absolute;left:.35rem;top:0;bottom:0;border-left:2px solid var(--ui-border,#c9ced6)}
+.aa-tree-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem .4rem;min-width:0;padding:.12rem 0;line-height:1.45}
+.aa-tree-row>*{min-width:0}
+.aa-tree-tag{padding:0 .5em;border:1px solid var(--aa-c);border-radius:999px;color:var(--aa-c);background:color-mix(in srgb,var(--aa-c) 12%,transparent);font-size:.78em;font-weight:700}
+.aa-tree-label{font-weight:600}
+.aa-tree-note{color:var(--ui-muted,currentColor);font-size:.8em}
+"""
+
+
+def _tree_nodes(raw_nodes, depth, count):
+    if depth > 6:
+        raise ValueError("tree allows at most 6 levels")
+    if type(raw_nodes) is not list or not raw_nodes:
+        raise ValueError("tree nodes must be a non-empty list")
+    nodes = []
+    for raw in raw_nodes:
+        _figure_fields(raw, ("label",), ("tag", "tone", "note", "icon", "children"))
+        count[0] += 1
+        if count[0] > 128:
+            raise ValueError("tree allows at most 128 nodes")
+        node = {"label": _flow_label(raw["label"], length=120)}
+        if not _strip_unset(raw, "tag"):
+            node["tag"] = _flow_label(raw["tag"], length=40)
+        if not _strip_unset(raw, "tone"):
+            if "tag" not in node:
+                raise ValueError("tree tone needs a tag")
+            node["tone"] = _axis_choice(raw["tone"], tuple(_BOARD_SOLID), "tree tone")
+        if not _strip_unset(raw, "note"):
+            node["note"] = _flow_label(raw["note"])
+        if not _strip_unset(raw, "icon"):
+            node["icon"] = _flow_label(raw["icon"], length=16)
+            if len(_clusters(node["icon"])) > 2:
+                raise ValueError("tree icon must be 1 or 2 characters")
+        if raw.get("children", "") not in ("", []):
+            node["children"] = _tree_nodes(raw["children"], depth + 1, count)
+        nodes.append(node)
+    return nodes
+
+
+def _validate_tree(spec):
+    _figure_fields(spec, ("title", "nodes"), ("caption",))
+    result = {"title": _flow_label(spec["title"], length=120),
+              "nodes": _tree_nodes(spec["nodes"], 1, [0])}
+    if "caption" in spec:
+        result["caption"] = _flow_label(spec["caption"], required=False)
+    return result
+
+
+def _tree_items_html(nodes):
+    esc = html.escape
+    out = []
+    for node in nodes:
+        row = []
+        if "icon" in node:
+            row.append('<span class="aa-tree-icon" aria-hidden="true">' + esc(node["icon"]) + '</span>')
+        if "tag" in node:
+            row.append(f'<span class="aa-tree-tag" style="--aa-c:{_BOARD_SOLID[node.get("tone", "neutral")]}">'
+                       + esc(node["tag"]) + '</span>')
+        row.append('<span class="aa-tree-label">' + esc(node["label"]) + '</span>')
+        if "note" in node:
+            row.append('<small class="aa-tree-note">' + esc(node["note"]) + '</small>')
+        kids = node.get("children")
+        out.append('<li role="treeitem"' + (' aria-expanded="true"' if kids else '')
+                   + '><span class="aa-tree-row">' + " ".join(row) + '</span>'
+                   + ('<ul role="group">' + _tree_items_html(kids) + '</ul>' if kids else '') + '</li>')
+    return "".join(out)
+
+
+def _tree_html(spec):
+    """Nested lists with CSS branch lines; every node is shown, nothing folds or moves."""
+    data = _validate_tree(spec)
+    esc = html.escape
+    parts = ['<figure class="aa-tree"><style>' + _TREE_CSS + '</style><figcaption>' + esc(data["title"])
+             + '</figcaption><ul role="tree" aria-label="' + esc(data["title"], quote=True) + '">'
+             + _tree_items_html(data["nodes"]) + '</ul>']
+    if data.get("caption"):
+        parts.append('<p>' + esc(data["caption"]) + '</p>')
+    parts.append('</figure>')
+    return "".join(parts)
+
+
 # Geometry is illustrative, not proportional to cardinality. The first two
 # relations are inclusive predicates; the other five distinguish RCC-5
 # relations on nonempty sets. A and B keep their roles in every diagram.
@@ -3922,7 +4015,8 @@ def validate_figure(spec):
                   "sequence": _validate_sequence,
                   "bits": _validate_bits,
                   "icon-array": _validate_icon_array,
-                  "compare": _validate_compare}
+                  "compare": _validate_compare,
+                  "tree": _validate_tree}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -3962,6 +4056,9 @@ def figure_template(kind):
     if kind == "compare":
         return make_figure("compare", title="Untitled comparison", sides=[
             {"label": "Before", "body": {"text": "Text"}}, {"label": "After", "body": {"text": "Text"}}])
+    if kind == "tree":
+        return make_figure("tree", title="Untitled tree",
+                           nodes=[{"label": "Root", "children": [{"label": "Child"}]}])
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
@@ -4000,7 +4097,8 @@ def figure_html(spec):
                  "sequence": _sequence_html,
                  "bits": _bits_html,
                  "icon-array": _icon_array_html,
-                 "compare": _compare_html}
+                 "compare": _compare_html,
+                 "tree": _tree_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 

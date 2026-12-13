@@ -1305,6 +1305,24 @@ def assert_compare_sides(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_role_tree(page):
+    """The role tree and a six-level file tree stay inside 320 px; children indent past their parent."""
+    deep = {"label": "ディレクトリの名前がとても長い場合の折り返しの確認用ラベル" * 2}
+    for level in range(5):
+        deep = {"tag": "dir", "icon": "📁", "label": f"level-{5 - level}", "note": "説明" * 20, "children": [deep]}
+    fragment = (art.figure_html(art.parse_figure_json((FIXTURES / "model-roles-tree.json").read_bytes()))
+                + art.figure_html(art.make_figure("tree", title="深い木", nodes=[deep])))
+
+    def check(width):
+        rows = page.evaluate("[...document.querySelectorAll('.aa-tree-row')].map(r => r.getBoundingClientRect().left)")
+        assert rows[1] > rows[0] + 8 and rows[4] == rows[0], (width, rows[:5])
+        assert all(b > a + 8 for a, b in zip(rows[6:11], rows[7:12])), (width, rows[6:])
+        branch = page.evaluate("getComputedStyle(document.querySelector('.aa-tree li li'), '::before').borderLeftWidth")
+        assert branch == "2px", (width, branch)
+
+    assert_static_fits(page, fragment, check)
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1520,6 +1538,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_bits_table(page)
                 assert_icon_array(page)
                 assert_compare_sides(page)
+                assert_role_tree(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):
