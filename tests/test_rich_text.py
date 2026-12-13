@@ -37,6 +37,13 @@ def test_terminal_frames_step_with_native_radios_only():
     assert re.search(r'<label><input type="radio" name="aa-term-[0-9a-f]{12}" checked>9:00</label>', html)
 
 
+def test_a_window_without_frames_keeps_its_bytes():
+    plain = aa.figure_html(aa.figure_template("terminal"))
+    assert ".aa-term-frames" not in plain and aa._TERM_FRAMES_CSS not in plain
+    assert plain.startswith('<figure class="aa-term"><style>' + aa._TERM_CSS + '</style>')
+    assert aa._TERM_FRAMES_CSS in aa.figure_html(frames_spec())
+
+
 def test_terminal_frames_are_validated():
     with pytest.raises(ValueError, match="1..64"):
         aa.make_figure("terminal", title="x", frames=[])
@@ -47,6 +54,8 @@ def test_terminal_frames_are_validated():
                        body={"tree": aa.figure_template("tree")["data"]["nodes"]})
     with pytest.raises(ValueError):
         aa.make_figure("terminal", title="x", frames=[{"label": "a", "lines": ["\x1b[31m"]}])
+    tabbed = aa.make_figure("terminal", title="x", frames=[{"label": "a", "lines": ["a\tb"]}])
+    assert tabbed["data"]["frames"][0]["lines"] == ["a       b"]
 
 
 def test_branches_tree_keeps_the_nested_list_and_colours_categories():

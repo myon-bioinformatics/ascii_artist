@@ -4040,6 +4040,13 @@ _TERM_CSS = """
 .aa-term-legend span{margin-right:.3em}
 .aa-term-note{color:#9aa4b5;font-size:.9em}
 @container (max-width:24rem){.aa-term-log{grid-template-columns:max-content minmax(0,1fr)}.aa-term-log span{grid-column:2}}
+""" + "".join(f'.aa-term-screen [style*="--aa-c:{old}"]{{--aa-c:{_TERM_TONES[new]}!important}}\n'
+              f'.aa-term-screen [style*="color:{old}"]{{color:{_TERM_TONES[new]}!important}}\n'
+              for old, new in _TERM_REMAP)
+
+
+# Only a window with frames carries these rules, so a window without them keeps its bytes.
+_TERM_FRAMES_CSS = """
 .aa-term-frames{position:relative;display:flex;flex-wrap:wrap;gap:.25rem;min-width:0;margin:0}
 .aa-term-frames>label{position:relative;padding:0 .5em;border:1px solid #3a4456;border-radius:.3rem;color:#9aa4b5;cursor:pointer;font-size:.9em}
 .aa-term-frames>label>input{position:absolute;inset:0;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:pointer}
@@ -4047,9 +4054,7 @@ _TERM_CSS = """
 .aa-term-frames>label:has(>input:checked){background:#d6dbe6;color:#0f1420}
 .aa-term-frames>label:has(>input:focus-visible){outline:2px solid #6cc4e0;outline-offset:1px}
 .aa-term-frames>label:has(>input:checked)+pre{display:block}
-""" + "".join(f'.aa-term-screen [style*="--aa-c:{old}"]{{--aa-c:{_TERM_TONES[new]}!important}}\n'
-              f'.aa-term-screen [style*="color:{old}"]{{color:{_TERM_TONES[new]}!important}}\n'
-              for old, new in _TERM_REMAP)
+"""
 
 
 def _term_tone(raw, name):
@@ -4069,7 +4074,9 @@ def _terminal_frames(raw_frames):
         labels.add(label)
         if type(lines) is not list or len(lines) > 200:
             raise ValueError("a terminal frame allows at most 200 lines")
-        frames.append({"label": label, "lines": [_flow_label(line, required=False, length=400) for line in lines]})
+        # A tab becomes spaces (8 columns), so the HTML screen and the terminal text show the same line.
+        frames.append({"label": label, "lines": [_flow_label(line.expandtabs(8) if isinstance(line, str) else line,
+                                                             required=False, length=400) for line in lines]})
     return frames
 
 
@@ -4140,7 +4147,8 @@ def _terminal_html(spec):
     tone = lambda name: f' style="--aa-c:{_TERM_TONES[name]}"'
     body = data.get("body", {})
     strip = body.get("diagram")
-    parts = ['<figure class="aa-term"><style>' + _TERM_CSS + (_strip_css([strip]) if strip else "")
+    parts = ['<figure class="aa-term"><style>' + _TERM_CSS + (_TERM_FRAMES_CSS if "frames" in data else "")
+             + (_strip_css([strip]) if strip else "")
              + '</style><figcaption class="aa-term-bar"><span class="aa-term-dots" aria-hidden="true">'
              '<i></i><i></i><i></i></span>' + esc(data["title"]) + '</figcaption><div class="aa-term-screen">']
     if "command" in data:
