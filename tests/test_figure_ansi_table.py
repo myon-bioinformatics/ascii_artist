@@ -11,7 +11,7 @@ import ascii_artist as aa  # noqa: E402
 
 def test_the_table_lists_the_text_kinds_in_their_documented_order():
     assert aa._TEXT_KINDS == tuple(aa._FIGURE_ANSI) == (
-        "card-board", "checklist", "tree", "prompt", "algorithm", "terminal", "icon-array", "grid", "frames", "compare")
+        "card-board", "checklist", "tree", "prompt", "algorithm", "terminal", "icon-array", "grid", "frames", "compare", "bits")
     assert set(aa._FIGURE_ANSI) <= set(aa._FIGURE_HTML)
 
 
