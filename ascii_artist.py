@@ -2,7 +2,7 @@
 # metadata: __all__=48 | base_sha=7c21bacfac7b60327b77f9b31a87869ef7838a7e | updated_at=2026-09-23T05:39:43Z
 """ASCII art generation, conversion, layout and text-based diagrams in one standard-library file."""
 
-import argparse, csv, hashlib, html, inspect, itertools, json, math, os, re, sys, unicodedata
+import argparse, contextvars, csv, hashlib, html, inspect, itertools, json, math, os, re, sys, unicodedata
 from graphlib import CycleError, TopologicalSorter
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Literal, Mapping
@@ -76,6 +76,9 @@ __all__ = [
     "parse_figure",
     "parse_figure_json",
     "figure_html",
+    "figure_css",
+    "FIGURE_CSS_MODES",
+    "FIGURE_VARIANTS",
     "figure_text",
     "FIGURE_TARGETS",
     "COLOR_LEVELS",
@@ -104,6 +107,8 @@ SUPPORTED = {
         "figure text and ANSI measured in terminal cells: CJK wide characters and emoji (pictographs, VS16, ZWJ"
         " sequences, flags) are 2 cells",
         "opt-in terminal width for figure text and ANSI (flow cards in boxes, the axis track stretched to it)",
+        "figure HTML without embedded <style> (css=\"none\") plus figure_css() once for the host page",
+        "semantic HTML variant for bits / sequence / compare / icon-array (table, ol, figure, meter)",
         "bounded numeric grid with explicit text and cell-color projections",
         "Diagram IR with deterministic flow / branch / tree rendering",
         "lossless Diagram <-> dict / JSON serialization",
@@ -5124,10 +5129,197 @@ _FIGURE_HTML = {"flow": flow_html, "axis": axis_html, "checklist": checklist_htm
                 "bento": _bento_html}
 
 
-def figure_html(spec):
-    """Render the validated figure using its canonical renderer only."""
+# variant="semantic" (spec §24.1): the four kinds that classic draws as div grids, as standard elements instead. The
+# CSS is borders, spacing and the tone colour only; every class starts aa-sem so classic CSS on the same page never
+# applies to it.
+_SEM_CSS = """
+.aa-sem{min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-sem *{box-sizing:border-box}
+.aa-sem>figcaption,.aa-sem caption{font-weight:700;text-align:start}
+.aa-sem>p{margin:.4rem 0 0}
+.aa-sem table{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:.4rem}
+.aa-sem caption{margin-bottom:.3rem}
+.aa-sem th,.aa-sem td{padding:.3rem .1rem;border:1px solid var(--aa-c,var(--ui-border,#c9ced6));text-align:center;font-variant-numeric:tabular-nums;font-size:clamp(.6rem,2.8vw,1rem)}
+.aa-sem th[scope=row]{text-align:start;font-weight:600}
+.aa-sem td[style]{border-width:2px}
+.aa-sem ol,.aa-sem ul{margin:.4rem 0;padding-inline-start:1.8rem}
+.aa-sem li{margin:.25rem 0}
+.aa-sem li[style]{border-inline-start:3px solid var(--aa-c);padding-inline-start:.4rem}
+.aa-sem small{display:block;opacity:.8}
+.aa-sem-phase{display:block;font-weight:700;margin-top:.3rem}
+.aa-sem-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.6rem;margin-top:.5rem}
+.aa-sem-sides>figure{min-width:0;margin:0;padding:.5rem .6rem;border:2px solid var(--aa-c);border-radius:.5rem}
+.aa-sem-sides>figure>figcaption{font-weight:700}
+.aa-sem [data-sem-same-title]>figure>figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.aa-sem meter{width:min(100%,12rem);vertical-align:middle}
+.aa-sem-icons{font-size:1.05rem;line-height:1.3;letter-spacing:.1rem}
+.aa-sem-icons .aa-sem-off{opacity:.18}
+"""
+
+
+def _sem_open(kind, title, tag="figcaption"):
+    head = f'<figure class="aa-sem aa-sem-{kind}" data-aa-variant="semantic"><style>' + _SEM_CSS + '</style>'
+    return head + (f'<figcaption>{html.escape(title)}</figcaption>' if tag == "figcaption" else "")
+
+
+def _sem_close(data):
+    return ('<p>' + html.escape(data["caption"]) + '</p>' if data.get("caption") else "") + '</figure>'
+
+
+def _bits_semantic_html(data):
+    """bits as a <table>: the title is its caption, each row starts with a row header (its label), the spans are one
+    footer row whose cells span their columns."""
+    esc = html.escape
+    tone = lambda name: f' style="--aa-c:{_BOARD_SOLID[name]}"'
+    parts = [_sem_open("bits", data["title"], tag=None), '<table><caption>' + esc(data["title"]) + '</caption><tbody>']
+    for row in data["rows"]:
+        parts.append('<tr><th scope="row">' + esc(row["label"]) + '</th>'
+                     + "".join(f'<td{tone(cell["tone"])}>{esc(cell["text"])}</td>' for cell in row["cells"]) + '</tr>')
+    parts.append('</tbody>')
+    if data["spans"]:
+        cells, column = [], 1
+        for span in data["spans"]:
+            cells += ['<td></td>'] * (span["from"] - column)
+            width = span["to"] - span["from"] + 1
+            cells.append(f'<td{tone(span["tone"])}' + (f' colspan="{width}"' if width > 1 else '') + f'>{esc(span["label"])}</td>')
+            column = span["to"] + 1
+        cells += ['<td></td>'] * (data["columns"] + 1 - column)
+        parts.append('<tfoot><tr><th scope="row">範囲</th>' + "".join(cells) + '</tr></tfoot>')
+    return "".join(parts) + '</table>' + _sem_close(data)
+
+
+def _sequence_semantic_html(data):
+    """sequence as the actors' list and an <ol> of the messages in order, each a sentence "from → to: label"."""
+    esc = html.escape
+    names = {actor["id"]: actor["label"] for actor in data["actors"]}
+    parts = [_sem_open("sequence", data["title"]), '<ul aria-label="登場する主体">']
+    parts += [f'<li style="--aa-c:{_BOARD_SOLID[actor["tone"]]}">'
+              + (f'<span aria-hidden="true">{esc(actor["icon"])}</span> ' if actor["icon"] else "") + esc(actor["label"])
+              + '</li>' for actor in data["actors"]]
+    parts.append('</ul><ol>')
+    starts = {phase["from"]: phase for phase in data["phases"]}
+    for number, message in enumerate(data["messages"], 1):
+        phase = starts.get(number)
+        head = f'<span class="aa-sem-phase">{esc(phase["label"])}（{phase["from"]}〜{phase["to"]}）</span>' if phase else ""
+        route = (names[message["from"]] + " → " + names[message["to"]] + ("（返信）" if message["reply"] else "")
+                 + ("（届かない）" if message["lost"] else "") + "：")
+        note = f'<small>{esc(message["note"])}</small>' if message["note"] else ""
+        parts.append(f'<li data-seq-message="{number}" style="--aa-c:{_BOARD_SOLID[message["tone"]]}">'
+                     + head + esc(route) + esc(message["label"]) + note + '</li>')
+    return "".join(parts) + '</ol>' + _sem_close(data)
+
+
+def _compare_semantic_html(data):
+    """compare as two <figure>s, each side's label its figcaption, in a role=group; they stack when narrow."""
+    esc = html.escape
+    parts = [_sem_open("compare", data["title"]),
+             '<div class="aa-sem-sides" role="group" aria-label="' + esc(data["title"], quote=True) + '">']
+    for side in data["sides"]:
+        parts.append(f'<figure style="--aa-c:{_BOARD_SOLID[side["tone"]]}"><figcaption>{esc(side["label"])}</figcaption>')
+        body = side.get("body")
+        if body and "text" in body:
+            parts.append('<p>' + esc(body["text"]) + '</p>')
+        elif body:
+            (kind, value), = body.items()
+            # A body titled like its side keeps the title for screen readers only, as in classic.
+            same = " data-sem-same-title" if value["title"] == side["label"] else ""
+            parts.append(f'<div{same}>' + figure_html({"schema": FIGURE_SCHEMA, "kind": kind, "data": value}) + '</div>')
+        parts.append(('<p><strong>' + esc(side["verdict"]) + '</strong></p>' if side["verdict"] else '') + '</figure>')
+    return "".join(parts) + '</div>' + _sem_close(data)
+
+
+def _icon_array_semantic_html(data):
+    """icon-array as a <meter> (lit of total) with its count in words, then the glyphs, hidden from screen readers."""
+    esc = html.escape
+    icon = esc(data["icon"])
+    count = f'{data["lit"]}/{data["total"]}'
+    words = esc(data["label"]) + f"（{count}）" if data["label"] else count
+    return (_sem_open("icon-array", data["title"])
+            + f'<p><meter min="0" max="{data["total"]}" value="{data["lit"]}">{count}</meter> {words}</p>'
+            + '<p class="aa-sem-icons" aria-hidden="true">' + icon * data["lit"]
+            + (f'<span class="aa-sem-off">{icon * (data["total"] - data["lit"])}</span>' if data["lit"] < data["total"] else "")
+            + '</p>' + _sem_close(data))
+
+
+_FIGURE_HTML_SEMANTIC = {"bits": _bits_semantic_html, "sequence": _sequence_semantic_html,
+                         "compare": _compare_semantic_html, "icon-array": _icon_array_semantic_html}
+FIGURE_VARIANTS = ("classic", "semantic")
+# The variant of the outermost figure_html call while it renders, so a figure nested in it follows it.
+_HTML_VARIANT = contextvars.ContextVar("ascii_artist_html_variant", default=None)
+
+
+# Every <style> block a kind's HTML can carry (spec §24.1). figure_html(spec, css="none") leaves them out and the host
+# page writes figure_css(...) once instead. A nested figure brings its own kind's block, so the kinds a host lists
+# include the nested ones (figure_css finds them when it is given the figures). flow and the other kinds missing
+# here carry no <style>: a flow fragment uses flow_fragment_css, as before.
+_STRIP_CSS_ALL = (_STRIP_CSS, _STRIP_EXTRA_CSS)
+_FIGURE_CSS = {"diagram": (_CARD_DIAGRAM_LINE_CSS, *_STRIP_CSS_ALL),
+               "card-board": (_BOARD_CSS, *_STRIP_CSS_ALL, _BOARD_GROUP_CSS, _MOCK_CSS),
+               "frames": (_FRAMES_CSS, *_STRIP_CSS_ALL, _MOCK_CSS, _TABS_CSS),
+               "chat-scene": (_CHAT_CSS,), "sequence": (_SEQ_CSS, _SEM_CSS), "bits": (_BITS_CSS, _SEM_CSS),
+               "icon-array": (_ICONS_CSS, _SEM_CSS),
+               "compare": (_COMPARE_CSS, *_STRIP_CSS_ALL, _SEM_CSS), "tree": (_TREE_CSS, _TREE_BRANCHES_CSS),
+               "prompt": (_PROMPT_CSS,),
+               "terminal": (_TERM_CSS, _TERM_FRAMES_CSS, _TERM_CHECKLIST_CSS, *_STRIP_CSS_ALL, _TABS_CSS),
+               "algorithm": (_ALGO_CSS,), "ui-mock": (_MOCK_CSS,),
+               "bento": (_BENTO_CSS, _HUB_CSS, _BENTO_HOST_CSS, _BENTO_CHECKLIST_CSS, *_STRIP_CSS_ALL, _MOCK_CSS)}
+FIGURE_CSS_MODES = ("embedded", "none")
+_STYLE_BLOCK = re.compile(r"<style>.*?</style>", re.S)
+
+
+def _figure_kinds(value, found):
+    """Add the kind of every figure nested in validated figure data: a {"kind", "data"} pair (panel) or a body keyed
+    by its kind (frames, compare, terminal, card-board, bento, hub). An unrelated key only adds CSS, never removes."""
+    if isinstance(value, dict):
+        if value.get("kind") in FIGURE_KINDS and isinstance(value.get("data"), dict):
+            found.add(value["kind"])
+        for key, item in value.items():
+            if key in FIGURE_KINDS and isinstance(item, dict):
+                found.add(key)
+            _figure_kinds(item, found)
+    elif isinstance(value, list):
+        for item in value:
+            _figure_kinds(item, found)
+    return found
+
+
+def figure_css(kinds=None):
+    """The CSS that figure_html(spec, css="none") leaves out, each block once, for a host page to write once in a
+    <style> (spec §24.1). kinds: None for every kind, or kind names and figures (a figure adds its own kind and the
+    kinds nested in it), or one of them. The blocks are the ones the figures embed by default, unchanged."""
+    if kinds is None:
+        wanted = set(FIGURE_KINDS)
+    else:
+        wanted = set()
+        for item in [kinds] if isinstance(kinds, (str, Mapping)) else kinds:
+            if isinstance(item, str):
+                wanted.add(_axis_choice(item, FIGURE_KINDS, "figure kind"))
+            else:
+                figure = validate_figure(item)
+                wanted |= _figure_kinds(figure, {figure["kind"]})
+    blocks = []
+    for kind in FIGURE_KINDS:
+        blocks += [block for block in _FIGURE_CSS.get(kind, ()) if kind in wanted and block not in blocks]
+    return "".join(blocks)
+
+
+def figure_html(spec, *, css="embedded", variant="classic"):
+    """Render the validated figure using its canonical renderer only. css="none" leaves out every <style> block
+    (the nested figures' too) for a host page that writes figure_css(...) once; the markup is otherwise the same.
+    variant="semantic" draws bits, sequence, compare and icon-array with standard elements (table, ol, figure,
+    meter); the other kinds stay classic, and a figure nested in another follows the outer call's variant."""
+    css = _axis_choice(css, FIGURE_CSS_MODES, "figure css")
+    variant = _axis_choice(variant, FIGURE_VARIANTS, "figure variant")
     normalized = validate_figure(spec)
-    return _FIGURE_HTML[normalized["kind"]](normalized["data"])
+    outer = _HTML_VARIANT.get()
+    active = variant if outer is None else outer
+    token = _HTML_VARIANT.set(active)
+    try:
+        renderer = _FIGURE_HTML_SEMANTIC.get(normalized["kind"]) if active == "semantic" else None
+        markup = (renderer or _FIGURE_HTML[normalized["kind"]])(normalized["data"])
+    finally:
+        _HTML_VARIANT.reset(token)
+    return markup if css == "embedded" else _STYLE_BLOCK.sub("", markup)
 
 
 def _tree_text(data, literal, styled, prefix=""):
@@ -6258,12 +6450,16 @@ def _cli_figure(args: argparse.Namespace) -> str:
     if args.width is not None and args.to not in ("ansi", "text"):
         raise ValueError("--width applies to --format ansi or text only")
     sized = {} if args.width is None else {"width": args.width}
+    if args.css is not None and args.to != "html":
+        raise ValueError("--css applies to --format html only")
+    if args.variant is not None and args.to != "html":
+        raise ValueError("--variant applies to --format html only")
     try:
         spec = parse_figure(_cli_figure_bytes(args.input), input_format=args.input_format)
     except RuntimeError as exc:  # no TOON codec beside the script: a usage problem, not unreadable input
         raise ValueError(str(exc)) from exc
     if args.to == "html":
-        return figure_html(spec)
+        return figure_html(spec, css=args.css or "embedded", variant=args.variant or "classic")
     if args.to == "markdown":
         return figure_markdown(spec)
     if args.to == "json":
@@ -6439,6 +6635,12 @@ def _cli_parser() -> argparse.ArgumentParser:
     figure.add_argument("--width", type=_cli_width, metavar="N|auto",
                         help="ansi and text only: terminal cells (20-240; auto reads COLUMNS or the TTY). "
                              "Default: no width, as before")
+    figure.add_argument("--css", choices=FIGURE_CSS_MODES,
+                        help="html only: embedded keeps each figure's <style> (default); none leaves it out for a "
+                             "page that writes figure_css() once")
+    figure.add_argument("--variant", choices=FIGURE_VARIANTS,
+                        help="html only: classic (default) or semantic (bits, sequence, compare and icon-array as "
+                             "table, ol, figure and meter)")
     comparison = commands.add_parser("figure-diff", help="compare two card figure snapshots", allow_abbrev=False)
     comparison.add_argument("before", metavar="BEFORE")
     comparison.add_argument("after", metavar="AFTER")

@@ -1246,6 +1246,69 @@ def assert_static_fits(page, fragment, check=None):
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def figure_fixtures():
+    """Every figure fixture (the axis, flow and pin fixtures that are not figures are skipped)."""
+    figures = {}
+    for path in sorted(FIXTURES.glob("*.json")):
+        try:
+            figures[path.name] = art.parse_figure_json(path.read_bytes())
+        except ValueError:
+            continue
+    return figures
+
+
+_LAYOUT_JS = ("[...document.querySelectorAll('main *')].map(el => { const r = el.getBoundingClientRect();"
+              " const s = getComputedStyle(el); return [el.tagName, Math.round(r.x * 10), Math.round(r.y * 10),"
+              " Math.round(r.width * 10), Math.round(r.height * 10), s.color, s.backgroundColor, s.fontSize,"
+              " s.display, s.borderTopColor, s.opacity]; })")
+
+
+def assert_css_none(page):
+    """figure_html(css="none") with figure_css written once in the head lays out and colours every fixture exactly
+    as the embedded default does, in both themes and at 320, 360, 600 and 1280 px."""
+    head = '<meta name="viewport" content="width=device-width,initial-scale=1">'
+    for name, spec in figure_fixtures().items():
+        embedded, bare, css = art.figure_html(spec), art.figure_html(spec, css="none"), art.figure_css([spec])
+        assert "<style" not in bare, name
+        for theme in ("github-like", "modern"):
+            theme_css = '<style>' + art.flow_css(theme=theme) + '</style>'
+            for width in (320, 360, 600, 1280):
+                page.set_viewport_size({"width": width, "height": 900})
+                page.set_content(head + theme_css + '<main class="ui-page">' + embedded + '</main>')
+                before = page.evaluate(_LAYOUT_JS)
+                page.set_content(head + theme_css + '<style>' + css + '</style><main class="ui-page">' + bare + '</main>')
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, theme, width)
+                after = page.evaluate(_LAYOUT_JS)
+                # The embedded page has one STYLE element per block; the rest must match element for element.
+                assert [e for e in before if e[0] != "STYLE"] == after, (name, theme, width)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
+def assert_semantic_variant(page):
+    """variant="semantic" (bits, sequence, compare, icon-array and the figures they sit in) stays static and inside
+    320 to 1280 px in both themes, with the standard elements in place; long labels and 16 bit columns too."""
+    many = art.make_figure("bits", title="16 列", columns=16, rows=[
+        {"label": "とても長い行の見出しのラベル", "cells": [{"text": "1111", "tone": "info"}] * 16}],
+        spans=[{"from": 1, "to": 9, "label": "長い範囲の名前" * 3, "tone": "success"}, {"from": 16, "to": 16, "label": "末"}])
+    icons = art.make_figure("icon-array", title="200", icon="●", total=200, lit=120, label="とても長い説明" * 4)
+    figures = {name: spec for name, spec in figure_fixtures().items()
+               if art.figure_html(spec, variant="semantic") != art.figure_html(spec)}
+    figures.update({"many-bits": many, "many-icons": icons})
+    assert len(figures) >= 6, sorted(figures)
+    for name, spec in figures.items():
+        fragment = art.figure_html(spec, variant="semantic")
+
+        def check(width):
+            assert page.locator("[data-aa-variant=semantic]").count() >= 1, (name, width)
+            if spec["kind"] == "bits":
+                assert page.locator(".aa-sem-bits table caption").count() == 1, name
+                cells = page.evaluate("[...document.querySelectorAll('.aa-sem-bits tbody tr:first-child td')]"
+                                      ".map(td => td.getBoundingClientRect().width)")
+                assert max(cells) - min(cells) < 1, (name, width, cells)
+
+        assert_static_fits(page, fragment, check)
+
+
 def assert_sequence_ladder(page):
     """The four-party ARP ladder keeps its long labels inside 320 px; arrows point the right way."""
     fragment = art.figure_html(art.parse_figure_json((FIXTURES / "arp-four-party-sequence.json").read_bytes()))
@@ -1938,6 +2001,8 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_bento_hosts(page)
                 assert_checklist_marks(page)
                 assert_tab_rows(page)
+                assert_css_none(page)
+                assert_semantic_variant(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):
