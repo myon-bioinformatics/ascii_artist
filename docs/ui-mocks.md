@@ -150,3 +150,5 @@ tone with `▶` before the one under the cursor, a menu its head with `▾` and 
 item (`✓` before the selected one), checklist items `☑` or `☐`, lines faint rules, an
 image `[▨]` (`[✕]` when broken) and a chip `(text)`. Inside a card board, a frame, a bento card or a
 hub centre the mock draws the same way, without repeating its title.
+The box is measured in terminal cells, so an emoji such as 🖼 counts as two cells and the right
+edge stays straight in a terminal that draws emoji wide.

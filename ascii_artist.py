@@ -101,6 +101,8 @@ SUPPORTED = {
         "built-in text-art templates",
         "built-in 5-row banner font (A-Z, 0-9, space and common punctuation)",
         "plain-text tables with display_width-based (CJK-aware) padding",
+        "figure text and ANSI measured in terminal cells: CJK wide characters and emoji (pictographs, VS16, ZWJ"
+        " sequences, flags) are 2 cells",
         "bounded numeric grid with explicit text and cell-color projections",
         "Diagram IR with deterministic flow / branch / tree rendering",
         "lossless Diagram <-> dict / JSON serialization",
@@ -909,6 +911,45 @@ def display_width(text: str) -> int:
         width += 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
     return width
 
+
+
+# Terminal figures (figure_text and figure_render's text and ansi) measure with _cell_width; display_width stays as it
+# is for generate_box, render_table and render_diagram, whose output must not move (spec §21.4).
+def _cell_width(text):
+    """Terminal cells of authored text as an emoji-capable terminal draws it (spec §24.3): wide and fullwidth
+    characters and pictographs (U+1F300-1FAFF, even the ones without default emoji presentation such as 🖼) are 2; a
+    character followed by VS16 (U+FE0F) is 2; a ZWJ sequence, a skin-tone modifier on its base and a pair of regional
+    indicators (a flag) count as one 2-cell glyph; combining, format and other zero-width marks are 0; the rest is
+    1, ambiguous-width characters included."""
+    width, last, joined, flag, emoji = 0, 0, False, False, False
+    for ch in text:
+        code = ord(ch)
+        category = unicodedata.category(ch)
+        pictograph = category == "So" and (0x2600 <= code <= 0x27BF or 0x1F300 <= code <= 0x1FAFF)
+        if ch == "\u200d":
+            joined = emoji
+            continue
+        if ch == "\ufe0f":
+            width, last = width + (1 if last == 1 else 0), 2 if last else 0
+            continue
+        if unicodedata.combining(ch) or category in ("Mn", "Me", "Cf"):
+            continue
+        # Width alone isn't evidence of an emoji sequence: don't hide CJK or Latin text.
+        if (joined and pictograph) or (0x1F3FB <= code <= 0x1F3FF and emoji):
+            joined = False
+            continue
+        joined = False
+        emoji = pictograph
+        if 0x1F1E6 <= code <= 0x1F1FF:
+            flag = not flag
+            if not flag:
+                continue
+        else:
+            flag = False
+        last = 2 if (unicodedata.east_asian_width(ch) in ("W", "F") or 0x1F300 <= code <= 0x1FAFF
+                     or 0x1F1E6 <= code <= 0x1F1FF) else 1
+        width += last
+    return width
 
 def _box_padding(padding: int | tuple[int, int]) -> tuple[int, int]:
     """Return (horizontal, vertical) padding. A single int is horizontal only."""
@@ -5226,13 +5267,13 @@ def _bits_text(data, literal, styled):
     """Each row as a one-line table of equal cells (its label above), cells in their tone; spans listed below as
     "from–to label" so the grouping survives without colour or alignment."""
     texts = [[literal(cell["text"]) for cell in row["cells"]] for row in data["rows"]]
-    width = max(display_width(text) for row in texts for text in row)
+    width = max(_cell_width(text) for row in texts for text in row)
     rule = "─" * (width + 2)
     lines = [literal(data["title"])]
     for row, cells in zip(data["rows"], texts):
         lines += [literal(row["label"])] if row["label"] else []
         lines.append("┌" + "┬".join([rule] * data["columns"]) + "┐")
-        lines.append("│" + "│".join(_center(styled(text, cell["tone"]), display_width(text), width + 2)
+        lines.append("│" + "│".join(_center(styled(text, cell["tone"]), _cell_width(text), width + 2)
                                     for text, cell in zip(cells, row["cells"])) + "│")
         lines.append("└" + "┴".join([rule] * data["columns"]) + "┘")
     lines += [(f'{span["from"]}–{span["to"]} ' if span["to"] > span["from"] else f'{span["from"]} ')
@@ -5309,7 +5350,7 @@ def _axis_text(data, literal, styled):
         return format(value, ".6g")
 
     labels = [literal(row["label"]) for row in data["rows"]]
-    gutter = max(display_width(label) for label in labels)
+    gutter = max(_cell_width(label) for label in labels)
     pad = " " * (gutter + 2)
     lines = [literal(data["title"])]
     for region in data.get("regions", ()):
@@ -5330,7 +5371,7 @@ def _axis_text(data, literal, styled):
                     track[cell] = ("●" if closed else "○", tone)
         for mark in row["markers"]:
             track[at(mark["value"])] = (_AXIS_SYMBOLS[mark["symbol"]], mark["tone"])
-        lines.append(label + " " * (gutter - display_width(label) + 2) + "".join(
+        lines.append(label + " " * (gutter - _cell_width(label) + 2) + "".join(
             styled("".join(char for char, _ in run), tone) for tone, run in itertools.groupby(track, lambda cell: cell[1])))
         lines += [pad + _AXIS_SYMBOLS[mark["symbol"]] + " " + num(mark["value"]) + " " + literal(mark["label"])
                   for mark in row["markers"] if mark["label"]]
@@ -5343,8 +5384,8 @@ def _axis_text(data, literal, styled):
     rule[0], rule[last] = "├", "┤"
     text = ""
     for cell, tick in ticks:
-        start = max(cell - display_width(tick) // 2, display_width(text) + (1 if text else 0))
-        text += " " * (start - display_width(text)) + tick
+        start = max(cell - _cell_width(tick) // 2, _cell_width(text) + (1 if text else 0))
+        text += " " * (start - _cell_width(text)) + tick
     lines += [pad + "".join(rule), (pad + text).rstrip()]
     if data.get("legend"):
         lines.append("   ".join(styled("■", item["tone"]) + " " + literal(item["label"]) for item in data["legend"]))
@@ -5528,7 +5569,7 @@ def _ui_mock_text(data, literal, styled, dim):
     rows = []                                          # (text, display width without SGR, right-aligned)
 
     def add(text, shown=None, right=False):
-        rows.append((text, display_width(text) if shown is None else shown, right))
+        rows.append((text, _cell_width(text) if shown is None else shown, right))
 
     for part in data["parts"]:
         kind = part["kind"]
@@ -5541,7 +5582,7 @@ def _ui_mock_text(data, literal, styled, dim):
         elif kind == "buttons":
             labels = [("[▶ " if item["mark"] else "[") + literal(item["label"]) + "]" for item in part["items"]]
             add(" ".join(styled(label, item["tone"]) for label, item in zip(labels, part["items"])),
-                display_width(" ".join(labels)))
+                _cell_width(" ".join(labels)))
         elif kind == "menu":
             add(literal(part["items"][part.get("selected", 1) - 1]) + " ▾")
             for number, item in enumerate(part["items"], 1):
@@ -5558,7 +5599,7 @@ def _ui_mock_text(data, literal, styled, dim):
             add("(" + literal(part["text"]) + ")")
     tl, tr, bl, br, h, v = _MOCK_TEXT_BOX[data["chrome"]]
     bar = literal(data.get("window_title", ""))
-    inner = max([shown for _, shown, _ in rows] + ([display_width(bar)] if data["chrome"] == "window" else []))
+    inner = max([shown for _, shown, _ in rows] + ([_cell_width(bar)] if data["chrome"] == "window" else []))
 
     def line(text, shown, right=False):
         gap = " " * (inner - shown)
@@ -5566,7 +5607,7 @@ def _ui_mock_text(data, literal, styled, dim):
 
     lines = [literal(data["title"]), tl + h * (inner + 2) + tr]
     if data["chrome"] == "window":
-        lines += [line(bar, display_width(bar)), "├" + h * (inner + 2) + "┤"]
+        lines += [line(bar, _cell_width(bar)), "├" + h * (inner + 2) + "┤"]
     lines += [line(text, shown, right) for text, shown, right in rows]
     return lines + [bl + h * (inner + 2) + br]
 
