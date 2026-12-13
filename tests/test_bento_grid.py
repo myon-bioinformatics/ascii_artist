@@ -22,7 +22,7 @@ def bento(cards=None, **data):
 class BentoTests(unittest.TestCase):
     def test_fixture_renders_spans(self):
         fragment = aa.figure_html(fixture_spec())
-        self.assertTrue(fragment.startswith('<figure class="aa-bento"><style>' + aa._BENTO_CSS + '</style><figcaption>'
+        self.assertTrue(fragment.startswith('<figure class="aa-bento"><style>' + aa._BENTO_CSS + aa._BENTO_HOST_CSS + '</style><figcaption>'
                                             '幅ごとのベント格子（投稿の配置を再構成）</figcaption>'
                                             '<ul class="aa-bento-grid" style="--cols:4;--ncols:2">'))
         self.assertIn('<li class="aa-bento-card" data-bento-card="hero" style="--aa-c:var(--ui-accent,#9165c4);'
@@ -60,7 +60,7 @@ class BentoTests(unittest.TestCase):
             {"id": "b", "label": "mask", "body": {"bits": {"title": "別の題", "rows": [
                 {"label": "mask", "cells": [{"text": "255"}]}]}}}]
         fragment = aa.figure_html(bento(cards))
-        self.assertTrue(fragment.startswith('<figure class="aa-bento"><style>' + aa._BENTO_CSS + aa._STRIP_CSS
+        self.assertTrue(fragment.startswith('<figure class="aa-bento"><style>' + aa._BENTO_CSS + aa._BENTO_HOST_CSS + aa._BENTO_CHECKLIST_CSS + aa._STRIP_CSS
                                             + aa._STRIP_EXTRA_CSS + aa._MOCK_CSS + '</style>'))
         self.assertIn('<h5>流れ</h5><div class="aa-strip-box">', fragment)
         self.assertIn('<h5>tasks</h5><div class="aa-bento-body" data-bento-same-title><figure', fragment)
