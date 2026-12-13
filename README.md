@@ -625,3 +625,11 @@ status line) is the `terminal` kind; see [terminal windows](docs/terminal-window
 
 Numbered pseudocode with an input and output line, indents and highlighted lines is
 the `algorithm` kind; see [algorithm frames](docs/algorithm-frames.md).
+
+A small static screen mock (a window, a sticky note or a bare frame with text, bubbles,
+an input field, buttons, a menu, a checklist and placeholders, none of them real
+controls) is the `ui-mock` kind; see [UI mocks](docs/ui-mocks.md).
+
+A grid of cards of different sizes, placed by column and row spans only (no
+`grid-template-areas` string), is the `bento` kind; see [bento grids](docs/bento-grids.md). Its `layout: hub` puts one figure
+in the centre with numbered cards around it.

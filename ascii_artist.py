@@ -1849,7 +1849,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal", "algorithm")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal", "algorithm", "ui-mock", "bento")
 
 
 def _strict_json(source, *, name):
@@ -2864,7 +2864,7 @@ def _validate_card_board(spec):
         raise ValueError("card-board needs 1..16 cards")
     result["cards"] = []
     for raw in cards:
-        _figure_fields(raw, ("id", "title", "lines"), ("badge", "badge_tone", "diagram", "facts", "href"))
+        _figure_fields(raw, ("id", "title", "lines"), ("badge", "badge_tone", "diagram", "ui-mock", "facts", "href"))
         card = {"id": _flow_label(raw["id"], length=120),
                 "title": _flow_label(raw["title"], length=120),
                 "badge": _flow_label(raw.get("badge", ""), required=False, length=40),
@@ -2888,6 +2888,10 @@ def _validate_card_board(spec):
             if type(raw["diagram"]) is not dict or raw["diagram"].get("layout") != "strip":
                 raise ValueError("card-board diagrams use layout strip")
             card["diagram"] = _validate_strip_diagram({"title": card["title"], **raw["diagram"]})
+        if "ui-mock" in raw:
+            if type(raw["ui-mock"]) is not dict or "diagram" in raw:
+                raise ValueError("a card-board card takes one ui-mock object or one strip diagram")
+            card["ui-mock"] = _validate_ui_mock({"title": card["title"], **raw["ui-mock"]})
         if table is None:
             if "facts" in raw:
                 raise ValueError("card-board facts require a table")
@@ -2936,13 +2940,14 @@ def _card_board_html(spec):
         return f'style="--aa-c:{_BOARD_SOLID[name]}"'
 
     strips = any("diagram" in card for card in data["cards"])
+    mocks = _MOCK_CSS if any("ui-mock" in card for card in data["cards"]) else ""
     tags = ('<span class="aa-board-tags">' + "".join(
         f'<span class="aa-board-tag">{esc(tag)}</span>' for tag in data["tags"]) + '</span>'
         if data["tags"] else "")
     group_css = _BOARD_GROUP_CSS if "groups" in data else ""
     starts = {g["ids"][0]: g["label"] for g in data.get("groups", ())}
     parts = ['<figure class="aa-board"><style>' + _BOARD_CSS + (_strip_css([c["diagram"] for c in data["cards"] if "diagram" in c]) if strips else "") + group_css
-             + '</style><figcaption>' + esc(data["title"]) + tags + '</figcaption>']
+             + mocks + '</style><figcaption>' + esc(data["title"]) + tags + '</figcaption>']
     if data.get("caption"):
         parts.append('<p>' + esc(data["caption"]) + '</p>')
     if data["legend"]:
@@ -2967,6 +2972,9 @@ def _card_board_html(spec):
         head = '<div class="aa-board-head"><strong>' + title + '</strong>' + badge + '</div>'
         body = ('<div class="aa-board-body">' + _strip_body_html(card["diagram"]) + '</div>'
                 if "diagram" in card else "")
+        if "ui-mock" in card:
+            body = '<div class="aa-board-body">' + _ui_mock_markup(card["ui-mock"]) + '</div>'
+
         lines = "".join(f'<p class="aa-board-line{_BOARD_LINE_CLASS[line["tone"]]}">'
                         + _board_strong(line["text"]) + '</p>' for line in card["lines"])
         content = ('<div class="aa-board-text">' + head + lines + '</div>' + body if rows
@@ -3035,7 +3043,7 @@ def _tabs_html(tabs):
 
 # Still frames: two to eight static panels read in order, each one existing
 # figure. Motion is shown as numbered stills joined by a static ▸, never animated.
-_FRAME_BODIES = ("diagram", "grid", "checklist", "sequence", "icon-array", "terminal")
+_FRAME_BODIES = ("diagram", "grid", "checklist", "sequence", "icon-array", "terminal", "ui-mock", "bento")
 
 _FRAMES_CSS = """
 .aa-frames{container-type:inline-size;min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
@@ -3093,8 +3101,9 @@ def _frames_html(spec):
     data = _validate_frames(spec)
     esc = html.escape
     strips = [f["diagram"] for f in data["frames"] if f.get("diagram", {}).get("layout") == "strip"]
+    mocks = _MOCK_CSS if any("ui-mock" in f for f in data["frames"]) else ""
     tabs = data.get("tabs")
-    parts = ['<figure class="aa-frames"><style>' + _FRAMES_CSS + (_strip_css(strips) if strips else "")
+    parts = ['<figure class="aa-frames"><style>' + _FRAMES_CSS + (_strip_css(strips) if strips else "") + mocks
              + (_TABS_CSS if tabs else "")
              + '</style><figcaption>' + esc(data["title"]) + '</figcaption><ol class="aa-frames-list">']
     for number, frame in enumerate(data["frames"]):
@@ -3102,6 +3111,8 @@ def _frames_html(spec):
         body = frame[kind]
         if kind == "diagram" and body["layout"] == "strip":
             inner = _strip_body_html(body)
+        elif kind == "ui-mock":
+            inner = _ui_mock_markup(body)
         else:
             inner = figure_html({"schema": FIGURE_SCHEMA, "kind": kind, "data": body})
         mark = chr(0x2460 + number) + " " if data["numbered"] else ""
@@ -4353,6 +4364,419 @@ def _algorithm_html(spec):
     return "".join(parts)
 
 
+# A small screen mock: a window, a sticky note or a bare frame holding up to ten
+# drawn parts. Nothing is a real control: buttons and fields are spans, the whole
+# mock is one image whose label reads the visible text in order. Nothing blinks.
+_MOCK_CHROMES = ("window", "note", "plain")
+_MOCK_PART_FIELDS = {
+    "text": (("text",), ()),
+    "bubble": (("text",), ("side",)),
+    "input": ((), ("text", "icon")),
+    "buttons": (("items",), ()),
+    "menu": (("items",), ("selected",)),
+    "checklist": (("items",), ()),
+    "lines": (("count",), ()),
+    "image": ((), ("text", "broken")),
+    "chip": (("text",), ()),
+}
+_MOCK_NOTE_FG, _MOCK_NOTE_BG = "#3b3000", "#fff3b0"
+
+_MOCK_CSS = """
+.aa-mock{min-width:0;max-width:min(100%,30rem);margin:1rem 0;overflow:hidden;overflow-wrap:anywhere;border:1px solid var(--ui-border,#c9ced6);border-radius:.6rem;background:var(--ui-bg,transparent);font-size:.85em;line-height:1.45}
+.aa-mock *{box-sizing:border-box}
+.aa-mock-plain{border-style:dashed}
+.aa-mock-note{--ui-fg:#3b3000;--ui-border:#c9b458;--ui-panel:#fff8cc;--ui-bg:#fff3b0;border-color:#c9b458;border-radius:.2rem;background:#fff3b0;color:#3b3000;box-shadow:2px 3px 0 #c9b458}
+.aa-mock-bar{display:flex;align-items:center;gap:.5rem;min-width:0;padding:.25rem .55rem;border-bottom:1px solid var(--ui-border,#c9ced6);background:var(--ui-panel,transparent);font-weight:700;font-size:.9em}
+.aa-mock-dots{display:flex;flex:none;gap:.25rem}
+.aa-mock-dots i{width:.55rem;height:.55rem;border-radius:50%;background:#c44747}
+.aa-mock-dots i+i{background:#b87c2d}
+.aa-mock-dots i+i+i{background:#27865e}
+.aa-mock-body{display:flex;flex-direction:column;gap:.45rem;min-width:0;padding:.55rem}
+.aa-mock-body>*{min-width:0;max-width:100%;margin:0}
+.aa-mock-bubble{align-self:flex-start;max-width:85%!important;padding:.25rem .6rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.8rem .8rem .8rem .2rem;background:var(--ui-panel,transparent)}
+.aa-mock-bubble[data-mock-right]{align-self:flex-end;border-radius:.8rem .8rem .2rem .8rem}
+.aa-mock-input{display:flex;align-items:center;gap:.4rem;padding:.25rem .3rem .25rem .6rem;border:1px solid var(--ui-border,#c9ced6);border-radius:999px}
+.aa-mock-input>span{flex:1;min-width:0}
+.aa-mock-input>i{flex:none;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--ui-fg,currentColor);opacity:.55}
+.aa-mock-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.4rem}
+.aa-mock-btn{min-width:0;padding:.15rem .7rem;border:2px solid var(--aa-c);border-radius:.45rem;font-weight:600}
+.aa-mock-btn[data-mock-tone]{font-weight:800}
+.aa-mock-btn[data-mock-cursor]{outline:2px dashed currentColor;outline-offset:2px}
+.aa-mock-btn b{margin-right:.25em}
+.aa-mock-menu{border:1px solid var(--ui-border,#c9ced6);border-radius:.45rem}
+.aa-mock-menu-head{display:flex;justify-content:space-between;gap:.4rem;padding:.2rem .5rem;border-bottom:1px solid var(--ui-border,#c9ced6);font-weight:700}
+.aa-mock-menu ul,.aa-mock-check{margin:0;padding:0;list-style:none}
+.aa-mock-menu li{padding:.1rem .5rem .1rem 1.6rem;border-left:3px solid transparent}
+.aa-mock-menu li[data-mock-selected]{padding-left:.5rem;border-left-color:currentColor;font-weight:800}
+.aa-mock-check li{display:flex;gap:.35rem}
+.aa-mock-lines{display:flex;flex-direction:column;gap:.35rem;padding:.15rem 0}
+.aa-mock-lines i{height:.45rem;border-radius:999px;background:currentColor;opacity:.22}
+.aa-mock-lines i:nth-child(3n+2){width:85%}
+.aa-mock-lines i:nth-child(3n){width:60%}
+.aa-mock-image{display:grid;place-items:center;aspect-ratio:16/9;max-height:7rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.35rem;background:var(--ui-panel,transparent);font-size:1.4em}
+.aa-mock-image[data-mock-broken]{border-style:dashed;font-weight:800}
+.aa-mock-image+p{font-size:.85em}
+.aa-mock-chip{align-self:flex-start;padding:0 .6em;border:1px solid currentColor;border-radius:999px;font-weight:700}
+"""
+
+
+def _validate_ui_mock(spec):
+    _figure_fields(spec, ("title", "parts"), ("chrome", "window_title"))
+    result = {"title": _flow_label(spec["title"], length=120),
+              "chrome": "window" if _strip_unset(spec, "chrome") else _axis_choice(
+                  spec["chrome"], _MOCK_CHROMES, "ui-mock chrome")}
+    if not _strip_unset(spec, "window_title"):
+        if result["chrome"] != "window":
+            raise ValueError("ui-mock window_title needs chrome window")
+        result["window_title"] = _flow_label(spec["window_title"], length=120)
+    parts = spec["parts"]
+    if type(parts) is not list or not 1 <= len(parts) <= 10:
+        raise ValueError("ui-mock needs 1..10 parts")
+    result["parts"] = [_validate_mock_part(raw) for raw in parts]
+    return result
+
+
+def _mock_flag(raw, key):
+    value = False if _strip_unset(raw, key) else raw[key]
+    if type(value) is not bool:
+        raise ValueError(f"ui-mock {key} must be a boolean")
+    return value
+
+
+def _mock_items(raw, limit):
+    items = raw["items"]
+    if type(items) is not list or not 1 <= len(items) <= limit:
+        raise ValueError(f"ui-mock {raw['kind']} needs 1..{limit} items")
+    return items
+
+
+def _validate_mock_part(raw):
+    kind = _axis_choice(raw.get("kind") if type(raw) is dict else None, tuple(_MOCK_PART_FIELDS), "ui-mock part kind")
+    required, optional = _MOCK_PART_FIELDS[kind]
+    _figure_fields(raw, ("kind",) + required, optional)
+    part = {"kind": kind}
+    for key in ("text", "icon"):
+        if not _strip_unset(raw, key):
+            part[key] = _flow_label(raw[key], length=120)
+    if "icon" in part and len(_clusters(part["icon"])) > 2:
+        raise ValueError("ui-mock icon must be 1 or 2 characters")
+    if kind == "bubble":
+        part["side"] = "left" if _strip_unset(raw, "side") else _axis_choice(
+            raw["side"], ("left", "right"), "ui-mock bubble side")
+    elif kind == "buttons":
+        part["items"] = []
+        for item in _mock_items(raw, 3):
+            _figure_fields(item, ("label",), ("tone", "mark"))
+            part["items"].append({
+                "label": _flow_label(item["label"], length=120),
+                "tone": "neutral" if _strip_unset(item, "tone") else _axis_choice(
+                    item["tone"], tuple(_BOARD_SOLID), "ui-mock button tone"),
+                "mark": "" if _strip_unset(item, "mark") else _axis_choice(
+                    item["mark"], ("cursor",), "ui-mock button mark")})
+    elif kind == "menu":
+        part["items"] = [_flow_label(item, length=120) for item in _mock_items(raw, 6)]
+        if not _strip_unset(raw, "selected"):
+            selected = raw["selected"]
+            if type(selected) is not int or not 1 <= selected <= len(part["items"]):
+                raise ValueError("ui-mock menu selected must be an item number in 1..len(items)")
+            part["selected"] = selected
+    elif kind == "checklist":
+        part["items"] = []
+        for item in _mock_items(raw, 6):
+            _figure_fields(item, ("text",), ("checked",))
+            part["items"].append({"text": _flow_label(item["text"], length=120),
+                                  "checked": _mock_flag(item, "checked")})
+    elif kind == "lines":
+        if type(raw["count"]) is not int or not 1 <= raw["count"] <= 6:
+            raise ValueError("ui-mock lines count must be an integer in 1..6")
+        part["count"] = raw["count"]
+    elif kind == "image":
+        part["broken"] = _mock_flag(raw, "broken")
+    return part
+
+
+def _mock_label(data):
+    """The image label: the title, then every visible text of the mock in reading order."""
+    words = [data["title"]] + ([data["window_title"]] if "window_title" in data else [])
+    for part in data["parts"]:
+        kind = part["kind"]
+        if kind in ("text", "bubble", "chip"):
+            words.append(part["text"])
+        elif kind == "input":
+            words.append("入力欄" + ("：" + part["text"] if "text" in part else ""))
+        elif kind == "buttons":
+            words.append("ボタン：" + "、".join(item["label"] + ("（ここを押す）" if item["mark"] else "")
+                                             for item in part["items"]))
+        elif kind == "menu":
+            words.append("メニュー：" + "、".join(item + ("（選択中）" if number == part.get("selected") else "")
+                                              for number, item in enumerate(part["items"], 1)))
+        elif kind == "checklist":
+            words.append("、".join(("済：" if item["checked"] else "未：") + item["text"] for item in part["items"]))
+        elif kind == "image":
+            words.append("画像" + ("（表示が壊れている）" if part["broken"] else "")
+                         + ("：" + part["text"] if "text" in part else ""))
+    return "／".join(words)
+
+
+def _ui_mock_markup(data):
+    """The mock without its style element, so a board or frames can share one copy of _MOCK_CSS."""
+    esc = html.escape
+    parts = [f'<figure class="aa-mock aa-mock-{data["chrome"]}" role="img" aria-label="'
+             + esc(_mock_label(data), quote=True) + '">']
+    if data["chrome"] == "window":
+        parts.append('<div class="aa-mock-bar"><span class="aa-mock-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+                     + esc(data.get("window_title", "")) + '</div>')
+    parts.append('<div class="aa-mock-body">')
+    for part in data["parts"]:
+        kind = part["kind"]
+        if kind == "text":
+            parts.append('<p>' + esc(part["text"]) + '</p>')
+        elif kind == "bubble":
+            right = " data-mock-right" if part["side"] == "right" else ""
+            parts.append(f'<p class="aa-mock-bubble"{right}>' + esc(part["text"]) + '</p>')
+        elif kind == "input":
+            parts.append('<div class="aa-mock-input">' + (esc(part["icon"]) if "icon" in part else "")
+                         + '<span>' + esc(part.get("text", "")) + '</span><i></i></div>')
+        elif kind == "buttons":
+            parts.append('<div class="aa-mock-buttons">' + "".join(
+                f'<span class="aa-mock-btn" style="--aa-c:{_BOARD_SOLID[item["tone"]]}"'
+                + (' data-mock-tone' if item["tone"] != "neutral" else '')
+                + (' data-mock-cursor><b>▶</b>' if item["mark"] else '>') + esc(item["label"]) + '</span>'
+                for item in part["items"]) + '</div>')
+        elif kind == "menu":
+            head = part["items"][part.get("selected", 1) - 1]
+            parts.append('<div class="aa-mock-menu"><span class="aa-mock-menu-head">' + esc(head)
+                         + '<b>▾</b></span><ul>' + "".join(
+                             ('<li data-mock-selected>✓ ' if number == part.get("selected") else '<li>') + esc(item)
+                             + '</li>' for number, item in enumerate(part["items"], 1)) + '</ul></div>')
+        elif kind == "checklist":
+            parts.append('<ul class="aa-mock-check">' + "".join(
+                '<li>' + ("☑" if item["checked"] else "☐") + '<span>' + esc(item["text"]) + '</span></li>'
+                for item in part["items"]) + '</ul>')
+        elif kind == "lines":
+            parts.append('<div class="aa-mock-lines">' + "<i></i>" * part["count"] + '</div>')
+        elif kind == "image":
+            parts.append('<div class="aa-mock-image"' + (' data-mock-broken>✕' if part["broken"] else '>🖼')
+                         + '</div>' + ('<p>' + esc(part["text"]) + '</p>' if "text" in part else ""))
+        else:
+            parts.append('<span class="aa-mock-chip">' + esc(part["text"]) + '</span>')
+    parts.append('</div></figure>')
+    return "".join(parts)
+
+
+def _ui_mock_html(spec):
+    """One static mock image; the title is its label, not a visible caption."""
+    data = _validate_ui_mock(spec)
+    markup = _ui_mock_markup(data)
+    return markup.replace('">', '"><style>' + _MOCK_CSS + '</style>', 1)
+
+
+# A bento grid: cards of different sizes placed by CSS Grid's automatic row flow
+# from their col_span and row_span alone (no grid-template-areas string reaches the
+# CSS). A container query switches to the narrow column count. Sizes carry no meaning.
+_BENTO_BODIES = ("diagram", "checklist", "ui-mock", "bits")
+
+_BENTO_CSS = """
+.aa-bento{container-type:inline-size;min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-bento *{box-sizing:border-box}
+.aa-bento>figcaption{font-weight:700}
+.aa-bento-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:minmax(4.5rem,auto);gap:.6rem;margin:.5rem 0 0;padding:0;list-style:none}
+.aa-bento-card{grid-column:span var(--cs);grid-row:span var(--rs);display:flex;flex-direction:column;gap:.4rem;min-width:0;padding:.55rem .65rem;border:1px solid var(--ui-border,#c9ced6);border-top:4px solid var(--aa-c);border-radius:.7rem;background:var(--ui-panel,transparent)}
+.aa-bento-card>h5{margin:0;font-size:.95em;line-height:1.4}
+.aa-bento-body{min-width:0}
+.aa-bento-body>figure{margin:0!important}
+.aa-bento-body[data-bento-same-title]>figure>figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@container (max-width:40rem){.aa-bento-grid{grid-template-columns:repeat(var(--ncols),minmax(0,1fr))}.aa-bento-card{grid-column:span var(--ns);grid-row:span var(--nrs)}}
+"""
+
+
+def _bento_int(raw, key, low, high, default):
+    value = default if _strip_unset(raw, key) else raw[key]
+    if type(value) is not int or not low <= value <= high:
+        raise ValueError(f"bento {key} must be an integer in {low}..{high}")
+    return value
+
+
+def _validate_bento(spec):
+    _figure_fields(spec, ("title", "cards"), ("columns", "narrow", "layout", "center"))
+    result = {"title": _flow_label(spec["title"], length=120)}
+    if not _strip_unset(spec, "layout") and _axis_choice(spec["layout"], ("grid", "hub"), "bento layout") == "hub":
+        return _validate_hub(spec, result)
+    if "center" in spec:
+        raise ValueError("bento center needs layout hub")
+    result |= {"columns": _bento_int(spec, "columns", 1, 6, 4), "narrow": {"columns": 1}}
+    if "narrow" in spec:
+        _figure_fields(spec["narrow"], ("columns",))
+        result["narrow"] = {"columns": _bento_int(spec["narrow"], "columns", 1, min(2, result["columns"]), 1)}
+    cards, ids = spec["cards"], set()
+    if type(cards) is not list or not 1 <= len(cards) <= 16:
+        raise ValueError("bento needs 1..16 cards")
+    result["cards"] = []
+    for raw in cards:
+        _figure_fields(raw, ("id", "label"), ("tone", "col_span", "row_span", "body"))
+        card = {"id": _flow_label(raw["id"], length=120), "label": _flow_label(raw["label"], length=120),
+                "tone": "neutral" if _strip_unset(raw, "tone") else _axis_choice(
+                    raw["tone"], tuple(_BOARD_SOLID), "bento tone"),
+                "col_span": _bento_int(raw, "col_span", 1, result["columns"], 1),
+                "row_span": _bento_int(raw, "row_span", 1, 3, 1)}
+        if card["id"] in ids:
+            raise ValueError("duplicate bento card id")
+        ids.add(card["id"])
+        if not _strip_unset(raw, "body"):
+            body = raw["body"]
+            if type(body) is not dict or len(body) != 1 or next(iter(body)) not in _BENTO_BODIES \
+                    or type(next(iter(body.values()))) is not dict:
+                raise ValueError("bento body needs exactly one of " + ", ".join(_BENTO_BODIES))
+            (kind, value), = body.items()
+            if kind == "diagram" and value.get("layout") != "strip":
+                raise ValueError("bento diagram body must be a strip")
+            figure = validate_figure({"schema": FIGURE_SCHEMA, "kind": kind,
+                                      "data": {"title": card["label"], **value}})
+            card["body"] = {kind: figure["data"]}
+        result["cards"].append(card)
+    return result
+
+
+# The hub layout of a bento: one centre figure with numbered cards around it. When
+# wide, three columns: the cards fill the top row, then the left column, the right
+# column and the bottom row, in their given order; the centre spans the side rows.
+# When narrow, the centre comes first and the cards follow in two columns, then one.
+_HUB_CENTERS = ("terminal", "diagram", "tree", "ui-mock")
+
+_HUB_CSS = """
+.aa-hub{container-type:inline-size;min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-hub *{box-sizing:border-box}
+.aa-hub>figcaption{font-weight:700}
+.aa-hub-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:.6rem;margin-top:.5rem;align-items:start}
+.aa-hub-cards{display:contents}
+.aa-hub-center{grid-column:2;grid-row:var(--r)/span var(--rs);align-self:center;min-width:0}
+.aa-hub-center figure{margin:0!important}
+.aa-hub-center[data-hub-same-title]>figure>figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.aa-hub-card{grid-column:var(--c);grid-row:var(--r);display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .45rem;min-width:0;padding:.4rem .55rem;border:1px solid var(--ui-border,#c9ced6);border-left:4px solid var(--aa-c);border-radius:.6rem;background:var(--ui-panel,transparent);font-size:.9em;line-height:1.4}
+.aa-hub-num{display:inline-grid;place-items:center;flex:none;min-width:2em;height:2em;padding:0 .2em;border:2px solid var(--aa-c);border-radius:999px;font-size:.8em;font-weight:800;font-variant-numeric:tabular-nums}
+.aa-hub-card strong{flex:1;min-width:0}
+.aa-hub-card a{color:inherit}
+.aa-hub-tag{flex-basis:100%;min-width:0;color:var(--ui-muted,currentColor);font-size:.75em;font-weight:700;letter-spacing:.04em}
+.aa-hub-done{flex:none;font-weight:800}
+.aa-hub-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@container (max-width:40rem){.aa-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.aa-hub-center{grid-column:1/-1;grid-row:auto}.aa-hub-card{grid-column:auto;grid-row:auto}}
+@container (max-width:20rem){.aa-hub-grid{grid-template-columns:minmax(0,1fr)}}
+"""
+
+
+def _validate_hub(spec, result):
+    _figure_fields(spec, ("title", "cards", "layout", "center"))
+    result["layout"] = "hub"
+    center = spec["center"]
+    if type(center) is not dict or len(center) != 1 or next(iter(center)) not in _HUB_CENTERS \
+            or type(next(iter(center.values()))) is not dict:
+        raise ValueError("bento hub center needs exactly one of " + ", ".join(_HUB_CENTERS))
+    (kind, value), = center.items()
+    if kind == "diagram" and value.get("layout") != "strip":
+        raise ValueError("bento hub diagram center must be a strip")
+    figure = validate_figure({"schema": FIGURE_SCHEMA, "kind": kind, "data": {"title": result["title"], **value}})
+    result["center"] = {kind: figure["data"]}
+    cards, ids = spec["cards"], set()
+    if type(cards) is not list or not 2 <= len(cards) <= 24:
+        raise ValueError("bento hub needs 2..24 cards")
+    result["cards"] = []
+    for raw in cards:
+        _figure_fields(raw, ("id", "label"), ("number", "tag", "tone", "done", "href"))
+        card = {"id": _flow_label(raw["id"], length=120), "label": _flow_label(raw["label"], length=120),
+                "number": _flow_label(raw.get("number", ""), required=False, length=16),
+                "tag": _flow_label(raw.get("tag", ""), required=False, length=40),
+                "tone": "neutral" if _strip_unset(raw, "tone") else _axis_choice(
+                    raw["tone"], tuple(_BOARD_SOLID), "bento tone"),
+                "done": False if _strip_unset(raw, "done") else raw["done"]}
+        if len(_clusters(card["number"])) > 3:
+            raise ValueError("bento hub number must be at most 3 characters")
+        if type(card["done"]) is not bool:
+            raise ValueError("bento hub done must be a boolean")
+        if not _strip_unset(raw, "href"):
+            card["href"] = _figure_url(raw["href"])
+        if card["id"] in ids:
+            raise ValueError("duplicate bento card id")
+        ids.add(card["id"])
+        result["cards"].append(card)
+    return result
+
+
+def _hub_places(count):
+    """(row, column) of each card and the centre's first row and row span, on a 3-column grid."""
+    edge = min(3, count // 4)
+    left = (count - 2 * edge + 1) // 2
+    right = count - 2 * edge - left
+    columns = {0: (), 1: (2,), 2: (1, 3), 3: (1, 2, 3)}[edge]
+    start = 2 if edge else 1
+    places = [(1, c) for c in columns] + [(start + i, 1) for i in range(left)] \
+        + [(start + i, 3) for i in range(right)] + [(start + left, c) for c in columns]
+    return places, start, left
+
+
+def _hub_html(data):
+    esc = html.escape
+    (kind, value), = data["center"].items()
+    places, start, span = _hub_places(len(data["cards"]))
+    css = _HUB_CSS + (_strip_css([value]) if kind == "diagram" else "") + (_MOCK_CSS if kind == "ui-mock" else "")
+    if kind == "diagram":
+        center = _strip_body_html(value)
+    elif kind == "ui-mock":
+        center = _ui_mock_markup(value)
+    else:
+        center = figure_html({"schema": FIGURE_SCHEMA, "kind": kind, "data": value})
+    same = " data-hub-same-title" if value["title"] == data["title"] else ""
+    parts = ['<figure class="aa-hub"><style>' + css + '</style><figcaption>' + esc(data["title"])
+             + f'</figcaption><div class="aa-hub-grid"><div class="aa-hub-center"{same} style="--r:{start};--rs:{span}">'
+             + center + '</div><ul class="aa-hub-cards" role="list">']
+    for card, (row, column) in zip(data["cards"], places):
+        label = esc(card["label"])
+        if "href" in card:
+            label = f'<a href="{esc(card["href"], quote=True)}">{label}</a>'
+        parts.append(f'<li class="aa-hub-card" data-bento-card="{esc(card["id"], quote=True)}" style="--aa-c:'
+                     f'{_BOARD_SOLID[card["tone"]]};--r:{row};--c:{column}">'
+                     + (f'<span class="aa-hub-num">{esc(card["number"])}</span>' if card["number"] else "")
+                     + f'<strong>{label}</strong>'
+                     + ('<span class="aa-hub-done"><span aria-hidden="true">✓</span><span class="aa-hub-sr">完了</span></span>'
+                        if card["done"] else "")
+                     + (f'<small class="aa-hub-tag">{esc(card["tag"])}</small>' if card["tag"] else "") + '</li>')
+    parts.append('</ul></div></figure>')
+    return "".join(parts)
+
+
+def _bento_body_html(card):
+    (kind, value), = card["body"].items()
+    if kind == "diagram":
+        return _strip_body_html(value)
+    if kind == "ui-mock":
+        return _ui_mock_markup(value)
+    same = " data-bento-same-title" if value["title"] == card["label"] else ""
+    return (f'<div class="aa-bento-body"{same}>'
+            + figure_html({"schema": FIGURE_SCHEMA, "kind": kind, "data": value}) + '</div>')
+
+
+def _bento_html(spec):
+    """Cards in DOM (reading) order; sizes come from span custom properties only."""
+    data = _validate_bento(spec)
+    if "layout" in data:
+        return _hub_html(data)
+    esc = html.escape
+    bodies = [c["body"] for c in data["cards"] if "body" in c]
+    strips = [b["diagram"] for b in bodies if "diagram" in b]
+    css = (_BENTO_CSS + (_strip_css(strips) if strips else "")
+           + (_MOCK_CSS if any("ui-mock" in b for b in bodies) else ""))
+    narrow = data["narrow"]["columns"]
+    parts = ['<figure class="aa-bento"><style>' + css + '</style><figcaption>' + esc(data["title"])
+             + f'</figcaption><ul class="aa-bento-grid" style="--cols:{data["columns"]};--ncols:{narrow}">']
+    for card in data["cards"]:
+        span, rows = card["col_span"], card["row_span"]
+        parts.append(f'<li class="aa-bento-card" data-bento-card="{esc(card["id"], quote=True)}" style="--aa-c:'
+                     f'{_BOARD_SOLID[card["tone"]]};--cs:{span};--rs:{rows};--ns:{min(span, narrow)};'
+                     f'--nrs:{rows if narrow > 1 else 1}"><h5>{esc(card["label"])}</h5>'
+                     + (_bento_body_html(card) if "body" in card else "") + '</li>')
+    parts.append('</ul></figure>')
+    return "".join(parts)
+
+
 # Geometry is illustrative, not proportional to cardinality. The first two
 # relations are inclusive predicates; the other five distinguish RCC-5
 # relations on nonempty sets. A and B keep their roles in every diagram.
@@ -4461,7 +4885,9 @@ def validate_figure(spec):
                   "tree": _validate_tree,
                   "prompt": _validate_prompt,
                   "terminal": _validate_terminal,
-                  "algorithm": _validate_algorithm}
+                  "algorithm": _validate_algorithm,
+                  "ui-mock": _validate_ui_mock,
+                  "bento": _validate_bento}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -4511,6 +4937,10 @@ def figure_template(kind):
                            log=[{"time": "00:00:00", "actor": "shell", "text": "ok"}])
     if kind == "algorithm":
         return make_figure("algorithm", title="Untitled algorithm", lines=[{"text": "Step"}])
+    if kind == "ui-mock":
+        return make_figure("ui-mock", title="Untitled mock", parts=[{"kind": "text", "text": "Text"}])
+    if kind == "bento":
+        return make_figure("bento", title="Untitled bento", cards=[{"id": "card", "label": "Card"}])
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
@@ -4553,7 +4983,9 @@ def figure_html(spec):
                  "tree": _tree_html,
                  "prompt": _prompt_html,
                  "terminal": _terminal_html,
-                 "algorithm": _algorithm_html}
+                 "algorithm": _algorithm_html,
+                 "ui-mock": _ui_mock_html,
+                 "bento": _bento_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 
@@ -4627,8 +5059,8 @@ def figure_text(spec, *, color=False):
         return grid_text(data)
     if kind not in _TEXT_KINDS:
         raise ValueError("figure text requires a grid or one of " + ", ".join(_TEXT_KINDS) + "; ANSI requires one of those")
-    if kind == "card-board" and any("diagram" in card for card in data["cards"]):
-        raise ValueError("card-board text does not support nested diagrams")
+    if kind == "card-board" and any("diagram" in card or "ui-mock" in card for card in data["cards"]):
+        raise ValueError("card-board text does not support nested diagrams or UI mocks")
 
     def literal(value):
         # Do not let authored text write escape sequences or reorder a line.
