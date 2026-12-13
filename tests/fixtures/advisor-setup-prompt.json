@@ -1,0 +1,16 @@
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "prompt",
+  "data": {
+    "title": "Claude Code に貼る指示",
+    "target": "Claude Code",
+    "steps": [
+      "メインを Sonnet、助言役を Opus にする。",
+      "読み取り専用の Haiku サブエージェントを3つ作る。",
+      "CLAUDE.md に「方針確定前・同じエラー2回・完了前に相談」を1行足す。",
+      "変更はまず差分で見せ、承認まで編集しない。"
+    ],
+    "guard": "実行前にかならず差分を見せる",
+    "caption": "例示の指示で、この図は実行も検証もしない。"
+  }
+}

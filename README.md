@@ -616,3 +616,6 @@ when wide, are the `compare` kind; see [comparisons](docs/comparisons.md).
 
 A role or file tree of nested nodes with tag pills, notes and CSS branch lines is
 the `tree` kind; see [trees](docs/trees.md).
+
+Paste-ready numbered instructions in one selectable block (no copy button, no
+script) are the `prompt` kind; see [prompt blocks](docs/prompt-blocks.md).
