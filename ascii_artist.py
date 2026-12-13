@@ -1848,7 +1848,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt")
 
 
 def _strict_json(source, *, name):
@@ -3910,6 +3910,53 @@ def _tree_html(spec):
     return "".join(parts)
 
 
+# A prompt block: numbered instructions to paste into an agent, shown as text.
+# No copy button and no script; user-select:all selects the block in one tap.
+_PROMPT_CSS = """
+.aa-prompt{min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-prompt *{box-sizing:border-box}
+.aa-prompt>figcaption{font-weight:700}
+.aa-prompt>p{margin:.5rem 0 0}
+.aa-prompt-body{margin-top:.5rem;padding:.6rem .75rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.6rem;background:var(--ui-panel,transparent);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;line-height:1.55;white-space:pre-wrap;-webkit-user-select:all;user-select:all}
+.aa-prompt-body ol{margin:0;padding-left:1.6em}
+.aa-prompt-body li+li{margin-top:.2rem}
+.aa-prompt-guard{margin:.5rem 0 0;padding-left:.5rem;border-left:3px solid #b87c2d;font-weight:700}
+"""
+
+
+def _validate_prompt(spec):
+    _figure_fields(spec, ("title", "steps"), ("target", "guard", "caption"))
+    result = {"title": _flow_label(spec["title"], length=120)}
+    if not _strip_unset(spec, "target"):
+        result["target"] = _flow_label(spec["target"], length=120)
+    steps = spec["steps"]
+    if type(steps) is not list or not 1 <= len(steps) <= 12:
+        raise ValueError("prompt needs 1..12 steps")
+    result["steps"] = [_flow_label(step, length=400) for step in steps]
+    if not _strip_unset(spec, "guard"):
+        result["guard"] = _flow_label(spec["guard"], length=400)
+    if "caption" in spec:
+        result["caption"] = _flow_label(spec["caption"], required=False)
+    return result
+
+
+def _prompt_html(spec):
+    """The instructions as literal text in one selectable block; the figure never runs them."""
+    data = _validate_prompt(spec)
+    esc = html.escape
+    target = "（対象: " + esc(data["target"]) + "）" if "target" in data else ""
+    parts = ['<figure class="aa-prompt"><style>' + _PROMPT_CSS + '</style><figcaption>' + esc(data["title"])
+             + target + '</figcaption><div class="aa-prompt-body"><ol>'
+             + "".join('<li>' + esc(step) + '</li>' for step in data["steps"]) + '</ol>']
+    if "guard" in data:
+        parts.append('<p class="aa-prompt-guard">' + esc(data["guard"]) + '</p>')
+    parts.append('</div>')
+    if data.get("caption"):
+        parts.append('<p>' + esc(data["caption"]) + '</p>')
+    parts.append('</figure>')
+    return "".join(parts)
+
+
 # Geometry is illustrative, not proportional to cardinality. The first two
 # relations are inclusive predicates; the other five distinguish RCC-5
 # relations on nonempty sets. A and B keep their roles in every diagram.
@@ -4015,7 +4062,8 @@ def validate_figure(spec):
                   "bits": _validate_bits,
                   "icon-array": _validate_icon_array,
                   "compare": _validate_compare,
-                  "tree": _validate_tree}
+                  "tree": _validate_tree,
+                  "prompt": _validate_prompt}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -4058,6 +4106,8 @@ def figure_template(kind):
     if kind == "tree":
         return make_figure("tree", title="Untitled tree",
                            nodes=[{"label": "Root", "children": [{"label": "Child"}]}])
+    if kind == "prompt":
+        return make_figure("prompt", title="Untitled prompt", steps=["Step"])
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
@@ -4097,7 +4147,8 @@ def figure_html(spec):
                  "bits": _bits_html,
                  "icon-array": _icon_array_html,
                  "compare": _compare_html,
-                 "tree": _tree_html}
+                 "tree": _tree_html,
+                 "prompt": _prompt_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 

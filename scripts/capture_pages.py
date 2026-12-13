@@ -1323,6 +1323,22 @@ def assert_role_tree(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_prompt_block(page):
+    """The prompt block wraps long steps inside 320 px, selects as one block and has no button."""
+    long_step = "https://example.com/" + "a" * 300
+    fragment = (art.figure_html(art.parse_figure_json((FIXTURES / "advisor-setup-prompt.json").read_bytes()))
+                + art.figure_html(art.make_figure("prompt", title="長い手順", steps=[long_step, "長い日本語の手順" * 40])))
+
+    def check(width):
+        select = page.evaluate("getComputedStyle(document.querySelector('.aa-prompt-body')).userSelect")
+        assert select == "all", (width, select)
+        assert page.evaluate("document.querySelectorAll('button, [onclick]').length") == 0, width
+        steps = page.evaluate("document.querySelectorAll('.aa-prompt-body li').length")
+        assert steps == 6, (width, steps)
+
+    assert_static_fits(page, fragment, check)
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1539,6 +1555,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_icon_array(page)
                 assert_compare_sides(page)
                 assert_role_tree(page)
+                assert_prompt_block(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):
