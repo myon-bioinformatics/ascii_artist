@@ -154,8 +154,8 @@ its existing Markdown/TOON decoder and passes
 `figure_html(spec)` or `figure_text(spec, color=False)`. From a JSON envelope:
 
 ```sh
-python -S ascii_artist.py figure board.json --to text
-python -S ascii_artist.py figure board.json --to ansi
+python -S ascii_artist.py figure board.json --format text
+python -S ascii_artist.py figure board.json --format ansi
 ```
 
 Text is the default for this terminal API; ANSI is explicit and adds only
