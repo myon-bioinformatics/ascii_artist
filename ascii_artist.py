@@ -5168,8 +5168,10 @@ _RENDER_COLORS = ("auto", "always", "never")
 _RENDER_PENDING = {"width": None, "color_depth": "auto", "charset": "auto", "theme": "dark",
                    "ambiguous": "narrow", "embed_source": False, "env": None, "stream": None}
 # C1 controls (U+009B is a one-byte CSI), bidi embeddings, overrides and isolates (U+202A-202E, U+2066-2069) and
-# the Unicode line and paragraph separators can move the cursor or reorder a line in a terminal.
-_TERM_UNSAFE = dict.fromkeys([*range(0x80, 0xA0), *range(0x202A, 0x202F), *range(0x2066, 0x206A), 0x2028, 0x2029],
+# the Unicode line and paragraph separators can move the cursor or reorder a line in a terminal; so can the
+# bidi marks U+200E, U+200F and U+061C and the byte-order mark U+FEFF (all Cf, as literal() already escapes).
+_TERM_UNSAFE = dict.fromkeys([*range(0x80, 0xA0), *range(0x202A, 0x202F), *range(0x2066, 0x206A), 0x2028, 0x2029,
+                              0x200E, 0x200F, 0x061C, 0xFEFF],
                              "\ufffd")
 
 
