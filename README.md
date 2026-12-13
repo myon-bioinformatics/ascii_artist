@@ -69,7 +69,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 
 ## 汎用図表の組み立て / Figure composition
 
-状況報告のチェックリスト・既存のフロー図・数値軸・分岐DAGを、共通 JSON `ascii-artist-figure/1` で表現できます。`figure_template(kind)` でスクラッチ雛形を得て、`make_figure(kind, **fields)` でPythonから簡単に構築できます。`figure_html` は既存の描画関数を呼び出し、専用エンジンを増やしません。`figure_markdown` は `ascii-figure` フェンスを生成します。`figure_text` は同じ図を端末向けの文字で返します（grid・checklist・card-board・tree・prompt・algorithm・terminal・icon-array・frames・compare・bits・sequence・chat-scene・flow・axis・panel・diagram。diagram の cards は入れ子の一覧、strip は段ごとの行と段の間の矢印の行、layered と adjacency は `render_diagram` の文字。frames・compare・terminal・panel の本文に入れた図は、その種類の描画で字下げして描き、見出しと同じ題は繰り返しません。`color=True` で ANSI の色。grid はセルごとの #RRGGBB を文字色、`cell_style: blocks` なら背景色で塗り、文字は `grid_text` と同じ）。HTML ↔ ターミナルの両方を同じ原稿から描けます。`markdown` 側に登録するのは `figure_fence_html` だけです。
+状況報告のチェックリスト・既存のフロー図・数値軸・分岐DAGを、共通 JSON `ascii-artist-figure/1` で表現できます。`figure_template(kind)` でスクラッチ雛形を得て、`make_figure(kind, **fields)` でPythonから簡単に構築できます。`figure_html` は既存の描画関数を呼び出し、専用エンジンを増やしません。`figure_markdown` は `ascii-figure` フェンスを生成します。`figure_text` は同じ図を端末向けの文字で返します（grid・checklist・card-board・tree・prompt・algorithm・terminal・icon-array・frames・compare・bits・sequence・chat-scene・flow・axis・panel・diagram・set-relation・ui-mock。diagram の cards は入れ子の一覧、strip は段ごとの行と段の間の矢印の行、layered と adjacency は `render_diagram` の文字。set-relation は罫線の絵・式・A と B の名前、ui-mock は一番広い部品に合わせた罫線の箱。frames・compare・terminal・panel の本文に入れた図は、その種類の描画で字下げして描き、見出しと同じ題は繰り返しません。`color=True` で ANSI の色。grid はセルごとの #RRGGBB を文字色、`cell_style: blocks` なら背景色で塗り、文字は `grid_text` と同じ）。HTML ↔ ターミナルの両方を同じ原稿から描けます。`markdown` 側に登録するのは `figure_fence_html` だけです。
 
 ```sh
 python -S ascii_artist.py figure-template checklist > draft.json

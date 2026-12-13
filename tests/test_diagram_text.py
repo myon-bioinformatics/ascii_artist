@@ -4,8 +4,6 @@ import re
 import sys
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -99,8 +97,7 @@ def test_strips_inside_boards_frames_and_terminals_draw_untitled():
     assert aa.figure_text(window).splitlines()[2].startswith(" which file 0.64 split [")
 
 
-def test_a_board_with_a_ui_mock_still_has_no_text():
+def test_a_board_card_draws_its_ui_mock_untitled_too():
     spec = aa.make_figure("card-board", title="盤", cards=[
         {"id": "a", "title": "A", "lines": [{"text": "一行"}], "ui-mock": {"parts": [{"kind": "text", "text": "x"}]}}])
-    with pytest.raises(ValueError, match="^card-board text does not support nested UI mocks$"):
-        aa.figure_text(spec)
+    assert aa.figure_text(spec) == "盤\n\nA\n  一行\n  ╭───╮\n  │   │\n  ├───┤\n  │ x │\n  ╰───╯"

@@ -189,8 +189,9 @@ class UiMockInsideTests(unittest.TestCase):
                       'aria-label="新しい仕事は新しいチャットで／＋新しく"><div class="aa-mock-bar">', fragment)
         plain = aa.figure_html(self.board())
         self.assertNotIn("aa-mock", plain)
-        with self.assertRaisesRegex(ValueError, "UI mocks"):
-            aa.figure_text(self.board(**{"ui-mock": {"parts": parts}}))
+        drawn = aa.figure_text(self.board(**{"ui-mock": {"parts": parts}}))
+        self.assertIn("\n新しい仕事は新しいチャットで\n  一行\n  ╭────────────╮\n  │            │\n  ├────────────┤\n"
+                      "  │ (＋新しく) │\n  ╰────────────╯\n", drawn)
         self.assertIn("新しい仕事は新しいチャットで", aa.figure_text(self.board()))
         for bad in ({"ui-mock": "a"}, {"ui-mock": {"parts": parts}, "diagram": {"layout": "strip"}},
                     {"ui-mock": {"parts": []}}):

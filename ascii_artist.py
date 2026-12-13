@@ -108,7 +108,7 @@ SUPPORTED = {
         "Mermaid / DOT / Markdown-outline subset conversion",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
-        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene / flow / axis / panel / diagram figures"
+        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene / flow / axis / panel / diagram / set-relation / ui-mock figures"
         " (16, 256 or truecolor; an explicit color=auto is NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
     ],
     "llm_adapter": [
@@ -5137,8 +5137,6 @@ def _checklist_text(data, literal, styled):
 
 
 def _card_board_text(data, literal, styled, inner):
-    if any("ui-mock" in card for card in data["cards"]):
-        raise ValueError("card-board text does not support nested UI mocks")
     parts = [literal(data["title"])]
     if data["tags"]:
         parts.append(" · ".join(map(literal, data["tags"])))
@@ -5159,9 +5157,10 @@ def _card_board_text(data, literal, styled, inner):
             heading = styled("[" + literal(card["badge"]) + "]", card["badge_tone"]) + " " + heading
         parts.extend(("", heading))
         parts.extend("  " + literal(row["text"]) for row in card["lines"])
-        if "diagram" in card:
-            # The strip is titled like its card (the validator gives it the card title), so it draws untitled.
-            parts.extend(_indent(inner("diagram", card["diagram"], untitled=True), "  "))
+        for kind in ("diagram", "ui-mock"):
+            if kind in card:
+                # The strip or mock is titled like its card (the validator gives it the card title): drawn untitled.
+                parts.extend(_indent(inner(kind, card[kind], untitled=True), "  "))
         if "href" in card:
             parts.append("  " + literal(card["href"]))
         if table:
@@ -5493,6 +5492,85 @@ def _strip_text(data, literal, styled):
     return lines + ([literal(data["caption"])] if data.get("caption") else [])
 
 
+# Two outlines in box-drawing characters for each relation (spec §28: the formula and a few lines of picture).
+# As in the SVG, intersects and overlap share a picture, and so do contains_all and proper_superset.
+_SET_TEXT_ART = {
+    "intersects": ("╭─────╮", "│ A ╭─┼───╮", "╰───┼─╯ B │", "    ╰─────╯"),
+    "contains_all": ("╭───────────╮", "│ A ╭─────╮ │", "│   │  B  │ │", "│   ╰─────╯ │", "╰───────────╯"),
+    "equal": ("╭───────╮", "│ A = B │", "╰───────╯"),
+    "proper_subset": ("╭───────────╮", "│ B ╭─────╮ │", "│   │  A  │ │", "│   ╰─────╯ │", "╰───────────╯"),
+    "disjoint": ("╭─────╮   ╭─────╮", "│  A  │   │  B  │", "╰─────╯   ╰─────╯"),
+}
+_SET_TEXT_ART["overlap"] = _SET_TEXT_ART["intersects"]
+_SET_TEXT_ART["proper_superset"] = _SET_TEXT_ART["contains_all"]
+
+
+def _set_relation_text(data, literal, styled):
+    """The picture (A in the info tone, B in success, as the SVG fills them), the formula, then A and B named."""
+    def letters(text):
+        return "".join(styled(ch, "info") if ch == "A" else styled(ch, "success") if ch == "B" else ch for ch in text)
+
+    lines = [literal(data["title"])] + [letters(row) for row in _SET_TEXT_ART[data["relation"]]]
+    lines += [_SET_RELATIONS[data["relation"]][1], letters("A: ") + literal(data["a"]) + " / " + letters("B: ")
+              + literal(data["b"])]
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
+# Box corners and sides per chrome: window is rounded with its title bar, note square, plain dashed (as the HTML).
+_MOCK_TEXT_BOX = {"window": "╭╮╰╯─│", "note": "┌┐└┘─│", "plain": "┌┐└┘╌╎"}
+
+
+def _ui_mock_text(data, literal, styled, dim):
+    """The mock as a box sized to its widest part (no terminal width is needed): a window has its title bar above a
+    rule, then each part on its own lines. A right bubble is right-aligned; buttons are [label] in their tone (▶ marks
+    the cursor); a menu is its head with ▾ and its items (✓ selected); lines are faint rules; an image is [▨]
+    ([✕] broken)."""
+    rows = []                                          # (text, display width without SGR, right-aligned)
+
+    def add(text, shown=None, right=False):
+        rows.append((text, display_width(text) if shown is None else shown, right))
+
+    for part in data["parts"]:
+        kind = part["kind"]
+        if kind == "text":
+            add(literal(part["text"]))
+        elif kind == "bubble":
+            add("「" + literal(part["text"]) + "」", right=part["side"] == "right")
+        elif kind == "input":
+            add("[ " + (literal(part["icon"]) + " " if "icon" in part else "") + literal(part.get("text", "")) + " ]")
+        elif kind == "buttons":
+            labels = [("[▶ " if item["mark"] else "[") + literal(item["label"]) + "]" for item in part["items"]]
+            add(" ".join(styled(label, item["tone"]) for label, item in zip(labels, part["items"])),
+                display_width(" ".join(labels)))
+        elif kind == "menu":
+            add(literal(part["items"][part.get("selected", 1) - 1]) + " ▾")
+            for number, item in enumerate(part["items"], 1):
+                add(("  ✓ " if number == part.get("selected") else "    ") + literal(item))
+        elif kind == "checklist":
+            for item in part["items"]:
+                add(("☑ " if item["checked"] else "☐ ") + literal(item["text"]))
+        elif kind == "lines":
+            for _ in range(part["count"]):
+                add(dim("─" * 12), 12)
+        elif kind == "image":
+            add(("[✕]" if part["broken"] else "[▨]") + (" " + literal(part["text"]) if "text" in part else ""))
+        else:
+            add("(" + literal(part["text"]) + ")")
+    tl, tr, bl, br, h, v = _MOCK_TEXT_BOX[data["chrome"]]
+    bar = literal(data.get("window_title", ""))
+    inner = max([shown for _, shown, _ in rows] + ([display_width(bar)] if data["chrome"] == "window" else []))
+
+    def line(text, shown, right=False):
+        gap = " " * (inner - shown)
+        return v + " " + (gap + text if right else text + gap) + " " + v
+
+    lines = [literal(data["title"]), tl + h * (inner + 2) + tr]
+    if data["chrome"] == "window":
+        lines += [line(bar, display_width(bar)), "├" + h * (inner + 2) + "┤"]
+    lines += [line(text, shown, right) for text, shown, right in rows]
+    return lines + [bl + h * (inner + 2) + br]
+
+
 # Kind -> terminal renderer: the text twin of _FIGURE_HTML. Each takes validate_figure's data with literal() and
 # styled(text, tone) and returns lines; plain Unicode, opt-in SGR colour, no markup. A kind named in _TERM_EXTRAS
 # also gets those keyword helpers (strong(text) for bold, paint(text, hex, background) for a direct colour).
@@ -5501,10 +5579,11 @@ _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "t
                 "icon-array": _icon_array_text, "grid": _grid_term, "frames": _frames_text,
                 "compare": _compare_text, "bits": _bits_text, "sequence": _sequence_text,
                 "chat-scene": _chat_scene_text, "flow": _flow_text,
-                "axis": _axis_text, "panel": _panel_text, "diagram": _diagram_text}
+                "axis": _axis_text, "panel": _panel_text, "diagram": _diagram_text,
+                "set-relation": _set_relation_text, "ui-mock": _ui_mock_text}
 # inner(kind, data) draws a nested, already validated figure with the same helpers (lines, not joined).
 _TERM_EXTRAS = {"terminal": ("strong", "inner"), "grid": ("paint",), "frames": ("inner",), "compare": ("inner",),
-                "chat-scene": ("dim",), "panel": ("inner",), "card-board": ("inner",)}
+                "chat-scene": ("dim",), "panel": ("inner",), "card-board": ("inner",), "ui-mock": ("dim",)}
 _TEXT_KINDS = tuple(_FIGURE_ANSI)
 _TEXT_TONE_CODES = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
 # Terminal colour levels (spec §24.3): none writes no SGR; attrs only bold; 16 is figure_text's colour (the codes
