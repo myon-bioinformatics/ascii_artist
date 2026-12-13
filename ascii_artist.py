@@ -5286,15 +5286,6 @@ def _term_env(color, color_depth, env=None, stream=None):
 
 def _check_render_options(target, width, color, color_depth, charset, theme, ambiguous, embed_source, env, stream):
     """Validate figure_render's target and options without rendering; returns the checked (target, color)."""
-
-
-def figure_render(spec, target="html", *, width=None, color=None, color_depth="auto", charset="auto",
-                  theme="dark", ambiguous="narrow", embed_source=False, env=None, stream=None):
-    """Render a figure to one of FIGURE_TARGETS: html is figure_html; text is figure_text; ansi draws the same
-    _FIGURE_ANSI renderers. Without color, ansi is what figure_render always gave: 16-colour SGR (color_depth picks
-    another level), whatever the environment, and a kind with no ansi renderer raises figure_text's error. Only an
-    explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the stream's TTY through _term_env. color="always" skips the
-    environment checks and is 16 colours unless color_depth names another level; color="never" is the plain text. Terminal output passes through _term_clean."""
     target = _axis_choice(target, FIGURE_TARGETS, "figure target")
     if color is not None:
         color = _axis_choice(color, _RENDER_COLORS, "color")
