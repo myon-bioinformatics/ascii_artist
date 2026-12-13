@@ -59,3 +59,38 @@ def test_tabs_and_stepped_frames_together_in_html_and_text():
     assert "\x1b[1m3 cols\x1b[22m" in ansi and "\x1b[32mok\x1b[0m" in ansi
     without = aa.figure_text(window(frames=FRAMES))
     assert without.splitlines()[1] == "── 320 ──"
+
+
+def tab_row(labels, active=0, color=False):
+    tabs = [{"label": label, "active": index == active} for index, label in enumerate(labels)]
+    return aa.figure_text(window(tabs=tabs), color=color).splitlines()[1]
+
+
+def test_marker_characters_in_labels_are_escaped():
+    # A non-active *Laptop* no longer looks like an active Laptop.
+    assert tab_row(["*Laptop*", "Laptop"], active=1) == "[\\*Laptop\\*] [*Laptop*]"
+    assert tab_row(["Laptop", "x"], active=0) == "[*Laptop*] [x]"
+    # The single label a] [b no longer looks like two tabs.
+    assert tab_row(["a] [b", "x"], active=1) == "[a\\] \\[b] [*x*]"
+    assert tab_row(["a", "b"], active=1) == "[a] [*b*]"
+    # An active a*b keeps its own asterisk escaped inside the marker.
+    assert tab_row(["a*b", "x"], active=0) == "[*a\\*b*] [x]"
+
+
+def test_escaped_labels_keep_the_ansi_marker_and_bold():
+    assert tab_row(["*Laptop*", "Laptop"], active=1, color=True) == "[\\*Laptop\\*] [*\x1b[1mLaptop\x1b[22m*]"
+    assert tab_row(["a] [b", "x"], active=1, color=True) == "[a\\] \\[b] [*\x1b[1mx\x1b[22m*]"
+    assert tab_row(["a*b", "x"], active=0, color=True) == "[*\x1b[1ma\\*b\x1b[22m*] [x]"
+
+
+def test_a_backslash_in_a_label_differs_from_an_escaped_control_character():
+    for color in (False, True):
+        written = tab_row(["a\\u202eb", "x"], active=1, color=color)
+        control = tab_row(["a\u202eb", "x"], active=1, color=color)
+        assert written == "[a\\\\u202eb] [*" + ("\x1b[1mx\x1b[22m" if color else "x") + "*]"
+        assert control == "[a\\u202eb] [*" + ("\x1b[1mx\x1b[22m" if color else "x") + "*]"
+        assert written != control
+        assert tab_row(["c:\\dir", "d"], active=1, color=color).startswith("[c:\\\\dir] ")
+    # The HTML keeps the label as written, only escaped for HTML.
+    html = aa.figure_html(window(tabs=[{"label": "*Laptop*", "active": True}, {"label": "a] [b", "active": False}]))
+    assert "<span aria-current=\"true\">*Laptop*</span><span>a] [b</span>" in html
