@@ -66,7 +66,7 @@ def test_a_caller_supplied_codec_is_used():
 @pytest.mark.parametrize("source, kwargs, message", [
     (TREE, {"input_format": "yaml"}, "invalid figure input format"),
     (None, {"input_format": "toon"}, "must be UTF-8 TOON"),
-    ("x" * (256 * 1024 + 1), {"input_format": "toon"}, "exceeds 256KiB"),
+    pytest.param("x" * (256 * 1024 + 1), {"input_format": "toon"}, "exceeds 256KiB", id="oversize-toon"),
     (b"\xff: 1", {"input_format": "toon"}, "UTF-8"),
     ("tree:\n  title: A\n  title: B\n", {"input_format": "toon"}, "uplicate"),
     ("flow: 1\naxis: 2\n", {"input_format": "toon"}, "unexpected or missing figure fields"),
