@@ -108,7 +108,7 @@ SUPPORTED = {
         "Mermaid / DOT / Markdown-outline subset conversion",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
-        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal figures"
+        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid figures"
         " (16, 256 or truecolor; an explicit color=auto is NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
     ],
     "llm_adapter": [
@@ -5177,11 +5177,28 @@ def _icon_array_text(data, literal, styled):
     return lines + ([literal(data["caption"])] if data.get("caption") else [])
 
 
+def _grid_term(data, literal, styled, paint):
+    """grid_text's characters, each painted in its own #RRGGBB (items' color or the colors matrix): the background
+    for cell_style blocks, the foreground otherwise. Without colour paint returns the text, so this is grid_text."""
+    background = data.get("cell_style") == "blocks"
+    if "items" in data:
+        items = {item["value"]: item for item in data["items"]}
+        return ["".join(paint(items[v].get("glyph", items[v]["char"]), items[v]["color"], background) for v in row)
+                for row in data["matrix"]]
+    rows = [[str(v) for v in row] for row in data["matrix"]]
+    widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
+    colors = data.get("colors")
+    return [" ".join(paint(v.rjust(widths[i]), colors[r][i], background) if colors else v.rjust(widths[i])
+                     for i, v in enumerate(row)) for r, row in enumerate(rows)]
+
+
 # Kind -> terminal renderer: the text twin of _FIGURE_HTML. Each takes validate_figure's data with literal() and
-# styled(text, tone) (terminal also strong(text)) and returns lines; plain Unicode, opt-in SGR colour, no markup.
+# styled(text, tone) and returns lines; plain Unicode, opt-in SGR colour, no markup. A kind named in _TERM_EXTRAS
+# also gets those keyword helpers (strong(text) for bold, paint(text, hex, background) for a direct colour).
 _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "tree": _tree_text,
                 "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text,
-                "icon-array": _icon_array_text}
+                "icon-array": _icon_array_text, "grid": _grid_term}
+_TERM_EXTRAS = {"terminal": ("strong",), "grid": ("paint",)}
 _TEXT_KINDS = tuple(_FIGURE_ANSI)
 _TEXT_TONE_CODES = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
 # Terminal colour levels (spec §24.3): none writes no SGR; attrs only bold; 16 is figure_text's colour (the codes
@@ -5201,6 +5218,32 @@ def _xterm_256(hex_color):
     return min(candidates, key=lambda item: (sum((a - b) ** 2 for a, b in zip(rgb, item[1])), item[0]))[0]
 
 
+def _hex_16(rgb):
+    """The 16-colour code for an RGB colour by hue, not by distance to xterm's palette: a muted green such as
+    #27865e is still green (32), not grey. Colours with little saturation become a grey by lightness."""
+    import colorsys
+    hue, lightness, saturation = colorsys.rgb_to_hls(*(channel / 255 for channel in rgb))
+    if saturation < .2 or lightness < .08 or lightness > .95:
+        return 97 if lightness > .85 else 37 if lightness > .5 else 90
+    degrees = hue * 360
+    for limit, code in ((20, 31), (70, 33), (165, 32), (195, 36), (260, 34), (330, 35)):
+        if degrees < limit:
+            return code
+    return 31
+
+
+def _hex_sgr(hex_color, level, background=False):
+    """SGR parameters for a direct #RRGGBB colour at a colour level (16, 256 or truecolor)."""
+    rgb = tuple(int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    if level == "16":
+        code = _hex_16(rgb)
+        return str(code + 10 if background else code)
+    lead = "48" if background else "38"
+    if level == "256":
+        return f"{lead};5;{_xterm_256(hex_color)}"
+    return f"{lead};2;" + ";".join(map(str, rgb))
+
+
 def _tone_sgr(tone, level, theme):
     if level == "16":
         return str(_TEXT_TONE_CODES[tone]) if _TEXT_TONE_CODES[tone] else ""
@@ -5216,13 +5259,18 @@ def _figure_term(kind, data, level, theme="dark"):
         code = _tone_sgr(tone, level, theme) if level not in ("none", "attrs") else ""
         return f"\x1b[{code}m{value}\x1b[0m" if code else value
 
+    def paint(value, hex_color, background=False):
+        return f"\x1b[{_hex_sgr(hex_color, level, background)}m{value}\x1b[0m" if level not in ("none", "attrs") else value
+
     bold = level != "none"
-    extra = {"strong": lambda value: f"\x1b[1m{value}\x1b[22m" if bold else value} if kind == "terminal" else {}
+    helpers = {"strong": lambda value: f"\x1b[1m{value}\x1b[22m" if bold else value, "paint": paint}
+    extra = {name: helpers[name] for name in _TERM_EXTRAS.get(kind, ())}
     return "\n".join(_FIGURE_ANSI[kind](data, _term_literal, styled, **extra))
 
 
 def _figure_text_error():
-    return ValueError("figure text requires a grid or one of " + ", ".join(_TEXT_KINDS) + "; ANSI requires one of those")
+    return ValueError("figure text requires a grid or one of " + ", ".join(kind for kind in _TEXT_KINDS if kind != "grid")
+                      + "; ANSI requires one of those")
 
 
 def figure_text(spec, *, color=False):

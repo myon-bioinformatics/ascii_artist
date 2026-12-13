@@ -91,7 +91,7 @@ def test_explicit_auto_is_what_reads_the_environment(hostile_env, monkeypatch):
         aa.figure_text(spec, color=True)
 
 
-@pytest.mark.parametrize("kind", ("grid", "flow", "diagram"))
+@pytest.mark.parametrize("kind", ("set-relation", "diagram"))
 @pytest.mark.parametrize("tty", (False, True))
 @pytest.mark.parametrize("color", (None, "auto", "always"))
 def test_kinds_without_an_ansi_renderer_raise_main_error_in_every_environment(kind, tty, color):
