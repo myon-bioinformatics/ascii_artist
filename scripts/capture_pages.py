@@ -877,6 +877,26 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     assert len(same_frame) == 4
                     case["faults"]["same_frame_mutations"] = same_frame
                     record()
+                    auxiliary_mutations = []
+                    for field in ("occlusions", "shifts", "unmatched"):
+                        assert field in line_overlap and field in event, line_overlap
+                        without_global = {k: v for k, v in line_overlap.items() if k != field}
+                        without_event = {**line_overlap, "events": [
+                            {k: v for k, v in e.items() if k != field} if e is event else e
+                            for e in line_overlap["events"]]}
+                        for policy in (False, True, pair_policy):
+                            for scope, altered in (("global", without_global), ("event", without_event)):
+                                with TestCase().assertRaisesRegex(
+                                    ValueError, f"inconsistent layout checkpoint {field} evidence"
+                                ):
+                                    platform_adapter.evaluate_layout_checkpoint(
+                                        altered, allow_overlap=policy)
+                                auxiliary_mutations.append({"field": field, "scope": scope,
+                                                            "allow_overlap": policy})
+                    assert len(auxiliary_mutations) == 18
+                    case["faults"]["auxiliary_mutations"] = auxiliary_mutations
+                    assert json.dumps(line_overlap, sort_keys=True) == snapshot
+                    record()
                     # Relaxing a policy must not accept corrupted geometry. Reuse the same
                     # measured overlap; only a detached synthetic receipt is changed.
                     zero_width = json.loads(snapshot)
