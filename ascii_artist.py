@@ -108,7 +108,7 @@ SUPPORTED = {
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
         "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal figures"
-        " (16, 256 or truecolor; NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
+        " (16, 256 or truecolor; an explicit color=auto is NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
     ],
     "llm_adapter": [
         "plain callable generator",
@@ -5202,6 +5202,10 @@ def _figure_term(kind, data, level, theme="dark"):
     return "\n".join(_FIGURE_ANSI[kind](data, _term_literal, styled, **extra))
 
 
+def _figure_text_error():
+    return ValueError("figure text requires a grid or one of " + ", ".join(_TEXT_KINDS) + "; ANSI requires one of those")
+
+
 def figure_text(spec, *, color=False):
     """Render a grid as text, or a checklist, card board, tree, prompt, algorithm or terminal as text or opt-in ANSI
     SGR: the terminal twin of figure_html for the same figure."""
@@ -5212,7 +5216,7 @@ def figure_text(spec, *, color=False):
     if kind == "grid" and not color:
         return grid_text(data)
     if kind not in _FIGURE_ANSI:
-        raise ValueError("figure text requires a grid or one of " + ", ".join(_TEXT_KINDS) + "; ANSI requires one of those")
+        raise _figure_text_error()
     return _figure_term(kind, data, "16" if color else "none")
 
 
@@ -5259,13 +5263,16 @@ def _term_env(color, color_depth, env=None, stream=None):
     return "256" if "256color" in env.get("TERM", "") else "16"
 
 
-def figure_render(spec, target="html", *, width=None, color="auto", color_depth="auto", charset="auto",
+def figure_render(spec, target="html", *, width=None, color=None, color_depth="auto", charset="auto",
                   theme="dark", ambiguous="narrow", embed_source=False, env=None, stream=None):
     """Render a figure to one of FIGURE_TARGETS: html is figure_html; text is figure_text; ansi draws the same
-    _FIGURE_ANSI renderers at the colour level _term_env picks (color auto reads NO_COLOR, FORCE_COLOR, TERM,
-    COLORTERM and the stream's TTY). Terminal output passes through _term_clean."""
+    _FIGURE_ANSI renderers. Without color, ansi is what figure_render always gave: 16-colour SGR (color_depth picks
+    another level), whatever the environment, and a kind with no ansi renderer raises figure_text's error. Only an
+    explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the stream's TTY (and "always" reads COLORTERM and TERM
+    for the depth) through _term_env; color="never" is the plain text. Terminal output passes through _term_clean."""
     target = _axis_choice(target, FIGURE_TARGETS, "figure target")
-    color = _axis_choice(color, _RENDER_COLORS, "color")
+    if color is not None:
+        color = _axis_choice(color, _RENDER_COLORS, "color")
     color_depth = _axis_choice(color_depth, _RENDER_COLOR_DEPTHS, "color depth")
     theme = _axis_choice(theme, _RENDER_THEMES, "theme")
     given = {"width": width, "charset": charset, "ambiguous": ambiguous, "embed_source": embed_source}
@@ -5278,17 +5285,20 @@ def figure_render(spec, target="html", *, width=None, color="auto", color_depth=
     if target != "ansi" and (color_depth, theme, env, stream) != ("auto", "dark", None, None):
         raise ValueError("color_depth, theme, env and stream apply to the ansi target only")
     if target == "html":
-        if color != "auto":
+        if color not in (None, "auto"):
             raise ValueError("color applies to the ansi target only")
         return figure_html(spec)
     if target == "text" and color == "always":
         raise ValueError("the text target has no colour; use the ansi target")
-    level = _term_env(color, color_depth, env, stream) if target == "ansi" else "none"
-    if level == "none":
+    if target == "text" or color == "never":
         return _term_clean(figure_text(spec))
     figure = validate_figure(spec)
     if figure["kind"] not in _FIGURE_ANSI:
-        raise ValueError(f"figure kind {figure['kind']!r} has no ansi renderer")
+        raise _figure_text_error()   # the same error whatever the environment, as figure_text(color=True)
+    if color is None:
+        level = "16" if color_depth == "auto" else color_depth
+    else:
+        level = _term_env(color, color_depth, env, stream)
     return _term_clean(_figure_term(figure["kind"], figure["data"], level, theme))
 
 
