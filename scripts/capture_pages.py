@@ -318,6 +318,49 @@ def assert_still_frames(page):
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def assert_chat_scene(page):
+    """Every chat-scene stage is a static CSS state inside 320 to 1280 px."""
+    from playwright.sync_api import expect
+
+    spec = art.parse_figure_json((FIXTURES / "chat-scene-dim-others.json").read_bytes())
+    effects = {"none": ("1", "none"), "dim_others": ("0.5", "none"),
+               "darken_others": ("1", "brightness(0.5)"), "gray_others": ("1", "grayscale(1)")}
+    for stage, (opacity, effect) in effects.items():
+        figure = json.loads(json.dumps(spec))
+        figure["data"]["stage"] = stage
+        if stage == "none":
+            del figure["data"]["speaker"]
+        fragment = art.figure_html(figure)
+        for theme in ("github-like", "modern"):
+            for width in (320, 360, 600, 1280):
+                page.set_viewport_size({"width": width, "height": 900})
+                page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                                 '<style>' + art.flow_css(theme=theme) + '</style>'
+                                 '<main class="ui-page">' + fragment + '</main>')
+                expect(page.locator(".aa-chat-msg")).to_have_count(2)
+                expect(page.locator("script")).to_have_count(0)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (stage, width)
+                assert page.evaluate(
+                    "[...document.querySelectorAll('figure *')].every(el => {"
+                    " const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })"
+                ), (stage, theme, width)
+                assert page.evaluate(
+                    "[...document.querySelectorAll('figure, figure *')].every(el => {"
+                    " const s = getComputedStyle(el); return s.animationName === 'none'"
+                    " && s.transitionDuration === '0s'; })"
+                ), (stage, theme, width)
+                taro = page.evaluate("(() => { const s = getComputedStyle(document.querySelector("
+                                     "'[data-chat-cast=\"taro\"]')); return [s.opacity, s.filter]; })()")
+                mina = page.evaluate("(() => { const s = getComputedStyle(document.querySelector("
+                                     "'[data-chat-cast=\"mina\"]')); return [s.opacity, s.filter]; })()")
+                assert taro == [opacity, effect], (stage, taro)
+                assert mina == ["1", "none"], (stage, mina)
+                you = page.locator('[data-chat-who="you"]').bounding_box()
+                bot = page.locator('[data-chat-who="mina"]').bounding_box()
+                assert you["x"] + you["width"] > bot["x"] + bot["width"], (stage, width)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 AXIS_CAPTURES = tuple(f"axis-{theme}-{direction}-{width}.png"
                       for theme in ("github-like", "modern")
                       for direction in ("ltr", "rtl") for width in (320, 1280))
@@ -1351,6 +1394,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_strip_diagrams(page)
                 assert_card_board(page)
                 assert_still_frames(page)
+                assert_chat_scene(page)
                 capture_minimal_diagnostics(page, results, platform_adapter)
                 assert_status_grid(page, platform_adapter, results)
                 assert_missing_grid_panel(page, platform_adapter)

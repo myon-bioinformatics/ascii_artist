@@ -1848,7 +1848,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene")
 
 
 def _strict_json(source, *, name):
@@ -2914,6 +2914,105 @@ def _frames_html(spec):
     return "".join(parts)
 
 
+
+# A still chat scene: a cast row and speech bubbles. The stage dims, darkens or
+# grays the cast members who are not speaking; nothing moves.
+_CHAT_STAGES = ("none", "dim_others", "darken_others", "gray_others")
+
+_CHAT_CSS = """
+.aa-chat{min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-chat *{box-sizing:border-box}
+.aa-chat>figcaption{font-weight:700}
+.aa-chat>p{margin:.5rem 0 0}
+.aa-chat-cast{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0;padding:0;list-style:none}
+.aa-chat-cast li{min-width:0;padding:.25rem .6rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.6rem;background:var(--ui-panel,transparent)}
+.aa-chat[data-chat-stage="dim_others"] .aa-chat-other{opacity:.5}
+.aa-chat[data-chat-stage="darken_others"] .aa-chat-other{filter:brightness(.5)}
+.aa-chat[data-chat-stage="gray_others"] .aa-chat-other{filter:grayscale(1)}
+.aa-chat-log{display:flex;flex-direction:column;gap:.5rem;margin:0;padding:0;list-style:none}
+.aa-chat-msg{max-width:85%;min-width:0;padding:.5rem .75rem;border:1px solid var(--ui-border,#c9ced6);border-radius:1rem;line-height:1.5}
+.aa-chat-left{align-self:flex-start;border-bottom-left-radius:.25rem;background:var(--ui-panel,transparent)}
+.aa-chat-right{align-self:flex-end;border-bottom-right-radius:.25rem;background:color-mix(in srgb,#318ca8 14%,transparent)}
+.aa-chat-name{display:block;font-size:.8em;font-weight:700}
+"""
+
+
+def _validate_chat_scene(spec):
+    _figure_fields(spec, ("title", "cast", "messages"), ("caption", "stage", "speaker"))
+    result = {"title": _flow_label(spec["title"], length=120),
+              "stage": "none" if _strip_unset(spec, "stage") else _axis_choice(
+                  spec["stage"], _CHAT_STAGES, "chat-scene stage")}
+    if "caption" in spec:
+        result["caption"] = _flow_label(spec["caption"], required=False)
+    cast, ids = spec["cast"], set()
+    if type(cast) is not list or not 1 <= len(cast) <= 8:
+        raise ValueError("chat-scene needs 1..8 cast members")
+    result["cast"] = []
+    for raw in cast:
+        _figure_fields(raw, ("id", "name"), ("icon",))
+        person = {"id": _flow_label(raw["id"], length=40),
+                  "name": _flow_label(raw["name"], length=40),
+                  "icon": _flow_label(raw.get("icon", ""), required=False, length=16)}
+        if person["id"] == "you" or person["id"] in ids:
+            raise ValueError("chat-scene cast ids must be unique and not 'you'")
+        ids.add(person["id"])
+        result["cast"].append(person)
+    if result["stage"] == "none":
+        if not _strip_unset(spec, "speaker"):
+            raise ValueError("chat-scene speaker requires a stage")
+    else:
+        if type(spec.get("speaker")) is not str or spec["speaker"] not in ids:
+            raise ValueError("chat-scene stage needs a speaker from the cast")
+        result["speaker"] = spec["speaker"]
+    messages = spec["messages"]
+    if type(messages) is not list or not 1 <= len(messages) <= 32:
+        raise ValueError("chat-scene needs 1..32 messages")
+    result["messages"] = []
+    for raw in messages:
+        _figure_fields(raw, ("who", "text"), ("side",))
+        if type(raw["who"]) is not str or raw["who"] not in ids | {"you"}:
+            raise ValueError("chat-scene message is from 'you' or a cast id")
+        result["messages"].append({
+            "who": raw["who"], "text": _flow_label(raw["text"]),
+            "side": ("right" if raw["who"] == "you" else "left") if _strip_unset(raw, "side")
+            else _axis_choice(raw["side"], ("left", "right"), "chat-scene side")})
+    return result
+
+
+def _chat_scene_html(spec):
+    """Cast row plus left/right bubbles; the stage is a static CSS state."""
+    data = _validate_chat_scene(spec)
+    esc = html.escape
+    people = {p["id"]: p for p in data["cast"]}
+    speaker = data.get("speaker")
+
+    def face(person):
+        icon = f'<span aria-hidden="true">{esc(person["icon"])}</span> ' if person["icon"] else ""
+        return icon + esc(person["name"])
+
+    parts = [f'<figure class="aa-chat" data-chat-stage="{data["stage"]}"><style>' + _CHAT_CSS
+             + '</style><figcaption>' + esc(data["title"]) + '</figcaption><ul class="aa-chat-cast" aria-label="登場人物">']
+    for person in data["cast"]:
+        if speaker is None:
+            state = ""
+        elif person["id"] == speaker:
+            state = ' aria-current="true"'
+        else:
+            state = ' class="aa-chat-other"'
+        parts.append(f'<li data-chat-cast="{esc(person["id"], quote=True)}"{state}>' + face(person) + '</li>')
+    parts.append('</ul><ol class="aa-chat-log">')
+    for message in data["messages"]:
+        name = ("" if message["who"] == "you"
+                else '<b class="aa-chat-name">' + face(people[message["who"]]) + '</b>')
+        parts.append(f'<li class="aa-chat-msg aa-chat-{message["side"]}" data-chat-who="'
+                     + esc(message["who"], quote=True) + '">' + name + esc(message["text"]) + '</li>')
+    parts.append('</ol>')
+    if data.get("caption"):
+        parts.append('<p>' + esc(data["caption"]) + '</p>')
+    parts.append('</figure>')
+    return "".join(parts)
+
+
 def _validate_diagram_figure(spec):
     """Bound the existing DAG representation at the JSON/HTML figure boundary."""
     if type(spec) is dict and spec.get("layout") == "cards":
@@ -3353,7 +3452,7 @@ def validate_figure(spec):
                   "checklist": validate_checklist, "diagram": _validate_diagram_figure,
                   "grid": validate_grid, "panel": _validate_panel,
                   "set-relation": _validate_set_relation, "card-board": _validate_card_board,
-                  "frames": _validate_frames}
+                  "frames": _validate_frames, "chat-scene": _validate_chat_scene}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -3386,6 +3485,9 @@ def figure_template(kind):
     if kind == "card-board":
         return make_figure("card-board", title="Untitled board",
                            cards=[{"id": "card", "title": "Card", "lines": [{"text": "Line"}]}])
+    if kind == "chat-scene":
+        return make_figure("chat-scene", title="Untitled scene", cast=[{"id": "a", "name": "A"}],
+                           messages=[{"who": "a", "text": "Hello"}, {"who": "you", "text": "Hi"}])
     if kind == "frames":
         return make_figure("frames", title="Untitled frames", frames=[
             {"label": "Before", "checklist": {"sections": [
@@ -3410,7 +3512,7 @@ def figure_html(spec):
     renderers = {"flow": flow_html, "axis": axis_html, "checklist": checklist_html,
                  "diagram": _diagram_figure_html, "grid": grid_html, "panel": _panel_html,
                  "set-relation": _set_relation_html, "card-board": _card_board_html,
-                 "frames": _frames_html}
+                 "frames": _frames_html, "chat-scene": _chat_scene_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 
