@@ -2017,6 +2017,12 @@ _CHECKLIST_STYLES = {"done": ("✓", "#228466", "success"), "doing": ("◐", "#b
                      "todo": ("○", "#777", "neutral"), "blocked": ("×", "#c44747", "danger"),
                      "info": ("•", "#607ea7", "info")}
 
+# The inline colours above were picked for a white page and fall below 4.5:1 on the
+# dark theme and on bento cards. They stay first so the terminal remap still finds
+# them; the light-dark() colour after them wins elsewhere and follows the scheme.
+_CHECKLIST_MARK_COLORS = {"done": "light-dark(#1f785d,#279976)", "doing": "light-dark(#8e6222,#b37d2c)",
+                          "todo": "light-dark(#6b6b6b,#888888)", "blocked": "light-dark(#be3d3d,#cf6969)",
+                          "info": "light-dark(#516c92,#6e8aaf)"}
 
 def _checklist_counts(data):
     """Count explicitly recorded done rows, not inferred CI or task state."""
@@ -2056,7 +2062,8 @@ def checklist_html(spec):
             parts.append('<li data-state="' + item["state"]
                          + '" style="display:flex;align-items:flex-start;gap:.6rem;text-align:left">')
             parts.append('<span aria-label="' + item["state"]
-                         + '" style="flex:none;font-weight:700;color:' + color + '">'
+                         + '" style="flex:none;font-weight:700;color:' + color + ';color:'
+                         + _CHECKLIST_MARK_COLORS[item["state"]] + '">'
                          + symbol + '</span>')
             parts.append('<div style="min-width:0">')
             parts.append('<strong>' + label + '</strong>')
