@@ -93,3 +93,25 @@ def test_render_figure_builds_then_renders():
     spec = aa.make_figure("prompt", **data)
     assert aa.render_figure("prompt", data) == aa.figure_html(spec)
     assert aa.render_figure("prompt", data, "ansi", color="never") == aa.figure_text(spec)
+
+
+GRID_UNSAFE = ("\u009b", "\u202e", "\u200e", "\u200f", "\u061c", "\ufeff")
+
+
+def make_grid(glyph):
+    return aa.make_figure("grid", title="Glyphs", matrix=[[0, 1]], items=[
+        {"value": 0, "char": ".", "glyph": glyph, "color": "#eeeeee"},
+        {"value": 1, "char": "#", "glyph": "X", "color": "#27865e"}])
+
+
+@pytest.mark.parametrize("glyph", GRID_UNSAFE)
+def test_grid_glyphs_skip_literal_so_the_exit_layer_cleans_them(glyph):
+    spec = make_grid(glyph)
+    assert glyph in aa.figure_text(spec)                 # grid_text writes the glyph as authored
+    assert aa.figure_render(spec, "text") == "\ufffdX"
+    assert aa.figure_render(spec, "ansi", color="never") == "\ufffdX"
+
+
+def test_term_clean_covers_the_bidi_and_byte_order_marks():
+    assert aa._term_clean("a\u200eb\u200fc\u061cd\ufeffe") == "a\ufffdb\ufffdc\ufffdd\ufffde"
+    assert aa._term_clean("\x1b[1m#\x1b[22m") == "\x1b[1m#\x1b[22m"
