@@ -1458,6 +1458,32 @@ def assert_card_board_groups(page):
                    for f, h in zip(firsts, heads)), (width, firsts, heads)
         assert page.evaluate("document.querySelectorAll('.aa-board-group > h5').length") == 5, width
 
+
+def assert_tab_rows(page):
+    """Terminal tabs wrap beside the title and frames show their labels as tabs; only the active tab is underlined."""
+    tabs = [{"label": name, "active": name == "Laptop"} for name in ("Mobile", "Tablet", "Laptop", "Desktop")]
+    long = [{"label": "とても長いタブの名前" * 2, "active": i == 5} for i in range(6)]
+    checklist = {"sections": [{"heading": "h", "items": [{"label": "i", "state": "done"}]}]}
+    fragment = (art.figure_html(art.make_figure("terminal", title="bento.css", tabs=tabs, command="cat bento.css"))
+                + art.figure_html(art.make_figure("terminal", title="長い題" * 10, tabs=long))
+                + art.figure_html(art.make_figure("frames", title="幅ごと", tabs=True, frames=[
+                    {"label": label, "checklist": checklist} for label in ("Base", "≥480", "≥768", "≥1024")])))
+
+    def check(width):
+        marks = page.evaluate("[...document.querySelectorAll('.aa-tabs > span')].map(el => [el.hasAttribute('aria-current'),"
+                              " getComputedStyle(el).textDecorationLine])")
+        assert len(marks) == 26 and all((line == "underline") == current for current, line in marks), (width, marks)
+        assert page.evaluate("document.querySelectorAll('a, button, input, label, [tabindex]').length") == 0, width
+        ratios = page.evaluate("""(() => {
+          const lum = c => { const [r, g, b] = c.match(/[0-9.]+/g).slice(0, 3).map(Number)
+            .map(x => x / 255).map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+          return [...document.querySelectorAll('.aa-term-bar .aa-tabs > span')].map(el => {
+            const a = lum(getComputedStyle(el).color), b = lum(getComputedStyle(el.closest('.aa-term-bar')).backgroundColor);
+            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); });
+        })()""")
+        assert len(ratios) == 10 and min(ratios) >= 4.5, (width, ratios)
+
     assert_static_fits(page, fragment, check)
 
 
@@ -1682,6 +1708,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_terminal_frames(page)
                 assert_algorithm_frame(page)
                 assert_card_board_groups(page)
+                assert_tab_rows(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):

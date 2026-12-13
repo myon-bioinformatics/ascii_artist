@@ -3000,6 +3000,39 @@ def _card_board_html(spec):
 
 
 
+# A row of tab names: plain text, never links or buttons. The active one is bold and
+# underlined and carries aria-current; written only where tabs are used.
+_TABS_CSS = """
+.aa-tabs{display:inline-flex;flex-wrap:wrap;gap:.1rem .7rem;min-width:0;font-weight:600}
+.aa-tabs>span{min-width:0}
+.aa-tabs>[aria-current]{font-weight:800;text-decoration:underline 2px;text-underline-offset:.3em}
+.aa-term-bar:has(>.aa-tabs){flex-wrap:wrap}
+.aa-term-bar .aa-tabs{margin-left:auto}
+.aa-term-bar .aa-tabs>[aria-current]{color:#d6dbe6}
+"""
+
+
+def _validate_tabs(raw_tabs, owner):
+    if type(raw_tabs) is not list or not 1 <= len(raw_tabs) <= 6:
+        raise ValueError(f"{owner} tabs need 1..6 entries")
+    tabs = []
+    for raw in raw_tabs:
+        _figure_fields(raw, ("label",), ("active",))
+        active = False if _strip_unset(raw, "active") else raw["active"]
+        if type(active) is not bool:
+            raise ValueError(f"{owner} tab active must be a boolean")
+        tabs.append({"label": _flow_label(raw["label"], length=40), "active": active})
+    if sum(tab["active"] for tab in tabs) != 1:
+        raise ValueError(f"{owner} tabs need exactly one active tab")
+    return tabs
+
+
+def _tabs_html(tabs):
+    return '<span class="aa-tabs">' + "".join(
+        ('<span aria-current="true">' if tab["active"] else '<span>') + html.escape(tab["label"]) + '</span>'
+        for tab in tabs) + '</span>'
+
+
 # Still frames: two to eight static panels read in order, each one existing
 # figure. Motion is shown as numbered stills joined by a static ▸, never animated.
 _FRAME_BODIES = ("diagram", "grid", "checklist", "sequence", "icon-array", "terminal")
@@ -3020,11 +3053,16 @@ _FRAMES_CSS = """
 
 
 def _validate_frames(spec):
-    _figure_fields(spec, ("title", "frames"), ("caption", "numbered"))
+    _figure_fields(spec, ("title", "frames"), ("caption", "numbered", "tabs"))
     result = {"title": _flow_label(spec["title"], length=120),
               "numbered": True if _strip_unset(spec, "numbered") else spec["numbered"]}
     if type(result["numbered"]) is not bool:
         raise ValueError("frames numbered must be a boolean")
+    if not _strip_unset(spec, "tabs"):
+        if spec["tabs"] is not True and spec["tabs"] is not False:
+            raise ValueError("frames tabs must be a boolean")
+        if spec["tabs"]:
+            result["tabs"] = True
     if "caption" in spec:
         result["caption"] = _flow_label(spec["caption"], required=False)
     frames = spec["frames"]
@@ -3055,7 +3093,9 @@ def _frames_html(spec):
     data = _validate_frames(spec)
     esc = html.escape
     strips = [f["diagram"] for f in data["frames"] if f.get("diagram", {}).get("layout") == "strip"]
+    tabs = data.get("tabs")
     parts = ['<figure class="aa-frames"><style>' + _FRAMES_CSS + (_strip_css(strips) if strips else "")
+             + (_TABS_CSS if tabs else "")
              + '</style><figcaption>' + esc(data["title"]) + '</figcaption><ol class="aa-frames-list">']
     for number, frame in enumerate(data["frames"]):
         kind = next(key for key in _FRAME_BODIES if key in frame)
@@ -3066,7 +3106,10 @@ def _frames_html(spec):
             inner = figure_html({"schema": FIGURE_SCHEMA, "kind": kind, "data": body})
         mark = chr(0x2460 + number) + " " if data["numbered"] else ""
         note = f'<p class="aa-frames-note">{esc(frame["note"])}</p>' if "note" in frame else ""
-        parts.append('<li class="aa-frames-item"><figure><figcaption>' + mark + esc(frame["label"])
+        label = esc(frame["label"])
+        if tabs:
+            label = _tabs_html([{"label": f["label"], "active": f is frame} for f in data["frames"]])
+        parts.append('<li class="aa-frames-item"><figure><figcaption>' + mark + label
                      + '</figcaption>' + inner + note + '</figure></li>')
     parts.append('</ol>')
     if data.get("caption"):
@@ -4134,8 +4177,10 @@ def _terminal_line_html(line):
 
 
 def _validate_terminal(spec):
-    _figure_fields(spec, ("title",), ("command", "body", "frames", "log", "status", "legend", "caption"))
+    _figure_fields(spec, ("title",), ("command", "body", "frames", "log", "status", "legend", "caption", "tabs"))
     result = {"title": _flow_label(spec["title"], length=120)}
+    if "tabs" in spec:
+        result["tabs"] = _validate_tabs(spec["tabs"], "terminal")
     if not _strip_unset(spec, "command"):
         result["command"] = _flow_label(spec["command"])
     if "frames" in spec:
@@ -4200,10 +4245,13 @@ def _terminal_html(spec):
     tone = lambda name: f' style="--aa-c:{_TERM_TONES[name]}"'
     body = data.get("body", {})
     strip = body.get("diagram")
+    tabs = data.get("tabs")
     parts = ['<figure class="aa-term"><style>' + _TERM_CSS + (_TERM_FRAMES_CSS if "frames" in data else "")
              + (_strip_css([strip]) if strip else "")
+             + (_TABS_CSS if tabs else "")
              + '</style><figcaption class="aa-term-bar"><span class="aa-term-dots" aria-hidden="true">'
-             '<i></i><i></i><i></i></span>' + esc(data["title"]) + '</figcaption><div class="aa-term-screen">']
+             '<i></i><i></i><i></i></span>' + esc(data["title"]) + (_tabs_html(tabs) if tabs else "")
+             + '</figcaption><div class="aa-term-screen">']
     if "command" in data:
         parts.append('<p class="aa-term-cmd"><code>' + esc(data["command"]) + '</code></p>')
     if "frames" in data:
