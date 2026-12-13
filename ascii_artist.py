@@ -2,7 +2,7 @@
 # metadata: __all__=48 | base_sha=7c21bacfac7b60327b77f9b31a87869ef7838a7e | updated_at=2026-09-23T05:39:43Z
 """ASCII art generation, conversion, layout and text-based diagrams in one standard-library file."""
 
-import argparse, csv, hashlib, html, json, math, os, re, sys, unicodedata
+import argparse, csv, hashlib, html, inspect, json, math, os, re, sys, unicodedata
 from graphlib import CycleError, TopologicalSorter
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Literal, Mapping
@@ -5417,8 +5417,9 @@ def figure_fence_renderer(target="html", **options):
     """A fence_renderers callback (fence body -> str) that renders the ascii-figure JSON fence with figure_render at
     target, for example figure_fence_renderer("ansi", color="always") for a terminal. The target and options are
     checked once here, and every call re-checks the body; figure_fence_html stays the HTML callback."""
-    settings = {"width": None, "color": None, "color_depth": "auto", "charset": "auto", "theme": "dark",
-                "ambiguous": "narrow", "embed_source": False, "env": None, "stream": None}
+    # The defaults are figure_render's own signature defaults, so the check here sees exactly what a call would.
+    settings = {name: parameter.default for name, parameter in inspect.signature(figure_render).parameters.items()
+                if parameter.kind is parameter.KEYWORD_ONLY}
     for name in options:
         if name not in settings:
             raise TypeError(f"figure_fence_renderer() got an unexpected option {name!r}")

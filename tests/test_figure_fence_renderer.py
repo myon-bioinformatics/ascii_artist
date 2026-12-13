@@ -37,7 +37,9 @@ def test_bad_targets_and_options_fail_when_the_callback_is_made(target, options,
 def test_the_check_renders_nothing(monkeypatch):
     def refuse(*args, **kwargs):
         raise AssertionError("the callback's check must not render a figure")
-    for name in ("figure_render", "figure_template", "figure_html", "figure_text", "_figure_term"):
+    # figure_render itself stays, because its signature holds the defaults the check reads.
+    for name in ("figure_template", "figure_html", "figure_text", "_figure_term", "validate_figure",
+                 "parse_figure_json"):
         monkeypatch.setattr(aa, name, refuse)
     aa.figure_fence_renderer("ansi", color="always", color_depth="256", theme="light", env={})
     assert callable(aa.figure_fence_renderer())
@@ -64,3 +66,21 @@ def test_each_body_is_still_validated():
 
 def test_public():
     assert "figure_fence_renderer" in aa.__all__
+
+
+
+def test_defaults_live_in_figure_renders_signature_and_reach_both(monkeypatch):
+    spec = aa.figure_template("tree")
+    assert aa.figure_render(spec, "text") == aa.figure_text(spec)
+    assert callable(aa.figure_fence_renderer("text"))
+    # Change one default in the one place it is written: figure_render's keyword-only defaults.
+    monkeypatch.setitem(aa.figure_render.__kwdefaults__, "width", 30)
+    with pytest.raises(ValueError, match="width=30 is not supported yet"):
+        aa.figure_render(spec, "text")
+    with pytest.raises(ValueError, match="width=30 is not supported yet"):
+        aa.figure_fence_renderer("text")
+
+
+def test_unknown_option_names_are_refused_by_the_signature():
+    with pytest.raises(TypeError, match="unexpected option 'colour'"):
+        aa.figure_fence_renderer("ansi", colour="always")
