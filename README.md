@@ -59,6 +59,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `figure_template()`
 - `validate_figure()`
 - `parse_figure_json()`
+- `FIGURE_INPUT_FORMATS` / `parse_figure()` — read a figure from JSON or TOON (the fence form, one key naming the kind); TOON uses the vendored, lock-pinned toon_format.
 - `figure_html()` / `figure_text()`
 - `FIGURE_TARGETS` / `figure_render()` / `render_figure()` — one entry point per target: html is figure_html; text and ansi wrap figure_text (terminal options beyond the defaults arrive in later phases).
 - `figure_markdown()`
@@ -139,6 +140,7 @@ The product is a single file: `ascii_artist.py`.
 - no runtime dependency on package-specific support modules
 - usable by copying one file into another project
 - suitable for vendoring as `vendor/ascii_artist.py`
+- TOON input (`parse_figure(..., input_format="toon")`) also needs the vendored codec: copy `vendor/toon_format/` next to the copied `ascii_artist.py`, keeping the `vendor/` folder (a wheel installs it as `_ascii_artist_toon`, so it does not collide with a top-level `toon_format`)
 
 
 ## Diagram IR and transform pipeline
@@ -384,6 +386,8 @@ Launcher failures (no Python 3.12+, spawn error, signal) exit 2.
 ## Vendoring
 
 Consumers may copy the single `ascii_artist.py` file into their own `vendor/` directory and pin the source revision without pulling additional runtime dependencies.
+
+TOON input is the one exception: also copy `vendor/toon_format/` so it sits at `vendor/toon_format/` beside the copied file. Without it, `parse_figure(..., input_format="toon")` raises `RuntimeError` unless a codec is passed as `toon=`.
 
 Ironmate uses this repository as the upstream source for its vendored ASCII-art module.
 

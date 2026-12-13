@@ -2,7 +2,7 @@
 # metadata: __all__=48 | base_sha=7c21bacfac7b60327b77f9b31a87869ef7838a7e | updated_at=2026-09-23T05:39:43Z
 """ASCII art generation, conversion, layout and text-based diagrams in one standard-library file."""
 
-import argparse, csv, hashlib, html, json, math, re, sys, unicodedata
+import argparse, csv, hashlib, html, json, math, os, re, sys, unicodedata
 from graphlib import CycleError, TopologicalSorter
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Literal, Mapping
@@ -72,6 +72,8 @@ __all__ = [
     "make_figure",
     "figure_template",
     "validate_figure",
+    "FIGURE_INPUT_FORMATS",
+    "parse_figure",
     "parse_figure_json",
     "figure_html",
     "figure_text",
@@ -5217,6 +5219,64 @@ def figure_render(spec, target="html", *, width=None, color="auto", color_depth=
 def render_figure(kind, data, target="html", **options):
     """make_figure(kind, **data) rendered by figure_render to target."""
     return figure_render(make_figure(kind, **data), target, **options)
+
+
+FIGURE_INPUT_FORMATS = ("json", "toon")
+# The pinned pure-Python TOON codec (vendor.lock.json). It is read only for TOON input, under a private module name,
+# so a toon_format the caller installed elsewhere is neither used nor replaced.
+_TOON_HERE = os.path.dirname(os.path.abspath(__file__))
+# Beside ascii_artist.py in a checkout or a copied vendor/ folder; installed as _ascii_artist_toon by the wheel,
+# so an unrelated top-level toon_format is never used or shadowed.
+_TOON_PROVIDERS = (os.path.join(_TOON_HERE, "vendor", "toon_format", "__init__.py"),
+                   os.path.join(_TOON_HERE, "_ascii_artist_toon", "__init__.py"))
+_TOON_INSTALLED_NAME = "_ascii_artist_toon"
+_TOON_MODULE = "_ascii_artist_toon_format"
+
+
+def _toon_codec():
+    module = sys.modules.get(_TOON_MODULE)
+    if module is not None:
+        return module
+    provider = next((path for path in _TOON_PROVIDERS if os.path.isfile(path)), None)
+    import importlib.util
+    if provider is None:
+        found = importlib.util.find_spec(_TOON_INSTALLED_NAME)
+        locations = list(found.submodule_search_locations or ()) if found is not None else []
+        if locations and os.path.isfile(os.path.join(locations[0], "__init__.py")):
+            provider = os.path.join(locations[0], "__init__.py")
+    if provider is None:
+        raise RuntimeError("TOON input needs vendor/toon_format (or the installed _ascii_artist_toon) beside "
+                           "ascii_artist.py, or pass toon=")
+    spec = importlib.util.spec_from_file_location(
+        _TOON_MODULE, provider, submodule_search_locations=[os.path.dirname(provider)])
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[_TOON_MODULE] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(_TOON_MODULE, None)
+        raise
+    return module
+
+
+def parse_figure(source, *, input_format="json", toon=None):
+    """Read one figure from JSON (exactly parse_figure_json) or TOON, then validate it. A TOON document is the
+    envelope itself or the fence form: one key naming the kind, its data below. toon is a codec with toon_format's
+    loads (the default is the vendored vendor/toon_format)."""
+    input_format = _axis_choice(input_format, FIGURE_INPUT_FORMATS, "figure input format")
+    if input_format == "json":
+        if toon is not None:
+            raise ValueError("toon applies to TOON input only")
+        return parse_figure_json(source)
+    if type(source) not in (str, bytes):
+        raise ValueError("figure input must be UTF-8 TOON")
+    if len(source if type(source) is bytes else source.encode("utf-8")) > AXIS_MAX_INPUT:
+        raise ValueError("figure input exceeds 256KiB")
+    document = (toon if toon is not None else _toon_codec()).loads(source, strict=True)
+    if type(document) is dict and len(document) == 1 and next(iter(document)) in FIGURE_KINDS:
+        (kind, data), = document.items()
+        document = {"schema": FIGURE_SCHEMA, "kind": kind, "data": data}
+    return validate_figure(document)
 
 
 def figure_markdown(spec):

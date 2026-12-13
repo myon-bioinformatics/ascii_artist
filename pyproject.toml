@@ -25,3 +25,12 @@ ascii_artist = "ascii_artist:main"
 
 [tool.setuptools]
 py-modules = ["ascii_artist"]
+# The vendored TOON codec ships with the wheel, installed as _ascii_artist_toon beside ascii_artist.py. Files keep
+# their upstream names and bytes (vendor.lock.json).
+packages = ["_ascii_artist_toon"]
+
+[tool.setuptools.package-dir]
+_ascii_artist_toon = "vendor/toon_format"
+
+[tool.setuptools.package-data]
+_ascii_artist_toon = ["LICENSE"]
