@@ -1118,6 +1118,32 @@ def assert_cell_label_panel(page, platform_adapter) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def assert_grid_glyph(page):
+    """Glyph cells stay inside 320 to 1280 px; every cell shows its symbol and nothing moves."""
+    from playwright.sync_api import expect
+
+    fragment = art.figure_html(art.parse_figure_json((FIXTURES / "probe-run-glyph-grid.json").read_bytes()))
+    for theme in ("github-like", "modern"):
+        for width in (320, 360, 600, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                             '<style>' + art.flow_css(theme=theme) + '</style>'
+                             '<main class="ui-page">' + fragment + '</main>')
+            expect(page.locator("[data-grid-cell-glyph]")).to_have_count(12)
+            expect(page.locator("script")).to_have_count(0)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, width)
+            assert page.evaluate(
+                "[...document.querySelectorAll('figure *')].every(el => {"
+                " const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })"
+            ), (theme, width)
+            assert page.evaluate(
+                "[...document.querySelectorAll('figure, figure *')].every(el => {"
+                " const s = getComputedStyle(el); return s.animationName === 'none'"
+                " && s.transitionDuration === '0s'; })"
+            ), (theme, width)
+    page.set_viewport_size({"width": 1280, "height": 900})
+
+
 def assert_missing_grid_panel(page, platform_adapter) -> None:
     """Exercise the same panel/grid path in memory; no new screenshot or page."""
     import pysaiyanweboo as ui
@@ -1358,6 +1384,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_still_frames(page)
                 capture_minimal_diagnostics(page, results, platform_adapter)
                 assert_status_grid(page, platform_adapter, results)
+                assert_grid_glyph(page)
                 assert_missing_grid_panel(page, platform_adapter)
                 assert_cell_label_panel(page, platform_adapter)
                 capture_axes(page, results, platform_adapter)

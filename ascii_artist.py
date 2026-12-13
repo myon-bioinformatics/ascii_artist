@@ -3091,9 +3091,9 @@ def _grid_number(value):
 def _grid_items(items):
     if type(items) is not list or not 1 <= len(items) <= 95:
         raise ValueError("grid items need 1..95 palette entries")
-    result, values, chars = [], set(), set()
+    result, values, chars, glyphs = [], set(), set(), set()
     for raw in items:
-        _figure_fields(raw, ("value", "char", "color"), ("label", "note"))
+        _figure_fields(raw, ("value", "char", "color"), ("label", "note", "glyph"))
         value = None if raw["value"] is None else _grid_number(raw["value"])
         char, color = raw["char"], raw["color"]
         if type(char) is not str or len(char) != 1 or not 32 <= ord(char) <= 126:
@@ -3106,6 +3106,13 @@ def _grid_items(items):
         for key in ("label", "note"):
             if key in raw:
                 item[key] = _flow_label(raw[key], required=False)
+        if not _strip_unset(raw, "glyph"):
+            # A shown symbol such as ■ ○ ▲ ✓; char stays the ASCII input key.
+            glyph = _flow_label(raw["glyph"], length=16)
+            if len(_clusters(glyph)) > 2 or glyph in glyphs:
+                raise ValueError("grid glyphs must be unique and 1 or 2 characters")
+            glyphs.add(glyph)
+            item["glyph"] = glyph
         result.append(item)
         values.add(value)
         chars.add(char)
@@ -3201,7 +3208,7 @@ def grid_text(spec):
     """Render the matrix as explicit ASCII cells or aligned numeric text."""
     data = validate_grid(spec)
     if "items" in data:
-        chars = {item["value"]: item["char"] for item in data["items"]}
+        chars = {item["value"]: item.get("glyph", item["char"]) for item in data["items"]}
         return "\n".join("".join(chars[v] for v in row) for row in data["matrix"])
     rows = [[str(v) for v in row] for row in data["matrix"]]
     widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
@@ -3315,6 +3322,12 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
                 cells.append(f'<text x="{left+step/2}" y="{top+.5}" font-size="{size:.5g}"'
                              + attrs + f' fill="{ink}" text-anchor="middle" dominant-baseline="central">'
                              + esc(shown) + '</text>')
+            elif "glyph" in item:
+                size = .6 if len(_clusters(item["glyph"])) == 1 else .4
+                cells.append(f'<text data-grid-cell-glyph="{y},{x}" x="{left+step/2}" y="{top+.5}" '
+                             f'font-size="{size:.5g}" fill="currentColor" text-anchor="middle" '
+                             'dominant-baseline="central" aria-hidden="true" pointer-events="none">'
+                             + esc(item["glyph"]) + '</text>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" role="img" '
             f'aria-label="{esc(title, quote=True)}" viewBox="0 0 {view_width} {view_height}" '
             f'width="{pixel_width or view_width * scale}" '
