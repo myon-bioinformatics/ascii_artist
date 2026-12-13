@@ -57,12 +57,14 @@ themes, for horizontal overflow and for the fixed colours.
 
 ## Stepping through screens
 
-`frames` turns the window into a hand-stepped terminal: one native radio per screen,
-its label as a pill, and the screen as a `<pre>` shown by `:checked`. There is still
-no script, animation or transition; the first screen is shown and the reader moves
-with a click or the arrow keys. Each `<pre>` takes its label as `aria-label`. The
-radio group name comes from a hash of the figure's data, so a preview and a build
-of the same source draw the same HTML.
+`frames` turns the window into a hand-stepped terminal: each screen's label wraps a
+native radio, and the screen is a `<pre>` shown by `:has(>input:checked)`. There is
+still no script, animation or transition; the first screen is shown and the reader
+moves with a click or the arrow keys. Each `<pre>` takes its label as `aria-label`.
+Each window is its own `<form>`, so two windows never share a radio group, even two
+identical ones, and no `id` is written. A host that puts windows inside its own
+`<form>` loses that scope (browsers drop a nested form); the radio name, taken from
+the figure's data, then keeps different windows apart.
 
 ~~~toon
 terminal:
