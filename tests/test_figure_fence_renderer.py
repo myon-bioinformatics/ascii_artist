@@ -27,7 +27,9 @@ def test_terminal_targets_pass_their_options():
 @pytest.mark.parametrize("target, options, message", [
     ("svg", {}, "invalid figure target"),
     ("text", {"color": "always"}, "text target has no colour"),
-    ("ansi", {"width": 30}, "not supported yet"),
+    ("ansi", {"charset": "ascii"}, "not supported yet"),
+    ("html", {"width": 40}, "text and ansi targets only"),
+    ("ansi", {"width": 19}, "20..240"),
 ])
 def test_bad_targets_and_options_fail_when_the_callback_is_made(target, options, message):
     with pytest.raises(ValueError, match=message):
@@ -75,10 +77,10 @@ def test_defaults_live_in_figure_renders_signature_and_reach_both(monkeypatch):
     assert aa.figure_render(spec, "text") == aa.figure_text(spec)
     assert callable(aa.figure_fence_renderer("text"))
     # Change one default in the one place it is written: figure_render's keyword-only defaults.
-    monkeypatch.setitem(aa.figure_render.__kwdefaults__, "width", 30)
-    with pytest.raises(ValueError, match="width=30 is not supported yet"):
+    monkeypatch.setitem(aa.figure_render.__kwdefaults__, "charset", "ascii")
+    with pytest.raises(ValueError, match="charset='ascii' is not supported yet"):
         aa.figure_render(spec, "text")
-    with pytest.raises(ValueError, match="width=30 is not supported yet"):
+    with pytest.raises(ValueError, match="charset='ascii' is not supported yet"):
         aa.figure_fence_renderer("text")
 
 
