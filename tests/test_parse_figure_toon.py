@@ -151,7 +151,10 @@ def build_wheel(python, source, out):
     pytest.fail("could not build the wheel:\n" + "\n".join(errors))
 
 
-def test_an_installed_wheel_reads_toon(tmp_path):
+@pytest.fixture(scope="module")
+def built_toon_wheel(tmp_path_factory):
+    """Build once; each test installs into its own fresh target."""
+    tmp_path = tmp_path_factory.mktemp("toon-wheel")
     source = tmp_path / "source"
     source.mkdir()
     for name in ("pyproject.toml", "ascii_artist.py", "README.md"):
@@ -164,6 +167,11 @@ def test_an_installed_wheel_reads_toon(tmp_path):
     dist = tmp_path / "dist"
     dist.mkdir()
     wheel = build_wheel(python, source, dist)
+    return python, wheel
+
+
+def test_an_installed_wheel_reads_toon(tmp_path, built_toon_wheel):
+    python, wheel = built_toon_wheel
     with zipfile.ZipFile(wheel) as archive:
         names = set(archive.namelist())
     for name in ("ascii_artist.py", "_ascii_artist_toon/__init__.py", "_ascii_artist_toon/_decoder.py",
@@ -198,18 +206,8 @@ def test_an_installed_copy_elsewhere_on_sys_path_is_found(monkeypatch, tmp_path)
         monkeypatch.delitem(sys.modules, aa._TOON_MODULE, raising=False)
 
 
-def test_an_installed_wheel_leaves_a_top_level_toon_format_alone(tmp_path):
-    source = tmp_path / "source"
-    source.mkdir()
-    for name in ("pyproject.toml", "ascii_artist.py", "README.md"):
-        shutil.copy2(ROOT / name, source / name)
-    shutil.copytree(ROOT / "vendor" / "toon_format", source / "vendor" / "toon_format")
-    builder = tmp_path / "builder"
-    venv.EnvBuilder(with_pip=True).create(builder)
-    python = builder / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    dist = tmp_path / "dist"
-    dist.mkdir()
-    wheel = build_wheel(python, source, dist)
+def test_an_installed_wheel_leaves_a_top_level_toon_format_alone(tmp_path, built_toon_wheel):
+    python, wheel = built_toon_wheel
     target = tmp_path / "installed"
     # Someone else's top-level toon_format sits in the same place the wheel installs into.
     fake = target / "toon_format"
