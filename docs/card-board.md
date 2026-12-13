@@ -59,6 +59,7 @@ card-board:
   link), `diagram` (`layout: strip` only; its title defaults to the card title),
   `ui-mock` (a [UI mock](ui-mocks.md) instead of the strip, not both; its title
   also defaults to the card title) and `facts`.
+- `groups`: optional section headings; see [Groups](#groups).
 - In a line, only a paired, nonempty `**word**` becomes `<strong>`; every other
   character, including HTML, is escaped text.
 - `table`: `columns` (1–6 of `{key,label,scale}`, `scale` `text` or `ordinal`),
@@ -77,6 +78,73 @@ author's values; the board does not compute or source them.
 [`tests/fixtures/agent-pattern-board.json`](../tests/fixtures/agent-pattern-board.json)
 is the regression input. The existing Chromium lane checks it in both layouts and
 themes at 320, 360, 600 and 1280 px without adding screenshots.
+
+## Groups
+
+`groups` (optional, 1–16 entries of `{label, ids}`) splits the board into sections.
+Each group writes a heading row (an `h5` spanning the whole grid row) and then its
+cards, so every group starts on a new row. `ids` names card `id`s; every card must
+be in exactly one group. The cards are shown group by group, in each group's `ids`
+order, and the numbering (`numbered: true`), the table rows and the terminal
+projection follow that order (the terminal projection writes each group label
+before its first card). An unknown or repeated id, a card left out, an empty `ids`
+list and unknown fields raise `ValueError`. Boards without `groups` are unchanged.
+It works with both layouts. The Pages capture lane checks a 16-card board in five
+groups with long labels at 320, 360, 600 and 1280 px, in both themes, for
+horizontal overflow, for full-row headings and for each group starting a new row.
+
+~~~toon
+card-board:
+  title: 逆解析の道具（区分ごと、投稿の一覧を再構成）
+  numbered: true
+  columns: 3
+  cards[5]:
+    - id: ghidra
+      title: Ghidra
+      lines[1]{text}:
+        バイナリを読む解析器
+    - id: ghidramcp
+      title: GhidraMCP
+      lines[1]{text}:
+        解析器を道具として呼ぶ橋
+    - id: jadx
+      title: jadx
+      lines[1]{text}:
+        アプリのコードを読む
+    - id: frida
+      title: Frida
+      lines[1]{text}:
+        動いているアプリを調べる
+    - id: radare2
+      title: radare2
+      lines[1]{text}:
+        端末で使う解析器
+  groups[3]:
+    - label: "[01] 分析の中心"
+      ids[2]: ghidra,ghidramcp
+    - label: "[02] 端末とアプリ"
+      ids[2]: jadx,frida
+    - label: "[03] バイナリと低水準"
+      ids[1]: radare2
+~~~
+
+~~~json
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "card-board",
+  "data": {
+    "title": "区分付きの目録",
+    "cards": [
+      {"id": "a", "title": "一枚目", "lines": [{"text": "区分2に入る"}]},
+      {"id": "b", "title": "二枚目", "lines": [{"text": "区分1に入る"}]}
+    ],
+    "groups": [
+      {"label": "区分1", "ids": ["b"]},
+      {"label": "区分2", "ids": ["a"]}
+    ]
+  }
+}
+~~~
 
 ## Terminal projection
 

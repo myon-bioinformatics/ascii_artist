@@ -40,6 +40,7 @@ terminal:
 | `title` | Required; shown in the title bar. |
 | `command` | Optional one-line command after a `$` prompt. |
 | `body` | Optional object with exactly one of `diagram` (strip layout only, so meters with `threshold` and `display` work), `tree`, `sequence` or `checklist`. It takes the window title, kept for screen readers only. |
+| `frames` | Optional 1 to 64 screens of `label` (up to 40 characters, distinct) and `lines` (up to 200 lines of up to 400 characters). Not with `body`. |
 | `log` | 0 to 40 lines of `time` (a string of up to 16 characters), `actor` (up to 24), `text` and optional `tone`. |
 | `status` | 0 to 8 `key`/`value` pairs with an optional `tone`. |
 | `legend` | 0 to 8 entries of `key`, `label`, `tone` and `mark` (1 or 2 characters), as in a card board. |
@@ -53,3 +54,29 @@ TOON. An empty TOON cell means the field is not set. Unknown fields raise `Value
 capture lane checks [the advisor session fixture](../tests/fixtures/advisor-session-terminal.json)
 and a window with a tree body and long text at 320, 360, 600 and 1280 px, in both
 themes, for horizontal overflow and for the fixed colours.
+
+## Stepping through screens
+
+`frames` turns the window into a hand-stepped terminal: each screen's label wraps a
+native radio, and the screen is a `<pre>` shown by `:has(>input:checked)`. There is
+still no script, animation or transition; the first screen is shown and the reader
+moves with a click or the arrow keys. Each `<pre>` takes its label as `aria-label`.
+Each window is its own `<form>`, so two windows never share a radio group, even two
+identical ones, and no `id` is written. A host that puts windows inside its own
+`<form>` loses that scope (browsers drop a nested form); the radio name, taken from
+the figure's data, then keeps different windows apart.
+
+~~~toon
+terminal:
+  title: 受付の列
+  command: queue watch
+  frames[2]:
+    - label: 9:00
+      lines[2]: 🟦🟦⬜ 2人,窓口 1
+    - label: 9:10
+      lines[2]: 🟦⬜⬜ 1人,窓口 1
+~~~
+
+`figure_text(spec)` writes the same window as plain Unicode text for a terminal:
+the title bar, the `$` command, each screen under a `── label ──` line, then the
+log, status, legend and caption.

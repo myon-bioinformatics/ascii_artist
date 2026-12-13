@@ -36,6 +36,30 @@ tree:
 | `title` | Required figure title (also the tree's accessible name). |
 | `nodes` | One or more top-level nodes. |
 | `caption` | Optional line under the figure. |
+| `layout` | `list` (default) or `branches`. |
+
+`layout: branches` draws the title as the hub, each top-level node as a coloured
+category on one trunk, and its children as icon chips (icon above label) that wrap
+in rows, like an ecosystem map. A top-level node may take a `tone` without a `tag`
+there; it colours the category. It is still the same nested list, so the reading
+order, `figure_text` and the screen-reader view do not change.
+
+~~~toon
+tree:
+  title: 道具の地図
+  layout: branches
+  nodes[2]:
+    - label: 書く
+      tone: info
+      children[2]{icon,label}:
+        📝,Markdown
+        🧾,TOON
+    - label: 描く
+      tone: accent
+      children[2]{icon,label}:
+        🔤,ascii_artist
+        📈,DRAgoWing
+~~~
 
 Each node has:
 
