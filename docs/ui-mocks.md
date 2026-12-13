@@ -148,5 +148,5 @@ part, so no terminal width is needed. A `window` box is rounded, with its
 (right-aligned for `side: right`), an input `[ icon text ]`, buttons `[label]` in their
 tone with `▶` before the one under the cursor, a menu its head with `▾` and then every
 item (`✓` before the selected one), checklist items `☑` or `☐`, lines faint rules, an
-image `[▨]` (`[✕]` when broken) and a chip `(text)`. Inside a card board or a frame the
-mock draws the same way, without repeating its title.
+image `[▨]` (`[✕]` when broken) and a chip `(text)`. Inside a card board, a frame, a bento card or a
+hub centre the mock draws the same way, without repeating its title.

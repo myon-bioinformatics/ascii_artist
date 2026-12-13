@@ -108,8 +108,8 @@
     "text": "c27b1d965a585888cda0a024ca58d1850d54ce3f9317d876fb78c5ba168cc2f7"
   },
   "fixture:responsive-bento-grid.json": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "309870ab291d615fb3f15839aa230ceec6e7f6a0ba548bf4a3b35bf4e2a1183b",
+    "text": "2854e2529438ca2b230472fcd725c43a4310b224bff3d4384b93280e29ae1272"
   },
   "fixture:snapshot-transfer.json": {
     "ansi": "48d4704fbd93a4405a4920f7a615997aa8611e739682a3ef63d6ac9d8e9717da",
@@ -124,8 +124,8 @@
     "text": "b5522ab9c8d02c6b0234986db9cfacfeec2306c55a374961a12066affd23f079"
   },
   "fixture:toolchain-hub-bento.json": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "d978479931de2103108f88eee5ca75b7fd57e80e568393f31b27f973eca44873",
+    "text": "78f123d595ecad415f95b47e93bc766580ba1fa19423e36a43fd23cf76ed1571"
   },
   "template:algorithm": {
     "ansi": "059e5912c60ae0939c6da5cb3693e262420d3b2ed7dded1c02cb2b3a7d0f2493",
@@ -136,8 +136,8 @@
     "text": "cd46c434de2e32a07de04acd88c33cb703faeb57124672185e4fa8f8420b3106"
   },
   "template:bento": {
-    "ansi": "ValueError",
-    "text": "ValueError"
+    "ansi": "c8af9df095f4fc077aba98b0009e92174e949a305dc9d82aafd547ae0a5c9b1e",
+    "text": "c8af9df095f4fc077aba98b0009e92174e949a305dc9d82aafd547ae0a5c9b1e"
   },
   "template:bits": {
     "ansi": "0df9632af38b4ff960dae09a36c6ec9e4619d3a341929602e6c36522d375728a",
