@@ -1440,6 +1440,38 @@ def assert_ui_mock(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_bento_grid(page):
+    """Spans hold when wide; the container query switches to the narrow columns; bodies and long text fit 320 px."""
+    bodies = [{"id": "s", "label": "strip", "col_span": 2, "body": {"diagram": {"layout": "strip", "nodes": [
+                  {"id": "a", "label": "とても長い段の名前" * 4}, {"id": "b", "label": "b"}], "rows": [["a", "b"]]}}},
+              {"id": "c", "label": "checklist", "row_span": 3, "body": {"checklist": {"sections": [
+                  {"heading": "見出し", "items": [{"label": "長い項目" * 12, "state": "done"}]}]}}},
+              {"id": "m", "label": "ui-mock", "body": {"ui-mock": {"parts": [
+                  {"kind": "buttons", "items": [{"label": "とても長いボタン" * 4, "mark": "cursor"}]}]}}},
+              {"id": "b", "label": "bits", "body": {"bits": {"rows": [{"label": "mask", "cells": [
+                  {"text": "255"}, {"text": "255"}, {"text": "255"}, {"text": "0"}]}]}}},
+              {"id": "l", "label": "https://example.com/" + "a" * 100, "col_span": 6}]
+    fragment = (art.figure_html(art.parse_figure_json((FIXTURES / "responsive-bento-grid.json").read_bytes()))
+                + art.figure_html(art.make_figure("bento", title="中身", columns=6, cards=bodies)))
+
+    def check(width):
+        box = lambda card: page.locator(f'.aa-bento [data-bento-card="{card}"]').first.bounding_box()
+        stats, about, hero, media = (box(c) for c in ("stats", "about", "hero", "media"))
+        if width == 1280:
+            assert abs(hero["width"] - (stats["width"] * 2 + (about["x"] - stats["x"] - stats["width"]))) < 2, (width, hero)
+            assert media["height"] > stats["height"] * 1.8, (width, media, stats)
+            assert abs(stats["y"] - hero["y"]) < 1 and hero["x"] > about["x"], (width, stats, hero)
+        else:
+            assert abs(stats["width"] - about["width"]) < 1 and abs(stats["y"] - about["y"]) < 1, (width, stats, about)
+            assert abs(hero["width"] - (about["x"] + about["width"] - stats["x"])) < 2, (width, hero)
+        assert page.evaluate("[...document.querySelectorAll('.aa-bento-card')].map(el => el.dataset.bentoCard).join()") == (
+            "stats,about,hero,media,feat,feed,promo,tasks,card,s,c,m,b,l"), width
+        columns = page.evaluate("getComputedStyle(document.querySelectorAll('.aa-bento-grid')[1]).gridTemplateColumns.split(' ').length")
+        assert columns == (6 if width == 1280 else 1), (width, columns)
+
+    assert_static_fits(page, fragment, check)
+
+
 COMPOSITION_CAPTURES = tuple(f"composition-{theme}-{width}.png"
                             for theme in ("github-like", "modern") for width in (320, 1280))
 
@@ -1660,6 +1692,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_terminal_window(page)
                 assert_algorithm_frame(page)
                 assert_ui_mock(page)
+                assert_bento_grid(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):

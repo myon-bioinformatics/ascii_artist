@@ -41,7 +41,7 @@ frames:
 
 Each frame has exactly one body, keyed by its figure kind: `diagram` (any
 layout; `layout: strip` is drawn inline without a second title), `grid`,
-`checklist`, `sequence`, `icon-array`, `terminal` or `ui-mock` ([UI mocks](ui-mocks.md)). The body is validated by that kind's own validator; its `title`
+`checklist`, `sequence`, `icon-array`, `terminal`, `ui-mock` ([UI mocks](ui-mocks.md)) or `bento` ([bento grids](bento-grids.md)). The body is validated by that kind's own validator; its `title`
 defaults to the frame label. A frame cannot hold a `panel`, a `card-board` or
 another `frames`. Unknown fields raise `ValueError`.
 

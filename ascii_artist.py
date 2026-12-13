@@ -1848,7 +1848,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal", "algorithm", "ui-mock")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal", "algorithm", "ui-mock", "bento")
 
 
 def _strict_json(source, *, name):
@@ -2959,7 +2959,7 @@ def _card_board_html(spec):
 
 # Still frames: two to eight static panels read in order, each one existing
 # figure. Motion is shown as numbered stills joined by a static ▸, never animated.
-_FRAME_BODIES = ("diagram", "grid", "checklist", "sequence", "icon-array", "terminal", "ui-mock")
+_FRAME_BODIES = ("diagram", "grid", "checklist", "sequence", "icon-array", "terminal", "ui-mock", "bento")
 
 _FRAMES_CSS = """
 .aa-frames{container-type:inline-size;min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
@@ -4375,6 +4375,100 @@ def _ui_mock_html(spec):
     return markup.replace('">', '"><style>' + _MOCK_CSS + '</style>', 1)
 
 
+# A bento grid: cards of different sizes placed by CSS Grid's automatic row flow
+# from their col_span and row_span alone (no grid-template-areas string reaches the
+# CSS). A container query switches to the narrow column count. Sizes carry no meaning.
+_BENTO_BODIES = ("diagram", "checklist", "ui-mock", "bits")
+
+_BENTO_CSS = """
+.aa-bento{container-type:inline-size;min-width:0;max-width:100%;margin:1rem 0;overflow-wrap:anywhere}
+.aa-bento *{box-sizing:border-box}
+.aa-bento>figcaption{font-weight:700}
+.aa-bento-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:minmax(4.5rem,auto);gap:.6rem;margin:.5rem 0 0;padding:0;list-style:none}
+.aa-bento-card{grid-column:span var(--cs);grid-row:span var(--rs);display:flex;flex-direction:column;gap:.4rem;min-width:0;padding:.55rem .65rem;border:1px solid var(--ui-border,#c9ced6);border-top:4px solid var(--aa-c);border-radius:.7rem;background:var(--ui-panel,transparent)}
+.aa-bento-card>h5{margin:0;font-size:.95em;line-height:1.4}
+.aa-bento-body{min-width:0}
+.aa-bento-body>figure{margin:0!important}
+.aa-bento-body[data-bento-same-title]>figure>figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@container (max-width:40rem){.aa-bento-grid{grid-template-columns:repeat(var(--ncols),minmax(0,1fr))}.aa-bento-card{grid-column:span var(--ns);grid-row:span var(--nrs)}}
+"""
+
+
+def _bento_int(raw, key, low, high, default):
+    value = default if _strip_unset(raw, key) else raw[key]
+    if type(value) is not int or not low <= value <= high:
+        raise ValueError(f"bento {key} must be an integer in {low}..{high}")
+    return value
+
+
+def _validate_bento(spec):
+    _figure_fields(spec, ("title", "cards"), ("columns", "narrow"))
+    result = {"title": _flow_label(spec["title"], length=120),
+              "columns": _bento_int(spec, "columns", 1, 6, 4), "narrow": {"columns": 1}}
+    if "narrow" in spec:
+        _figure_fields(spec["narrow"], ("columns",))
+        result["narrow"] = {"columns": _bento_int(spec["narrow"], "columns", 1, min(2, result["columns"]), 1)}
+    cards, ids = spec["cards"], set()
+    if type(cards) is not list or not 1 <= len(cards) <= 16:
+        raise ValueError("bento needs 1..16 cards")
+    result["cards"] = []
+    for raw in cards:
+        _figure_fields(raw, ("id", "label"), ("tone", "col_span", "row_span", "body"))
+        card = {"id": _flow_label(raw["id"], length=120), "label": _flow_label(raw["label"], length=120),
+                "tone": "neutral" if _strip_unset(raw, "tone") else _axis_choice(
+                    raw["tone"], tuple(_BOARD_SOLID), "bento tone"),
+                "col_span": _bento_int(raw, "col_span", 1, result["columns"], 1),
+                "row_span": _bento_int(raw, "row_span", 1, 3, 1)}
+        if card["id"] in ids:
+            raise ValueError("duplicate bento card id")
+        ids.add(card["id"])
+        if not _strip_unset(raw, "body"):
+            body = raw["body"]
+            if type(body) is not dict or len(body) != 1 or next(iter(body)) not in _BENTO_BODIES \
+                    or type(next(iter(body.values()))) is not dict:
+                raise ValueError("bento body needs exactly one of " + ", ".join(_BENTO_BODIES))
+            (kind, value), = body.items()
+            if kind == "diagram" and value.get("layout") != "strip":
+                raise ValueError("bento diagram body must be a strip")
+            figure = validate_figure({"schema": FIGURE_SCHEMA, "kind": kind,
+                                      "data": {"title": card["label"], **value}})
+            card["body"] = {kind: figure["data"]}
+        result["cards"].append(card)
+    return result
+
+
+def _bento_body_html(card):
+    (kind, value), = card["body"].items()
+    if kind == "diagram":
+        return _strip_body_html(value)
+    if kind == "ui-mock":
+        return _ui_mock_markup(value)
+    same = " data-bento-same-title" if value["title"] == card["label"] else ""
+    return (f'<div class="aa-bento-body"{same}>'
+            + figure_html({"schema": FIGURE_SCHEMA, "kind": kind, "data": value}) + '</div>')
+
+
+def _bento_html(spec):
+    """Cards in DOM (reading) order; sizes come from span custom properties only."""
+    data = _validate_bento(spec)
+    esc = html.escape
+    bodies = [c["body"] for c in data["cards"] if "body" in c]
+    strips = [b["diagram"] for b in bodies if "diagram" in b]
+    css = (_BENTO_CSS + (_strip_css(strips) if strips else "")
+           + (_MOCK_CSS if any("ui-mock" in b for b in bodies) else ""))
+    narrow = data["narrow"]["columns"]
+    parts = ['<figure class="aa-bento"><style>' + css + '</style><figcaption>' + esc(data["title"])
+             + f'</figcaption><ul class="aa-bento-grid" style="--cols:{data["columns"]};--ncols:{narrow}">']
+    for card in data["cards"]:
+        span, rows = card["col_span"], card["row_span"]
+        parts.append(f'<li class="aa-bento-card" data-bento-card="{esc(card["id"], quote=True)}" style="--aa-c:'
+                     f'{_BOARD_SOLID[card["tone"]]};--cs:{span};--rs:{rows};--ns:{min(span, narrow)};'
+                     f'--nrs:{rows if narrow > 1 else 1}"><h5>{esc(card["label"])}</h5>'
+                     + (_bento_body_html(card) if "body" in card else "") + '</li>')
+    parts.append('</ul></figure>')
+    return "".join(parts)
+
+
 # Geometry is illustrative, not proportional to cardinality. The first two
 # relations are inclusive predicates; the other five distinguish RCC-5
 # relations on nonempty sets. A and B keep their roles in every diagram.
@@ -4484,7 +4578,8 @@ def validate_figure(spec):
                   "prompt": _validate_prompt,
                   "terminal": _validate_terminal,
                   "algorithm": _validate_algorithm,
-                  "ui-mock": _validate_ui_mock}
+                  "ui-mock": _validate_ui_mock,
+                  "bento": _validate_bento}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -4536,6 +4631,8 @@ def figure_template(kind):
         return make_figure("algorithm", title="Untitled algorithm", lines=[{"text": "Step"}])
     if kind == "ui-mock":
         return make_figure("ui-mock", title="Untitled mock", parts=[{"kind": "text", "text": "Text"}])
+    if kind == "bento":
+        return make_figure("bento", title="Untitled bento", cards=[{"id": "card", "label": "Card"}])
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
@@ -4579,7 +4676,8 @@ def figure_html(spec):
                  "prompt": _prompt_html,
                  "terminal": _terminal_html,
                  "algorithm": _algorithm_html,
-                 "ui-mock": _ui_mock_html}
+                 "ui-mock": _ui_mock_html,
+                 "bento": _bento_html}
     return renderers[normalized["kind"]](normalized["data"])
 
 
