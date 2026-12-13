@@ -601,3 +601,6 @@ dims the cast members who are not speaking is the `chat-scene` kind; see
 [chat scenes](docs/chat-scene.md).
 
 The [evidence reuse](tests/fixtures/evidence-reuse.json) and [snapshot transfer](tests/fixtures/snapshot-transfer.json) examples use explicit branching, directional connectors and side-by-side comparison panels. They are illustrative, not CI or compression evidence.
+
+A ladder diagram of actors and numbered messages (replies, lost messages and
+phase bands) is the `sequence` kind; see [sequence ladders](docs/sequence-ladder.md).

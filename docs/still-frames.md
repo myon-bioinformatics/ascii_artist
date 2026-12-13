@@ -40,8 +40,8 @@ frames:
 | `frames` | 2 to 8 entries of `{label, note?, <body>}`. |
 
 Each frame has exactly one body, keyed by its figure kind: `diagram` (any
-layout; `layout: strip` is drawn inline without a second title), `grid` or
-`checklist`. The body is validated by that kind's own validator; its `title`
+layout; `layout: strip` is drawn inline without a second title), `grid`,
+`checklist` or `sequence`. The body is validated by that kind's own validator; its `title`
 defaults to the frame label. A frame cannot hold a `panel`, a `card-board` or
 another `frames`. Unknown fields raise `ValueError`.
 
