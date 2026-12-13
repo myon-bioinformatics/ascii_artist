@@ -44,6 +44,7 @@ terminal:
 | `status` | 0 to 8 `key`/`value` pairs with an optional `tone`. |
 | `legend` | 0 to 8 entries of `key`, `label`, `tone` and `mark` (1 or 2 characters), as in a card board. |
 | `caption` | Optional muted line at the bottom of the window. |
+| `tabs` | Optional 1 to 6 tab names beside the title, exactly one active; see [Tabs](#tabs). |
 
 Tones are `neutral` (default), `accent`, `info`, `success`, `warning` and `danger`;
 each one is at least 4.5:1 on the dark background. The log is a three-column grid
@@ -53,3 +54,42 @@ TOON. An empty TOON cell means the field is not set. Unknown fields raise `Value
 capture lane checks [the advisor session fixture](../tests/fixtures/advisor-session-terminal.json)
 and a window with a tree body and long text at 320, 360, 600 and 1280 px, in both
 themes, for horizontal overflow and for the fixed colours.
+
+## Tabs
+
+`tabs` (optional, 1 to 6 entries of `{label, active}`) writes a row of tab names after
+the title in the title bar, such as Mobile / Tablet / Laptop / Desktop. They are
+**neither links nor buttons**, just text in a row: exactly one tab has
+`active: true`, and it is bold, underlined and marked `aria-current="true"` (an empty
+TOON cell means `false`). Labels are up to 40 characters; the row wraps in a
+narrow window. The inactive tabs keep the title-bar text colour and the active one
+is `#d6dbe6`; both are at least 4.5:1 on the bar, measured in the tests. The tab CSS
+is written only when a window has tabs.
+
+~~~toon
+terminal:
+  title: bento.css
+  tabs[4]{label,active}:
+    Base,
+    ≥480,
+    ≥768,true
+    ≥1024,
+  command: cat bento.css
+~~~
+
+~~~json
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "terminal",
+  "data": {
+    "title": "端末の幅",
+    "tabs": [
+      {"label": "Mobile", "active": false},
+      {"label": "Tablet", "active": false},
+      {"label": "Laptop", "active": true},
+      {"label": "Desktop", "active": false}
+    ],
+    "log": [{"time": "10:00:00", "actor": "view", "text": "940px · 3 cols", "tone": "info"}]
+  }
+}
+~~~

@@ -37,6 +37,7 @@ frames:
 | `title` | Required figure title. |
 | `caption` | Optional line under the frames. |
 | `numbered` | `true` (default; an empty TOON cell means the default) puts ①, ②, … before each label; `false` shows the label only. |
+| `tabs` | `true` draws each caption as the row of all frame labels, its own one active; see [Labels as tabs](#labels-as-tabs). |
 | `frames` | 2 to 8 entries of `{label, note?, <body>}`. |
 
 Each frame has exactly one body, keyed by its figure kind: `diagram` (any
@@ -48,3 +49,46 @@ another `frames`. Unknown fields raise `ValueError`.
 The values in [the fixture](../tests/fixtures/context-compaction-frames.json) are
 illustrative, not measurements. The Pages capture lane checks the fixture at 320,
 360, 600 and 1280 px for horizontal overflow.
+
+## Labels as tabs
+
+`tabs: true` (default `false`) draws each frame's caption as the row of all frame
+labels, with that frame's own label bold, underlined and marked
+`aria-current="true"`, the same look as [terminal tabs](terminal-windows.md#tabs). They
+are plain text, not links or buttons. Use it for stills of one screen at several
+widths or settings, such as Base / ≥480 / ≥768.
+
+~~~toon
+frames:
+  title: 幅ごとの見え方
+  tabs: true
+  frames[2]:
+    - label: Base
+      checklist:
+        sections[1]:
+          - heading: 1列
+            items[1]{label,state}:
+              カードを縦に積む,done
+    - label: ≥768
+      checklist:
+        sections[1]:
+          - heading: 3列
+            items[1]{label,state}:
+              hero が2列をまたぐ,done
+~~~
+
+~~~json
+{
+  "schema": "ascii-artist-figure/1",
+  "kind": "frames",
+  "data": {
+    "title": "設定ごと",
+    "tabs": true,
+    "numbered": false,
+    "frames": [
+      {"label": "Light", "checklist": {"sections": [{"heading": "明るい", "items": [{"label": "白い背景", "state": "info"}]}]}},
+      {"label": "Dark", "checklist": {"sections": [{"heading": "暗い", "items": [{"label": "黒い背景", "state": "info"}]}]}}
+    ]
+  }
+}
+~~~
