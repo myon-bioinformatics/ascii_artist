@@ -4973,52 +4973,6 @@ def parse_figure_json(source):
     return validate_figure(_strict_json(source, name="figure"))
 
 
-FIGURE_INPUT_FORMATS = ("json", "toon")
-# The pinned pure-Python TOON codec (vendor.lock.json). It is read only for TOON input, under a private module name,
-# so a toon_format the caller installed elsewhere is neither used nor replaced.
-_TOON_PROVIDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "toon_format", "__init__.py")
-_TOON_MODULE = "_ascii_artist_toon_format"
-
-
-def _toon_codec():
-    module = sys.modules.get(_TOON_MODULE)
-    if module is not None:
-        return module
-    if not os.path.isfile(_TOON_PROVIDER):
-        raise RuntimeError("TOON input needs vendor/toon_format beside ascii_artist.py, or pass toon=")
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        _TOON_MODULE, _TOON_PROVIDER, submodule_search_locations=[os.path.dirname(_TOON_PROVIDER)])
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[_TOON_MODULE] = module
-    try:
-        spec.loader.exec_module(module)
-    except BaseException:
-        sys.modules.pop(_TOON_MODULE, None)
-        raise
-    return module
-
-
-def parse_figure(source, *, input_format="json", toon=None):
-    """Read one figure from JSON (exactly parse_figure_json) or TOON, then validate it. A TOON document is the
-    envelope itself or the fence form: one key naming the kind, its data below. toon is a codec with toon_format's
-    loads (the default is the vendored vendor/toon_format)."""
-    input_format = _axis_choice(input_format, FIGURE_INPUT_FORMATS, "figure input format")
-    if input_format == "json":
-        if toon is not None:
-            raise ValueError("toon applies to TOON input only")
-        return parse_figure_json(source)
-    if type(source) not in (str, bytes):
-        raise ValueError("figure input must be UTF-8 TOON")
-    if len(source if type(source) is bytes else source.encode("utf-8")) > AXIS_MAX_INPUT:
-        raise ValueError("figure input exceeds 256KiB")
-    document = (toon or _toon_codec()).loads(source, strict=True)
-    if type(document) is dict and len(document) == 1 and next(iter(document)) in FIGURE_KINDS:
-        (kind, data), = document.items()
-        document = {"schema": FIGURE_SCHEMA, "kind": kind, "data": data}
-    return validate_figure(document)
-
-
 def figure_html(spec):
     """Render the validated figure using its canonical renderer only."""
     normalized = validate_figure(spec)
@@ -5223,6 +5177,52 @@ def figure_render(spec, target="html", *, width=None, color="auto", color_depth=
 def render_figure(kind, data, target="html", **options):
     """make_figure(kind, **data) rendered by figure_render to target."""
     return figure_render(make_figure(kind, **data), target, **options)
+
+
+FIGURE_INPUT_FORMATS = ("json", "toon")
+# The pinned pure-Python TOON codec (vendor.lock.json). It is read only for TOON input, under a private module name,
+# so a toon_format the caller installed elsewhere is neither used nor replaced.
+_TOON_PROVIDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "toon_format", "__init__.py")
+_TOON_MODULE = "_ascii_artist_toon_format"
+
+
+def _toon_codec():
+    module = sys.modules.get(_TOON_MODULE)
+    if module is not None:
+        return module
+    if not os.path.isfile(_TOON_PROVIDER):
+        raise RuntimeError("TOON input needs vendor/toon_format beside ascii_artist.py, or pass toon=")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        _TOON_MODULE, _TOON_PROVIDER, submodule_search_locations=[os.path.dirname(_TOON_PROVIDER)])
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[_TOON_MODULE] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(_TOON_MODULE, None)
+        raise
+    return module
+
+
+def parse_figure(source, *, input_format="json", toon=None):
+    """Read one figure from JSON (exactly parse_figure_json) or TOON, then validate it. A TOON document is the
+    envelope itself or the fence form: one key naming the kind, its data below. toon is a codec with toon_format's
+    loads (the default is the vendored vendor/toon_format)."""
+    input_format = _axis_choice(input_format, FIGURE_INPUT_FORMATS, "figure input format")
+    if input_format == "json":
+        if toon is not None:
+            raise ValueError("toon applies to TOON input only")
+        return parse_figure_json(source)
+    if type(source) not in (str, bytes):
+        raise ValueError("figure input must be UTF-8 TOON")
+    if len(source if type(source) is bytes else source.encode("utf-8")) > AXIS_MAX_INPUT:
+        raise ValueError("figure input exceeds 256KiB")
+    document = (toon or _toon_codec()).loads(source, strict=True)
+    if type(document) is dict and len(document) == 1 and next(iter(document)) in FIGURE_KINDS:
+        (kind, data), = document.items()
+        document = {"schema": FIGURE_SCHEMA, "kind": kind, "data": data}
+    return validate_figure(document)
 
 
 def figure_markdown(spec):
