@@ -2390,7 +2390,7 @@ def _card_diagram_html(data):
 # A compact left-to-right strip is one more static view of explicit stages.
 # Rows are stages; return and skip relations are listed below the stages and
 # never drawn as inferred routes. Only layout "strip" accepts these fields.
-_STRIP_SHAPES = ("decision", "barrier", "meter")
+_STRIP_SHAPES = ("decision", "barrier", "meter", "chip")
 
 _STRIP_CSS = """
 .aa-strip-box{container-type:inline-size;min-width:0;overflow-wrap:anywhere}
@@ -2415,6 +2415,32 @@ _STRIP_CSS = """
 @container (max-width:14rem){.aa-strip{flex-direction:column}.aa-strip-arrow::before{content:"↓"}.aa-strip-arrow[data-strip-style="dashed"]::before{content:"⇣"}.aa-strip-stage{flex-direction:row;flex-wrap:wrap;justify-content:center}}
 """
 
+# Extras (meter threshold/display, chip, active/chosen, boxes, in-node items) add
+# their rules only when a strip uses them, so every other strip keeps its bytes.
+_STRIP_EXTRA_CSS = """
+.aa-strip-chip{padding:.1rem .5rem;border-radius:999px;font-size:.75em}
+.aa-strip-active,.aa-strip-chosen{border-width:4px;font-weight:750}
+.aa-strip-chosen{border-style:double}
+.aa-strip-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.aa-strip-bar{position:relative}
+.aa-strip-tick{position:absolute;top:-1px;bottom:-1px;width:2px;margin-left:-1px;background:var(--ui-fg,#111);box-shadow:0 0 0 1px var(--ui-bg,#fff)}
+.aa-strip-items{margin:.2rem 0 0;padding:0;list-style:none;text-align:start;font-weight:600}
+.aa-strip-items li::before{content:"◇ "}
+.aa-strip-group{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem;min-width:0;padding:.3rem .4rem;border:2px dashed var(--aa-c);border-radius:.8rem}
+.aa-strip-group-label{flex:0 0 100%;text-align:center;font-size:.7em;font-weight:700;color:var(--aa-c)}
+"""
+
+
+def _strip_css(diagrams):
+    """Base strip CSS, plus the extras when any of the diagrams uses one."""
+    if any("boxes" in d or any(n.get("shape") == "chip" or any(k in n for k in _STRIP_EXTRA_KEYS)
+                               for n in d["nodes"]) for d in diagrams):
+        return _STRIP_CSS + _STRIP_EXTRA_CSS
+    return _STRIP_CSS
+
+
+_STRIP_EXTRA_KEYS = ("threshold", "display", "active", "chosen", "items")
+
 
 def _strip_unset(raw, key):
     """A TOON table spells an empty cell as ''; treat it like an omitted field."""
@@ -2422,7 +2448,7 @@ def _strip_unset(raw, key):
 
 
 def _validate_strip_diagram(spec):
-    _figure_fields(spec, ("title", "nodes", "rows", "layout"), ("edges", "caption"))
+    _figure_fields(spec, ("title", "nodes", "rows", "layout"), ("edges", "caption", "boxes"))
     title = _flow_label(spec["title"], length=120)
     raw_nodes, raw_edges = spec["nodes"], spec.get("edges", [])
     if type(raw_nodes) is not list or not 1 <= len(raw_nodes) <= 64:
@@ -2431,7 +2457,8 @@ def _validate_strip_diagram(spec):
         raise ValueError("diagram allows at most 256 edges")
     nodes, edges, seen_edges = [], [], set()
     for raw in raw_nodes:
-        _figure_fields(raw, ("id", "label"), ("note", "tone", "icon", "shape", "value"))
+        _figure_fields(raw, ("id", "label"), ("note", "tone", "icon", "shape", "value",
+                                              "threshold", "display", "active", "chosen", "items"))
         node = {
             "id": _flow_label(raw["id"], length=120),
             "label": _flow_label(raw["label"], length=240),
@@ -2449,6 +2476,31 @@ def _validate_strip_diagram(spec):
             node["value"] = value
         elif not _strip_unset(raw, "value"):
             raise ValueError("strip value is only for meter nodes")
+        for key in ("threshold", "display"):
+            if _strip_unset(raw, key):
+                continue
+            if node.get("shape") != "meter":
+                raise ValueError(f"strip {key} is only for meter nodes")
+            if key == "display":
+                # The author's text (for example a score and a verdict); never computed.
+                node[key] = _flow_label(raw[key], length=40)
+            elif type(raw[key]) is not int or not 0 <= raw[key] <= 100:
+                raise ValueError("strip threshold must be an integer in 0..100")
+            else:
+                node[key] = raw[key]
+        for key in ("active", "chosen"):
+            if not _strip_unset(raw, key):
+                if type(raw[key]) is not bool:
+                    raise ValueError(f"strip {key} must be a boolean")
+                if raw[key]:
+                    node[key] = True
+        if node.get("active") and node.get("chosen"):
+            raise ValueError("strip node cannot be both active and chosen")
+        if "items" in raw:
+            items = raw["items"]
+            if node.get("shape") == "meter" or type(items) is not list or not 1 <= len(items) <= 8:
+                raise ValueError("strip items are 1..8 short texts on a non-meter node")
+            node["items"] = [_flow_label(item, length=80) for item in items]
         nodes.append(node)
     for raw in raw_edges:
         _figure_fields(raw, ("source", "target"), ("label", "style", "tone", "return", "limit", "skip"))
@@ -2514,9 +2566,36 @@ def _validate_strip_diagram(spec):
                              "return and edges to later stages skip")
     result = {"title": title, "layout": "strip", "nodes": nodes, "edges": edges,
               "rows": [list(row) for row in rows]}
+    if "boxes" in spec:
+        result["boxes"] = _validate_strip_boxes(spec["boxes"], stage)
     if "caption" in spec:
         result["caption"] = _flow_label(spec["caption"], required=False)
     return result
+
+
+def _validate_strip_boxes(raw_boxes, stage):
+    """Frames around nodes of one stage; a node belongs to at most one frame."""
+    if type(raw_boxes) is not list or not 1 <= len(raw_boxes) <= 16:
+        raise ValueError("strip boxes are 1..16 frames")
+    boxes, framed = [], set()
+    for raw in raw_boxes:
+        _figure_fields(raw, ("label", "members"), ("tone",))
+        members = raw["members"]
+        if type(members) is not list or not 1 <= len(members) <= 16:
+            raise ValueError("strip box needs 1..16 members")
+        for identity in members:
+            if type(identity) is not str or identity not in stage:
+                raise ValueError("strip box references unknown node")
+            if identity in framed:
+                raise ValueError("strip node is in more than one box")
+            framed.add(identity)
+        if len({stage[identity] for identity in members}) != 1:
+            raise ValueError("strip box members must share one stage")
+        boxes.append({"label": _flow_label(raw["label"], length=60),
+                      "tone": "neutral" if _strip_unset(raw, "tone") else _axis_choice(
+                          raw["tone"], tuple(_CARD_DIAGRAM_TONES), "strip box tone"),
+                      "members": list(members)})
+    return boxes
 
 
 def _strip_body_html(data):
@@ -2539,17 +2618,48 @@ def _strip_body_html(data):
 
     def node_html(n):
         shape = n.get("shape")
-        attrs = ('class="aa-strip-node' + (f' aa-strip-{shape}' if shape else "") + '" data-strip-node="'
-                 + esc(n["id"], quote=True) + f'" style="--aa-c:{_CARD_DIAGRAM_TONES[n["tone"]]}"')
+        emphasis = "active" if n.get("active") else "chosen" if n.get("chosen") else ""
+        attrs = ('class="aa-strip-node' + (f' aa-strip-{shape}' if shape else "")
+                 + (f' aa-strip-{emphasis}' if emphasis else "") + '" data-strip-node="'
+                 + esc(n["id"], quote=True) + '"' + (f' data-strip-{emphasis}=""' if emphasis else "")
+                 + f' style="--aa-c:{_CARD_DIAGRAM_TONES[n["tone"]]}"')
         text = (esc(n["icon"]) + " " if n["icon"] else "") + esc(n["label"])
+        if emphasis:
+            text = ('<span aria-hidden="true">' + ("▶" if emphasis == "active" else "✓") + ' </span>'
+                    + text + '<span class="aa-strip-sr">'
+                    + ("（いま動作中）" if emphasis == "active" else "（選択）") + '</span>')
         note = f'<small>{esc(n["note"])}</small>' if n["note"] else ""
         if shape == "meter":
             value = n["value"]
+            shown = n.get("display") or f"{value}%"
+            threshold = n.get("threshold")
+            valuetext = f' aria-valuetext="{esc(shown, quote=True)}"' if "display" in n else ""
+            limit = f"（しきい値 {threshold}%）" if threshold is not None else ""
+            tick = (f'<b class="aa-strip-tick" style="left:{threshold}%"></b>'
+                    if threshold is not None else "")
             return (f'<div {attrs} role="meter" aria-valuenow="{value}" aria-valuemin="0" '
-                    f'aria-valuemax="100" aria-label="{esc(name(n["id"]), quote=True)} {value}%">'
-                    f'<span>{text} {value}%</span><span class="aa-strip-bar">'
-                    f'<i style="width:{value}%"></i></span>{note}</div>')
-        return f'<div {attrs}>{text}{note}</div>'
+                    f'aria-valuemax="100"{valuetext} aria-label="{esc(name(n["id"]) + " " + shown + limit, quote=True)}">'
+                    f'<span>{text} {esc(shown)}</span><span class="aa-strip-bar">'
+                    f'<i style="width:{value}%"></i>{tick}</span>{note}</div>')
+        items = ('<ul class="aa-strip-items">' + "".join(f'<li>{esc(item)}</li>' for item in n["items"])
+                 + '</ul>') if "items" in n else ""
+        return f'<div {attrs}>{text}{note}{items}</div>'
+
+    box_of = {identity: box for box in data.get("boxes", ()) for identity in box["members"]}
+
+    def stage_html(row):
+        out, framed = [], set()
+        for identity in row:
+            box = box_of.get(identity)
+            if box is None:
+                out.append(node_html(nodes[identity]))
+            elif id(box) not in framed:
+                framed.add(id(box))
+                out.append('<div class="aa-strip-group" role="group" aria-label="' + esc(box["label"], quote=True)
+                           + f'" style="--aa-c:{_CARD_DIAGRAM_TONES[box["tone"]]}"><span class="aa-strip-group-label">'
+                           + esc(box["label"]) + "</span>"
+                           + "".join(node_html(nodes[i]) for i in row if box_of.get(i) is box) + "</div>")
+        return "".join(out)
 
     relations = "、".join(
         name(e["source"]) + " → " + name(e["target"]) + (f'（{e["label"]}）' if e["label"] else "")
@@ -2566,7 +2676,7 @@ def _strip_body_html(data):
             attrs = edge_attrs(shown) if shown else ""
             small = f'<small>{esc(shown["label"])}</small>' if shown and shown["label"] else ""
             parts.append(f'<span class="aa-strip-arrow" aria-hidden="true"{attrs}>{small}</span>')
-        parts.append('<div class="aa-strip-stage">' + "".join(node_html(nodes[i]) for i in row) + "</div>")
+        parts.append('<div class="aa-strip-stage">' + stage_html(row) + "</div>")
     parts.append("</div>")
     rails = [e for e in data["edges"] if e.get("return") or e.get("skip")]
     if rails:
@@ -2586,7 +2696,7 @@ def _strip_diagram_html(data):
     esc = html.escape
     caption = '<p>' + esc(data["caption"]) + '</p>' if data.get("caption") else ""
     return ('<figure class="ascii-artist-strip-diagram" style="min-width:0;max-width:100%;margin:1rem 0">'
-            '<style>' + _STRIP_CSS + '</style>'
+            '<style>' + _strip_css([data]) + '</style>'
             '<figcaption style="font-weight:700;text-align:center">' + esc(data["title"])
             + '</figcaption>' + _strip_body_html(data) + caption + '</figure>')
 
@@ -2782,7 +2892,7 @@ def _card_board_html(spec):
     tags = ('<span class="aa-board-tags">' + "".join(
         f'<span class="aa-board-tag">{esc(tag)}</span>' for tag in data["tags"]) + '</span>'
         if data["tags"] else "")
-    parts = ['<figure class="aa-board"><style>' + _BOARD_CSS + (_STRIP_CSS if strips else "")
+    parts = ['<figure class="aa-board"><style>' + _BOARD_CSS + (_strip_css([c["diagram"] for c in data["cards"] if "diagram" in c]) if strips else "")
              + '</style><figcaption>' + esc(data["title"]) + tags + '</figcaption>']
     if data.get("caption"):
         parts.append('<p>' + esc(data["caption"]) + '</p>')

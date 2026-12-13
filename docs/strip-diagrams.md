@@ -49,3 +49,27 @@ diagram:
 The 12 diagrams in [`tests/fixtures/agent-pattern-board.json`](../tests/fixtures/agent-pattern-board.json)
 are the regression input; the existing Chromium lane checks them at 320 and
 1280 px in both themes without adding screenshots.
+
+## Extras: meter threshold, chip, active/chosen, boxes, items
+
+All of these are optional, strip-only, and add their CSS only when used, so a strip
+that does not use them renders the same bytes as before. An empty string (an empty
+TOON table cell) means the same as an omitted field.
+
+- Meter nodes: `threshold` (integer 0–100) draws a fixed tick on the bar, and
+  `display` (up to 40 characters) replaces the `NN%` text, for example `0.64 split`.
+  The author writes the text; the figure never computes a score or a verdict. Both
+  are rejected on other shapes. With `display` the meter gets `aria-valuetext`, and
+  the `aria-label` names the threshold.
+- `shape: chip`: a small pill for a packet or token.
+- `active: true` (thick border, `▶`) and `chosen: true` (double border, `✓`) are static
+  emphasis for "running now" and "picked". They are exclusive, each carries a
+  visually hidden text for assistive technology, and neither implies progress.
+- `items` (1–8 texts of up to 80 characters): a short list inside a node, each line
+  shown after `◇`. Not for meter nodes.
+- `boxes` (top level, 1–16 of `{label,tone,members}`): a dashed frame around nodes
+  of one stage; chips wrap inside it. Members must share one stage, and a node is in
+  at most one box. The frame sits where its first member is, members in stage order.
+
+[`tests/fixtures/strip-extras.json`](../tests/fixtures/strip-extras.json) uses all of
+them; the Chromium lane checks it at 320, 360 and 1280 px.
