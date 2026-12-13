@@ -1,0 +1,35 @@
+# Icon arrays
+
+`icon-array` is a typed figure kind (`ascii-artist-figure/1`) that repeats one
+glyph `total` times in an auto-filling grid. The first `lit` glyphs are shown at
+full strength and the rest are faint. To show growth without animation, put two
+or more icon arrays in [still frames](still-frames.md) (for example 22 then 65).
+The output is static HTML with one `<style>` inside the figure; no script,
+animation or transition. Like every kind in `FIGURE_KINDS`, it works as an
+`ascii-figure` envelope and as a `toon` fence named `icon-array`.
+
+~~~toon
+icon-array:
+  title: 喜んでいる人
+  icon: 🧑
+  total: 65
+  lit: 65
+  label: 65体
+~~~
+
+## Fields
+
+| Field | Meaning |
+| --- | --- |
+| `title` | Required figure title. |
+| `icon` | One or two characters (an emoji works). |
+| `total` | 1 to 200 glyphs. |
+| `lit` | 0 to `total`; defaults to `total`. |
+| `label` | Optional count line under the grid, such as `65体`. |
+| `caption` | Optional line under the figure. |
+
+The grid is one `role="img"` whose `aria-label` is the title, the label and
+`lit/total`; each glyph is `aria-hidden`. An empty TOON cell means the field is
+not set. Unknown fields raise `ValueError`. The Pages capture lane checks
+[the 22-to-65 frames fixture](../tests/fixtures/growing-icon-frames.json) at 320,
+360, 600 and 1280 px for horizontal overflow.

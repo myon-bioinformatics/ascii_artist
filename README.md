@@ -607,3 +607,6 @@ phase bands) is the `sequence` kind; see [sequence ladders](docs/sequence-ladder
 
 Octet or bit rows with column spans (for example the network and host parts of an
 address) are the `bits` kind; see [bit tables](docs/bit-tables.md).
+
+One glyph repeated up to 200 times, with the first ones lit and the rest faint, is
+the `icon-array` kind; see [icon arrays](docs/icon-arrays.md).
