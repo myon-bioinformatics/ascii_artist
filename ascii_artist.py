@@ -2,7 +2,7 @@
 # metadata: __all__=48 | base_sha=7c21bacfac7b60327b77f9b31a87869ef7838a7e | updated_at=2026-09-23T05:39:43Z
 """ASCII art generation, conversion, layout and text-based diagrams in one standard-library file."""
 
-import argparse, csv, html, json, math, re, sys, unicodedata
+import argparse, csv, hashlib, html, json, math, re, sys, unicodedata
 from graphlib import CycleError, TopologicalSorter
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Literal, Mapping
@@ -3861,7 +3861,25 @@ _TREE_CSS = """
 """
 
 
-def _tree_nodes(raw_nodes, depth, count):
+_TREE_LAYOUTS = ("list", "branches")
+
+# branches: the title is the hub, each top node a coloured category on one trunk, its children icon chips in a row.
+_TREE_BRANCHES_CSS = """
+.aa-tree-branches>ul{display:grid;gap:.6rem;margin-top:.75rem;padding-left:1.1rem;border-left:3px solid var(--ui-border,#c9ced6)}
+.aa-tree-branches>ul>li{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
+.aa-tree-branches>ul>li::before{content:"";position:absolute;left:-1.1rem;top:1.05em;width:.9rem;border-top:3px solid var(--ui-border,#c9ced6)}
+.aa-tree-branches>ul>li>.aa-tree-row{flex:none;padding:.15rem .75rem;border:2px solid var(--aa-c,#617083);border-radius:999px;background:color-mix(in srgb,var(--aa-c,#617083) 16%,transparent)}
+.aa-tree-branches>ul>li>ul{display:flex;flex:1 1 14rem;flex-wrap:wrap;gap:.4rem}
+.aa-tree-branches>ul>li>ul>li{padding-left:0;min-width:4.5rem;max-width:9rem;text-align:center}
+.aa-tree-branches>ul>li>ul>li::before,.aa-tree-branches>ul>li>ul>li::after{content:none}
+.aa-tree-branches>ul>li>ul>li>.aa-tree-row{display:grid;justify-items:center;gap:.1rem;padding:.3rem .45rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.6rem}
+.aa-tree-branches>ul>li>ul>li>.aa-tree-row>.aa-tree-icon{font-size:1.6em;line-height:1.2}
+.aa-tree-branches>ul>li>ul>li>.aa-tree-row>.aa-tree-label{font-weight:500;font-size:.85em}
+.aa-tree-branches>ul>li>ul>li>ul{text-align:start;font-size:.8em}
+"""
+
+
+def _tree_nodes(raw_nodes, depth, count, loose_top_tone=False):
     if depth > 6:
         raise ValueError("tree allows at most 6 levels")
     if type(raw_nodes) is not list or not raw_nodes:
@@ -3876,7 +3894,7 @@ def _tree_nodes(raw_nodes, depth, count):
         if not _strip_unset(raw, "tag"):
             node["tag"] = _flow_label(raw["tag"], length=40)
         if not _strip_unset(raw, "tone"):
-            if "tag" not in node:
+            if "tag" not in node and not (loose_top_tone and depth == 1):
                 raise ValueError("tree tone needs a tag")
             node["tone"] = _axis_choice(raw["tone"], tuple(_BOARD_SOLID), "tree tone")
         if not _strip_unset(raw, "note"):
@@ -3892,18 +3910,22 @@ def _tree_nodes(raw_nodes, depth, count):
 
 
 def _validate_tree(spec):
-    _figure_fields(spec, ("title", "nodes"), ("caption",))
+    _figure_fields(spec, ("title", "nodes"), ("caption", "layout"))
+    layout = "list" if _strip_unset(spec, "layout") else _axis_choice(spec["layout"], _TREE_LAYOUTS, "tree layout")
     result = {"title": _flow_label(spec["title"], length=120),
-              "nodes": _tree_nodes(spec["nodes"], 1, [0])}
+              "nodes": _tree_nodes(spec["nodes"], 1, [0], loose_top_tone=layout == "branches")}
+    if layout != "list":
+        result["layout"] = layout
     if "caption" in spec:
         result["caption"] = _flow_label(spec["caption"], required=False)
     return result
 
 
-def _tree_items_html(nodes):
+def _tree_items_html(nodes, top=False):
     esc = html.escape
     out = []
     for node in nodes:
+        toned = top and "tone" in node and "tag" not in node     # a branches category coloured without a pill
         row = []
         if "icon" in node:
             row.append('<span class="aa-tree-icon" aria-hidden="true">' + esc(node["icon"]) + '</span>')
@@ -3914,7 +3936,8 @@ def _tree_items_html(nodes):
         if "note" in node:
             row.append('<small class="aa-tree-note">' + esc(node["note"]) + '</small>')
         kids = node.get("children")
-        out.append('<li><span class="aa-tree-row">' + " ".join(row) + '</span>'
+        out.append(('<li style="--aa-c:' + _BOARD_SOLID[node["tone"]] + '">' if toned else '<li>')
+                   + '<span class="aa-tree-row">' + " ".join(row) + '</span>'
                    + ('<ul role="list">' + _tree_items_html(kids) + '</ul>' if kids else '') + '</li>')
     return "".join(out)
 
@@ -3923,9 +3946,11 @@ def _tree_html(spec):
     """Nested lists with CSS branch lines; every node is shown, nothing folds or moves."""
     data = _validate_tree(spec)
     esc = html.escape
-    parts = ['<figure class="aa-tree"><style>' + _TREE_CSS + '</style><figcaption>' + esc(data["title"])
+    branches = data.get("layout") == "branches"
+    parts = ['<figure class="aa-tree' + (' aa-tree-branches' if branches else '') + '"><style>' + _TREE_CSS
+             + (_TREE_BRANCHES_CSS if branches else '') + '</style><figcaption>' + esc(data["title"])
              + '</figcaption><ul role="list" aria-label="' + esc(data["title"], quote=True) + '">'
-             + _tree_items_html(data["nodes"]) + '</ul>']
+             + _tree_items_html(data["nodes"], top=branches) + '</ul>']
     if data.get("caption"):
         parts.append('<p>' + esc(data["caption"]) + '</p>')
     parts.append('</figure>')
@@ -4020,15 +4045,50 @@ _TERM_CSS = """
               for old, new in _TERM_REMAP)
 
 
+# Only a window with frames carries these rules, so a window without them keeps its bytes.
+_TERM_FRAMES_CSS = """
+.aa-term-frames{position:relative;display:flex;flex-wrap:wrap;gap:.25rem;min-width:0;margin:0}
+.aa-term-frames>label{position:relative;padding:0 .5em;border:1px solid #3a4456;border-radius:.3rem;color:#9aa4b5;cursor:pointer;font-size:.9em}
+.aa-term-frames>label>input{position:absolute;inset:0;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:pointer}
+.aa-term-frames>pre{order:1;display:none;flex-basis:100%;min-width:0;margin:.25rem 0 0;overflow-x:auto;font:inherit;white-space:pre}
+.aa-term-frames>label:has(>input:checked){background:#d6dbe6;color:#0f1420}
+.aa-term-frames>label:has(>input:focus-visible){outline:2px solid #6cc4e0;outline-offset:1px}
+.aa-term-frames>label:has(>input:checked)+pre{display:block}
+"""
+
+
 def _term_tone(raw, name):
     return "neutral" if _strip_unset(raw, "tone") else _axis_choice(raw["tone"], tuple(_TERM_TONES), name)
 
 
+def _terminal_frames(raw_frames):
+    """Screens stepped by hand: 1..64 of {label, lines}, labels distinct."""
+    if type(raw_frames) is not list or not 1 <= len(raw_frames) <= 64:
+        raise ValueError("terminal frames need 1..64 screens")
+    frames, labels = [], set()
+    for raw in raw_frames:
+        _figure_fields(raw, ("label", "lines"))
+        label, lines = _flow_label(raw["label"], length=40), raw["lines"]
+        if label in labels:
+            raise ValueError("duplicate terminal frame label")
+        labels.add(label)
+        if type(lines) is not list or len(lines) > 200:
+            raise ValueError("a terminal frame allows at most 200 lines")
+        # A tab becomes spaces (8 columns), so the HTML screen and the terminal text show the same line.
+        frames.append({"label": label, "lines": [_flow_label(line.expandtabs(8) if isinstance(line, str) else line,
+                                                             required=False, length=400) for line in lines]})
+    return frames
+
+
 def _validate_terminal(spec):
-    _figure_fields(spec, ("title",), ("command", "body", "log", "status", "legend", "caption"))
+    _figure_fields(spec, ("title",), ("command", "body", "frames", "log", "status", "legend", "caption"))
     result = {"title": _flow_label(spec["title"], length=120)}
     if not _strip_unset(spec, "command"):
         result["command"] = _flow_label(spec["command"])
+    if "frames" in spec:
+        if "body" in spec:
+            raise ValueError("terminal takes a body or frames, not both")
+        result["frames"] = _terminal_frames(spec["frames"])
     if "body" in spec:
         body = spec["body"]
         if type(body) is not dict or len(body) != 1 or next(iter(body)) not in _TERM_BODIES \
@@ -4087,11 +4147,24 @@ def _terminal_html(spec):
     tone = lambda name: f' style="--aa-c:{_TERM_TONES[name]}"'
     body = data.get("body", {})
     strip = body.get("diagram")
-    parts = ['<figure class="aa-term"><style>' + _TERM_CSS + (_strip_css([strip]) if strip else "")
+    parts = ['<figure class="aa-term"><style>' + _TERM_CSS + (_TERM_FRAMES_CSS if "frames" in data else "")
+             + (_strip_css([strip]) if strip else "")
              + '</style><figcaption class="aa-term-bar"><span class="aa-term-dots" aria-hidden="true">'
              '<i></i><i></i><i></i></span>' + esc(data["title"]) + '</figcaption><div class="aa-term-screen">']
     if "command" in data:
         parts.append('<p class="aa-term-cmd"><code>' + esc(data["command"]) + '</code></p>')
+    if "frames" in data:
+        # Native radios step the screens with no script. Each window is its own <form>, so the browser keeps its radio
+        # group apart from every other window, including an identical one; labels wrap their radio, so no id is needed.
+        # The name is only a fallback for a host that puts the window inside its own <form> (the parser drops a nested
+        # form): it comes from the figure's data, so a preview and a build draw the same HTML. It is not an instance id.
+        group = "aa-term-" + hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:12]
+        parts.append('<form class="aa-term-frames">')
+        for number, frame in enumerate(data["frames"], 1):
+            parts.append(f'<label><input type="radio" name="{group}"' + (" checked" if number == 1 else "")
+                         + f'>{esc(frame["label"])}</label><pre tabindex="0" aria-label="{esc(frame["label"], quote=True)}">'
+                         + esc("\n".join(frame["lines"])) + '</pre>')
+        parts.append('</form>')
     if strip:
         parts.append(_strip_body_html(strip))
     elif body:
@@ -4383,16 +4456,70 @@ def figure_html(spec):
     return renderers[normalized["kind"]](normalized["data"])
 
 
+def _tree_text(data, literal, styled, prefix=""):
+    lines = [] if prefix else [literal(data["title"])]
+    nodes = data["nodes"] if not prefix else data
+    for number, node in enumerate(nodes):
+        last = number == len(nodes) - 1
+        words = [literal(node.get("icon", "")),
+                 styled("[" + literal(node["tag"]) + "]", node.get("tone", "neutral")) if "tag" in node else "",
+                 styled(literal(node["label"]), node["tone"]) if "tone" in node and "tag" not in node else literal(node["label"]),
+                 "— " + literal(node["note"]) if "note" in node else ""]
+        lines.append(prefix + ("└─ " if last else "├─ ") + " ".join(word for word in words if word))
+        if node.get("children"):
+            lines += _tree_text(node["children"], literal, styled, prefix + ("   " if last else "│  "))
+    if not prefix and data.get("caption"):
+        lines.append(literal(data["caption"]))
+    return lines
+
+
+def _prompt_text(data, literal, styled):
+    lines = [literal(data["title"])] + (["→ " + literal(data["target"])] if "target" in data else [])
+    lines += [f"{number}. {literal(step)}" for number, step in enumerate(data["steps"], 1)]
+    lines += [styled("! " + literal(data["guard"]), "warning")] if "guard" in data else []
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
+def _algorithm_text(data, literal, styled):
+    lines = [literal(data["title"])] + [f'{key}: {literal(data[key])}' for key in ("input", "output") if key in data]
+    width = len(str(len(data["lines"])))
+    lines += [f'{number:>{width}} ' + (styled("▶", "accent") if line["mark"] else " ") + " "
+              + "    " * line["indent"] + literal(line["text"]) for number, line in enumerate(data["lines"], 1)]
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
+def _terminal_text(data, literal, styled):
+    lines = ["┌─ " + literal(data["title"])] + (["$ " + literal(data["command"])] if "command" in data else [])
+    for kind, value in data.get("body", {}).items():
+        if kind != "tree":
+            raise ValueError(f"terminal text supports a tree body; {kind} has no text rendering yet")
+        lines += _tree_text(value["nodes"], literal, styled, prefix=" ")   # the window title stands for the body's
+    for frame in data.get("frames", ()):
+        lines += ["── " + literal(frame["label"]) + " ──", *map(literal, frame["lines"])]
+    lines += [f'{literal(entry["time"])}  {styled(literal(entry["actor"]), entry["tone"])}  {literal(entry["text"])}'
+              for entry in data["log"]]
+    if data["status"]:
+        lines.append("  ".join(styled(literal(entry["key"] + " " + entry["value"]), entry["tone"]) for entry in data["status"]))
+    lines += [styled(literal(entry["mark"] + " " + entry["label"]), entry["tone"]) for entry in data["legend"]]
+    return lines + ([literal(data["caption"])] if data.get("caption") else []) + ["└─"]
+
+
+# The text twin of each HTML renderer: the same validated data, plain Unicode (opt-in ANSI colour), no markup.
+_TEXT_RENDERERS = {"tree": _tree_text, "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text}
+_TEXT_KINDS = ("card-board", "checklist", *_TEXT_RENDERERS)
+
+
 def figure_text(spec, *, color=False):
-    """Render a grid as text, or a checklist/card board as text or opt-in ANSI SGR."""
+    """Render a grid as text, or a checklist, card board, tree, prompt, algorithm or terminal as text or opt-in ANSI
+    SGR: the terminal twin of figure_html for the same figure."""
     if type(color) is not bool:
         raise TypeError("color must be a boolean")
     figure = validate_figure(spec)
     kind, data = figure["kind"], figure["data"]
     if kind == "grid" and not color:
         return grid_text(data)
-    if kind not in ("card-board", "checklist"):
-        raise ValueError("figure text requires a grid, checklist or card-board; ANSI requires checklist or card-board")
+    if kind not in _TEXT_KINDS:
+        raise ValueError("figure text requires a grid or one of " + ", ".join(_TEXT_KINDS) + "; ANSI requires one of those")
     if kind == "card-board" and any("diagram" in card for card in data["cards"]):
         raise ValueError("card-board text does not support nested diagrams")
 
@@ -4408,6 +4535,8 @@ def figure_text(spec, *, color=False):
         return f"\x1b[{codes[tone]}m{value}\x1b[0m" if color and codes[tone] else value
 
     parts = [literal(data["title"])]
+    if kind in _TEXT_RENDERERS:
+        return "\n".join(_TEXT_RENDERERS[kind](data, literal, styled))
     if kind == "checklist":
         if data.get("progress"):
             done, total = _checklist_counts(data)

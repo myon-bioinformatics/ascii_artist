@@ -1377,6 +1377,39 @@ def assert_terminal_window(page):
     assert_static_fits(page, fragment, check)
 
 
+def assert_terminal_frames(page):
+    """Two identical stepped windows: no duplicate ids, both start on their first screen, stepping one by click or
+    keyboard leaves the other alone, and a sandboxed iframe (no scripts) steps the same way."""
+    spec = art.make_figure("terminal", title="同じ図", frames=[
+        {"label": "一覧", "lines": ["🟦🟦🟦 3"]}, {"label": "詳細", "lines": ["🟦⬜⬜ 1", "x" * 300]}])
+    fragment = art.figure_html(spec) * 2
+
+    def shown(root):
+        return root.evaluate("r => [...r.querySelectorAll('.aa-term-frames')].map(f =>"
+                             " [...f.querySelectorAll('pre')].filter(p => p.checkVisibility()).map(p => p.ariaLabel))")
+
+    def check(width):
+        assert page.evaluate("(() => { const ids = [...document.querySelectorAll('[id]')].map(e => e.id);"
+                             " return ids.length === new Set(ids).size; })()"), width
+        assert shown(page.locator("body")) == [["一覧"], ["一覧"]], width
+        page.locator(".aa-term-frames").nth(1).get_by_text("詳細").click()
+        assert shown(page.locator("body")) == [["一覧"], ["詳細"]], width
+        first = page.locator(".aa-term-frames").nth(0).locator("input").first
+        first.focus()
+        page.keyboard.press("ArrowRight")
+        assert shown(page.locator("body")) == [["詳細"], ["詳細"]], width
+        page.keyboard.press("ArrowLeft")
+        assert shown(page.locator("body")) == [["一覧"], ["詳細"]], width
+
+    assert_static_fits(page, fragment, check)
+    doc = ('<!doctype html><meta charset="utf-8"><style>' + art.flow_css(theme="github-like") + '</style>'
+           '<main class="ui-page">' + fragment + '</main>')
+    page.set_content('<iframe sandbox="" style="width:640px;height:600px" srcdoc="' + html.escape(doc, quote=True) + '"></iframe>')
+    frame = page.frame_locator("iframe")
+    frame.locator(".aa-term-frames").nth(0).get_by_text("詳細").click()
+    assert shown(frame.locator("body")) == [["詳細"], ["一覧"]]
+
+
 def assert_algorithm_frame(page):
     """The pseudocode box keeps long lines inside 320 px, indents by level and tints only the hot line."""
     long_lines = [{"indent": level, "text": "とても長い日本語の手順の説明" * 6 + " https://example.com/" + "a" * 120,
@@ -1621,6 +1654,7 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
                 assert_role_tree(page)
                 assert_prompt_block(page)
                 assert_terminal_window(page)
+                assert_terminal_frames(page)
                 assert_algorithm_frame(page)
                 capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
