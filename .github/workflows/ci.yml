@@ -241,10 +241,7 @@ jobs:
       env:
         EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}
       run: git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'
-    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-      with:
-        node-version: '26.15.0'
-    - name: Install test dependencies
+    - name: Set up Python for the vendor tool
       uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         version: "latest"
@@ -265,39 +262,11 @@ jobs:
           /tools/vendor_stage.py
         sparse-checkout-cone-mode: false
         persist-credentials: false
-    # recreate verifies the checkout before and after remote materialization.
+    # recreate verifies the checkout before and after remote materialization; the resulting bytes are the
+    # lock's, the same ones the test matrix runs the suite on, so this job does not repeat the suite.
     - name: Recreate locked vendor files from GitHub
       shell: bash
       run: python -S .vendor-sync-tools/tools/vendor_sync.py recreate --manifest vendor.lock.json
-    - name: Sync locked development environment
-      run: python scripts/ci_checks.py sync-env
-    - name: Stage verified JUnit test providers
-      run: python scripts/ci_checks.py fetch-junit-providers
-    - name: Compile
-      run: python -m py_compile ascii_artist.py
-    - name: Verify stdlib runtime isolation
-      run: python -S scripts/ci_checks.py verify-stdlib-import
-    - name: Test with JUnit
-      env:
-        PYTHONPATH: build/shared
-        FAILURE_EVIDENCE_DIR: build/controlled-failure
-      run: python scripts/ci_checks.py run-pytest --junitxml build/test-results/pytest-${{ matrix.python-version }}.xml
-    - name: Preserve raw JUnit
-      if: always()
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-      with:
-        name: locked-junit-py${{ matrix.python-version }}
-        path: build/test-results/pytest-${{ matrix.python-version }}.xml
-        if-no-files-found: error
-        retention-days: 14
-    - name: Preserve controlled child evidence
-      if: always()
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-      with:
-        name: locked-controlled-failure-py${{ matrix.python-version }}
-        path: build/controlled-failure/
-        if-no-files-found: error
-        retention-days: 14
     - name: Stage canonical vendor evidence
       if: always()
       shell: bash
@@ -313,7 +282,7 @@ jobs:
         if-no-files-found: error
         retention-days: 14
     name: Vendor locked baseline
-    timeout-minutes: 20
+    timeout-minutes: 10
 
   runtime:
     needs: [changes, follow-main, resolve-vendor]

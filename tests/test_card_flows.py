@@ -16,7 +16,7 @@ fleet = load_vendored("ascii_artist_fleet_check", "vendor/fleet_check.py")
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = json.loads((ROOT / "tests/fixtures/pr-flow.json").read_text(encoding="utf-8"))
-NODE = fleet.node(ci_jobs=("test", "vendor-locked"))
+NODE = fleet.node(ci_jobs=("test",))
 # The documented Node entry: the shared launcher called directly (no per-tool wrapper).
 NODE_ENTRY = [NODE, "vendor/py_launch.cjs", "--env-var", "ASCII_ARTIST_PYTHON", "--", "ascii_artist.py"] if NODE else None
 RUNNERS = [[sys.executable, "-S", "ascii_artist.py"], *([NODE_ENTRY] if NODE else [])]

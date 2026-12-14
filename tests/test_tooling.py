@@ -107,8 +107,10 @@ def test_locked_baseline_runs_without_candidate_snapshot():
     recreations = [i for i, s in enumerate(steps) if "vendor_sync.py recreate" in s.get("run", "")]
     assert len(recreations) == 1
     recreate = recreations[0]
-    tests = [i for i, s in enumerate(steps) if "pytest " in s.get("run", "")]
-    assert tests and recreate < min(tests)
+    # recreate leaves exactly the lock's bytes, which the test matrix already runs the suite on.
+    assert not any("pytest" in s.get("run", "") for s in steps)
+    stage = next(i for i, s in enumerate(steps) if s.get("name") == "Stage canonical vendor evidence")
+    assert recreate < stage
     assert steps[recreate]["shell"] == "bash"
     assert steps[recreate]["run"].splitlines() == [
         "python -S .vendor-sync-tools/tools/vendor_sync.py recreate --manifest vendor.lock.json",

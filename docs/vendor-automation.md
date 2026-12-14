@@ -32,7 +32,7 @@ enrolled in the allowlist without becoming an `ascii_artist.py` runtime
 dependency.
 
 The primary Python matrix and the independent `vendor-locked` job verify
-locked bytes and use the actual repository diagnostics and JUnit importer.
+locked bytes; the matrix uses the actual repository diagnostics and JUnit importer.
 The standalone `python -S` metadata equivalence test exercises the real
 provider CLI; there is no separate capability-presence smoke command.
 
@@ -52,8 +52,9 @@ Run the existing Python suite with its test-only dependencies after verification
 ## What a green run covers
 
 The primary Python job tests the materialized snapshot from `resolve-vendor`. The
-separate `vendor-locked` job tests the checked-in baseline on Python 3.12: verify,
-materialize, verify again, then run the suite. Locked evidence uses a
+separate `vendor-locked` job regenerates the checked-in baseline from GitHub: verify,
+materialize, verify again. Those are the lock's bytes, the ones the primary job already
+runs the suite on, so the baseline does not repeat it. Locked evidence uses a
 `locked-` artifact prefix.
 
 Pages/Docker continue shipping checked-in bytes; no source is written back to

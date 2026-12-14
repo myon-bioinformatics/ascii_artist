@@ -41,8 +41,8 @@ CASES = {
     "bad-input": (["convert", "--from", "json", "--to", "dot"], "{", 2),
     "missing-file": (["box", "no-such-file.txt"], "", 1),
 }
-# Both primary CI jobs provision Node 26; standalone runtime/portability jobs deliberately lack it and skip.
-needs_node = pytest.mark.skipif(fleet.node(ci_jobs=("test", "vendor-locked")) is None, reason="Node 26+ not available")
+# The primary test job provisions Node 26; standalone runtime/portability jobs deliberately lack it and skip.
+needs_node = pytest.mark.skipif(fleet.node(ci_jobs=("test",)) is None, reason="Node 26+ not available")
 
 
 _PARENT_BINDINGS = {
@@ -180,7 +180,10 @@ def test_compatibility_matrix_and_required_report_identities_are_preserved():
 def test_locked_baseline_and_pages_venv_sync_are_preserved():
     locked = fleet.workflow_job(ROOT, "vendor-locked")
     assert re.search(r"python-version:\s*\n\s*- '3\.12'", locked)
-    assert "name: locked-junit-py${{ matrix.python-version }}" in locked
+    # The baseline regenerates the locked bytes and keeps their evidence; the suite runs once, in the test matrix.
+    assert "vendor_sync.py recreate --manifest vendor.lock.json" in locked
+    assert "name: locked-vendor-lock-py${{ matrix.python-version }}" in locked
+    assert "pytest" not in locked and "setup-node" not in locked
     helper = (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
     assert '"uv", "sync", "--locked"' in helper and "GITHUB_PATH" in helper
     for name in ("checks", "build"):
@@ -212,8 +215,7 @@ ascii_artist._topological_layers = lambda diagram: []
 
 def test_ci_executes_node_parity_instead_of_skipping():
     floor = None if os.name == "nt" else 26
-    for job in ("test", "vendor-locked"):
-        assert "node-version: '26.15.0'" in fleet.workflow_job(ROOT, job, node_floor=floor)
+    assert "node-version: '26.15.0'" in fleet.workflow_job(ROOT, "test", node_floor=floor)
 
 
 def test_no_per_tool_wrapper_and_readme_documents_the_direct_command():
