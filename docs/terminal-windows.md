@@ -58,14 +58,13 @@ themes, for horizontal overflow and for the fixed colours.
 
 ## Stepping through screens
 
-`frames` turns the window into a hand-stepped terminal: each screen's label wraps a
-native radio, and the screen is a `<pre>` shown by `:has(>input:checked)`. There is
-still no script, animation or transition; the first screen is shown and the reader
-moves with a click or the arrow keys. Each `<pre>` takes its label as `aria-label`.
-Each window is its own `<form>`, so two windows never share a radio group, even two
-identical ones, and no `id` is written. A host that puts windows inside its own
-`<form>` loses that scope (browsers drop a nested form); the radio name, taken from
-the figure's data, then keeps different windows apart.
+`frames` turns the window into a hand-stepped terminal: the screens sit side by side in
+one horizontal scroll strip (`scroll-snap`), one full-width card each, and the reader
+swipes, scrolls or uses the arrow keys on the focused strip to move through them. There
+are no buttons, radios, forms, ids, scripts, animations or transitions. Each card shows
+its label and place (`9:00 1/2`), and each `<pre>` takes its label as `aria-label`.
+Two identical windows on one page scroll on their own, because each strip is its own
+scroll container.
 
 ~~~toon
 terminal:

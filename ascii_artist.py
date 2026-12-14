@@ -2,7 +2,7 @@
 # metadata: __all__=48 | base_sha=7c21bacfac7b60327b77f9b31a87869ef7838a7e | updated_at=2026-09-23T05:39:43Z
 """ASCII art generation, conversion, layout and text-based diagrams in one standard-library file."""
 
-import argparse, contextvars, csv, hashlib, html, inspect, itertools, json, math, os, re, sys, unicodedata
+import argparse, contextvars, csv, html, inspect, itertools, json, math, os, re, sys, unicodedata
 from graphlib import CycleError, TopologicalSorter
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Literal, Mapping
@@ -4252,13 +4252,11 @@ _TERM_CSS = """
 _TERM_CHECKLIST_CSS = '.aa-term-screen .ascii-artist-checklist [data-state]>span[aria-label]{background:transparent!important}'
 # Only a window with frames carries these rules, so a window without them keeps its bytes.
 _TERM_FRAMES_CSS = """
-.aa-term-frames{position:relative;display:flex;flex-wrap:wrap;gap:.25rem;min-width:0;margin:0}
-.aa-term-frames>label{position:relative;padding:0 .5em;border:1px solid #3a4456;border-radius:.3rem;color:#9aa4b5;cursor:pointer;font-size:.9em}
-.aa-term-frames>label>input{position:absolute;inset:0;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:pointer}
-.aa-term-frames>pre{order:1;display:none;flex-basis:100%;min-width:0;margin:.25rem 0 0;overflow-x:auto;font:inherit;white-space:pre}
-.aa-term-frames>label:has(>input:checked){background:#d6dbe6;color:#0f1420}
-.aa-term-frames>label:has(>input:focus-visible){outline:2px solid #6cc4e0;outline-offset:1px}
-.aa-term-frames>label:has(>input:checked)+pre{display:block}
+.aa-term-frames{display:flex;min-width:0;margin:0;padding:0;list-style:none;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+.aa-term-frames:focus-visible{outline:2px solid #6cc4e0;outline-offset:1px}
+.aa-term-frames>li{flex:0 0 100%;min-width:0;scroll-snap-align:start}
+.aa-term-frames>li>b{display:inline-block;padding:0 .5em;border-radius:.3rem;background:#d6dbe6;color:#0f1420;font-weight:400;font-size:.9em}
+.aa-term-frames>li>pre{margin:.25rem 0 0;overflow-x:auto;font:inherit;white-space:pre}
 """
 
 
@@ -4389,17 +4387,14 @@ def _terminal_html(spec):
     if "command" in data:
         parts.append('<p class="aa-term-cmd"><code>' + esc(data["command"]) + '</code></p>')
     if "frames" in data:
-        # Native radios step the screens with no script. Each window is its own <form>, so the browser keeps its radio
-        # group apart from every other window, including an identical one; labels wrap their radio, so no id is needed.
-        # The name is only a fallback for a host that puts the window inside its own <form> (the parser drops a nested
-        # form): it comes from the figure's data, so a preview and a build draw the same HTML. It is not an instance id.
-        group = "aa-term-" + hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:12]
-        parts.append('<form class="aa-term-frames">')
+        # 🎚️ One scroll strip steps the screens: each screen is a full-width card that scroll-snap stops on,
+        # so a swipe, a trackpad or the arrow keys move through them with no buttons and no script.
+        parts.append(f'<ol class="aa-term-frames" tabindex="0" aria-label="{esc(data["title"], quote=True)}">')
         for number, frame in enumerate(data["frames"], 1):
-            parts.append(f'<label><input type="radio" name="{group}"' + (" checked" if number == 1 else "")
-                         + f'>{esc(frame["label"])}</label><pre tabindex="0" aria-label="{esc(frame["label"], quote=True)}">'
-                         + "\n".join(map(_terminal_line_html, frame["lines"])) + '</pre>')
-        parts.append('</form>')
+            parts.append(f'<li><b>{esc(frame["label"])} {number}/{len(data["frames"])}</b>'
+                         f'<pre aria-label="{esc(frame["label"], quote=True)}">'
+                         + "\n".join(map(_terminal_line_html, frame["lines"])) + '</pre></li>')
+        parts.append('</ol>')
     if strip:
         parts.append(_strip_body_html(strip))
     elif body:

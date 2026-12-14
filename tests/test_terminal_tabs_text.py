@@ -49,7 +49,7 @@ def test_tabs_and_stepped_frames_together_in_html_and_text():
     html = aa.figure_html(spec)
     assert '<span class="aa-tabs"><span>Mobile</span><span>Tablet</span><span aria-current="true">Laptop</span>' \
            '<span>Desktop</span></span>' in html
-    assert html.count('type="radio"') == 2
+    assert html.count('<li><b>') == 2 and "<input" not in html
     assert "<strong>3 cols</strong>" in html
     text = aa.figure_text(spec)
     assert text == "┌─ 端末の幅\n[Mobile] [Tablet] [*Laptop*] [Desktop]\n── 320 ──\n1 col\n── 940 ──\n3 cols\nok\n" \
