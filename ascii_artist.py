@@ -3197,12 +3197,17 @@ def _validate_frames(spec):
         raise ValueError("frames needs 2..8 frames")
     result["frames"] = []
     for raw in frames:
-        _figure_fields(raw, ("label",), ("note",) + _FRAME_BODIES)
+        _figure_fields(raw, ("label",), ("note", "duration_ms") + _FRAME_BODIES)
         bodies = [key for key in _FRAME_BODIES if key in raw]
         if len(bodies) != 1:
             raise ValueError("each frame needs exactly one of " + ", ".join(_FRAME_BODIES))
         kind = bodies[0]
         frame = {"label": _flow_label(raw["label"], length=120)}
+        if "duration_ms" in raw:
+            duration = raw["duration_ms"]
+            if type(duration) is not int or not 1 <= duration <= 2**53 - 1:
+                raise ValueError("frame duration_ms must be a positive safe integer")
+            frame["duration_ms"] = duration
         if not _strip_unset(raw, "note"):
             frame["note"] = _flow_label(raw["note"])
         body = raw[kind]
@@ -3212,6 +3217,9 @@ def _validate_frames(spec):
                                   "data": {"title": frame["label"], **body}})
         frame[kind] = figure["data"]
         result["frames"].append(frame)
+    durations = [frame["duration_ms"] for frame in result["frames"] if "duration_ms" in frame]
+    if durations and (len(durations) != len(frames) or sum(durations) > 2**53 - 1):
+        raise ValueError("timed frames require every duration_ms and a safe total")
     return result
 
 
@@ -3239,7 +3247,8 @@ def _frames_html(spec):
         label = esc(frame["label"])
         if tabs:
             label = _tabs_html([{"label": f["label"], "active": f is frame} for f in data["frames"]])
-        parts.append('<li class="aa-frames-item"><figure><figcaption>' + mark + label
+        duration = f' ({frame["duration_ms"]} ms)' if "duration_ms" in frame else ""
+        parts.append('<li class="aa-frames-item"><figure><figcaption>' + mark + label + duration
                      + '</figcaption>' + inner + note + '</figure></li>')
     parts.append('</ol>')
     if data.get("caption"):
@@ -5476,7 +5485,8 @@ def _frames_text(data, literal, styled, inner):
     for number, frame in enumerate(data["frames"]):
         kind = next(key for key in _FRAME_BODIES if key in frame)
         mark = chr(0x2460 + number) + " " if data["numbered"] else ""
-        lines.append(mark + literal(frame["label"]))
+        duration = f' ({frame["duration_ms"]} ms)' if "duration_ms" in frame else ""
+        lines.append(mark + literal(frame["label"]) + duration)
         body = frame[kind]
         lines += _indent(inner(kind, body, untitled=body.get("title") == frame["label"], inset=3))
         lines += ["   " + literal(frame["note"])] if "note" in frame else []
