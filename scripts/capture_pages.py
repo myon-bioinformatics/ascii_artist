@@ -1446,6 +1446,8 @@ def assert_terminal_window(page):
 def assert_terminal_frames(page):
     """Two identical stepped windows: no ids, no inputs, both start on their first screen, and scrolling one strip
     (by position or by the arrow keys) moves only that window; a sandboxed iframe (no scripts) scrolls the same way."""
+    from btklib import platform_adapter
+
     spec = art.make_figure("terminal", title="同じ図", frames=[
         {"label": "一覧", "lines": ["🟦🟦🟦 3"]}, {"label": "詳細", "lines": ["🟦⬜⬜ 1", "x" * 300]}])
     fragment = art.figure_html(spec) * 2
@@ -1459,6 +1461,26 @@ def assert_terminal_frames(page):
 
     def check(width):
         assert page.evaluate("document.querySelectorAll('[id], input, form, button').length") == 0, width
+        assert shown(page.locator("body")) == [["一覧"], ["一覧"]], width
+        strips = page.locator(".aa-term-frames")
+        for strip in strips.all():
+            receipt = platform_adapter.horizontal_scroll_checkpoint(strip, require_scroll=True)
+            assert receipt["ok"] and receipt["moved"] and receipt["restored"], (width, receipt)
+        if width in (320, 1280):
+            # Horizontal scrolling must not waive vertical clipping. Mutate the
+            # actual first strip, then restore it before the existing key checks.
+            first = strips.first
+            original = first.get_attribute("style")
+            first.evaluate("el => { el.style.height = '1px'; el.style.overflowY = 'hidden'; }")
+            try:
+                clipped = platform_adapter.horizontal_scroll_checkpoint(first, require_scroll=True)
+                assert not clipped["ok"] and "vertical_clipping" in clipped["failed"], (width, clipped)
+            finally:
+                first.evaluate("(el, value) => value === null ? el.removeAttribute('style') : el.setAttribute('style', value)",
+                               original)
+            assert first.get_attribute("style") == original, width
+            restored = platform_adapter.horizontal_scroll_checkpoint(first, require_scroll=True)
+            assert restored["ok"] and restored["restored"], (width, restored)
         assert shown(page.locator("body")) == [["一覧"], ["一覧"]], width
         page.evaluate("document.querySelectorAll('.aa-term-frames')[1].scrollLeft = 99999")
         page.wait_for_timeout(100)
