@@ -87,7 +87,17 @@ jobs:
   build:
     timeout-minutes: 30
     needs: checks
+    name: build (${{ matrix.lane }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Independent capture lanes on separate runners; each validates its own receipt.
+        include:
+          - lane: figures
+            captures: ascii-output.png,repository-diagnostics.png,flow-github-like-320.png,flow-github-like-1280.png,flow-modern-320.png,flow-modern-1280.png,composition-github-like-320.png,composition-github-like-1280.png,composition-modern-320.png,composition-modern-1280.png
+          - lane: layout
+            captures: axis-github-like-ltr-320.png,axis-github-like-ltr-1280.png,axis-github-like-rtl-320.png,axis-github-like-rtl-1280.png,axis-modern-ltr-320.png,axis-modern-ltr-1280.png,axis-modern-rtl-320.png,axis-modern-rtl-1280.png,status-grid-github-like-320.png,status-grid-github-like-1280.png,status-grid-modern-320.png,status-grid-modern-1280.png
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
@@ -134,13 +144,15 @@ jobs:
       - name: Assert ASCII, card flows, axes and diagnostics, then capture
         env:
           EXPECTED_SHA: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
-        run: python scripts/capture_pages.py --sha "$EXPECTED_SHA"
+          LANE: ${{ matrix.lane }}
+        run: python scripts/capture_pages.py --sha "$EXPECTED_SHA" --lane "$LANE"
       - name: Validate required images and canonical receipt
         env:
           EXPECTED_SHA: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
+          CAPTURES: ${{ matrix.captures }}
         run: |
           python3 -S .browsertestkit/btk.py check-capture-evidence test-results/pages \
-            --expect chromium --captures ascii-output.png,repository-diagnostics.png,flow-github-like-320.png,flow-github-like-1280.png,flow-modern-320.png,flow-modern-1280.png,axis-github-like-ltr-320.png,axis-github-like-ltr-1280.png,axis-github-like-rtl-320.png,axis-github-like-rtl-1280.png,axis-modern-ltr-320.png,axis-modern-ltr-1280.png,axis-modern-rtl-320.png,axis-modern-rtl-1280.png,composition-github-like-320.png,composition-github-like-1280.png,composition-modern-320.png,composition-modern-1280.png,status-grid-github-like-320.png,status-grid-github-like-1280.png,status-grid-modern-320.png,status-grid-modern-1280.png \
+            --expect chromium --captures "$CAPTURES" \
             --sha "$EXPECTED_SHA" --canonical test-results/pages/canonical.json \
             --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
       - name: Preserve all available Pages evidence
@@ -148,7 +160,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: repository-diagnostics-pages
+          name: repository-diagnostics-pages-${{ matrix.lane }}
           path: |
             _site
             test-results/pages
@@ -161,7 +173,8 @@ jobs:
           JOB_STATUS: ${{ job.status }}
         run: python scripts/ci_checks.py summarize-pages-evidence
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: github.ref == 'refs/heads/main'
+        # Both lanes build the same tree; one publishes it, and deploy still needs every lane.
+        if: github.ref == 'refs/heads/main' && matrix.lane == 'figures'
         with:
           path: _site
 

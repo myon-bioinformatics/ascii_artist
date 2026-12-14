@@ -1951,7 +1951,13 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
-def capture(site: Path, results: Path, expected_sha: str) -> None:
+# Independent capture lanes: each owns its captures, layout evidence and receipt, so CI runs them on
+# separate runners at once. No lane (local re-recording) runs everything in one browser.
+LANES = {"figures": ("ascii-output.png", "repository-diagnostics.png", *CARD_CAPTURES, *COMPOSITION_CAPTURES),
+         "layout": (*AXIS_CAPTURES, *STATUS_GRID_CAPTURES)}
+
+
+def capture(site: Path, results: Path, expected_sha: str, lane: str | None = None) -> None:
     from playwright.sync_api import expect, sync_playwright
 
     # Shared geometry and capture validation use the same pinned checkout.
@@ -1974,6 +1980,9 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
         "run_id": os.environ.get("GITHUB_RUN_ID"), "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
         "viewport": {"width": 1280, "height": 900}, "captures": [],
     }
+    if lane is not None:
+        receipt["lane"] = lane
+    lanes = tuple(LANES) if lane is None else (lane,)
     try:
         with serve_static(site) as base, sync_playwright() as playwright:
             browser = playwright.chromium.launch()
@@ -1982,61 +1991,63 @@ def capture(site: Path, results: Path, expected_sha: str) -> None:
             page = context.new_page()
             receipt["browser_version"] = browser.version
             try:
-                page.goto(base + "/ascii-output.html")
-                logo = page.locator('img[src="./icon.png"]')
-                expect(logo).to_be_visible()
-                assert logo.evaluate("el => el.complete && el.naturalWidth > 0"), "project icon did not decode"
-                output = page.locator("pre.ui-output")
-                expect(output).to_have_text(expected_output, use_inner_text=False)
-                assert output.text_content() == expected_output, "ASCII spacing/escaping changed"
-                assert output.evaluate("el => getComputedStyle(el).whiteSpace") in {"pre", "pre-wrap", "break-spaces"}
-                colors = output.evaluate("el => ({color: getComputedStyle(el).color, background: getComputedStyle(el).backgroundColor})")
-                assert colors == {"color": "rgb(22, 27, 34)", "background": "rgb(216, 222, 228)"}, colors
-                platform_adapter.assert_in_view(output, page)
-                page.screenshot(path=results / "ascii-output.png", animations="disabled")
-                page.goto(base + "/repository-diagnostics.html")
-                logo = page.locator('img[src="./icon.png"]')
-                expect(logo).to_be_visible()
-                assert logo.evaluate("el => el.complete && el.naturalWidth > 0"), "project icon did not decode"
-                metadata = page.locator("#metadata")
-                expect(metadata).to_contain_text(canonical["repository"]["full_name"])
-                expect(metadata).to_contain_text(canonical["head"]["short_sha"])
-                expect(metadata).to_contain_text(canonical["head"]["timestamp"])
-                expect(page.locator("#summary")).to_contain_text("Auth: anonymous")
-                platform_adapter.assert_in_view(metadata, page)
-                page.screenshot(path=results / "repository-diagnostics.png", animations="disabled")
-                capture_card_flows(page, base, results, expected_cards)
-                assert_card_diagrams(page)
-                assert_strip_diagrams(page)
-                assert_card_board(page)
-                assert_still_frames(page)
-                assert_chat_scene(page)
-                capture_minimal_diagnostics(page, results, platform_adapter)
-                assert_status_grid(page, platform_adapter, results)
-                assert_grid_glyph(page)
-                assert_missing_grid_panel(page, platform_adapter)
-                assert_cell_label_panel(page, platform_adapter)
-                assert_sequence_ladder(page)
-                assert_bits_table(page)
-                assert_icon_array(page)
-                assert_compare_sides(page)
-                assert_role_tree(page)
-                assert_prompt_block(page)
-                assert_terminal_window(page)
-                assert_terminal_frames(page)
-                assert_algorithm_frame(page)
-                assert_card_board_groups(page)
-                assert_ui_mock(page)
-                assert_bento_grid(page)
-                assert_bento_hub(page)
-                assert_bento_hosts(page)
-                assert_checklist_marks(page)
-                assert_tab_rows(page)
-                assert_css_none(page)
-                assert_semantic_variant(page)
-                capture_axes(page, results, platform_adapter)
+                if "figures" in lanes:
+                    page.goto(base + "/ascii-output.html")
+                    logo = page.locator('img[src="./icon.png"]')
+                    expect(logo).to_be_visible()
+                    assert logo.evaluate("el => el.complete && el.naturalWidth > 0"), "project icon did not decode"
+                    output = page.locator("pre.ui-output")
+                    expect(output).to_have_text(expected_output, use_inner_text=False)
+                    assert output.text_content() == expected_output, "ASCII spacing/escaping changed"
+                    assert output.evaluate("el => getComputedStyle(el).whiteSpace") in {"pre", "pre-wrap", "break-spaces"}
+                    colors = output.evaluate("el => ({color: getComputedStyle(el).color, background: getComputedStyle(el).backgroundColor})")
+                    assert colors == {"color": "rgb(22, 27, 34)", "background": "rgb(216, 222, 228)"}, colors
+                    platform_adapter.assert_in_view(output, page)
+                    page.screenshot(path=results / "ascii-output.png", animations="disabled")
+                    page.goto(base + "/repository-diagnostics.html")
+                    logo = page.locator('img[src="./icon.png"]')
+                    expect(logo).to_be_visible()
+                    assert logo.evaluate("el => el.complete && el.naturalWidth > 0"), "project icon did not decode"
+                    metadata = page.locator("#metadata")
+                    expect(metadata).to_contain_text(canonical["repository"]["full_name"])
+                    expect(metadata).to_contain_text(canonical["head"]["short_sha"])
+                    expect(metadata).to_contain_text(canonical["head"]["timestamp"])
+                    expect(page.locator("#summary")).to_contain_text("Auth: anonymous")
+                    platform_adapter.assert_in_view(metadata, page)
+                    page.screenshot(path=results / "repository-diagnostics.png", animations="disabled")
+                    capture_card_flows(page, base, results, expected_cards)
+                    assert_card_diagrams(page)
+                    assert_strip_diagrams(page)
+                    assert_card_board(page)
+                    assert_still_frames(page)
+                    assert_chat_scene(page)
+                    capture_minimal_diagnostics(page, results, platform_adapter)
+                    assert_grid_glyph(page)
+                    assert_missing_grid_panel(page, platform_adapter)
+                    assert_cell_label_panel(page, platform_adapter)
+                    assert_sequence_ladder(page)
+                    assert_bits_table(page)
+                    assert_icon_array(page)
+                    assert_compare_sides(page)
+                    assert_role_tree(page)
+                    assert_prompt_block(page)
+                    assert_terminal_window(page)
+                    assert_terminal_frames(page)
+                    assert_algorithm_frame(page)
+                    assert_card_board_groups(page)
+                    assert_ui_mock(page)
+                    assert_bento_grid(page)
+                    assert_bento_hub(page)
+                    assert_bento_hosts(page)
+                    assert_checklist_marks(page)
+                    assert_tab_rows(page)
+                    assert_css_none(page)
+                    assert_semantic_variant(page)
+                if "layout" in lanes:
+                    assert_status_grid(page, platform_adapter, results)
+                    capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
-                for filename in ("ascii-output.png", "repository-diagnostics.png", *responsive_captures):
+                for filename in (name for key in lanes for name in LANES[key]):
                     data = (results / filename).read_bytes()
                     viewport = {"width": int(filename.rsplit("-", 1)[1].split(".")[0]), "height": 900} if filename in responsive_captures else receipt["viewport"]
                     receipt["captures"].append({"file": filename, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "viewport": viewport})
@@ -2070,8 +2081,9 @@ def main(argv=None):
     parser.add_argument("--site", type=Path, default=ROOT / "_site")
     parser.add_argument("--results", type=Path, default=ROOT / "test-results/pages")
     parser.add_argument("--sha", required=True)
+    parser.add_argument("--lane", choices=sorted(LANES), help="capture one independent lane (default: all)")
     args = parser.parse_args(argv)
-    capture(args.site.resolve(), args.results.resolve(), args.sha)
+    capture(args.site.resolve(), args.results.resolve(), args.sha, args.lane)
 
 
 if __name__ == "__main__":

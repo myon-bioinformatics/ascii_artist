@@ -529,10 +529,23 @@ def test_pages_lane_requires_original_card_axis_composition_and_status_grid_evid
     assert set(capture_pages.COMPOSITION_CAPTURES) == {
         f"composition-{theme}-{width}.png"
         for theme in ("github-like", "modern") for width in (320, 1280)}
-    assert workflow.split('--captures ', 1)[1].split()[0].split(',') == list(captures)
-    assert 'python scripts/capture_pages.py' in workflow
-    # Fixture-only changes must run the same capture lane on both events.
+    # Fixture-only changes must run the same capture lanes on both events.
     config = yaml.load(workflow, Loader=yaml.BaseLoader)
+    # Independent lanes on separate runners: together exactly the 22 captures, none shared, and each
+    # lane's own receipt is validated against its own list before any tree is published.
+    lanes = {row["lane"]: row["captures"].split(",") for row in config["jobs"]["build"]["strategy"]["matrix"]["include"]}
+    assert lanes == {lane: list(names) for lane, names in capture_pages.LANES.items()}
+    assert sorted(name for names in lanes.values() for name in names) == sorted(captures)
+    assert config["jobs"]["build"]["strategy"]["fail-fast"] == "false"
+    steps = {step.get("name", step.get("uses")): step for step in config["jobs"]["build"]["steps"]}
+    capture = steps["Assert ASCII, card flows, axes and diagnostics, then capture"]
+    assert capture["env"]["LANE"] == "${{ matrix.lane }}"
+    assert capture["run"] == 'python scripts/capture_pages.py --sha "$EXPECTED_SHA" --lane "$LANE"'
+    validate = steps["Validate required images and canonical receipt"]
+    assert validate["env"]["CAPTURES"] == "${{ matrix.captures }}"
+    assert '--expect chromium --captures "$CAPTURES"' in validate["run"]
+    assert steps["Preserve all available Pages evidence"]["with"]["name"] == "repository-diagnostics-pages-${{ matrix.lane }}"
+    assert config["jobs"]["deploy"]["needs"] == "build"
     for event in ("push", "pull_request"):
         paths = config["on"][event]["paths"]
         assert "scripts/capture_pages.py" in paths
@@ -552,13 +565,13 @@ def test_capture_main_accepts_explicit_argv_without_removed_web_ui(tmp_path):
     site, results = tmp_path / "site", tmp_path / "results"
     with mock.patch.object(capture_pages, "capture") as capture:
         capture_pages.main(["--site", str(site), "--results", str(results), "--sha", "abc123"])
-    capture.assert_called_once_with(site.resolve(), results.resolve(), "abc123")
+    capture.assert_called_once_with(site.resolve(), results.resolve(), "abc123", None)
 
 
 def test_capture_main_preserves_cli_default_argv(tmp_path):
     with mock.patch("sys.argv", ["capture_pages.py", "--sha", "abc123"]), mock.patch.object(capture_pages, "capture") as capture:
         capture_pages.main()
-    capture.assert_called_once_with((capture_pages.ROOT / "_site").resolve(), (capture_pages.ROOT / "test-results/pages").resolve(), "abc123")
+    capture.assert_called_once_with((capture_pages.ROOT / "_site").resolve(), (capture_pages.ROOT / "test-results/pages").resolve(), "abc123", None)
 
 
 if __name__ == "__main__":
