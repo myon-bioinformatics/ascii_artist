@@ -38,7 +38,7 @@ frames:
 | `caption` | Optional line under the frames. |
 | `numbered` | `true` (default; an empty TOON cell means the default) puts ①, ②, … before each label; `false` shows the label only. |
 | `tabs` | `true` draws each caption as the row of all frame labels, its own one active; see [Labels as tabs](#labels-as-tabs). |
-| `frames` | 2 to 8 entries of `{label, note?, <body>}`. |
+| `frames` | 2 to 8 entries of `{label, note?, duration_ms?, <body>}`. |
 
 Each frame has exactly one body, keyed by its figure kind: `diagram` (any
 layout; `layout: strip` is drawn inline without a second title), `grid`,
@@ -49,6 +49,17 @@ another `frames`. Unknown fields raise `ValueError`.
 The values in [the fixture](../tests/fixtures/context-compaction-frames.json) are
 illustrative, not measurements. The Pages capture lane checks the fixture at 320,
 360, 600 and 1280 px for horizontal overflow.
+
+## Authored frame timing
+
+A timed sequence can attach `duration_ms` to every frame: a positive integer
+in milliseconds, with the total within JavaScript's safe integer range.
+Omit it from every frame for an untimed comparison. Mixed timed and untimed
+frames are rejected rather than inventing missing timing. HTML captions and
+text/ANSI keep the supplied durations in order, without rounding to GIF's
+clock or actually animating. A GIF consumer (PSWB) can use the same validated
+record, apply its encoding limits, and report timing changes independently.
+The original 2–8 frame limit and static rendering remain unchanged.
 
 ## Labels as tabs
 
