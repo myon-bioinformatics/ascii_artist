@@ -23,18 +23,16 @@ def branches_spec():
     ])
 
 
-def test_terminal_frames_step_with_native_radios_only():
+def test_terminal_frames_step_with_one_scroll_strip():
     html = aa.figure_html(frames_spec())
     assert not MOTION.search(html)
-    assert html.count('type="radio"') == 2 and html.count(" checked") == 1
-    assert '<pre tabindex="0" aria-label="9:10">🟦⬜⬜ 1人</pre>' in html
-    assert ".aa-term-frames>label:has(>input:checked)+pre{display:block}" in html
+    assert "<input" not in html and "<form" not in html and "<button" not in html
+    assert '<ol class="aa-term-frames" tabindex="0" aria-label="列">' in html
+    assert '<li><b>9:10 2/2</b><pre aria-label="9:10">🟦⬜⬜ 1人</pre></li>' in html
+    assert "scroll-snap-type:x mandatory" in html and "scroll-snap-align:start" in html
     assert html == aa.figure_html(frames_spec())                 # same source, same HTML
-    # Two identical windows on one page: no ids to collide, and each window is its own form (its own radio group).
     page = html + aa.figure_html(frames_spec())
-    assert " id=" not in page and " for=" not in page
-    assert page.count('<form class="aa-term-frames">') == 2 and page.count("</form>") == 2
-    assert re.search(r'<label><input type="radio" name="aa-term-[0-9a-f]{12}" checked>9:00</label>', html)
+    assert " id=" not in page and " for=" not in page and " name=" not in page
 
 
 def test_a_window_without_frames_keeps_its_bytes():

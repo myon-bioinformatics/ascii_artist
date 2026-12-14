@@ -1232,9 +1232,12 @@ def assert_static_fits(page, fragment, check=None):
                              '<main class="ui-page">' + fragment + '</main>')
             expect(page.locator("script")).to_have_count(0)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, width)
+            # Inside a horizontal scroller (a wide <pre>, a strip of screens) the scroller is what must fit.
             assert page.evaluate(
                 "[...document.querySelectorAll('figure *')].every(el => {"
-                " const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })"
+                " let p = el.parentElement; while (p && !/auto|scroll/.test(getComputedStyle(p).overflowX)) p = p.parentElement;"
+                " const r = (p && p.closest('figure') ? p : el).getBoundingClientRect();"
+                " return r.left >= 0 && r.right <= innerWidth; })"
             ), (theme, width)
             assert page.evaluate(
                 "[...document.querySelectorAll('figure, figure *')].every(el => {"
@@ -1441,27 +1444,31 @@ def assert_terminal_window(page):
 
 
 def assert_terminal_frames(page):
-    """Two identical stepped windows: no duplicate ids, both start on their first screen, stepping one by click or
-    keyboard leaves the other alone, and a sandboxed iframe (no scripts) steps the same way."""
+    """Two identical stepped windows: no ids, no inputs, both start on their first screen, and scrolling one strip
+    (by position or by the arrow keys) moves only that window; a sandboxed iframe (no scripts) scrolls the same way."""
     spec = art.make_figure("terminal", title="同じ図", frames=[
         {"label": "一覧", "lines": ["🟦🟦🟦 3"]}, {"label": "詳細", "lines": ["🟦⬜⬜ 1", "x" * 300]}])
     fragment = art.figure_html(spec) * 2
 
     def shown(root):
-        return root.evaluate("r => [...r.querySelectorAll('.aa-term-frames')].map(f =>"
-                             " [...f.querySelectorAll('pre')].filter(p => p.checkVisibility()).map(p => p.ariaLabel))")
+        # The screen whose card covers the middle of its strip is the one on view.
+        return root.evaluate("r => [...r.querySelectorAll('.aa-term-frames')].map(f => { const b = f.getBoundingClientRect();"
+                             " const mid = b.left + b.width / 2; return [...f.querySelectorAll('pre')].filter(p => {"
+                             " const c = p.parentElement.getBoundingClientRect(); return c.left <= mid && mid < c.right; })"
+                             ".map(p => p.ariaLabel); })")
 
     def check(width):
-        assert page.evaluate("(() => { const ids = [...document.querySelectorAll('[id]')].map(e => e.id);"
-                             " return ids.length === new Set(ids).size; })()"), width
+        assert page.evaluate("document.querySelectorAll('[id], input, form, button').length") == 0, width
         assert shown(page.locator("body")) == [["一覧"], ["一覧"]], width
-        page.locator(".aa-term-frames").nth(1).get_by_text("詳細").click()
+        page.evaluate("document.querySelectorAll('.aa-term-frames')[1].scrollLeft = 99999")
+        page.wait_for_timeout(100)
         assert shown(page.locator("body")) == [["一覧"], ["詳細"]], width
-        first = page.locator(".aa-term-frames").nth(0).locator("input").first
-        first.focus()
+        page.locator(".aa-term-frames").nth(0).focus()
         page.keyboard.press("ArrowRight")
+        page.wait_for_timeout(400)
         assert shown(page.locator("body")) == [["詳細"], ["詳細"]], width
         page.keyboard.press("ArrowLeft")
+        page.wait_for_timeout(400)
         assert shown(page.locator("body")) == [["一覧"], ["詳細"]], width
 
     assert_static_fits(page, fragment, check)
@@ -1469,7 +1476,9 @@ def assert_terminal_frames(page):
            '<main class="ui-page">' + fragment + '</main>')
     page.set_content('<iframe sandbox="" style="width:640px;height:600px" srcdoc="' + html.escape(doc, quote=True) + '"></iframe>')
     frame = page.frame_locator("iframe")
-    frame.locator(".aa-term-frames").nth(0).get_by_text("詳細").click()
+    frame.locator(".aa-term-frames").nth(0).focus()
+    page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(400)
     assert shown(frame.locator("body")) == [["詳細"], ["一覧"]]
 
 
