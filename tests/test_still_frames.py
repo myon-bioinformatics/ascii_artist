@@ -88,6 +88,39 @@ class FramesTests(unittest.TestCase):
         self.assertNotIn("<img", fragment)
         self.assertEqual(fragment.count("&lt;img src=x onerror=alert(1)&gt;"), 5)
 
+    def test_timed_frames_preserve_authored_duration_in_every_projection(self):
+        original = frames(frames=[
+            {"label": "一", "duration_ms": 17, "diagram": STRIP},
+            {"label": "二", "duration_ms": 125, "checklist": CHECKS},
+        ])
+        before = copy.deepcopy(original)
+        spec = aa.validate_figure(original)
+        self.assertEqual(original, before)
+        self.assertEqual([f["duration_ms"] for f in spec["data"]["frames"]], [17, 125])
+        self.assertEqual(aa.parse_figure_json(json.dumps(spec, ensure_ascii=False)), spec)
+        page = aa.figure_html(spec)
+        self.assertIn("<figcaption>① 一 (17 ms)</figcaption>", page)
+        self.assertIn("<figcaption>② 二 (125 ms)</figcaption>", page)
+        self.assertIsNone(MOTION.search(page))
+        for target in ("text", "ansi"):
+            output = aa.figure_render(spec, target, width=40)
+            self.assertLess(output.index("17 ms"), output.index("125 ms"))
+            self.assertEqual(output.count("17 ms"), 1)
+            self.assertEqual(output.count("125 ms"), 1)
+        self.assertNotIn(" ms", aa.figure_text(frames()))
+        self.assertNotIn(" ms", aa.figure_html(frames()))
+
+    def test_timed_frames_reject_missing_or_invalid_duration(self):
+        one = {"label": "一", "diagram": STRIP}
+        two = {"label": "二", "checklist": CHECKS}
+        for bad in (None, "", True, 1.0, 0, -1, 2**53):
+            with self.subTest(duration_ms=bad), self.assertRaises(ValueError):
+                aa.validate_figure(frames(frames=[dict(one, duration_ms=bad), dict(two, duration_ms=1)]))
+        for rows in ([dict(one, duration_ms=1), two],
+                     [dict(one, duration_ms=2**53 - 1), dict(two, duration_ms=1)]):
+            with self.assertRaises(ValueError):
+                aa.validate_figure(frames(frames=rows))
+
     def test_invalid_frames_are_rejected(self):
         one = {"label": "一", "diagram": STRIP}
         cases = {
