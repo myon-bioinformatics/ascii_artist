@@ -323,6 +323,49 @@ def assert_still_frames(page):
     page.set_viewport_size({"width": 1280, "height": 900})
 
 
+def assert_frames_guide(page):
+    """Native controls select only their own guide; printed output retains all steps."""
+    from playwright.sync_api import expect
+
+    spec = art.parse_figure_json((FIXTURES / "context-compaction-frames.json").read_bytes())
+    spec["data"]["guide"] = True
+    spec["data"]["frames"][1]["label"] = "長い日本語 ABC123 検証"
+    spec["data"]["frames"][1]["reply"] = "独立した表示の確認"
+    fragment = art.figure_html(spec) * 2
+
+    def check(width):
+        guides = page.locator(".aa-guide")
+        expect(guides).to_have_count(2)
+        first, second = guides.nth(0), guides.nth(1)
+        count = len(spec["data"]["frames"])
+        for guide in (first, second):
+            expect(guide.locator('input[type="radio"]')).to_have_count(count)
+            expect(guide.locator('input:checked')).to_have_count(1)
+            expect(guide.locator("section:visible")).to_have_count(1)
+            expect(guide.locator("section").first).to_be_visible()
+        first.locator("label").nth(1).click()
+        expect(first.locator("input").nth(1)).to_be_checked()
+        expect(first.locator("section:visible")).to_have_count(1)
+        expect(first.locator("section:visible")).to_contain_text("独立した表示の確認")
+        expect(second.locator("input").first).to_be_checked()
+        expect(second.locator("section").first).to_be_visible()
+        first.locator("input").nth(1).focus()
+        page.keyboard.press("ArrowLeft")
+        expect(first.locator("input").first).to_be_checked()
+        expect(first.locator("section").first).to_be_visible()
+        expect(second.locator("input").first).to_be_checked()
+        try:
+            page.emulate_media(media="print")
+            for guide in (first, second):
+                expect(guide.locator("section:visible")).to_have_count(count)
+        finally:
+            page.emulate_media(media="screen")
+        for guide in (first, second):
+            expect(guide.locator("section:visible")).to_have_count(1)
+
+    assert_static_fits(page, fragment, check)
+
+
 def assert_chat_scene(page):
     """Every chat-scene stage is a static CSS state inside 320 to 1280 px."""
     from playwright.sync_api import expect
@@ -2020,6 +2063,7 @@ def capture(site: Path, results: Path, expected_sha: str, lane: str | None = Non
                     assert_strip_diagrams(page)
                     assert_card_board(page)
                     assert_still_frames(page)
+                    assert_frames_guide(page)
                     assert_chat_scene(page)
                     capture_minimal_diagnostics(page, results, platform_adapter)
                     assert_grid_glyph(page)
