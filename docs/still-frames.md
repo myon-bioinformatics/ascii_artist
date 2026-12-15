@@ -103,3 +103,33 @@ frames:
   }
 }
 ~~~
+
+## Step-by-step guide
+
+Set `guide: true` on frames to select one panel at a time. Each panel pairs
+its existing figure with its label, optional note and optional quoted reply.
+Native radios work without scripts. At narrow widths the note moves below
+the figure. Print and terminal output retain every step. Do not combine
+guide with decorative tabs or nest the guide's form inside another form.
+
+~~~toon
+frames:
+  title: 原稿の変換
+  guide: true
+  frames[3]:
+    - label: 選択
+      terminal:
+        command: document.md
+      note: 原稿を選択
+      reply: 日本語も可
+    - label: 実行
+      terminal:
+        command: convert
+      note: 変換を開始
+      reply: 元の原稿は保持
+    - label: 完了
+      terminal:
+        command: saved
+      note: 結果を確認
+      reply: 保存済み
+~~~
