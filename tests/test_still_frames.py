@@ -145,3 +145,31 @@ class FramesTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def manual():
+    return frames(guide=True, frames=[
+        {"label": label, "terminal": {"command": screen}, "note": note, "reply": reply}
+        for label, screen, note, reply in [
+            ("選択", "document.md", "原稿を選択", "日本語も可"),
+            ("実行", "convert", "変換を開始", "元の原稿は保持"),
+            ("完了", "saved", "結果を確認", "保存済み <OK>"),
+        ]
+    ])
+
+
+class GuideTests(unittest.TestCase):
+    def test_guide(self):
+        spec = manual()
+        page = aa.figure_html(spec)
+        self.assertEqual(page.count('name="step"'), 3)
+        self.assertEqual(page.count(" checked>"), 1)
+        self.assertIn("&lt;OK&gt;", page)
+        self.assertIsNone(MOTION.search(page))
+        for target in ("text", "ansi"):
+            output = aa.figure_render(spec, target, width=40)
+            self.assertLess(output.index("日本語も可"), output.index("変換を開始"))
+            self.assertLess(output.index("元の原稿は保持"), output.index("保存済み"))
+        for options in ({"guide": 1}, {"guide": True, "tabs": True}):
+            with self.assertRaises(ValueError):
+                aa.validate_figure(frames(**options))
