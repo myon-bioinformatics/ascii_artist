@@ -3174,15 +3174,20 @@ _FRAMES_CSS = """
 .aa-frames-item>figure{flex:1;min-width:0;margin:0;padding:.5rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.6rem}
 .aa-frames-item>figure>figcaption{font-weight:700;font-size:.9em;margin:0 0 .35rem}
 .aa-frames-item>figure>figure{margin:0!important}
+.aa-frames-note{margin:.35rem 0 0;font-size:.8em;color:var(--ui-muted,currentColor)}
+@container (max-width:40rem){.aa-frames-list,.aa-frames-item{display:block}.aa-frames-item+.aa-frames-item{margin-top:.25rem}.aa-frames-item+.aa-frames-item::before{display:block;content:"▾"/"";text-align:center;margin-bottom:.25rem}}
+"""
+
+_GUIDE_CSS = """
 .aa-guide{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin:.75rem 0}
 .aa-guide>label{padding:.45rem .75rem;border-radius:2rem;cursor:pointer;min-width:0}
 .aa-guide>label:has(:checked){background:rgba(128,128,128,.18);font-weight:bold}
 .aa-guide>section{order:-1;flex:1 1 100%;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.75rem;align-items:center}
 .aa-guide>section>*{min-width:0;margin:0;overflow:auto}
-.aa-frames blockquote.aa-reply{margin:.6rem 0 0;padding:.65rem;border-inline-start:.2rem solid currentColor;background:rgba(128,128,128,.09)}
 @media screen{.aa-guide>label:has(input:not(:checked))+section{display:none}}
-.aa-frames-note{margin:.35rem 0 0;font-size:.8em;color:var(--ui-muted,currentColor)}
-@container (max-width:40rem){.aa-frames-list,.aa-frames-item{display:block}.aa-frames-item+.aa-frames-item{margin-top:.25rem}.aa-frames-item+.aa-frames-item::before{display:block;content:"▾"/"";text-align:center;margin-bottom:.25rem}}
+"""
+_REPLY_CSS = """
+.aa-frames blockquote.aa-reply{margin:.6rem 0 0;padding:.65rem;border-inline-start:.2rem solid currentColor;background:rgba(128,128,128,.09)}
 """
 
 
@@ -3244,10 +3249,11 @@ def _frames_html(spec):
     strips = [f["diagram"] for f in data["frames"] if f.get("diagram", {}).get("layout") == "strip"]
     mocks = _MOCK_CSS if any("ui-mock" in f for f in data["frames"]) else ""
     tabs = data.get("tabs")
-    parts = ['<figure class="aa-frames"><style>' + _FRAMES_CSS + (_strip_css(strips) if strips else "") + mocks
-             + (_TABS_CSS if tabs else "")
-             + '</style><figcaption>' + esc(data["title"]) + '</figcaption>']
     guide = data.get("guide")
+    parts = ['<figure class="aa-frames"><style>' + _FRAMES_CSS + (_strip_css(strips) if strips else "") + mocks
+             + (_TABS_CSS if tabs else "") + (_GUIDE_CSS if guide else "")
+             + (_REPLY_CSS if any("reply" in f for f in data["frames"]) else "")
+             + '</style><figcaption>' + esc(data["title"]) + '</figcaption>']
     parts.append('<form class="aa-guide" autocomplete="off">' if guide else '<ol class="aa-frames-list">')
     for number, frame in enumerate(data["frames"]):
         kind = next(key for key in _FRAME_BODIES if key in frame)
