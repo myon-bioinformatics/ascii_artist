@@ -143,10 +143,6 @@ class FramesTests(unittest.TestCase):
                     aa.validate_figure(frames(**data))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 def manual():
     return frames(guide=True, frames=[
         {"label": label, "terminal": {"command": screen}, "note": note, "reply": reply}
@@ -173,3 +169,6 @@ class GuideTests(unittest.TestCase):
         for options in ({"guide": 1}, {"guide": True, "tabs": True}):
             with self.assertRaises(ValueError):
                 aa.validate_figure(frames(**options))
+
+if __name__ == "__main__":
+    unittest.main()
