@@ -473,6 +473,25 @@ def test_minimal_diagnostics_reuses_renderers_and_preserves_source_data():
     assert json.dumps(sample, ensure_ascii=False) == original
 
 
+def test_svg_coverage_uses_fixture_order_even_when_the_survivors_are_readable():
+    spec = capture_pages.composition_sample()["figures"]["schedule"]["data"]
+    labels = capture_pages._axis_labels(spec)
+    assert labels == ["T0", "T1", "T2", "T3", "保存地点", "A · 計画", "B · 異常", "異常検出", "C · 再実行"]
+    items = [{"label": label} for label in labels]
+    receipt = {"count": len(items), "items": items, "status": "pass"}
+    capture_pages._assert_svg_labels(receipt, labels)
+    for changed in (
+        {"items": items[:-1], "count": len(items) - 1},
+        {"items": items[::-1]},
+        {"items": items[:-1] + [items[0]]},
+        {"count": len(items) + 1},
+        {"status": "unsupported"},
+        {"status": "fail"},
+    ):
+        with pytest.raises(AssertionError):
+            capture_pages._assert_svg_labels({**receipt, **changed}, labels)
+
+
 def test_composition_fixture_is_fresh_and_does_not_depend_on_cwd(tmp_path, monkeypatch):
     expected = capture_pages.composition_sample()
     changed = capture_pages.composition_sample()
