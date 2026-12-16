@@ -1997,7 +1997,7 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
 # Independent capture lanes: each owns its captures, layout evidence and receipt, so CI runs them on
 # separate runners at once. No lane (local re-recording) runs everything in one browser.
 LANES = {"figures": ("ascii-output.png", "repository-diagnostics.png", *CARD_CAPTURES, *COMPOSITION_CAPTURES),
-         "layout": (*AXIS_CAPTURES, *STATUS_GRID_CAPTURES)}
+         "axis": AXIS_CAPTURES, "status-grid": STATUS_GRID_CAPTURES}
 
 
 def capture(site: Path, results: Path, expected_sha: str, lane: str | None = None) -> None:
@@ -2087,8 +2087,9 @@ def capture(site: Path, results: Path, expected_sha: str, lane: str | None = Non
                     assert_tab_rows(page)
                     assert_css_none(page)
                     assert_semantic_variant(page)
-                if "layout" in lanes:
+                if "status-grid" in lanes:
                     assert_status_grid(page, platform_adapter, results)
+                if "axis" in lanes:
                     capture_axes(page, results, platform_adapter)
                 responsive_captures = CARD_CAPTURES + AXIS_CAPTURES + COMPOSITION_CAPTURES + STATUS_GRID_CAPTURES
                 for filename in (name for key in lanes for name in LANES[key]):

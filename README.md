@@ -510,7 +510,7 @@ the composed diagnostics are assembled in the existing capture helper and checke
 with `page.set_content()`, without a standalone example CLI or a public page.
 Fixture `PASS` labels, failure states and counts are illustrative. Actual browser
 geometry is recorded separately in `axis-layout.json` and `composition-layout.json`.
-CI captures in two independent lanes on separate runners (`--lane figures`, `--lane layout`),
+CI captures in three independent lanes on separate runners (`--lane figures`, `--lane axis`, `--lane status-grid`),
 each validating its own receipt and captures; without `--lane` one browser runs everything.
 BrowserTestKit is pinned to `468244538ea7438fbd5f8e6652e3c88a88ae29e0`; its
 `btk.py check-capture-evidence` requires all 18 images and verifies PNG structure,
