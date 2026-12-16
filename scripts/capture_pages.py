@@ -843,12 +843,39 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                 assert page.locator(figure + " > div > span > span:last-child").all_text_contents() == [
                     item["label"] for item in data["items"]]
                 assert not page.locator(figure + " > details").evaluate("e => e.open")
-                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-                scroller = page.locator(figure + " > [data-grid-scroll]")
+                scroller_selector = figure + " > [data-grid-scroll]"
+                scroller = page.locator(scroller_selector)
                 canvas = scroller.locator("svg")
                 scroller.scroll_into_view_if_needed()
-                dimensions = scroller.evaluate("e => ({client: e.clientWidth, content: e.scrollWidth})")
+                access = platform_adapter.horizontal_scroll_checkpoint(
+                    scroller, require_scroll=variant == "long" and width == 320)
+                case["scroll_access"] = access
+                dimensions = {"client": access["width"], "content": access["extent"]}
                 case["scroll_dimensions"] = dimensions
+                record()
+                assert access["ok"], (variant, theme, width, access)
+                if variant == "long" and width == 320:
+                    # Real CSS mutation, canonical rollback: a wide but hidden
+                    # scrollport must not pass solely on measured dimensions.
+                    from btklib.layout_permutation import apply_variant, restore_variant
+                    undo = apply_variant(page, {
+                        "css_styles": {scroller_selector: {"overflowX": "hidden"}}
+                    }, [])
+                    try:
+                        hidden = platform_adapter.horizontal_scroll_checkpoint(
+                            scroller, require_scroll=True)
+                        case["faults"]["hidden_scroll"] = hidden
+                        record()
+                        assert not hidden["ok"] and "not_local_scroller" in hidden["failed"], hidden
+                    finally:
+                        restore_variant(page, undo)
+                    restored = platform_adapter.horizontal_scroll_checkpoint(
+                        scroller, require_scroll=True)
+                    case["faults"]["restored_scroll"] = restored
+                    record()
+                    assert restored["ok"] and restored["restored"], restored
+                    assert (restored["width"], restored["extent"], restored["offset"], restored["overflow"]) == (
+                        access["width"], access["extent"], access["offset"], access["overflow"]), restored
                 case["labels"] = measurements()
                 case["header_css_px"] = page.locator(cell(0, 0)).evaluate(
                     "e => e.getBoundingClientRect().top - e.ownerSVGElement.getBoundingClientRect().top")
