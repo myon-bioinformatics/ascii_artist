@@ -133,3 +133,13 @@ frames:
       note: 結果を確認
       reply: 保存済み
 ~~~
+
+## Composing observations
+
+[observation_frames](../scripts/observation_panels.py) accepts a title and two
+to eight ordered triples of panel label, heading and text lines. The caller
+selects samples, formats units and supplies the order. The helper packages
+a checklist or terminal per panel, including optional display durations in
+milliseconds. It returns a single `frames` record for TOON or
+`make_figure("frames", **record["frames"])`. Use `observation_body` for a single
+card. Neither helper imports the renderer or advances a simulation.

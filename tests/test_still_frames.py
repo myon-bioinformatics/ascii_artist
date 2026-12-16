@@ -24,6 +24,21 @@ def frames(**data):
 
 
 class FramesTests(unittest.TestCase):
+    def test_observation_panels(self):
+        from scripts.observation_panels import observation_frames
+
+        rows = [("A", "Alpha", ["first"]), ("B", "Beta", ["second"])]
+        for kind in ("terminal", "checklist"):
+            record = observation_frames("Steps", rows, body=kind, guide=True, durations_ms=[1, 2**53-2])
+            spec = aa.make_figure("frames", **record["frames"])
+            for output in (aa.figure_html(spec), aa.figure_text(spec)):
+                self.assertLess(output.index("first"), output.index("second"))
+        for bad in (True, 0, -1, 2**53-1, 2**53, 1.5):
+            with self.assertRaises(ValueError):
+                observation_frames("Steps", rows, durations_ms=[1, bad])
+        with self.assertRaises(ValueError):
+            observation_frames("Steps", rows, guide=True, tabs=True)
+
     def test_fixture_renders_numbered_static_panels(self):
         spec = fixture_spec()
         fragment = aa.figure_html(spec)
