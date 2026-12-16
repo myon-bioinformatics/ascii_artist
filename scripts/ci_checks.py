@@ -104,7 +104,7 @@ def cmd_build_pages() -> int:
         _cli_args.Command([
             "python3",
             "-S",
-            ".cacherecycle/cacherecycle.py",
+            ".cacherecycle/cccc.py",
             "sync",
             "icon.png=ascii_artist.icon",
             "favicon.png=ascii_artist.favicon",
