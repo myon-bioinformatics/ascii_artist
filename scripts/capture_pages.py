@@ -444,6 +444,22 @@ def axis_document(spec: dict, theme: str) -> str:
         title=spec["title"], theme=theme, css=pysaiyanweboo.core_css(theme=theme))
 
 
+def _axis_labels(spec):
+    """Declared labels, in SVG order, for the explicit-tick capture fixtures."""
+    labels = [*spec["tick_labels"], *(r["label"] for r in spec["regions"] if r.get("label"))]
+    for row in spec["rows"]:
+        labels.append(row["label"])
+        labels.extend(m["label"] for m in row.get("markers", ()) if m.get("label"))
+    return labels
+
+
+def _assert_svg_labels(paint, expected):
+    """BTK measures readability. The fixture determines coverage independently of the DOM."""
+    assert expected and paint["count"] == len(expected), (expected, paint)
+    assert [item["label"] for item in paint["items"]] == expected, (expected, paint)
+    assert paint["status"] == "pass", paint
+
+
 def capture_axes(page, results: Path, platform_adapter) -> None:
     """Use the pinned BTK geometry checker; only axis-specific contracts live here."""
     from unittest.mock import Mock
@@ -518,9 +534,7 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
         assert [entry["selector"] for entry in access["targets"]] == [
             selector for selector in selectors if selector.startswith(svg + " > ")], (case, observation)
         assert access["ok"] and access["restored"] and access["page_restored"], (case, observation)
-        paint = observation["paint"]
-        assert paint["status"] == "pass" and paint["count"] == len(expected), (case, observation)
-        assert [item["label"] for item in paint["items"]] == expected, (case, observation)
+        _assert_svg_labels(observation["paint"], expected)
         assert not observation["outside_container"], (case, observation)
         assert observation["tick_order_ok"], (case, observation)
 
@@ -537,14 +551,9 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                     page.evaluate("() => document.fonts.ready")
 
                 reset()
-                expected = (spec["tick_labels"] + [r["label"] for r in spec["regions"]]
-                            + [r["label"] for r in spec["rows"]]
-                            + [marker["label"] for row in spec["rows"]
-                               for marker in row.get("markers", []) if marker.get("label")])
+                expected = _axis_labels(spec)
                 expect(page.locator(figure)).to_have_count(1)
                 expect(page.locator(svg)).to_have_count(1)
-                expect(page.locator(svg + " > text")).to_have_count(len(expected))
-                assert page.locator(svg + " > text").all_text_contents() == expected
                 assert page.locator(figure + " > figcaption").text_content() == spec["title"]
                 expect(page.locator(svg + " > rect")).to_have_count(2)
                 expect(page.locator(svg + " > path")).to_have_count(1)
@@ -566,8 +575,11 @@ def capture_axes(page, results: Path, platform_adapter) -> None:
                 item = normal["paint"]["items"][0]
                 strict = evaluate_svg_text(item, minimum_css_px=item["font_css_px"] + 1,
                                            minimum_contrast=4.5)
-                assert strict["status"] == "fail" and measured.call_count == 1
+                assert strict["status"] == "fail" and "font_css_px" in strict["failed"]
+                assert measured.call_count == 1
                 assert json.dumps(normal, sort_keys=True) == receipt
+                evidence[-1]["strict_font_policy"] = {
+                    "minimum_css_px": item["font_css_px"] + 1, "failed": strict["failed"]}
                 # Confirm the recorded region geometry follows the numeric axis
                 # in both directions, independently of DOM ordering.
                 tick_x = [page.locator(text(i)).evaluate("e => +e.getAttribute('x')") for i in (1, 4)]
@@ -776,10 +788,10 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
             minimum_css_px=minimum_css_px, minimum_contrast=minimum_contrast)
 
     def require_columns(observation):
-        if observation["count"] != len(columns):
-            # Retain the provider witness even when labels disappear, so an
-            # empty selection cannot become a vacuous readability success.
-            case["unexpected_label_count"] = observation
+        if (observation["count"] != len(columns)
+                or [item["label"] for item in observation["items"]] != columns):
+            # Keep the witness for missing, reordered or substituted columns.
+            case["unexpected_labels"] = observation
             record()
             raise AssertionError(observation)
         return observation["items"]
@@ -825,7 +837,6 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                 assert page.locator(".ui-stat-value").all_text_contents() == list(counts)
                 expect(page.locator(cell_selector)).to_have_count(total_cells)
                 assert page.locator(label_selector).all_text_contents() == labels
-                assert page.locator(column_selector).all_text_contents() == columns
                 assert page.locator(cell_selector).evaluate_all(
                     "els => els.map(e => [+e.dataset.gridRow,+e.dataset.gridColumn,+e.dataset.gridValue])"
                 ) == [[y, x, v] for y, row in enumerate(rows) for x, v in enumerate(row)]
@@ -945,7 +956,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                             require_columns(missing)
                         except AssertionError as error:
                             assert error.args == (missing,), error
-                            assert case.pop("unexpected_label_count") == missing
+                            assert case.pop("unexpected_labels") == missing
                         else:
                             raise AssertionError("missing column identity was accepted")
                     finally:
@@ -961,7 +972,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     tiny = first_measurement()
                     case["faults"]["tiny"] = tiny
                     record()
-                    assert not readable(tiny), tiny
+                    assert tiny["status"] == "fail" and tiny["font_css_px"] < minimum_css_px, tiny
                     first.evaluate("e => e.style.removeProperty('font-size')")
 
                     first_line = f"{col(0)} > tspan:nth-of-type(1)"
@@ -971,7 +982,8 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     tiny_line = first_measurement()
                     case["faults"]["tiny_line"] = tiny_line
                     record()
-                    assert not readable(tiny_line), tiny_line
+                    assert tiny_line["status"] == "fail" and "font_css_px" in tiny_line["lines"][1]["failed"], tiny_line
+                    assert tiny_line["lines"][0]["status"] == "pass", tiny_line
                     line.evaluate("e => e.style.removeProperty('font-size')")
 
                     # Positive boxes and a large font do not prove that SVG
@@ -990,9 +1002,8 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                         record()
                         failed_paint = observation["lines"][1] if target is line else observation
                         assert failed_paint["font_css_px"] >= minimum_css_px, observation
-                        assert (failed_paint["contrast_ratio"] is None
-                                or failed_paint["contrast_ratio"] < minimum_contrast), observation
-                        assert not readable(observation), observation
+                        assert failed_paint["contrast_ratio"] < minimum_contrast, observation
+                        assert observation["status"] == "fail", observation
                         target.evaluate("(e, before) => before === null ? e.removeAttribute('style') : e.setAttribute('style',before)", before)
 
                     for name, target, prop, value in (
@@ -1006,7 +1017,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                             page, [col(0)], targets=[], duration_ms=250)
                         case["faults"][name] = {"label": observation, "check": check}
                         record()
-                        assert not readable(observation), observation
+                        assert observation["status"] == "fail" and not observation["visible"], observation
                         assert (check["complete"] and not check["ok"]
                                 and f"invisible:{col(0)}" in check["failed"]), check
                         target.evaluate("(e, before) => before === null ? e.removeAttribute('style') : e.setAttribute('style',before)", before)
@@ -1145,7 +1156,6 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     case["restored_labels"] = measurements()
                     record()
                     assert all(map(readable, case["restored_labels"])), case
-                    assert page.locator(column_selector).all_text_contents() == columns
                     assert page.locator(cell_selector).evaluate_all(
                         "els => els.map(e => [+e.dataset.gridRow,+e.dataset.gridColumn,+e.dataset.gridValue])"
                     ) == [[y, x, v] for y, row in enumerate(rows) for x, v in enumerate(row)]
@@ -1897,6 +1907,11 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
     from playwright.sync_api import expect
 
     evidence = []
+
+    def record():
+        (results / "composition-layout.json").write_text(
+            json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
     sample = composition_sample()
     specs = sample["figures"]
     mutations = sample["mutations"]
@@ -1935,8 +1950,8 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
                 svg = f"#{key} svg"
                 scroller = page.locator(f"#{key} [data-axis-scroll]")
                 scroller.scroll_into_view_if_needed()
-                selectors = [f"{svg} > text:nth-of-type({index + 1})"
-                             for index in range(page.locator(svg + " > text").count())]
+                expected = _axis_labels(specs[key]["data"])
+                selectors = [f"{svg} > text:nth-of-type({index + 1})" for index in range(len(expected))]
                 check = platform_adapter.layout_checkpoint(page, selectors, targets=[], duration_ms=250)
                 canvas = page.locator(svg).bounding_box()
                 paint = observe_svg_text(page.locator(svg + " > text"), background_selector=".ui-card",
@@ -1945,9 +1960,8 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
                     scroller, selectors=selectors, page_vertical=True)
                 evidence.append({"theme": theme, "width": width, "figure": key,
                                  "measurement": "browser-geometry-and-paint", "input": source,
-                                 "paint": paint, "scroll_access": access, **check})
-                (results / "composition-layout.json").write_text(
-                    json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                                 "paint": paint, "scroll_access": access, "svg_box": canvas, **check})
+                record()
                 # Stationary layout and page-moving reachability are distinct evidence.
                 # The canonical evaluator checks both endpoints and transient witnesses.
                 within = {"svg": canvas}
@@ -1957,7 +1971,7 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
                                                     for reason in verdict["failed"]), verdict
                 assert selectors and all([box["selector"] for box in check[endpoint]] == selectors
                                          for endpoint in ("boxes", "final_boxes")), check
-                assert paint["status"] == "pass", (theme, width, key, paint)
+                _assert_svg_labels(paint, expected)
                 assert [entry["selector"] for entry in access["targets"]] == selectors, access
                 assert access["ok"] and access["restored"] and access["page_restored"], access
                 # Never waive stationary failures using page-vertical evidence.
@@ -1969,8 +1983,7 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
                             check, within=within, local_scroll=access, allow_overlap=policy)
                 assert json.dumps([check, access], sort_keys=True) == snapshot
                 evidence[-1]["page_vertical_rejected_policies"] = [False, True]
-                (results / "composition-layout.json").write_text(
-                    json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                record()
             relations = page.locator("#relations .ascii-artist-set-relation")
             expect(relations).to_have_count(len(specs["relations"]["data"]["figures"]))
             outer = page.locator("#relations").bounding_box()
@@ -1978,17 +1991,20 @@ def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
                 data = child["data"]
                 expect(item).to_have_attribute("data-set-relation", data["relation"])
                 expect(item.locator("ellipse")).to_have_count(2)
-                expect(item.locator("svg text")).to_have_text(["A", "B"])
                 expect(item).to_contain_text(data["a"])
                 expect(item).to_contain_text(data["b"])
                 canvas = item.locator("svg").bounding_box()
-                assert outer and canvas and platform_adapter.contains_box(outer, canvas)
-                assert all(platform_adapter.contains_box(canvas, mark.bounding_box())
-                           for mark in item.locator("svg text").all())
                 paint = observe_svg_text(item.locator("svg text"),
                                          background_selector=".ui-card",
                                          minimum_css_px=12, minimum_contrast=4.5)
-                assert paint["status"] == "pass", (theme, width, data["relation"], paint)
+                evidence.append({"theme": theme, "width": width, "figure": "relations",
+                                 "relation": data["relation"], "input": source,
+                                 "measurement": "browser-geometry-and-paint",
+                                 "section_box": outer, "svg_box": canvas, "paint": paint})
+                record()
+                _assert_svg_labels(paint, ["A", "B"])
+                assert platform_adapter.contains_box(outer, canvas)
+                assert all(platform_adapter.contains_box(canvas, mark["box"]) for mark in paint["items"])
             page.screenshot(path=results / f"composition-{theme}-{width}.png",
                             full_page=True, animations="disabled")
     page.set_viewport_size({"width": 1280, "height": 900})

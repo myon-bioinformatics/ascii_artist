@@ -148,7 +148,8 @@ def cmd_summarize_pages_evidence() -> int:
     text = (
         f"### ASCII and diagnostics screenshot evidence: {job_status}\n"
         "Chromium: ASCII and diagnostics plus light/dark card flows, LTR/RTL axes the minimal composition and long-label status grids at 320/1280px, twenty-two captures across the figures, axis and status-grid lanes (this job validates its own lane), shared PNG/hash/canonical/run validation.\n"
-        "Measured browser geometry and intentional fault witnesses: axis-layout.json and composition-layout.json. "
+        "SVG measurements and fault evidence are in axis-layout.json, composition-layout.json "
+        "and status-grid-layout.json in their respective lanes. "
         "Fixture states, PASS labels and counts are illustrative, not live CI results.\n"
         "Firefox/WebKit and real mobile devices unmeasured; Chromium narrow viewport covered; no pixel regression baseline.\n"
         f"Failed/partial receipts do not count as success. Evidence (14 days): {artifact_url}\n"
