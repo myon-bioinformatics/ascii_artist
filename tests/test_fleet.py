@@ -131,7 +131,17 @@ def test_supported_runtime_versions_keep_existing_os_coverage():
     for job in ("runtime", "portability", "test"):
         assert "python -S -m unittest discover -s tests -p test_ascii_artist.py -v" in fleet.workflow_job(ROOT, job)
     portability = fleet.workflow_job(ROOT, "portability")
-    assert "os: [windows-latest, macos-latest]" in portability
+    selector = "github.event_name == 'schedule' && github.event.schedule == '25 19 * * *'"
+    matrix_line = next(line for line in portability.splitlines() if "os: ${{" in line)
+    assert selector in matrix_line
+    scheduled_os, push_os = map(json.loads, re.findall(r"'(\[.*?\])'", matrix_line))
+    assert scheduled_os == ["windows-latest", "macos-latest"]
+    assert push_os == ["windows-latest"]
+    extra_line = next(line for line in block.splitlines() if "extra-runners:" in line)
+    assert selector in extra_line
+    daily_extra, push_extra = map(json.loads, re.findall(r"'(\[.*?\])'", extra_line))
+    assert daily_extra == [{"os": os_name, "python": "3.15"} for os_name in scheduled_os]
+    assert push_extra == daily_extra[:1]
     assert 'python-version: "3.12"' in portability
     assert portability.index("python -S -m unittest") < portability.index("scripts/ci_checks.py sync-env")
 
@@ -163,7 +173,8 @@ def test_compatibility_matrix_and_required_report_identities_are_preserved():
     candidate = ["junit-follow-main-{0}/follow-main-junit.xml"]
     assert scopes == [
         candidate, [], EXPECTED_REPORTS + portability + candidate,
-        EXPECTED_REPORTS, portability, EXPECTED_REPORTS + portability,
+        EXPECTED_REPORTS, portability[:1], EXPECTED_REPORTS + portability,
+        EXPECTED_REPORTS + portability[:1],
     ]
     # A scheduled candidate report has its own attempt-specific identity.
     assert "needs.follow-main.outputs.tested-commit-sha != ''" in line
