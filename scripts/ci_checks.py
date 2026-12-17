@@ -76,13 +76,6 @@ def cmd_verify_stdlib_import() -> int:
     return 0
 
 
-def cmd_run_pytest(*, junitxml: Path) -> int:
-    xml_path = (ROOT / junitxml) if not junitxml.is_absolute() else junitxml
-    xml_path.parent.mkdir(parents=True, exist_ok=True)
-    _cli_args.run_command(_cli_args.Command([sys.executable, "-m", "pytest", "-q", f"--junitxml={junitxml}"]), cwd=ROOT, capture=False, check=True)
-    return 0
-
-
 def cmd_follow_main_check() -> int:
     cmd_fetch_junit_providers(dest=Path("build/shared"))
     runner_temp = Path(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir())
@@ -171,8 +164,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers.add_parser("verify-stdlib-import", help="Verify ascii_artist imports cleanly under -S.")
 
-    p_pt = subparsers.add_parser("run-pytest", help="Create report dir and execute pytest JUnit suite.")
-    p_pt.add_argument("--junitxml", type=Path, required=True)
 
     subparsers.add_parser("follow-main-check", help="Stage pinned JUnit providers and run pytest for follow-main verification.")
     subparsers.add_parser("build-pages", help="Sync brand icons, diagnostics, guide page, and demos into _site.")
@@ -188,8 +179,6 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_fetch_junit_providers(dest=args.dest)
     if args.command == "verify-stdlib-import":
         return cmd_verify_stdlib_import()
-    if args.command == "run-pytest":
-        return cmd_run_pytest(junitxml=args.junitxml)
     if args.command == "follow-main-check":
         return cmd_follow_main_check()
     if args.command == "build-pages":
