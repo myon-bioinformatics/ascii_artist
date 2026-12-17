@@ -212,7 +212,7 @@ jobs:
       commit-sha: ${{ github.event_name == 'schedule' && (needs.follow-main.outputs.result-commit-sha || needs.follow-main.outputs.tested-commit-sha) || (github.event_name != 'schedule' && (github.event.pull_request.head.sha || github.sha)) || '' }}
       log-only: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' && needs.follow-main.outputs.tested-commit-sha == '' }}
       # The candidate report belongs to this attempt; downstream reports share its final checkout on success.
-      expected-reports: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' && (needs.follow-main.outputs.tested-commit-sha != '' && format('["junit-follow-main-{0}/follow-main-junit.xml"]', github.run_attempt) || '[]') || github.event_name == 'schedule' && (needs.follow-main.outputs.tested-commit-sha != '' || needs.follow-main.outputs.result-commit-sha != github.sha) && format('["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-latest/portability-macos-latest.xml","junit-follow-main-{0}/follow-main-junit.xml"]', github.run_attempt) || github.event_name == 'pull_request' && '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml"]' || (github.event_name != 'schedule' && needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false') && '["junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-latest/portability-macos-latest.xml"]' || '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-latest/portability-macos-latest.xml"]' }}
+      expected-reports: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' && (needs.follow-main.outputs.tested-commit-sha != '' && format('["junit-follow-main-{0}/follow-main-junit.xml"]', github.run_attempt) || '[]') || github.event_name == 'schedule' && (needs.follow-main.outputs.tested-commit-sha != '' || needs.follow-main.outputs.result-commit-sha != github.sha) && format('["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-latest/portability-macos-latest.xml","junit-follow-main-{0}/follow-main-junit.xml"]', github.run_attempt) || github.event_name == 'pull_request' && '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml"]' || (github.event_name != 'schedule' && needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false') && '["junit-portability-windows-latest/portability-windows-latest.xml"]' || github.event_name == 'schedule' && '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-latest/portability-macos-latest.xml"]' || '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml"]' }}
       artifact-pattern: "junit-*"
       output-artifact: "failure-identity"
 
@@ -293,7 +293,7 @@ jobs:
     with:
       # Main product CI already exercises 3.12/3.15 without site-packages.
       python-versions: ${{ (github.event_name == 'schedule' || needs.changes.outputs.product_changed == 'true') && '["3.12"]' || '["3.12","3.15"]' }}
-      extra-runners: '[{"os":"windows-latest","python":"3.15"},{"os":"macos-latest","python":"3.15"}]'
+      extra-runners: ${{ github.event_name == 'schedule' && github.event.schedule == '25 19 * * *' && '[{"os":"windows-latest","python":"3.15"},{"os":"macos-latest","python":"3.15"}]' || '[{"os":"windows-latest","python":"3.15"}]' }}
       checkout-ref: ${{ github.event_name == 'schedule' && needs.follow-main.outputs.result-commit-sha || '' }}
       checkout-tree: ${{ github.event_name == 'schedule' && needs.follow-main.outputs.result-tree-sha || '' }}
       commands: python -S -m unittest discover -s tests -p test_ascii_artist.py -v
@@ -309,7 +309,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        # macOS uses the existing daily synchronized full run.
+        os: ${{ fromJSON(github.event_name == 'schedule' && github.event.schedule == '25 19 * * *' && '["windows-latest","macos-latest"]' || '["windows-latest"]') }}
     defaults:
       run:
         shell: bash
