@@ -1,0 +1,89 @@
+"""Etch A Sketch text snapshot: schematic projection of FFSS samples only."""
+
+import unittest
+
+from etch_sketch_snapshot import (
+    SCHEMA,
+    etch_sketch_snapshot_record,
+    etch_sketch_text_snapshot,
+)
+
+
+def sample(x, y, vis=1.0):
+    return {"step": 0.0, "x": x, "y": y, "trace_visibility": vis, "erase_amount": 0.0}
+
+
+class SnapshotTests(unittest.TestCase):
+    def test_empty_samples_blank_grid_centre_stylus(self):
+        text = etch_sketch_text_snapshot([], cols=10, rows=5)
+        lines = text.splitlines()
+        self.assertEqual(len(lines), 7)
+        self.assertEqual(lines[0], "+" + "-" * 10 + "+")
+        self.assertEqual(lines[-1], lines[0])
+        self.assertEqual(text.count("O"), 1)
+        self.assertIn("O", lines[3])  # centre row of 5
+
+    def test_sparse_samples_interpolate_into_a_line(self):
+        text = etch_sketch_text_snapshot(
+            [sample(0.0, 150.0), sample(400.0, 150.0)], cols=20, rows=5
+        )
+        middle = text.splitlines()[3]
+        # Every interior cell of the middle row carries trace or the stylus.
+        self.assertNotIn(" ", middle[1:-1])
+        self.assertTrue(middle.endswith("O|"))  # stylus at last sample
+
+    def test_visibility_selects_glyph_darkness(self):
+        fresh = etch_sketch_text_snapshot(
+            [sample(40.0, 150.0, 1.0), sample(360.0, 150.0, 1.0)], cols=10, rows=5
+        )
+        erased = etch_sketch_text_snapshot(
+            [sample(40.0, 30.0, 0.1), sample(360.0, 270.0, 0.1)],
+            cols=10,
+            rows=5,
+            final_x=200.0,
+            final_y=150.0,
+        )
+        self.assertIn("@", fresh)
+        self.assertNotIn("@", erased)
+        self.assertIn(".", erased)
+
+    def test_out_of_range_coordinates_clamp_to_border(self):
+        text = etch_sketch_text_snapshot(
+            [sample(-50.0, -50.0), sample(999.0, 999.0)], cols=10, rows=5
+        )
+        self.assertIn("@", text.splitlines()[1])
+        self.assertTrue(text.splitlines()[-2].endswith("O|"))
+
+    def test_record_consumes_ffss_result_shape_deterministically(self):
+        result = {
+            "width": 400.0,
+            "height": 300.0,
+            "final_x": 300.0,
+            "final_y": 75.0,
+            "final_trace_visibility": 0.65,
+            "samples": [sample(200.0, 150.0), sample(300.0, 75.0, 0.65)],
+        }
+        record = etch_sketch_snapshot_record(result, cols=16, rows=6)
+        self.assertEqual(record["schema"], SCHEMA)
+        self.assertEqual(record["sample_count"], 2)
+        self.assertEqual(record["final_trace_visibility"], 0.65)
+        self.assertEqual(record, etch_sketch_snapshot_record(result, cols=16, rows=6))
+
+    def test_validation_rejects_bad_inputs(self):
+        for bad_samples in (
+            [sample(0.0, 0.0, 1.5)],
+            [sample(float("nan"), 0.0)],
+            [{"x": True, "y": 0.0}],
+            ["not-a-dict"],
+        ):
+            with self.assertRaises(ValueError):
+                etch_sketch_text_snapshot(bad_samples)
+        for kwargs in ({"cols": 3}, {"cols": 201}, {"rows": 2}, {"width": 0.0}):
+            with self.assertRaises(ValueError):
+                etch_sketch_text_snapshot([], **kwargs)
+        with self.assertRaises(ValueError):
+            etch_sketch_snapshot_record({"final_trace_visibility": 2.0})
+
+
+if __name__ == "__main__":
+    unittest.main()
