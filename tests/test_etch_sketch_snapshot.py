@@ -69,6 +69,46 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(record["final_trace_visibility"], 0.65)
         self.assertEqual(record, etch_sketch_snapshot_record(result, cols=16, rows=6))
 
+    def test_one_recorded_move_starts_at_the_reported_origin(self):
+        record = etch_sketch_snapshot_record({
+            "width": 100, "height": 100,
+            "initial_sample": sample(50, 50, 0),
+            "samples": [sample(70, 50)],
+        }, cols=10, rows=10)
+        self.assertIn("@@O", record["text"].splitlines()[6])
+        self.assertEqual(record["sample_count"], 1)
+        self.assertFalse(record["samples_truncated"])
+
+    def test_shake_fades_old_stroke_but_not_later_stroke(self):
+        result = {
+            "width": 100, "height": 100,
+            "initial_sample": sample(50, 50, 0),
+            "samples": [sample(70, 50), {**sample(70, 50, 0.88), "erase_amount": 0.12},
+                        sample(70, 80)],
+        }
+        rows = etch_sketch_snapshot_record(result, cols=10, rows=10)["text"].splitlines()
+        self.assertEqual(rows[6][6:9], "##@")
+        self.assertEqual(rows[8][8], "@")
+        self.assertEqual(rows[9][8], "O")
+
+    def test_truncated_snapshot_uses_only_recorded_prefix(self):
+        result = {
+            "width": 100, "height": 100, "final_x": 90, "final_y": 90,
+            "initial_sample": sample(50, 50, 0), "samples": [sample(70, 50)],
+            "samples_truncated": True,
+        }
+        record = etch_sketch_snapshot_record(result, cols=10, rows=10)
+        self.assertTrue(record["samples_truncated"])
+        rows = record["text"].splitlines()
+        self.assertEqual(rows[6][6:9], "@@O")
+        self.assertEqual(rows[10][10], " ")
+
+    def test_invalid_replay_fields_are_rejected(self):
+        for result in ({"initial_sample": None}, {"samples_truncated": "true"},
+                       {"samples": [{**sample(70, 50), "erase_amount": 1.1}]}):
+            with self.subTest(result=result), self.assertRaises(ValueError):
+                etch_sketch_snapshot_record(result)
+
     def test_validation_rejects_bad_inputs(self):
         for bad_samples in (
             [sample(0.0, 0.0, 1.5)],
