@@ -99,3 +99,25 @@ def test_cli_css(tmp_path, capsys):
     assert rc == 2 and out == "" and "--css applies to --format html only" in err
     rc, out, err = run("--css", "inline")
     assert rc == 2 and "invalid choice" in err
+
+
+def test_figure_css_once_keeps_each_shared_block_once_on_a_page():
+    """#264: a page of figures drawn with their embedded <style> (as a Markdown host's fences do) keeps each shared
+    block once: the first copy stays, later copies and the <style> they leave empty go, the markup is unchanged."""
+    terminal, diagram = FIGURES["template:terminal"], FIGURES["fixture:batch-comparison.json"]
+    host = "<style>main{margin:0}</style><style></style>"
+    page = host + "<main>" + "".join(aa.figure_html(spec) for spec in [terminal, diagram] * 10) + "</main>"
+    assert (page.count(".aa-term{"), page.count("@container ascii-card-rows")) == (10, 10)
+    once = aa.figure_css_once(page)
+    assert (once.count(".aa-term{"), once.count("@container ascii-card-rows")) == (1, 1)
+    assert once.startswith(host) and STYLE.sub("", once) == STYLE.sub("", page)
+    css = "".join(STYLE.findall(once))
+    blocks = {block for kind in aa._FIGURE_CSS.values() for block in kind if block in page}
+    assert blocks and all(css.count(block) == 1 for block in blocks)
+    assert aa.figure_css_once(once) == once
+    assert len(page) - len(once) >= 9 * (len(aa._TERM_CSS) + len(aa._CARD_DIAGRAM_LINE_CSS))
+    for spec in FIGURES.values():   # one figure: its own rules stay, each shared block at most once
+        drawn = aa.figure_html(spec)
+        alone = aa.figure_css_once(drawn)
+        assert STYLE.sub("", alone) == STYLE.sub("", drawn)
+        assert all(block in "".join(STYLE.findall(alone)) for block in STYLE.findall(drawn) if block in blocks)
