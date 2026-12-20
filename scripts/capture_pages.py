@@ -1125,7 +1125,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                         ("occlusions", "shifts"), ("occlusions", "unmatched"),
                         ("shifts", "unmatched"), ("occlusions", "shifts", "unmatched"),
                     ):
-                        for omit_duration, results in ((False, combined), (True, without_duration)):
+                        for omit_duration, mutation_results in ((False, combined), (True, without_duration)):
                             omitted = (*removed, "duration_ms") if omit_duration else removed
                             altered = {k: v for k, v in line_overlap.items() if k not in omitted}
                             altered["events"] = [
@@ -1138,7 +1138,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                                 ):
                                     platform_adapter.evaluate_layout_checkpoint(
                                         altered, allow_overlap=policy)
-                                results.append({"fields": removed, "allow_overlap": policy})
+                                mutation_results.append({"fields": removed, "allow_overlap": policy})
                     assert len(combined) == len(without_duration) == 21
                     case["faults"]["combined_auxiliary_removal"] = combined
                     case["faults"]["combined_auxiliary_removal_without_duration"] = without_duration
