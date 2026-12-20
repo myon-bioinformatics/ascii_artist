@@ -1117,26 +1117,31 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     case["faults"]["auxiliary_mutations"] = auxiliary_mutations
                     # Both views must retain every required projection. Cover all
                     # nonempty subsets, including the two-field combinations.
+                    assert "duration_ms" in line_overlap, line_overlap
                     combined = []
+                    without_duration = []
                     for removed in (
                         ("occlusions",), ("shifts",), ("unmatched",),
                         ("occlusions", "shifts"), ("occlusions", "unmatched"),
                         ("shifts", "unmatched"), ("occlusions", "shifts", "unmatched"),
                     ):
-                        altered = {k: v for k, v in line_overlap.items() if k not in removed}
-                        altered["events"] = [
-                            {k: v for k, v in e.items() if k not in removed}
-                            for e in line_overlap["events"]
-                        ]
-                        for policy in (False, True, pair_policy):
-                            with TestCase().assertRaisesRegex(
-                                ValueError, f"inconsistent layout checkpoint {removed[0]} evidence"
-                            ):
-                                platform_adapter.evaluate_layout_checkpoint(
-                                    altered, allow_overlap=policy)
-                            combined.append({"fields": removed, "allow_overlap": policy})
-                    assert len(combined) == 21
+                        for omit_duration, results in ((False, combined), (True, without_duration)):
+                            omitted = (*removed, "duration_ms") if omit_duration else removed
+                            altered = {k: v for k, v in line_overlap.items() if k not in omitted}
+                            altered["events"] = [
+                                {k: v for k, v in e.items() if k not in removed}
+                                for e in line_overlap["events"]
+                            ]
+                            for policy in (False, True, pair_policy):
+                                with TestCase().assertRaisesRegex(
+                                    ValueError, f"inconsistent layout checkpoint {removed[0]} evidence"
+                                ):
+                                    platform_adapter.evaluate_layout_checkpoint(
+                                        altered, allow_overlap=policy)
+                                results.append({"fields": removed, "allow_overlap": policy})
+                    assert len(combined) == len(without_duration) == 21
                     case["faults"]["combined_auxiliary_removal"] = combined
+                    case["faults"]["combined_auxiliary_removal_without_duration"] = without_duration
                     assert json.dumps(line_overlap, sort_keys=True) == snapshot
                     record()
                     # Relaxing a policy must not accept corrupted geometry. Reuse the same
