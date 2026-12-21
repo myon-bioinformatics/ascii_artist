@@ -1142,6 +1142,25 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                     assert len(combined) == len(without_duration) == 21
                     case["faults"]["combined_auxiliary_removal"] = combined
                     case["faults"]["combined_auxiliary_removal_without_duration"] = without_duration
+                    # Reuse the measured window; geometry permission cannot waive
+                    # the producer's sampling-time contract.
+                    timing_mutations = []
+                    for field in ("duration_ms", "elapsed_ms", "sampled_ms",
+                                  "first_frame_ms", "max_frame_gap_ms", "zero_sampled_ms"):
+                        if field == "zero_sampled_ms":
+                            altered = {**line_overlap, "sampled_ms": 0}
+                        else:
+                            assert field in line_overlap, line_overlap
+                            altered = {k: v for k, v in line_overlap.items() if k != field}
+                        for policy in (False, True, pair_policy):
+                            with TestCase().assertRaisesRegex(
+                                ValueError, "inconsistent layout checkpoint sampling window"
+                            ):
+                                platform_adapter.evaluate_layout_checkpoint(
+                                    altered, allow_overlap=policy)
+                            timing_mutations.append({"mutation": field, "allow_overlap": policy})
+                    assert len(timing_mutations) == 18
+                    case["faults"]["sampling_window_mutations"] = timing_mutations
                     assert json.dumps(line_overlap, sort_keys=True) == snapshot
                     record()
                     # Relaxing a policy must not accept corrupted geometry. Reuse the same
