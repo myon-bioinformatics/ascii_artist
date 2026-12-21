@@ -2110,8 +2110,16 @@ def capture(site: Path, results: Path, expected_sha: str, lane: str | None = Non
                     expect(output).to_have_text(expected_output, use_inner_text=False)
                     assert output.text_content() == expected_output, "ASCII spacing/escaping changed"
                     assert output.evaluate("el => getComputedStyle(el).whiteSpace") in {"pre", "pre-wrap", "break-spaces"}
-                    colors = output.evaluate("el => ({color: getComputedStyle(el).color, background: getComputedStyle(el).backgroundColor})")
-                    assert colors == {"color": "rgb(22, 27, 34)", "background": "rgb(216, 222, 228)"}, colors
+                    # The output uses the active shared panel palette, not the old fixed light colors.
+                    colors = output.evaluate("""el => {
+                        const read = node => {
+                            const css = getComputedStyle(node);
+                            return {color: css.color, background: css.backgroundColor};
+                        };
+                        return {output: read(el), panel: read(el.closest('.ui-panel'))};
+                    }""")
+                    assert colors["panel"]["background"] != "rgba(0, 0, 0, 0)", colors
+                    assert colors["output"] == colors["panel"], colors
                     platform_adapter.assert_in_view(output, page)
                     page.screenshot(path=results / "ascii-output.png", animations="disabled")
                     page.goto(base + "/repository-diagnostics.html")
