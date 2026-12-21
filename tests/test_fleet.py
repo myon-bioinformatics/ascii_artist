@@ -132,11 +132,23 @@ def test_supported_runtime_versions_keep_existing_os_coverage():
         assert "python -S -m unittest discover -s tests -p test_ascii_artist.py -v" in fleet.workflow_job(ROOT, job)
     portability = fleet.workflow_job(ROOT, "portability")
     selector = "github.event_name == 'schedule' && github.event.schedule == '25 19 * * *'"
-    matrix_line = next(line for line in portability.splitlines() if "os: ${{" in line)
+    matrix_line = next(line for line in portability.splitlines() if "include: ${{" in line)
     assert selector in matrix_line
-    scheduled_os, push_os = map(json.loads, re.findall(r"'(\[.*?\])'", matrix_line))
-    assert scheduled_os == ["windows-latest", "macos-latest"]
-    assert push_os == ["windows-latest"]
+    daily_lanes, push_lanes = map(json.loads, re.findall(r"'(\[.*?\])'", matrix_line))
+    assert [(lane["os"], lane["suffix"]) for lane in push_lanes] == [
+        ("windows-latest", ""), ("windows-latest", "-contracts"),
+    ]
+    assert daily_lanes == push_lanes + [{"os": "macos-latest", "suffix": "", "pytest-args": ""}]
+    # Explicit selected modules and default discovery minus exactly those modules.
+    contracts = push_lanes[1]["pytest-args"].split()
+    assert contracts == ["tests/test_ascii_artist_cli.py", "tests/test_parse_figure_toon.py"]
+    assert all((ROOT / path).is_file() for path in contracts)
+    assert push_lanes[0]["pytest-args"].split() == [f"--ignore={path}" for path in contracts]
+    assert 'if: matrix.suffix == \'\'' in portability
+    assert 'name: junit-portability-${{ matrix.os }}${{ matrix.suffix }}' in portability
+    assert 'path: reports/portability-${{ matrix.os }}${{ matrix.suffix }}.xml' in portability
+    assert '--junitxml=reports/portability-${{ matrix.os }}${{ matrix.suffix }}.xml ${{ matrix.pytest-args }}' in portability
+    scheduled_os = ["windows-latest", "macos-latest"]
     extra_line = next(line for line in block.splitlines() if "extra-runners:" in line)
     assert selector in extra_line
     daily_extra, push_extra = map(json.loads, re.findall(r"'(\[.*?\])'", extra_line))
@@ -148,9 +160,12 @@ def test_supported_runtime_versions_keep_existing_os_coverage():
 
 @pytest.mark.parametrize("workflow,name", JOBS, ids=["/".join(key) for key in JOBS])
 def test_selected_python_is_ready_before_any_python_or_uv_command(workflow, name):
+    save_cache = "save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}"
+    if name == "portability":
+        save_cache = "save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.suffix == '' }}"
     fleet.workflow_job(ROOT, name, workflow, setup=SETUP_UV, inputs=(
         'version: "latest"', f'python-version: "{JOBS[workflow, name]}"', "activate-environment: true", "enable-cache: true",
-        "save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}",  # only main writes
+        save_cache,  # only main and one Windows lane write
         "prune-cache: true"))
 
 
@@ -168,13 +183,14 @@ def test_compatibility_matrix_and_required_report_identities_are_preserved():
     scopes = [json.loads(value) for value in re.findall(r"'(\[[^']*\])'", line)]
     portability = [
         "junit-portability-windows-latest/portability-windows-latest.xml",
+        "junit-portability-windows-latest-contracts/portability-windows-latest-contracts.xml",
         "junit-portability-macos-latest/portability-macos-latest.xml",
     ]
     candidate = ["junit-follow-main-{0}/follow-main-junit.xml"]
     assert scopes == [
         candidate, [], EXPECTED_REPORTS + portability + candidate,
-        EXPECTED_REPORTS, portability[:1], EXPECTED_REPORTS + portability,
-        EXPECTED_REPORTS + portability[:1],
+        EXPECTED_REPORTS, portability[:2], EXPECTED_REPORTS + portability,
+        EXPECTED_REPORTS + portability[:2],
     ]
     # A scheduled candidate report has its own attempt-specific identity.
     assert "needs.follow-main.outputs.tested-commit-sha != ''" in line
