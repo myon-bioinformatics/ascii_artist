@@ -14,6 +14,8 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 
 📘 [利用ガイド / Usage guide](https://myon-bioinformatics.github.io/ascii_artist/) (GitHub Pages)
 
+[Performance evidence](#dag-frontier-performance)
+
 ## Purpose
 
 `ascii_artist` is the standalone home for ASCII-art helpers originally embedded in Ironmate. The repository is intended to evolve independently while remaining easy to vendor into applications that want a pinned, inspectable copy.
@@ -661,3 +663,81 @@ controls) is the `ui-mock` kind; see [UI mocks](docs/ui-mocks.md).
 A grid of cards of different sizes, placed by column and row spans only (no
 `grid-template-areas` string), is the `bento` kind; see [bento grids](docs/bento-grids.md). Its `layout: hub` puts one figure
 in the centre with numbered cards around it.
+
+## DAG frontier performance
+
+The measurements below describe the historical deque/frontier implementation.
+The current renderer delegates cycle checking and ready frontiers to Python's
+stdlib TopologicalSorter, preserving input order within each layer. Generic
+DAG inventory belongs to ONTO (merged #95); no updated timing has been measured.
+
+DAG validation now uses a deque instead of repeatedly deleting the first element
+of a list. Layer construction visits only newly ready nodes instead of scanning
+all nodes once per layer. Each next frontier is sorted by original node position,
+so sibling order, duplicate-edge handling, validation errors and public output
+remain unchanged. No dependency or API changes.
+
+Validation is O(V+E); layer construction is O(V+E+sum(frontier sorting costs)).
+Previously a chain required O(V squared) membership/indegree checks in layering.
+No bit-width reduction, build acceleration or package-size improvement is claimed.
+
+```sh
+python -S -m unittest discover -s tests -p test_dag_frontier.py -v
+python -S scripts/benchmark_dag_frontier.py
+```
+
+The benchmark requires git and the pinned baseline commit retained in history.
+It executes both versions against identical graphs and verifies identical layers.
+One warmup plus seven alternating timed repetitions; CPython 3.12.14, Linux x86_64.
+Raw samples and the baseline SHA are in the TOON below.
+
+| Nodes | Shape | Baseline median | Frontier median |
+|---:|---|---:|---:|
+| 256 | chain | 1.681 ms | 0.258 ms |
+| 256 | no edges | 0.097 ms | 0.115 ms |
+| 2048 | chain | 147.007 ms | 3.456 ms |
+| 2048 | no edges | 1.567 ms | 1.372 ms |
+
+These are isolated layer-computation timings including validation, not full render
+or CI timings. Small wide graphs can be slightly slower. Tests compare layers
+with a separate set-based definition on fixed-seed random DAGs, shuffled node/edge
+orders, duplicate edges, chains, empty/wide graphs, and invalid references/cycles.
+
+~~~toon performance-evidence
+baseline_sha: 8e2eb10e4349aba92bfbd8a5f9b2e37a0d2e0546
+python: "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]"
+records[4]:
+  - nodes: 256
+    shape: chain
+    samples_ns:
+      baseline[7]: 1679290,1872831,1681353,1563185,1514311,1711399,1684367
+      current[7]: 257739,246781,249185,386092,350447,269156,246031
+    median_ns:
+      baseline: 1681353
+      current: 257739
+  - nodes: 256
+    shape: wide
+    samples_ns:
+      baseline[7]: 97417,98398,124678,98148,93711,93321,91988
+      current[7]: 93531,280032,94071,166601,114773,91238,126871
+    median_ns:
+      baseline: 97417
+      current: 114773
+  - nodes: 2048
+    shape: chain
+    samples_ns:
+      baseline[7]: 154292403,122460354,189231789,139908246,120059080,154084345,147006946
+      current[7]: 2282699,2323080,4356193,3455646,5327367,2371233,3653234
+    median_ns:
+      baseline: 147006946
+      current: 3455646
+  - nodes: 2048
+    shape: wide
+    samples_ns:
+      baseline[7]: 1488683,1769966,1566721,1686982,1630147,1155942,1123152
+      current[7]: 1331987,1344826,1433439,1372458,1467502,1420691,1206658
+    median_ns:
+      baseline: 1566721
+      current: 1372458
+dependencies_added: 0
+~~~
