@@ -212,7 +212,7 @@ jobs:
       commit-sha: ${{ github.event_name == 'schedule' && (needs.follow-main.outputs.result-commit-sha || needs.follow-main.outputs.tested-commit-sha) || (github.event_name != 'schedule' && (github.event.pull_request.head.sha || github.sha)) || '' }}
       log-only: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' && needs.follow-main.outputs.tested-commit-sha == '' }}
       # The candidate report belongs to this attempt; downstream reports share its final checkout on success.
-      expected-reports: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' && (needs.follow-main.outputs.tested-commit-sha != '' && format('["junit-follow-main-{0}/follow-main-junit.xml"]', github.run_attempt) || '[]') || github.event_name == 'schedule' && (needs.follow-main.outputs.tested-commit-sha != '' || needs.follow-main.outputs.result-commit-sha != github.sha) && format('["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-latest/portability-macos-latest.xml","junit-follow-main-{0}/follow-main-junit.xml"]', github.run_attempt) || github.event_name == 'pull_request' && '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml"]' || (github.event_name != 'schedule' && needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false') && '["junit-portability-windows-latest/portability-windows-latest.xml"]' || github.event_name == 'schedule' && '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-macos-latest/portability-macos-latest.xml"]' || '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml"]' }}
+      expected-reports: ${{ github.event_name == 'schedule' && needs.follow-main.result != 'success' && (needs.follow-main.outputs.tested-commit-sha != '' && format('["junit-follow-main-{0}/follow-main-junit.xml"]', github.run_attempt) || '[]') || github.event_name == 'schedule' && (needs.follow-main.outputs.tested-commit-sha != '' || needs.follow-main.outputs.result-commit-sha != github.sha) && format('["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-windows-latest-contracts/portability-windows-latest-contracts.xml","junit-portability-macos-latest/portability-macos-latest.xml","junit-follow-main-{0}/follow-main-junit.xml"]', github.run_attempt) || github.event_name == 'pull_request' && '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml"]' || (github.event_name != 'schedule' && needs.changes.result == 'success' && needs.changes.outputs.product_changed == 'false') && '["junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-windows-latest-contracts/portability-windows-latest-contracts.xml"]' || github.event_name == 'schedule' && '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-windows-latest-contracts/portability-windows-latest-contracts.xml","junit-portability-macos-latest/portability-macos-latest.xml"]' || '["junit-py3.12/pytest-3.12.xml","junit-py3.15/pytest-3.15.xml","junit-portability-windows-latest/portability-windows-latest.xml","junit-portability-windows-latest-contracts/portability-windows-latest-contracts.xml"]' }}
       artifact-pattern: "junit-*"
       output-artifact: "failure-identity"
 
@@ -303,14 +303,15 @@ jobs:
     if: ${{ !cancelled() && (github.event_name != 'pull_request' && (github.event_name != 'schedule' || needs.resolve-vendor.result == 'success')) && github.event.schedule != '25 0-18,20-23 * * *' }}
     permissions:
       contents: read
-    name: Locked development (${{ matrix.os }})
+    name: Locked development (${{ matrix.os }}${{ matrix.suffix }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        # macOS uses the existing daily synchronized full run.
-        os: ${{ fromJSON(github.event_name == 'schedule' && github.event.schedule == '25 19 * * *' && '["windows-latest","macos-latest"]' || '["windows-latest"]') }}
+        # Windows: independent CLI mutation and installed-wheel contracts vs all remaining discovery.
+        # macOS keeps the existing daily synchronized, unsharded full run.
+        include: ${{ fromJSON(github.event_name == 'schedule' && github.event.schedule == '25 19 * * *' && '[{"os":"windows-latest","suffix":"","pytest-args":"--ignore=tests/test_ascii_artist_cli.py --ignore=tests/test_parse_figure_toon.py"},{"os":"windows-latest","suffix":"-contracts","pytest-args":"tests/test_ascii_artist_cli.py tests/test_parse_figure_toon.py"},{"os":"macos-latest","suffix":"","pytest-args":""}]' || '[{"os":"windows-latest","suffix":"","pytest-args":"--ignore=tests/test_ascii_artist_cli.py --ignore=tests/test_parse_figure_toon.py"},{"os":"windows-latest","suffix":"-contracts","pytest-args":"tests/test_ascii_artist_cli.py tests/test_parse_figure_toon.py"}]') }}
     defaults:
       run:
         shell: bash
@@ -326,9 +327,10 @@ jobs:
           activate-environment: true
           enable-cache: true
           # Pull requests restore the cache and never write it; only main saves it.
-          save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.suffix == '' }}
           prune-cache: true
       - name: Exercise stdlib behavior without site-packages
+        if: matrix.suffix == ''
         run: python -S -m unittest discover -s tests -p test_ascii_artist.py -v
       - name: Sync locked development environment
         run: python scripts/ci_checks.py sync-env
@@ -337,13 +339,13 @@ jobs:
       - name: Run portability tests with raw JUnit
         env:
           PYTHONPATH: build/shared
-        run: uv run --locked python -m pytest -q --durations=0 --durations-min=0.2 --junitxml=reports/portability-${{ matrix.os }}.xml
+        run: uv run --locked python -m pytest -q --durations=0 --durations-min=0.2 --junitxml=reports/portability-${{ matrix.os }}${{ matrix.suffix }}.xml ${{ matrix.pytest-args }}
       - name: Preserve raw JUnit
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: junit-portability-${{ matrix.os }}
-          path: reports/portability-${{ matrix.os }}.xml
+          name: junit-portability-${{ matrix.os }}${{ matrix.suffix }}
+          path: reports/portability-${{ matrix.os }}${{ matrix.suffix }}.xml
           if-no-files-found: error
           retention-days: 14
 
