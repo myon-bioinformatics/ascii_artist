@@ -2136,7 +2136,10 @@ _CHECKLIST_STYLES = {"done": ("✓", "#228466", "success"), "doing": ("◐", "#b
 # The terminal remap sets the mark colour with !important and clears the chip.
 _CHECKLIST_MARK_COLORS = {"done": "#1f785d", "doing": "#8e6222", "todo": "#6b6b6b",
                           "blocked": "#be3d3d", "info": "#516c92"}
-_CHECKLIST_CHIP = ";background:#fff;border-radius:.2em"
+# The chip is a square the height of a line (1.5em), the mark centred in it: a bare glyph box was as tall as the line but
+# only as wide as the glyph, so the white chip read as a stretched checkbox (myon-bioinformatics#763).
+_CHECKLIST_CHIP = (";background:#fff;border-radius:.2em"
+                   ";display:inline-grid;place-items:center;inline-size:1.5em;block-size:1.5em;line-height:1")
 
 def _checklist_counts(data):
     """Count explicitly recorded done rows, not inferred CI or task state."""
