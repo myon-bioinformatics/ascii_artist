@@ -38,6 +38,11 @@ class ChecklistMarkContrastTests(unittest.TestCase):
                 self.assertRegex(aa._CHECKLIST_MARK_COLORS[state], r"^#[0-9a-f]{6}$")
                 self.assertGreaterEqual(contrast(aa._CHECKLIST_MARK_COLORS[state], CHIP), 4.5)
 
+    def test_the_chip_is_a_square_as_tall_as_a_line(self):
+        """#763: the white chip around a mark was as tall as the line and as narrow as the glyph (a stretched checkbox)."""
+        self.assertIn("inline-size:1.5em;block-size:1.5em", aa._CHECKLIST_CHIP)
+        self.assertIn("display:inline-grid;place-items:center", aa._CHECKLIST_CHIP)
+
     def test_marks_do_not_depend_on_color_scheme(self):
         fragment = aa.figure_html(aa.make_figure("checklist", title="単独", **checklist()))
         bento = aa.figure_html(aa.make_figure("bento", title="格子", cards=[
@@ -50,7 +55,7 @@ class ChecklistMarkContrastTests(unittest.TestCase):
         for state in STATES:
             self.assertIn('<span aria-label="' + state + '" ' + mark_style(state) + '>', fragment)
         self.assertNotIn("<style>", fragment)
-        stripped = re.sub(r";color:#[0-9a-f]{6};background:#fff;border-radius:\.2em", "", fragment)
+        stripped = re.sub(r";color:#[0-9a-f]{6}" + re.escape(aa._CHECKLIST_CHIP), "", fragment)
         for state in STATES:
             self.assertIn('style="flex:none;font-weight:700;color:' + OLD[state] + '"', stripped)
 
