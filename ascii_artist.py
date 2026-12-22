@@ -6677,9 +6677,9 @@ def _cli_parser() -> argparse.ArgumentParser:
     axis = commands.add_parser("axis-chart", help="draw a strict JSON number-line as static SVG HTML", allow_abbrev=False)
     axis.add_argument("input", nargs="?", default="-", metavar="FILE",
                       help="UTF-8 JSON file; - reads stdin (cache files may be passed by path)")
-    figure = commands.add_parser("figure", help="render a typed JSON figure", allow_abbrev=False)
+    figure = commands.add_parser("figure", help="render a typed JSON or TOON figure", allow_abbrev=False)
     figure.add_argument("input", nargs="?", default="-", metavar="FILE",
-                        help="JSON source, - reads stdin; cache files are paths")
+                        help="JSON or TOON source, - reads stdin; cache files are paths")
     target = figure.add_mutually_exclusive_group()
     target.add_argument("--format", dest="to", choices=("html", "ansi", "text", "json", "markdown"), default="html",
                         help="output format (default: %(default)s); --to is an alias")
@@ -6689,10 +6689,11 @@ def _cli_parser() -> argparse.ArgumentParser:
                         help="source format (default: %(default)s); toon needs the vendored codec")
     figure.add_argument("--color", choices=("auto", "always", "never"),
                         help="ansi only; auto reads NO_COLOR, FORCE_COLOR, TERM and the TTY (default: always, 16 colours)")
-    figure.add_argument("--color-depth", choices=_RENDER_COLOR_DEPTHS, help="ansi only (default: auto)")
+    figure.add_argument("--color-depth", choices=_RENDER_COLOR_DEPTHS,
+                        help="ansi only (default: 16; auto when --color auto)")
     figure.add_argument("--theme", choices=_RENDER_THEMES, help="ansi only (default: dark)")
     figure.add_argument("--width", type=_cli_width, metavar="N|auto",
-                        help="ansi and text only: terminal cells (20-240; auto reads COLUMNS or the TTY). "
+                        help="ansi and text only: terminal cells (20-240; auto reads COLUMNS, then the TTY, then 80). "
                              "Default: no width, as before")
     figure.add_argument("--css", choices=FIGURE_CSS_MODES,
                         help="html only: embedded keeps each figure's <style> (default); none leaves it out for a "

@@ -1,4 +1,4 @@
-"""Capture asserted ASCII output and canonical diagnostics with Chromium.
+"""Capture asserted ASCII output, card flows, axes, status grids and canonical diagnostics with Chromium.
 
 Browser dependencies belong to this CI tool, never to ascii_artist.py.
 The shared CSS is embedded from the pinned PySaiyanWeBoo dependency, so no asset is fetched.
