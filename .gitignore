@@ -2,6 +2,7 @@
 __pycache__/
 .pytest_cache/
 build/shared/
+.test-deps/
 
 # --- common ignores (shared) ---
 *.py[cod]
