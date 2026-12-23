@@ -15,7 +15,7 @@ SPEC = aa.make_figure("tree", title="Plan", nodes=[
      "children": [{"label": "leaf", "tag": "risk", "tone": "danger"}]}])
 TOON = "tree:\n  title: Plan\n  nodes[1]:\n    - label: root\n      tag: ok\n      tone: success\n" \
        "      children[1]{label,tag,tone}:\n        leaf,risk,danger\n"
-TARGETS = ("html", "ansi", "text", "json", "markdown")
+TARGETS = ("html", "ansi", "text", "json", "toon", "markdown")
 
 
 @pytest.fixture
@@ -106,7 +106,7 @@ def test_color_depth_and_theme(run, source):
     assert rc == 0 and "\x1b[38;5;" in deep
 
 
-@pytest.mark.parametrize("target", ("html", "text", "json", "markdown"))
+@pytest.mark.parametrize("target", ("html", "text", "json", "toon", "markdown"))
 @pytest.mark.parametrize("option", (["--color", "always"], ["--color-depth", "16"], ["--theme", "light"]))
 def test_terminal_options_need_ansi(run, source, target, option):
     rc, out, err = run(["figure", source, "--format", target, *option])
@@ -197,3 +197,27 @@ def test_cli_explicit_depth_is_respected_with_always(run, toned, monkeypatch, op
     monkeypatch.setenv("COLORTERM", "truecolor")
     rc, out, _ = run(["figure", path, "--format", "ansi", *option])
     assert rc == 0 and marker in out
+
+
+def test_toon_output_is_figure_toon_and_reads_back(run, source, tmp_path):
+    rc, out, err = run(["figure", source, "--to", "toon"])
+    assert (rc, out, err) == (0, aa.figure_toon(SPEC), "")
+    assert out == TOON and aa.parse_figure(out, input_format="toon") == SPEC
+    path = tmp_path / "back.toon"
+    path.write_text(out, encoding="utf-8")
+    assert run(["figure", str(path), "--input-format", "toon", "--format", "toon"]) == (0, out, "")
+
+
+@pytest.mark.parametrize("kind", ("tree", "checklist", "axis"))
+def test_figure_template_toon(run, kind):
+    rc, out, err = run(["figure-template", kind, "--format", "toon"])
+    assert (rc, err) == (0, "") and out == aa.figure_toon(aa.figure_template(kind))
+    assert run(["figure-template", kind]) == run(["figure-template", kind, "--format", "json"])
+    assert run(["figure-template", kind, "--format", "yaml"])[0] == 2
+
+
+def test_json_tree_input_format_toon(run, source, tmp_path):
+    path = tmp_path / "figure.toon"
+    path.write_text(aa._toon_codec().dumps(SPEC), encoding="utf-8")
+    assert run(["json-tree", str(path), "--input-format", "toon", "--figure"]) == run(["json-tree", source, "--figure"])
+    assert run(["json-tree", source, "--input-format", "toon"])[0] == 2

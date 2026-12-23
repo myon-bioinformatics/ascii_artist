@@ -65,8 +65,8 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `figure_html()` / `figure_text()`
 - `figure_css()` / `FIGURE_CSS_MODES` / `FIGURE_VARIANTS` — figure_html(spec, css="none") leaves out every <style> block (nested figures' too); figure_css(kinds or figures) returns those blocks once for the host page's own <style>. `figure_css_once()` takes a page (or fragment) already holding several figures drawn with their embedded <style> and keeps each of those blocks once, its first copy, so a host that cannot draw with css="none" still sends each block once. The default css="embedded" output is unchanged. figure_html(spec, variant="semantic") draws bits as a table (caption, row headers, a footer row of spans with colspan), sequence as an ordered list of "from → to: label" sentences, compare as two figures in a role=group and icon-array as a meter with the glyphs hidden from screen readers; the other kinds stay classic, a figure nested in another follows the outer variant, and variant="classic" (the default) is unchanged.
 - `FIGURE_TARGETS` / `COLOR_LEVELS` / `figure_render()` / `figure_ansi()` / `render_figure()` — one entry point per target: html is figure_html; text and ansi use figure_text's renderers. ansi picks a colour level (none, attrs, 16, 256, truecolor): without color it is the 16-colour SGR of figure_text(color=True) whatever the environment; only an explicit color="auto" honours NO_COLOR, FORCE_COLOR, TERM=dumb, COLORTERM and whether the stream is a TTY; always skips those checks and is 16 colours unless color_depth names another level; never gives the plain text. A kind with no ansi renderer raises figure_text's error in every environment. width (text and ansi; None by default) is a terminal width in cells (20-240) or "auto"; flow and axis use it (see the figure CLI below), figure_text takes the same width as a number.
-- `figure_markdown()`
-- `figure_fence_html()` / `figure_fence_renderer()` — fence_renderers callbacks for the ascii-figure fence: HTML, or any figure_render target with its options.
+- `figure_markdown()` / `figure_toon()` — 📜 `figure_toon(spec)` writes the TOON fence form that `parse_figure(..., input_format="toon")` reads back (refused if it would not round-trip); `figure_markdown(spec, body="toon")` puts it in the ascii-figure fence.
+- `figure_fence_html()` / `figure_fence_renderer()` — fence_renderers callbacks for the ascii-figure fence (JSON or TOON body): HTML, or any figure_render target with its options.
 - `diagram_diff()` / `compare_diagram_figures()` — compare saved card figures and render the result through the existing figure API.
 - `validate_grid()` / `grid_from_text()` / `grid_text()` / `grid_html()` / `grid_svg()` — row-major numeric grid and explicit ASCII/cell projections.
 
@@ -78,6 +78,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 python -S ascii_artist.py figure-template checklist > draft.json
 python -S ascii_artist.py figure draft.json --format html > preview.html
 python -S ascii_artist.py figure draft.json --format markdown > article.md
+python -S ascii_artist.py figure draft.json --format toon > draft.toon   # 📜 figure-template checklist --format toon も可
 python -S ascii_artist.py figure draft.json --format ansi --color auto
 python -S ascii_artist.py figure-diff previous.json current.json --to markdown > comparison.md
 ```
@@ -100,6 +101,7 @@ python -S ascii_artist.py json-tree payload.json
 python -S ascii_artist.py figure-template flow > draft.json
 python -S ascii_artist.py json-tree draft.json --figure
 python -S ascii_artist.py json-tree --charset ascii < draft.json
+python -S ascii_artist.py json-tree payload.toon --input-format toon   # 📜
 ```
 
 ```python
@@ -367,9 +369,9 @@ template NAME | templates
 banner TEXT... [--char TOKEN] [--spacing N] [--fallback CHAR]
 table [FILE] [--format csv|tsv] [--no-header] [--style ascii|double|heavy|rounded|single] [--align SPEC]
 convert [FILE] --from json|mermaid|dot|outline --to json|mermaid|dot|outline|render [--charset ...] [--layout adjacency|layered]
-flow-cards [--format html|fragment|mermaid] [--theme modern|github-like] [--asset-base PATH] [--no-embed-css]
+flow-cards [--format html|fragment|mermaid] [--input-format json|toon] [--theme modern|github-like] [--asset-base PATH] [--no-embed-css]
 flow-patch [--pretty]
-figure [FILE|-] [--input-format json|toon] [--format html|ansi|text|json|markdown] [--color auto|always|never] [--color-depth auto|16|256|truecolor] [--theme dark|light] [--width N|auto] [--css embedded|none] [--variant classic|semantic]
+figure [FILE|-] [--input-format json|toon] [--format html|ansi|text|json|toon|markdown] [--color auto|always|never] [--color-depth auto|16|256|truecolor] [--theme dark|light] [--width N|auto] [--css embedded|none] [--variant classic|semantic]
 ```
 
 `figure --to` is an alias of `--format` (give one of them). `--color`, `--color-depth` and `--theme` apply
