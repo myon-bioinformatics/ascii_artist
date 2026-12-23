@@ -666,6 +666,12 @@ A grid of cards of different sizes, placed by column and row spans only (no
 `grid-template-areas` string), is the `bento` kind; see [bento grids](docs/bento-grids.md). Its `layout: hub` puts one figure
 in the centre with numbered cards around it.
 
+The plain-text generators are figures too: the `text-art` kind names one with `art` (`banner`, `box`, `table`, `square`,
+`triangle`, `diamond`, `json-tree`, `branch`) and takes that generator's own arguments (a box's title is `box_title`, since
+`title` is the figure's), so a document can place a banner or a bordered table and get the same text in HTML (one
+preformatted block) and in the terminal. Numbers are bounded (0..80) and the drawing at 200 lines. The `diagram-diff` kind
+takes two card diagrams (`before`, `after`) and draws `compare_diagram_figures`' comparison as one card diagram.
+
 ## DAG frontier performance
 
 The measurements below describe the historical deque/frontier implementation.
