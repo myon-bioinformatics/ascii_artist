@@ -20,10 +20,8 @@ ACCEPTED = {
 }  # 🔁 locked destinations; they follow main
 SETUP_UV = "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951"
 JOBS = {
-    ("ci.yml", "resolve-vendor"): "3.15",
     ("ci.yml", "test"): "${{ matrix.python-version }}",
     ("ci.yml", "vendor-locked"): "${{ matrix.python-version }}",
-    ("pages.yml", "checks"): "3.15",
     ("pages.yml", "build"): "3.15",
     ("ci.yml", "portability"): "3.12",
 }
@@ -123,11 +121,10 @@ def test_project_and_lock_declare_python312_without_runtime_dependencies():
 def test_supported_runtime_versions_keep_existing_os_coverage():
     block = fleet.workflow_job(ROOT, "runtime")
     assert "reusable-stdlib-runtime.yml@main" in block
-    assert "github.event_name != 'pull_request'" in block
-    assert """'["3.12"]'""" in block
-    assert """'["3.12","3.15"]'""" in block
-    assert '{"os":"windows-latest","python":"3.15"}' in block
-    assert '{"os":"macos-latest","python":"3.15"}' in block
+    # 🗓 The stdlib runtime matrix runs only on the daily schedule; push/PR run the same suite in test and portability.
+    assert "github.event.schedule == '25 19 * * *'" in block
+    assert """python-versions: '["3.12"]'""" in block
+    assert """extra-runners: '[{"os":"windows-latest","python":"3.15"},{"os":"macos-latest","python":"3.15"}]'""" in block
     for job in ("runtime", "portability", "test"):
         assert "python -S -m unittest discover -s tests -p test_ascii_artist.py -v" in fleet.workflow_job(ROOT, job)
     portability = fleet.workflow_job(ROOT, "portability")
@@ -148,12 +145,6 @@ def test_supported_runtime_versions_keep_existing_os_coverage():
     assert 'name: junit-portability-${{ matrix.os }}${{ matrix.suffix }}' in portability
     assert 'path: reports/portability-${{ matrix.os }}${{ matrix.suffix }}.xml' in portability
     assert '--junitxml=reports/portability-${{ matrix.os }}${{ matrix.suffix }}.xml ${{ matrix.pytest-args }}' in portability
-    scheduled_os = ["windows-latest", "macos-latest"]
-    extra_line = next(line for line in block.splitlines() if "extra-runners:" in line)
-    assert selector in extra_line
-    daily_extra, push_extra = map(json.loads, re.findall(r"'(\[.*?\])'", extra_line))
-    assert daily_extra == [{"os": os_name, "python": "3.15"} for os_name in scheduled_os]
-    assert push_extra == daily_extra[:1]
     assert 'python-version: "3.12"' in portability
     assert portability.index("python -S -m unittest") < portability.index("scripts/ci_checks.py sync-env")
 
@@ -270,11 +261,9 @@ def test_locked_baseline_and_pages_venv_sync_are_preserved():
     assert "pytest" not in locked and "setup-node" not in locked
     helper = (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
     assert '"uv", "sync", "--locked"' in helper and "GITHUB_PATH" in helper
-    for name in ("checks", "build"):
-        block = fleet.workflow_job(ROOT, name, "pages.yml")
-        assert "uv pip install" not in block and "python -m pip" not in block
-        expected_cmd = "scripts/ci_checks.py sync-env --group dev" if name == "checks" else "scripts/ci_checks.py sync-env --no-dev --group pages --group browser --playwright"
-        assert expected_cmd in block
+    block = fleet.workflow_job(ROOT, "build", "pages.yml")
+    assert "uv pip install" not in block and "python -m pip" not in block
+    assert "scripts/ci_checks.py sync-env --no-dev --group pages --group browser --playwright" in block
     assert "playwright" in helper
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert project["dependency-groups"]["browser"] == ["playwright>=1.64.0"]
@@ -359,7 +348,7 @@ def test_parity_and_actionlint_have_only_the_automatic_ci_entry():
 def test_shared_failure_handoff_declarations():
     # Repository-specific expectations using the existing shared job reader.
     job = fleet.workflow_job(ROOT, "failure-identity")
-    assert "    needs: [changes, follow-main, resolve-vendor, test, vendor-locked, actionlint, python-result-parity, runtime, portability, pages-after-follow]" in job
+    assert "    needs: [changes, follow-main, test, vendor-locked, actionlint, python-result-parity, runtime, portability, pages-after-follow]" in job
     assert "    if: ${{ !cancelled() && ((github.event_name != 'pull_request' || needs.changes.outputs.product_changed == 'true') && github.event.schedule != '25 0-18,20-23 * * *' || contains(needs.*.result, 'failure')) }}" in job
     assert "      producer-failed: ${{ contains(needs.*.result, 'failure') }}" in job
     assert "      contents: read" in job

@@ -22,7 +22,6 @@ on:
       - "scripts/capture_pages.py"
       - "tests/fixtures/**"
       - "ascii_artist.py"
-      - "tests/test_tooling.py"
       - "vendor/gh_identity.py"
       - "vendor/github_public_resolver.py"
       - "vendor/cli_args.py"
@@ -38,7 +37,6 @@ on:
       - "scripts/capture_pages.py"
       - "tests/fixtures/**"
       - "ascii_artist.py"
-      - "tests/test_tooling.py"
       - "vendor/gh_identity.py"
       - "vendor/github_public_resolver.py"
       - "vendor/cli_args.py"
@@ -53,40 +51,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  checks:
-    timeout-minutes: 30
-    name: Pages checks (no browser)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        id: checkout
-        with:
-          ref: ${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}
-      - name: Reject mismatched scheduled Pages checkout
-        if: (inputs.checkout-ref != '' || inputs.checkout-tree != '') && (inputs.checkout-ref == '' || inputs.checkout-tree == '' || steps.checkout.outputs.commit != inputs.checkout-ref)
-        run: exit 1
-      - name: Verify scheduled Pages checkout tree
-        if: inputs.checkout-tree != ''
-        env:
-          EXPECTED_TREE: ${{ inputs.checkout-tree }}
-        run: git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "latest"
-          python-version: "3.15"
-          activate-environment: true
-          enable-cache: true
-          # Pull requests restore the cache and never write it; only main saves it.
-          save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-          prune-cache: true
-      - name: Sync locked development environment (pins PySaiyanWeBoo for the shared page)
-        run: python scripts/ci_checks.py sync-env --group dev
-      - name: Test screenshot scenarios and diagnostics
-        run: python -m pytest -q tests/test_tooling.py
-
+  # tests/test_tooling.py runs in CI's full pytest (3.12/3.15); this workflow only builds, captures and deploys.
   build:
     timeout-minutes: 30
-    needs: checks
     name: build (${{ matrix.lane }})
     runs-on: ubuntu-latest
     strategy:

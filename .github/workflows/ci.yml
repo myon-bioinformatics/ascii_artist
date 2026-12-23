@@ -14,8 +14,8 @@ concurrency:
 jobs:
   python-result-parity:
     name: Python result parity
-    needs: [follow-main, resolve-vendor]
-    if: ${{ !cancelled() && ((github.event_name != 'schedule' || needs.resolve-vendor.result == 'success')) && github.event.schedule != '25 0-18,20-23 * * *' }}
+    needs: [follow-main]
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.follow-main.result == 'success') && github.event.schedule != '25 0-18,20-23 * * *' }}
     permissions:
       contents: read
     runs-on: ubuntu-26.04
@@ -32,64 +32,6 @@ jobs:
           case: >-
             {"script":"ascii_artist.py","args":["table","--align","lr"],"stdin":"名前,数\nりんご,12\n桃,3\n"}
 
-  resolve-vendor:
-    permissions:
-      contents: read
-    needs: [changes, follow-main]
-    if: ${{ !cancelled() && (((github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name != 'schedule' && needs.changes.outputs.product_changed == 'true'))) && github.event.schedule != '25 0-18,20-23 * * *' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        id: checkout
-        with:
-          persist-credentials: false
-          ref: ${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}
-      - name: Reject mismatched scheduled checkout
-        if: github.event_name == 'schedule' && (needs.follow-main.outputs.result-commit-sha == '' || needs.follow-main.outputs.result-tree-sha == '' || steps.checkout.outputs.commit != needs.follow-main.outputs.result-commit-sha)
-        run: exit 1
-      - name: Verify scheduled checkout tree
-        if: github.event_name == 'schedule'
-        env:
-          EXPECTED_TREE: ${{ needs.follow-main.outputs.result-tree-sha }}
-        run: git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "latest"
-          python-version: "3.15"
-          activate-environment: true
-          enable-cache: true
-          # Pull requests restore the cache and never write it; only main saves it.
-          save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-          prune-cache: true
-      - name: Fetch pinned shared vendor tool
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: myon-bioinformatics/myon-bioinformatics
-          ref: main
-          path: .vendor-sync-tools
-          sparse-checkout: |
-            /tools/vendor_sync.py
-            /tools/vendor_stage.py
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - name: Verify checked-in vendor copies
-        run: python -S .vendor-sync-tools/tools/vendor_sync.py check --manifest vendor.lock.json
-      - name: Stage canonical vendor evidence
-        if: always()
-        shell: bash
-        run: >-
-          python -S .vendor-sync-tools/tools/vendor_stage.py
-          --manifest vendor.lock.json --output build/vendor-evidence-candidate
-      - name: Preserve resolved vendor snapshot
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: vendor-snapshot
-          path: build/vendor-evidence-candidate
-          if-no-files-found: error
-          retention-days: 14
-
   changes:
     name: Change detection
     if: github.event_name != 'schedule'
@@ -99,8 +41,9 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-    needs: [changes, follow-main, resolve-vendor]
-    if: ${{ !cancelled() && (needs.resolve-vendor.result == 'success') && github.event.schedule != '25 0-18,20-23 * * *' }}
+    needs: [changes, follow-main]
+    # Starts right after change detection; vendor-locked (in parallel) recreates the lock's bytes from GitHub.
+    if: ${{ !cancelled() && (((github.event_name == 'schedule' && needs.follow-main.result == 'success') || (github.event_name != 'schedule' && needs.changes.outputs.product_changed == 'true'))) && github.event.schedule != '25 0-18,20-23 * * *' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -136,12 +79,7 @@ jobs:
             /tools/vendor_stage.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      - name: Download resolved vendor snapshot
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: vendor-snapshot
-          path: .
-      - name: Verify resolved vendor snapshot
+      - name: Verify checked-in vendor copies
         shell: bash
         run: python -S .vendor-sync-tools/tools/vendor_sync.py check --manifest vendor.lock.json
       - name: Sync locked development environment
@@ -225,7 +163,7 @@ jobs:
       enforce-rfp: true
 
   failure-identity:
-    needs: [changes, follow-main, resolve-vendor, test, vendor-locked, actionlint, python-result-parity, runtime, portability, pages-after-follow]
+    needs: [changes, follow-main, test, vendor-locked, actionlint, python-result-parity, runtime, portability, pages-after-follow]
     if: ${{ !cancelled() && ((github.event_name != 'pull_request' || needs.changes.outputs.product_changed == 'true') && github.event.schedule != '25 0-18,20-23 * * *' || contains(needs.*.result, 'failure')) }}
     permissions:
       contents: read
@@ -309,22 +247,22 @@ jobs:
     timeout-minutes: 10
 
   runtime:
-    needs: [changes, follow-main, resolve-vendor]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' && (github.event_name != 'schedule' || needs.resolve-vendor.result == 'success')) && github.event.schedule != '25 0-18,20-23 * * *' }}
+    # 🗓 Daily only: on push/PR, test (3.12/3.15) and Windows portability already run this stdlib suite.
+    needs: [follow-main]
+    if: ${{ !cancelled() && github.event.schedule == '25 19 * * *' && needs.follow-main.result == 'success' }}
     permissions:
       contents: read
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-stdlib-runtime.yml@main
     with:
-      # Main product CI already exercises 3.12/3.15 without site-packages.
-      python-versions: ${{ (github.event_name == 'schedule' || needs.changes.outputs.product_changed == 'true') && '["3.12"]' || '["3.12","3.15"]' }}
-      extra-runners: ${{ github.event_name == 'schedule' && github.event.schedule == '25 19 * * *' && '[{"os":"windows-latest","python":"3.15"},{"os":"macos-latest","python":"3.15"}]' || '[{"os":"windows-latest","python":"3.15"}]' }}
-      checkout-ref: ${{ github.event_name == 'schedule' && needs.follow-main.outputs.result-commit-sha || '' }}
-      checkout-tree: ${{ github.event_name == 'schedule' && needs.follow-main.outputs.result-tree-sha || '' }}
+      python-versions: '["3.12"]'
+      extra-runners: '[{"os":"windows-latest","python":"3.15"},{"os":"macos-latest","python":"3.15"}]'
+      checkout-ref: ${{ needs.follow-main.outputs.result-commit-sha }}
+      checkout-tree: ${{ needs.follow-main.outputs.result-tree-sha }}
       commands: python -S -m unittest discover -s tests -p test_ascii_artist.py -v
 
   portability:
-    needs: [follow-main, resolve-vendor]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' && (github.event_name != 'schedule' || needs.resolve-vendor.result == 'success')) && github.event.schedule != '25 0-18,20-23 * * *' }}
+    needs: [follow-main]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' && (github.event_name != 'schedule' || needs.follow-main.result == 'success')) && github.event.schedule != '25 0-18,20-23 * * *' }}
     permissions:
       contents: read
     name: Locked development (${{ matrix.os }}${{ matrix.suffix }})
@@ -387,8 +325,8 @@ jobs:
 
   # Reuse the existing Pages workflow only for an actual scheduled update.
   pages-after-follow:
-    needs: [follow-main, resolve-vendor]
-    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.resolve-vendor.result == 'success' && needs.follow-main.outputs.result-commit-sha != github.sha }}
+    needs: [follow-main]
+    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.follow-main.result == 'success' && github.event.schedule != '25 0-18,20-23 * * *' && needs.follow-main.outputs.result-commit-sha != github.sha }}
     uses: ./.github/workflows/pages.yml
     permissions:
       contents: read

@@ -54,29 +54,28 @@ def test_ci_excludes_auto_vendor_updates_and_legacy_provenance():
     assert jobs["changes"]["if"] == "github.event_name != 'schedule'"
     assert jobs["follow-main"]["if"] == "github.event_name == 'schedule'"
     assert jobs["follow-main"]["permissions"] == {"contents": "write"}
-    resolve = jobs["resolve-vendor"]["steps"]
     test = jobs[TEST_JOB]["steps"]
-    assert jobs["resolve-vendor"]["permissions"] == jobs[TEST_JOB]["permissions"] == {"contents": "read"}
-    assert any(s.get("run") == "python -S .vendor-sync-tools/tools/vendor_sync.py check --manifest vendor.lock.json" for s in resolve)
-    assert not any("vendor_sync.py recreate" in s.get("run", "") for steps in (resolve, test) for s in steps)
-    needs = jobs[TEST_JOB]["needs"]
-    assert "resolve-vendor" in ([needs] if isinstance(needs, str) else needs)
-    download = next(i for i, s in enumerate(test) if s.get("name") == "Download resolved vendor snapshot")
-    verify = next(i for i, s in enumerate(test) if s.get("name") == "Verify resolved vendor snapshot")
+    assert jobs[TEST_JOB]["permissions"] == {"contents": "read"}
+    # No resolve-vendor hop: the test matrix checks the checked-in copies itself and starts right after
+    # change detection, with vendor-locked's gate; vendor-locked recreates the same bytes in parallel.
+    assert "resolve-vendor" not in jobs
+    assert jobs[TEST_JOB]["needs"] == ["changes", "follow-main"]
+    assert jobs[TEST_JOB]["if"] == jobs["vendor-locked"]["if"]
+    assert not any(s.get("uses", "").startswith("actions/download-artifact@") for s in test)
+    assert not any("vendor_sync.py recreate" in s.get("run", "") for s in test)
+    verify = next(i for i, s in enumerate(test) if s.get("name") == "Verify checked-in vendor copies")
     tests = [i for i, s in enumerate(test) if "pytest " in s.get("run", "")]
-    assert tests and download < verify < min(tests)
-    assert test[download]["with"]["name"] == "vendor-snapshot"
+    assert tests and verify < min(tests)
     assert test[verify]["run"].splitlines() == [
         "python -S .vendor-sync-tools/tools/vendor_sync.py check --manifest vendor.lock.json"
     ]
     pins = [
         s["with"]["ref"]
-        for steps in (resolve, test)
-        for s in steps
+        for s in test
         if s.get("with", {}).get("repository") == "myon-bioinformatics/myon-bioinformatics"
     ]
-    assert pins == [VENDOR_SYNC_PIN] * 2
-    for steps in (resolve, test):
+    assert pins == [VENDOR_SYNC_PIN]
+    for steps in (test,):
         for step in steps:
             if step.get("uses", "").startswith("actions/checkout@"):
                 assert step["with"]["persist-credentials"] == "false"
@@ -92,8 +91,8 @@ def test_locked_baseline_runs_without_candidate_snapshot():
     job = ci["jobs"]["vendor-locked"]
     assert job["permissions"] == {"contents": "read"}
     assert "continue-on-error" not in job
-    assert job.get("needs") == ci["jobs"]["resolve-vendor"].get("needs")
-    assert job.get("if") == ci["jobs"]["resolve-vendor"].get("if")
+    assert job.get("needs") == ci["jobs"]["test"].get("needs")
+    assert job.get("if") == ci["jobs"]["test"].get("if")
     matrix = job.get("strategy", {}).get("matrix", {})
     assert all(len(values) == 1 for values in matrix.values())
     steps = job["steps"]
@@ -603,12 +602,12 @@ def test_scheduled_checks_use_resulting_revision_not_event_sha():
     ci = _workflow()
     jobs = ci["jobs"]
     ref = "${{ github.event_name != 'schedule' && github.sha || needs.follow-main.outputs.result-commit-sha }}"
-    for name in ("resolve-vendor", "vendor-locked", "test", "python-result-parity", "portability"):
+    for name in ("vendor-locked", "test", "python-result-parity", "portability"):
         job = jobs[name]
         assert "follow-main" in job["needs"]
         checkout = next(step for step in job["steps"] if step.get("uses", "").startswith("actions/checkout@"))
         assert checkout["with"]["ref"] == ref
-    for name in ("resolve-vendor", "vendor-locked"):
+    for name in ("vendor-locked",):
         steps = jobs[name]["steps"]
         reject = next(step for step in steps if step.get("name") == "Reject mismatched scheduled checkout")
         verify = next(step for step in steps if step.get("name") == "Verify scheduled checkout tree")
@@ -619,10 +618,10 @@ def test_scheduled_checks_use_resulting_revision_not_event_sha():
         assert verify["env"]["EXPECTED_TREE"] == "${{ needs.follow-main.outputs.result-tree-sha }}"
         assert verify["run"] == """git diff --exit-code "$EXPECTED_TREE" 'HEAD^{tree}'"""
     for name in ("test", "python-result-parity", "runtime", "portability", "pages-after-follow"):
-        assert "needs.resolve-vendor.result == 'success'" in jobs[name]["if"]
+        assert "needs.follow-main.result == 'success'" in jobs[name]["if"]
     runtime = jobs["runtime"]["with"]
-    assert "needs.follow-main.outputs.result-commit-sha" in runtime["checkout-ref"]
-    assert "needs.follow-main.outputs.result-tree-sha" in runtime["checkout-tree"]
+    assert runtime["checkout-ref"] == "${{ needs.follow-main.outputs.result-commit-sha }}"
+    assert runtime["checkout-tree"] == "${{ needs.follow-main.outputs.result-tree-sha }}"
     pages = jobs["pages-after-follow"]
     assert pages["uses"] == "./.github/workflows/pages.yml"
     assert "needs.follow-main.outputs.result-commit-sha != github.sha" in pages["if"]
@@ -633,7 +632,8 @@ def test_scheduled_checks_use_resulting_revision_not_event_sha():
     import yaml
     page = yaml.load((ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
     assert set(page["on"]["workflow_call"]["inputs"]) == {"checkout-ref", "checkout-tree"}
-    for name in ("checks", "build"):
+    assert set(page["jobs"]) == {"build", "deploy"}
+    for name in ("build",):
         steps = page["jobs"][name]["steps"]
         assert steps[0]["with"]["ref"] == "${{ inputs.checkout-ref || github.event.pull_request.head.sha || github.sha }}"
         assert steps[0]["id"] == "checkout"

@@ -551,7 +551,7 @@ CI pins setup-uv v10.4.2 by full commit SHA, gets Python from it
 (`actions/setup-python` is not used), and uses the latest uv. Setup actions
 using Node 24 require runner 2.327.1 or newer (GitHub-hosted runners are used).
 
-CI also exercises the stdlib runtime floor and Python 3.15 on Windows and macOS.
+The daily CI also exercises the stdlib runtime floor and Python 3.15 on Windows and macOS.
 Dependency-bearing portability tests use locked uv environments on Python 3.12+;
 raw JUnit reports from both operating systems are required by the identity collector.
 
