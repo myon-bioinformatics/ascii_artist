@@ -40,6 +40,7 @@
   "template:checklist": "1afe0cc072c4d793637d785a104746b915b4d526a568a9c91a8a66f98ef821b2",
   "template:compare": "5685152b61d7a89080992f9793eab8369ba6bc95b980def9c5c0174a51f6399a",
   "template:diagram": "c7fd4696ddc0e19915aac5fff5e9e5670468fe49ac5174b5ca793256e94fe854",
+  "template:diagram-diff": "a4423f976e02d00b401a4bec5344fb836bfbacf2978eda1e0fdb12a614571a1d",
   "template:flow": "98a983b2a8f0b93aa90cb61874ba0f13906460f2c380ad1d9eb67c323d814778",
   "template:frames": "de9ffa03a3be8f3d276c0deb801f4cc8cc86a6f8d5d351d573d0ff6476fd6ac4",
   "template:grid": "6d84af1cc0e86038c41a8090849f13e4da20283b6820591b73e059a91981b8af",
@@ -49,6 +50,7 @@
   "template:sequence": "c69fbf1ba615b1c0ef32c2c6abadd2b28aca04e8c896ffe76128fa2ea1d84856",
   "template:set-relation": "fe5628b9cea3d9a386c28a4358dce4d10babc82066571d5e23fd56a75a4b52c3",
   "template:terminal": "5dc18d1121b52993041b46477372074636872073ac809e5713b28ad61a431096",
+  "template:text-art": "4f0e7b6dab9835e3fffddb140e423a436e6878dc0fe9417b73848011179afc87",
   "template:tree": "42ba6d87b924900237bd1c910cc2af3021ec858346fe1476ceab766d2cd4400f",
   "template:ui-mock": "0193ab4f91ca4edb8e3cc12869aafd7ff1f05b67242320c40e6b7d7f20301c12"
 }

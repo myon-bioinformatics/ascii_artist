@@ -11,7 +11,7 @@ import ascii_artist as aa  # noqa: E402
 
 def test_the_table_lists_the_text_kinds_in_their_documented_order():
     assert aa._TEXT_KINDS == tuple(aa._FIGURE_ANSI) == (
-        "card-board", "checklist", "tree", "prompt", "algorithm", "terminal", "icon-array", "grid", "frames", "compare", "bits", "sequence", "chat-scene", "flow", "axis", "panel", "diagram", "set-relation", "ui-mock", "bento")
+        "card-board", "checklist", "tree", "prompt", "algorithm", "terminal", "icon-array", "grid", "frames", "compare", "bits", "sequence", "chat-scene", "flow", "axis", "panel", "diagram", "set-relation", "ui-mock", "bento", "text-art", "diagram-diff")
     assert set(aa._FIGURE_ANSI) <= set(aa._FIGURE_HTML)
 
 
@@ -29,3 +29,34 @@ def test_color_must_be_a_real_boolean():
 
 def test_term_literal_escapes_controls_and_keeps_text():
     assert aa._term_literal("a\x1b[31m\u202e図") == "a\\u001b[31m\\u202e図"
+
+
+def test_text_art_is_each_generators_own_text_and_diagram_diff_is_the_comparison_figure():
+    """The plain-text generators and compare_diagram_figures are figure kinds: a document names them like any other, the
+    generator's text is kept literally in HTML and in the terminal, and oversized or mistyped arguments are refused."""
+    drawn = {"banner": (dict(text="OK"), aa.banner("OK")),
+             "box": (dict(text="Hello", style="rounded", box_title="t"), aa.generate_box("Hello", style="rounded", title="t")),
+             "table": (dict(rows=[["a", "1"]], headers=["k", "v"]), aa.render_table([["a", "1"]], headers=["k", "v"])),
+             "square": (dict(size=2), aa.generate_square(2)), "triangle": (dict(height=2), aa.generate_triangle(2)),
+             "diamond": (dict(half_height=2), aa.generate_diamond(2)),
+             "json-tree": (dict(source='{"a": [1]}'), aa.json_tree('{"a": [1]}')),
+             "branch": (dict(root="r", branches=["x", "y"], target="e"), aa.branch("r", ["x", "y"], "e"))}
+    assert set(drawn) == set(aa._TEXT_ART)
+    for art, (args, expected) in drawn.items():
+        figure = aa.make_figure("text-art", art=art, title="T", **args)
+        assert aa.figure_text(figure) == "T\n" + expected, art
+        import html
+        assert "<pre" in aa.figure_html(figure) and html.escape(expected) in aa.figure_html(figure), art
+        assert aa.parse_figure(aa.figure_markdown(figure).split("\n", 1)[1].rsplit("```", 1)[0]) == figure
+    assert aa.parse_figure("text-art:\n  art: banner\n  text: OK\n", input_format="toon")["data"] == {"art": "banner", "text": "OK"}
+    for bad in (dict(art="square", size=10**5), dict(art="nope"), dict(art="banner"), dict(art="banner", text="A", size=3),
+                dict(art="box", text=5), dict(art="json-tree", source="{"), dict(art="table", rows=[["a"]] * 65)):
+        with pytest.raises(ValueError):
+            aa.make_figure("text-art", **bad)
+    before = {"title": "B", "layout": "cards", "nodes": [{"id": "a", "label": "A"}], "edges": []}
+    after = {"title": "A", "layout": "cards", "nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
+             "edges": [{"source": "a", "target": "b"}]}
+    diff = aa.make_figure("diagram-diff", before=before, after=after, title="変更点")
+    assert "+ B" in aa.figure_text(diff) and "nodes 1/0/0/1" in aa.figure_text(diff) and "変更点" in aa.figure_html(diff)
+    with pytest.raises(ValueError):
+        aa.make_figure("diagram-diff", before=before, after={"title": "x", "nodes": [], "edges": []})

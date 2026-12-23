@@ -1962,7 +1962,7 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal", "algorithm", "ui-mock", "bento")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal", "algorithm", "ui-mock", "bento", "text-art", "diagram-diff")
 
 
 def _strict_json(source, *, name, input_format="json", toon=None):
@@ -4241,6 +4241,75 @@ def _validate_prompt(spec):
     return result
 
 
+# text-art: the plain-text generators (banner, box, table, shapes, JSON tree, branch) as a figure. "art" names the
+# generator and the other fields are its own arguments; the generator stays the owner of the drawing.
+_TEXT_ART = {"banner": (lambda **a: banner(**a), ("text",), ("char", "spacing", "fallback")),
+             "box": (lambda **a: generate_box(**a), ("text",), ("padding", "style", "align", "box_title", "width", "shadow")),
+             "table": (lambda **a: render_table(**a), ("rows",), ("headers", "style", "align", "padding")),
+             "square": (lambda **a: generate_square(**a), ("size",), ("char",)),
+             "triangle": (lambda **a: generate_triangle(**a), ("height",), ("char",)),
+             "diamond": (lambda **a: generate_diamond(**a), ("half_height",), ("char",)),
+             "json-tree": (lambda **a: json_tree(**a), ("source",), ("charset",)),
+             "branch": (lambda **a: branch(**a), ("root", "branches"), ("target", "charset"))}
+_TEXT_ART_MAX = (200, 16000)                           # lines, characters: a figure, not a file
+
+
+def _text_art_lines(data):
+    """The generator's own text for already checked fields (the box's title is box_title: title is the figure's)."""
+    draw = _TEXT_ART[data["art"]][0]
+    args = {("title" if key == "box_title" else key): value for key, value in data.items()
+            if key not in ("art", "title", "caption")}
+    return draw(**args).split("\n")
+
+
+def _validate_text_art(spec):
+    art = _axis_choice(spec.get("art") if type(spec) is dict else None, tuple(_TEXT_ART), "text-art art")
+    _, required, optional = _TEXT_ART[art]
+    _figure_fields(spec, ("art", *required), ("title", "caption", *optional))
+    result = {"art": art}
+    for key in ("title", "caption"):
+        if key in spec:
+            result[key] = _flow_label(spec[key], required=False, length=120 if key == "title" else 200)
+    for key in (*required, *optional):
+        if key not in spec:
+            continue
+        value = spec[key]
+        if key in ("size", "height", "half_height", "spacing", "padding", "width"):
+            if type(value) is not int or not 0 <= value <= 80:
+                raise ValueError(f"text-art {key} must be an integer 0..80")
+        elif key == "shadow":
+            if type(value) is not bool:
+                raise ValueError("text-art shadow must be true or false")
+        elif key in ("rows", "headers", "branches", "align") and type(value) is list:
+            if len(value) > 64 or any(type(row) is list and len(row) > 16 for row in value):
+                raise ValueError(f"text-art {key} is too long")
+        elif type(value) is not str or len(value) > 4000:
+            raise ValueError(f"text-art {key} must be text of at most 4000 characters")
+        result[key] = value
+    try:
+        lines = _text_art_lines(result)
+    except (TypeError, KeyError, IndexError) as exc:
+        raise ValueError("invalid text-art arguments") from exc
+    if len(lines) > _TEXT_ART_MAX[0] or sum(map(len, lines)) > _TEXT_ART_MAX[1]:
+        raise ValueError("text-art output exceeds 200 lines or 16000 characters")
+    return result
+
+
+def _text_art_html(spec):
+    """The generator's text, literal, in one preformatted block that scrolls sideways within the page."""
+    data = _validate_text_art(spec)
+    esc = html.escape
+    return ('<figure class="aa-text-art" style="min-width:0;max-width:100%;margin:1rem 0">'
+            + ('<figcaption style="font-weight:700">' + esc(data["title"]) + '</figcaption>' if data.get("title") else "")
+            + '<pre style="overflow-x:auto;line-height:1.2;margin:.5rem 0">' + esc("\n".join(_text_art_lines(data))) + '</pre>'
+            + ('<p>' + esc(data["caption"]) + '</p>' if data.get("caption") else "") + '</figure>')
+
+
+def _text_art_text(data, literal, styled):
+    return (([literal(data["title"])] if data.get("title") else []) + [literal(line) for line in _text_art_lines(data)]
+            + ([literal(data["caption"])] if data.get("caption") else []))
+
+
 def _prompt_html(spec):
     """The instructions as literal text in one selectable block; the figure never runs them."""
     data = _validate_prompt(spec)
@@ -5056,6 +5125,30 @@ def _panel_html(spec):
             + children + '</div>' + formula + caption + '</figure>')
 
 
+# diagram-diff: two card diagrams and what changed between them, drawn by compare_diagram_figures as one card diagram.
+def _validate_diagram_diff(spec):
+    _figure_fields(spec, ("before", "after"), ("title", "before_label", "after_label"))
+    result = {"before": _validate_diagram_figure(spec["before"]), "after": _validate_diagram_figure(spec["after"])}
+    for key in ("title", "before_label", "after_label"):
+        if key in spec:
+            result[key] = _flow_label(spec[key], length=120)
+    _diagram_diff_figure(result)                       # the comparison's own limits (card layout, sizes) apply here
+    return result
+
+
+def _diagram_diff_figure(data):
+    sides = [{"schema": FIGURE_SCHEMA, "kind": "diagram", "data": data[side]} for side in ("before", "after")]
+    return compare_diagram_figures(*sides, **{key: data[key] for key in ("title", "before_label", "after_label") if key in data})["figure"]
+
+
+def _diagram_diff_html(spec):
+    return _diagram_figure_html(_diagram_diff_figure(_validate_diagram_diff(spec))["data"])
+
+
+def _diagram_diff_text(data, literal, styled):
+    return _diagram_text(_diagram_diff_figure(data)["data"], literal, styled)
+
+
 def validate_figure(spec):
     """Normalize one typed figure; uses existing flow/axis owners."""
     _figure_fields(spec, ("schema", "kind", "data"))
@@ -5077,7 +5170,9 @@ def validate_figure(spec):
                   "terminal": _validate_terminal,
                   "algorithm": _validate_algorithm,
                   "ui-mock": _validate_ui_mock,
-                  "bento": _validate_bento}
+                  "bento": _validate_bento,
+                  "text-art": _validate_text_art,
+                  "diagram-diff": _validate_diagram_diff}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -5131,6 +5226,12 @@ def figure_template(kind):
         return make_figure("ui-mock", title="Untitled mock", parts=[{"kind": "text", "text": "Text"}])
     if kind == "bento":
         return make_figure("bento", title="Untitled bento", cards=[{"id": "card", "label": "Card"}])
+    if kind == "text-art":
+        return make_figure("text-art", art="box", text="Text")
+    if kind == "diagram-diff":
+        return make_figure("diagram-diff", before={"title": "Before", "layout": "cards", "nodes": [{"id": "a", "label": "A"}], "edges": []},
+                           after={"title": "After", "layout": "cards", "nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
+                                  "edges": [{"source": "a", "target": "b"}]})
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
@@ -5173,7 +5274,9 @@ _FIGURE_HTML = {"flow": flow_html, "axis": axis_html, "checklist": checklist_htm
                 "terminal": _terminal_html,
                 "algorithm": _algorithm_html,
                 "ui-mock": _ui_mock_html,
-                "bento": _bento_html}
+                "bento": _bento_html,
+                "text-art": _text_art_html,
+                "diagram-diff": _diagram_diff_html}
 
 
 # variant="semantic" (spec §24.1): the four kinds that classic draws as div grids, as standard elements instead. The
@@ -5301,6 +5404,7 @@ _HTML_VARIANT = contextvars.ContextVar("ascii_artist_html_variant", default=None
 # here carry no <style>: a flow fragment uses flow_fragment_css, as before.
 _STRIP_CSS_ALL = (_STRIP_CSS, _STRIP_EXTRA_CSS)
 _FIGURE_CSS = {"diagram": (_CARD_DIAGRAM_LINE_CSS, *_STRIP_CSS_ALL),
+               "diagram-diff": (_CARD_DIAGRAM_LINE_CSS, *_STRIP_CSS_ALL),
                "card-board": (_BOARD_CSS, *_STRIP_CSS_ALL, _BOARD_GROUP_CSS, _MOCK_CSS),
                "frames": (_FRAMES_CSS, *_STRIP_CSS_ALL, _MOCK_CSS, _TABS_CSS),
                "chat-scene": (_CHAT_CSS,), "sequence": (_SEQ_CSS, _SEM_CSS), "bits": (_BITS_CSS, _SEM_CSS),
@@ -6012,7 +6116,8 @@ _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "t
                 "compare": _compare_text, "bits": _bits_text, "sequence": _sequence_text,
                 "chat-scene": _chat_scene_text, "flow": _flow_text,
                 "axis": _axis_text, "panel": _panel_text, "diagram": _diagram_text,
-                "set-relation": _set_relation_text, "ui-mock": _ui_mock_text, "bento": _bento_text}
+                "set-relation": _set_relation_text, "ui-mock": _ui_mock_text, "bento": _bento_text,
+                "text-art": _text_art_text, "diagram-diff": _diagram_diff_text}
 # inner(kind, data) draws a nested, already validated figure with the same helpers (lines, not joined).
 _TERM_EXTRAS = {"terminal": ("strong", "inner"), "grid": ("paint",), "frames": ("inner",), "compare": ("inner",),
                 "chat-scene": ("dim",), "panel": ("inner",), "card-board": ("inner",), "ui-mock": ("dim",), "bento": ("inner",),
