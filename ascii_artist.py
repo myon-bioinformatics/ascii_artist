@@ -87,6 +87,7 @@ __all__ = [
     "figure_ansi",
     "render_figure",
     "figure_markdown",
+    "figure_toon",
     "figure_fence_html",
     "figure_fence_renderer",
     "diagram_diff",
@@ -1964,24 +1965,31 @@ FIGURE_SCHEMA = "ascii-artist-figure/1"
 FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal", "algorithm", "ui-mock", "bento")
 
 
-def _strict_json(source, *, name):
-    """Bounded JSON reader shared by axis, composed figures and JSON previews."""
+def _strict_json(source, *, name, input_format="json", toon=None):
+    """Bounded JSON reader shared by axis, composed figures, JSON previews and flow cards. input_format="toon" reads
+    the same bounded UTF-8 text as strict TOON through toon (default: the vendored codec, see _toon_codec)."""
+    label = input_format.upper()
     if type(source) is bytes:
         if len(source) > AXIS_MAX_INPUT:
             raise ValueError(f"{name} input exceeds 256KiB")
         try:
             source = source.decode("utf-8")
         except UnicodeError as exc:
-            raise ValueError(f"{name} JSON is not valid UTF-8") from exc
+            raise ValueError(f"{name} {label} is not valid UTF-8") from exc
     elif type(source) is str:
         try:
             size = len(source.encode("utf-8"))
         except UnicodeError as exc:
-            raise ValueError(f"{name} JSON is not valid UTF-8") from exc
+            raise ValueError(f"{name} {label} is not valid UTF-8") from exc
         if size > AXIS_MAX_INPUT:
             raise ValueError(f"{name} input exceeds 256KiB")
     else:
-        raise ValueError(f"{name} input must be UTF-8 JSON")
+        raise ValueError(f"{name} input must be UTF-8 {label}")
+    if input_format == "toon":
+        try:
+            return (toon if toon is not None else _toon_codec()).loads(source, strict=True)
+        except RecursionError as exc:
+            raise ValueError(f"invalid {name} TOON") from exc
 
     def unique_pairs(pairs):
         document = {}
@@ -2004,19 +2012,20 @@ def _strict_json(source, *, name):
 
 
 def json_tree(source: str | bytes, *, charset: str = "unicode",
-              validator: Callable[[Any], Any] | None = None) -> str:
+              validator: Callable[[Any], Any] | None = None, input_format: str = "json") -> str:
     """Preview parsed JSON as a tree with literal types, commas and array indices.
 
     Reuse the bounded JSON reader and existing tree renderer. The optional
     caller-owned validator must raise on rejection; its returned normalization
     is deliberately not used for the preview. No JSON Schema engine or storage
     is introduced. Preview the supplied values, not their original lexical
-    spelling; the source bytes are never replaced or rewritten.
+    spelling; the source bytes are never replaced or rewritten. input_format="toon" previews a TOON document.
     """
     _charset(charset)
     if validator is not None and not callable(validator):
         raise TypeError("validator must be callable")
-    value = _strict_json(source, name="tree")
+    input_format = _axis_choice(input_format, FIGURE_INPUT_FORMATS, "tree input format")
+    value = _strict_json(source, name="tree", input_format=input_format)
     seen = 0
 
     def literal(item):
@@ -6312,30 +6321,55 @@ def parse_figure(source, *, input_format="json", toon=None):
         if toon is not None:
             raise ValueError("toon applies to TOON input only")
         return parse_figure_json(source)
-    if type(source) not in (str, bytes):
-        raise ValueError("figure input must be UTF-8 TOON")
-    if len(source if type(source) is bytes else source.encode("utf-8")) > AXIS_MAX_INPUT:
-        raise ValueError("figure input exceeds 256KiB")
-    document = (toon if toon is not None else _toon_codec()).loads(source, strict=True)
+    document = _strict_json(source, name="figure", input_format="toon", toon=toon)
     if type(document) is dict and len(document) == 1 and next(iter(document)) in FIGURE_KINDS:
         (kind, data), = document.items()
         document = {"schema": FIGURE_SCHEMA, "kind": kind, "data": data}
     return validate_figure(document)
 
 
-def figure_markdown(spec):
-    """Portable Markdown source for generic future figure requests."""
+def figure_toon(spec, *, toon=None):
+    """📜 The figure as TOON in the fence form parse_figure(..., input_format="toon") reads (its kind as the one key,
+    its data below), refusing a figure that would not read back the same. toon is a codec with toon_format's dumps
+    and loads (default: the vendored vendor/toon_format)."""
     normalized = validate_figure(spec)
-    raw = json.dumps(normalized, ensure_ascii=False, allow_nan=False, indent=2)
-    for char in ("\u0085", "\u2028", "\u2029"):
-        raw = raw.replace(char, "\\u%04x" % ord(char))
+    codec = toon if toon is not None else _toon_codec()
+    try:
+        text = codec.dumps({normalized["kind"]: normalized["data"]})
+        same = parse_figure(text, input_format="toon", toon=codec) == normalized
+    except (ValueError, UnicodeError, RecursionError):
+        same = False
+    if not same:
+        raise ValueError("figure does not round-trip through TOON")
+    return text if text.endswith("\n") or not text else text + "\n"
+
+
+def figure_markdown(spec, *, body="json"):
+    """Portable Markdown source for generic future figure requests: an ascii-figure fence holding the JSON envelope,
+    or with body="toon" the figure_toon fence form (figure_fence_html reads both)."""
+    body = _axis_choice(body, FIGURE_INPUT_FORMATS, "figure fence body")
+    if body == "toon":
+        raw = figure_toon(spec).rstrip("\n")
+        if any(char in raw for char in ("\u0085", "\u2028", "\u2029")):
+            raise ValueError("a TOON fence cannot hold U+0085, U+2028 or U+2029; use body='json'")
+    else:
+        raw = json.dumps(validate_figure(spec), ensure_ascii=False, allow_nan=False, indent=2)
+        for char in ("\u0085", "\u2028", "\u2029"):
+            raw = raw.replace(char, "\\u%04x" % ord(char))
     fence = "\x60" * 3
     return fence + "ascii-figure\n" + raw + "\n" + fence + "\n"
 
 
+def _fence_figure(source):
+    """An ascii-figure fence body: the JSON envelope when it opens with {, otherwise the TOON fence form."""
+    if type(source) in (str, bytes) and source.lstrip()[:1] not in ("{", b"{", "", b""):
+        return parse_figure(source, input_format="toon")
+    return parse_figure_json(source)
+
+
 def figure_fence_html(source):
-    """Optional callback supplied to markdown's generic fence_renderers."""
-    return figure_html(parse_figure_json(source))
+    """Optional callback supplied to markdown's generic fence_renderers (JSON or TOON fence body)."""
+    return figure_html(_fence_figure(source))
 
 
 def figure_fence_renderer(target="html", **options):
@@ -6351,7 +6385,7 @@ def figure_fence_renderer(target="html", **options):
     _check_render_options(target, **{**settings, **options})
 
     def render(source):
-        return figure_render(parse_figure_json(source), target, **options)
+        return figure_render(_fence_figure(source), target, **options)
     return render
 
 
@@ -6472,10 +6506,13 @@ def _cli_flow(args):
     raw = sys.stdin.buffer.read(budget + 1)
     if len(raw) > budget:
         raise ValueError("flow document exceeds byte budget")
-    try:
-        document = json.loads(raw.decode("utf-8"))
-    except RecursionError as exc:
-        raise ValueError("flow JSON nesting is too deep") from exc
+    if args.command == "flow-cards" and args.input_format == "toon":
+        document = _strict_json(raw, name="flow", input_format="toon")
+    else:
+        try:
+            document = json.loads(raw.decode("utf-8"))
+        except RecursionError as exc:
+            raise ValueError("flow JSON nesting is too deep") from exc
     if args.command == "flow-patch":
         return json.dumps(_apply_flow_patch_document(document), ensure_ascii=False,
                           indent=2 if args.pretty else None)
@@ -6516,16 +6553,15 @@ def _cli_figure(args: argparse.Namespace) -> str:
         raise ValueError("--css applies to --format html only")
     if args.variant is not None and args.to != "html":
         raise ValueError("--variant applies to --format html only")
-    try:
-        spec = parse_figure(_cli_figure_bytes(args.input), input_format=args.input_format)
-    except RuntimeError as exc:  # no TOON codec beside the script: a usage problem, not unreadable input
-        raise ValueError(str(exc)) from exc
+    spec = parse_figure(_cli_figure_bytes(args.input), input_format=args.input_format)
     if args.to == "html":
         return figure_html(spec, css=args.css or "embedded", variant=args.variant or "classic")
     if args.to == "markdown":
         return figure_markdown(spec)
     if args.to == "json":
         return json.dumps(spec, ensure_ascii=False, indent=2, allow_nan=False)
+    if args.to == "toon":
+        return figure_toon(spec)
     if args.to == "text":
         return figure_render(spec, "text", **sized)
     if terminal.get("color") != "never" and spec["kind"] not in _FIGURE_ANSI:
@@ -6675,6 +6711,8 @@ def _cli_parser() -> argparse.ArgumentParser:
     preview.add_argument("input", nargs="?", default="-", metavar="FILE",
                          help="UTF-8 JSON file or - for stdin; cache files are paths")
     preview.add_argument("--charset", choices=("unicode", "ascii"), default="unicode")
+    preview.add_argument("--input-format", choices=FIGURE_INPUT_FORMATS, default="json",
+                         help="📥 source format (default: %(default)s)")
     preview.add_argument("--figure", action="store_true",
                          help="also check the existing typed-figure contract before emitting the preview")
     axis = commands.add_parser("axis-chart", help="draw a strict JSON number-line as static SVG HTML", allow_abbrev=False)
@@ -6684,10 +6722,11 @@ def _cli_parser() -> argparse.ArgumentParser:
     figure.add_argument("input", nargs="?", default="-", metavar="FILE",
                         help="JSON or TOON source, - reads stdin; cache files are paths")
     target = figure.add_mutually_exclusive_group()
-    target.add_argument("--format", dest="to", choices=("html", "ansi", "text", "json", "markdown"), default="html",
-                        help="output format (default: %(default)s); --to is an alias")
-    target.add_argument("--to", dest="to", choices=("html", "ansi", "text", "json", "markdown"), default="html",
-                        help=argparse.SUPPRESS)
+    outputs = ("html", "ansi", "text", "json", "toon", "markdown")
+    target.add_argument("--format", dest="to", choices=outputs, default="html",
+                        help="output format (default: %(default)s; toon is the fence form --input-format toon reads); "
+                             "--to is an alias")
+    target.add_argument("--to", dest="to", choices=outputs, default="html", help=argparse.SUPPRESS)
     figure.add_argument("--input-format", choices=FIGURE_INPUT_FORMATS, default="json",
                         help="source format (default: %(default)s); toon needs the vendored codec")
     figure.add_argument("--color", choices=("auto", "always", "never"),
@@ -6711,10 +6750,15 @@ def _cli_parser() -> argparse.ArgumentParser:
     comparison.add_argument("--title", default="Diagram comparison")
     comparison.add_argument("--before-label", default="Before")
     comparison.add_argument("--after-label", default="After")
-    scratch = commands.add_parser("figure-template", help="create a valid scratch JSON figure", allow_abbrev=False)
+    scratch = commands.add_parser("figure-template", help="create a valid scratch JSON or TOON figure",
+                                  allow_abbrev=False)
     scratch.add_argument("kind", choices=FIGURE_KINDS)
+    scratch.add_argument("--format", dest="template_format", choices=FIGURE_INPUT_FORMATS, default="json",
+                         help="📤 output format (default: %(default)s)")
     cards = commands.add_parser("flow-cards", help="render bounded JSON cards from stdin", allow_abbrev=False)
     cards.add_argument("--format", choices=("html", "fragment", "mermaid", "markdown"), default="html",help="full page, HTML fragment, Mermaid, or ascii-flow Markdown (default: %(default)s)")
+    cards.add_argument("--input-format", choices=FIGURE_INPUT_FORMATS, default="json",
+                       help="📥 stdin format (default: %(default)s)")
     cards.add_argument("--theme", choices=FLOW_THEMES, default="github-like",help="color theme (default: %(default)s)")
     cards.add_argument("--asset-base", default=".",help="local path prefix for linked assets (default: %(default)s)")
     cards.add_argument("--no-embed-css", action="store_true",help="link the stylesheet instead of embedding it")
@@ -6738,9 +6782,11 @@ def main(argv: Iterable[str] | None = None) -> int:
             text = generate(args.size, args.char)
         elif args.command == "json-tree":
             text = json_tree(_cli_figure_bytes(args.input), charset=args.charset,
-                             validator=validate_figure if args.figure else None)
+                             validator=validate_figure if args.figure else None, input_format=args.input_format)
         elif args.command == "figure-template":
-            text = json.dumps(figure_template(args.kind), ensure_ascii=False, indent=2)
+            spec = figure_template(args.kind)
+            text = figure_toon(spec) if args.template_format == "toon" else json.dumps(spec, ensure_ascii=False,
+                                                                                         indent=2)
         elif args.command == "figure":
             text = _cli_figure(args)
             _enable_windows_vt(text, sys.stdout)
@@ -6798,7 +6844,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     except OSError as exc:
         print(f"ascii_artist.py: error: {exc.strerror or exc}: {exc.filename}", file=sys.stderr)
         return 1
-    except (ValueError, TypeError, KeyError) as exc:
+    except (ValueError, TypeError, KeyError, RuntimeError) as exc:  # RuntimeError: no TOON codec beside the script
         print(f"ascii_artist.py: error: {exc}", file=sys.stderr)
         return 2
     output = text if not text or text.endswith("\n") else text + "\n"

@@ -71,6 +71,20 @@ class FlowDiagramTests(unittest.TestCase):
         self.assertTrue(run.stdout.startswith("```mermaid\nflowchart TB\n"))
         self.assertIn("T0 --> T1", run.stdout)
 
+    def test_cli_toon_stdin_matches_json(self):
+        import ascii_artist
+        toon = ascii_artist._toon_codec().dumps(SPEC)
+        for fmt in ("mermaid", "markdown", "html"):
+            with self.subTest(fmt=fmt):
+                runs = [run_cli("ascii_artist.py", "flow-cards", "--format", fmt, *extra, python_options=("-S",),
+                                stdin=text, cwd=ROOT) for extra, text in (((), json.dumps(SPEC)),
+                                                                          (("--input-format", "toon"), toon))]
+                self.assertEqual(runs[0].returncode, 0, runs[0].stderr)
+                self.assertEqual(runs[1].stdout, runs[0].stdout)
+        bad = run_cli("ascii_artist.py", "flow-cards", "--input-format", "toon", python_options=("-S",),
+                      stdin="title: A\ntitle: B\n", cwd=ROOT)
+        self.assertEqual(bad.returncode, 2, bad.stderr)
+
     def test_embed_css(self):
         source = flow_document(SPEC, embed_css=True)
         self.assertIn("<style>", source)

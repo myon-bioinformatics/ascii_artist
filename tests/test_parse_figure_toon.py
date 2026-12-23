@@ -233,3 +233,82 @@ def test_an_installed_wheel_leaves_a_top_level_toon_format_alone(tmp_path, built
     assert Path(provider).resolve() == (target / "_ascii_artist_toon" / "__init__.py").resolve()
     # Loaded under the private name; the installed package name itself is not registered.
     assert modules == "True ['_ascii_artist_toon_format']"
+
+
+# ──── 📜 writing TOON: figure_toon, figure_markdown(body="toon"), fence readers, json_tree ────
+
+def figure_sources():
+    """Every kind's template, every docs TOON example and every figure fixture, as validated specs."""
+    specs = [(kind, aa.figure_template(kind)) for kind in aa.FIGURE_KINDS]
+    specs += [(name, aa.parse_figure(body, input_format="toon")) for name, body in docs_toon_examples()]
+    for path in sorted((ROOT / "tests" / "fixtures").glob("*.json")):
+        try:
+            specs.append((path.name, aa.parse_figure_json(path.read_bytes())))
+        except ValueError:
+            pass  # not a figure envelope
+    return specs
+
+
+def test_figure_toon_round_trips_every_template_docs_example_and_fixture():
+    specs = figure_sources()
+    assert len(specs) >= 40
+    for name, spec in specs:
+        text = aa.figure_toon(spec)
+        # a kind with a hyphen is a quoted key, as the TOON spec writes it
+        assert text.endswith("\n") and text.split(":", 1)[0].strip('"') == spec["kind"], name
+        assert aa.parse_figure(text, input_format="toon") == spec, name
+        assert aa.figure_toon(aa.parse_figure(text, input_format="toon")) == text, name
+
+
+def test_figure_toon_keeps_random_numbers():
+    import random
+    rng = random.Random()
+    values = sorted(rng.randint(1, 9) * 10 ** -rng.randint(1, 12) for _ in range(6))
+    spec = aa.make_figure("axis", schema=aa.AXIS_SCHEMA, title="ε", min=0, max=values[-1] * 2, rows=[
+        {"label": "v", "markers": [{"value": value, "label": f"{value!r}"} for value in values]}])
+    back = aa.parse_figure(aa.figure_toon(spec), input_format="toon")
+    assert back == spec
+    assert [m["value"] for m in back["data"]["rows"][0]["markers"]] == values
+
+
+def test_figure_toon_refuses_what_does_not_read_back():
+    class Lossy:
+        loads = staticmethod(lambda text, *, strict: {"tree": {"title": "Other", "nodes": [{"label": "R"}]}})
+        dumps = staticmethod(lambda value: "tree: {}\n")
+
+    with pytest.raises(ValueError, match="round-trip through TOON"):
+        aa.figure_toon(aa.figure_template("tree"), toon=Lossy)
+    with pytest.raises(ValueError):
+        aa.figure_toon({"kind": "tree"})
+
+
+def test_figure_markdown_toon_body_and_both_fence_bodies_render():
+    for kind in aa.FIGURE_KINDS:
+        spec = aa.figure_template(kind)
+        bodies = {fmt: aa.figure_markdown(spec, body=fmt).split("\n", 1)[1].rsplit("```", 1)[0]
+                  for fmt in aa.FIGURE_INPUT_FORMATS}
+        assert aa.figure_markdown(spec) == aa.figure_markdown(spec, body="json")
+        assert bodies["toon"] == aa.figure_toon(spec)
+        assert aa.figure_fence_html(bodies["toon"]) == aa.figure_fence_html(bodies["json"]) == aa.figure_html(spec)
+        assert aa.figure_fence_html(bodies["toon"].encode("utf-8")) == aa.figure_html(spec)
+    text = aa.figure_fence_renderer("text")
+    assert text(aa.figure_toon(aa.figure_template("tree"))) == aa.figure_text(aa.figure_template("tree"))
+    with pytest.raises(ValueError, match="invalid figure fence body"):
+        aa.figure_markdown(aa.figure_template("tree"), body="yaml")
+    odd = aa.make_figure("tree", title="a\u2028b", nodes=[{"label": "R"}])
+    with pytest.raises(ValueError, match="U\\+2028"):
+        aa.figure_markdown(odd, body="toon")
+    assert "\\u2028" in aa.figure_markdown(odd)
+    with pytest.raises(ValueError, match="unexpected or missing figure fields"):
+        aa.figure_fence_html("not a figure")
+
+
+def test_json_tree_reads_toon_like_the_same_json():
+    spec = aa.figure_template("checklist")
+    toon = aa._toon_codec().dumps(spec)
+    assert aa.json_tree(toon, input_format="toon") == aa.json_tree(json.dumps(spec))
+    assert aa.json_tree(toon.encode("utf-8"), input_format="toon", validator=aa.validate_figure)
+    with pytest.raises(ValueError, match="invalid tree input format"):
+        aa.json_tree(toon, input_format="yaml")
+    with pytest.raises(ValueError, match="uplicate"):
+        aa.json_tree("a: 1\na: 2\n", input_format="toon")
