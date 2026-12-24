@@ -383,6 +383,37 @@ class UiMockPatternTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             aa.validate_figure(mock(chrome="handheld", window_title="t"))
 
+    def test_an_image_draws_line_art_from_coordinates(self):
+        """Polylines and circles in model units with y upward: the same numbers a simulation gives."""
+        part = {"kind": "image", "text": "姿勢", "lines": [[0, 0, -0.24, 0.97, 0.25, 1.84], [0.25, 1.84, 0.32, 2.44]],
+                "dots": [[0.35, 2.66, 0.22]]}
+        fragment = aa.figure_html(mock([part]))
+        self.assertIn('／画像（線画）：姿勢">', fragment)
+        self.assertIn(
+            '<div class="aa-mock-image"><svg viewBox="-0.413 -3.053 1.156 3.226" aria-hidden="true" fill="none" '
+            'stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'
+            '<polyline vector-effect="non-scaling-stroke" points="0,0 -0.24,-0.97 0.25,-1.84"/>'
+            '<polyline vector-effect="non-scaling-stroke" points="0.25,-1.84 0.32,-2.44"/>'
+            '<circle vector-effect="non-scaling-stroke" cx="0.35" cy="-2.66" r="0.22"/></svg></div><p>姿勢</p>', fragment)
+        self.assertIsNone(CONTROLS.search(fragment))
+        rows = self.boxed(mock([part], chrome="note"), "┌┐└┘", "││")
+        self.assertEqual(len(rows), 9)
+        self.assertEqual(rows[-1], "姿勢")
+        self.assertTrue(all(set(row) <= {chr(code) for code in range(0x2800, 0x2900)} for row in rows[:-1]))
+        self.assertGreater(sum(bin(ord(cell) - 0x2800).count("1") for row in rows[:-1] for cell in row), 40)
+        flat = self.boxed(mock([{"kind": "image", "lines": [[0, 0, 3, 0]]}], chrome="note"), "┌┐└┘", "││")
+        self.assertEqual(len(flat), 8)                                  # a level line still draws: no division by zero
+        self.assertEqual(aa.validate_figure(aa.validate_figure(mock([part]))), aa.validate_figure(mock([part])))
+        for name, bad in {
+                "odd": {"lines": [[0, 0, 1]]}, "one point": {"lines": [[0, 0]]}, "17 points": {"lines": [[0, 0] * 17]},
+                "17 lines": {"lines": [[0, 0, 1, 1]] * 17}, "text number": {"lines": [[0, 0, "1", 1]]},
+                "nan": {"lines": [[0, 0, float("nan"), 1]]}, "huge": {"lines": [[0, 0, 1e7, 1]]}, "flat list": {"lines": [0, 0, 1, 1]},
+                "dot size": {"dots": [[0, 0]]}, "dot radius": {"dots": [[0, 0, 0]]}, "9 dots": {"dots": [[0, 0, 1]] * 9},
+                "with art": {"art": "웃", "lines": [[0, 0, 1, 1]]}, "broken": {"broken": True, "dots": [[0, 0, 1]]}}.items():
+            with self.subTest(case=name):
+                with self.assertRaises(ValueError):
+                    aa.validate_figure(mock([{"kind": "image", **bad}]))
+
     def test_invalid_patterns_are_rejected(self):
         cases = {
             "1 tab": {"kind": "tabs", "items": ["a"]}, "6 tabs": {"kind": "tabs", "items": ["a"] * 6},

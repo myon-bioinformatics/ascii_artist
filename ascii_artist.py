@@ -4616,7 +4616,7 @@ _MOCK_PART_FIELDS = {
     "menu": (("items",), ("selected",)),
     "checklist": (("items",), ()),
     "lines": (("count",), ()),
-    "image": ((), ("text", "broken", "art")),
+    "image": ((), ("text", "broken", "art", "lines", "dots")),
     "chip": (("text",), ()),
     "tabs": (("items",), ("selected",)),
     "radio": (("items",), ("selected",)),
@@ -4747,6 +4747,7 @@ _MOCK_CSS = """
 .aa-mock-muted{font-size:.85em;opacity:.75}
 .aa-mock-heading{font-size:1.1em;font-weight:800}
 .aa-mock-art{letter-spacing:.2em}
+.aa-mock-image svg{display:block;width:100%;height:7rem;overflow:visible}
 .aa-mock-segments{display:flex;flex-wrap:wrap;gap:.2rem}
 .aa-mock-segments span{min-width:0;padding:.1rem .8rem;border:1px solid transparent;border-radius:999px}
 .aa-mock-segments [data-mock-selected]{border:2px solid currentColor;background:var(--ui-panel,transparent);font-weight:800}
@@ -4795,6 +4796,50 @@ def _mock_items(raw, limit, least=1, key="items"):
 
 def _mock_tone(raw, kind):
     return "neutral" if _strip_unset(raw, "tone") else _axis_choice(raw["tone"], tuple(_BOARD_SOLID), f"ui-mock {kind} tone")
+
+
+def _mock_line_box(part):
+    """The bounds (left, bottom, width, height) of an image's line art, never zero wide or tall."""
+    xs = [v for line in part.get("lines", ()) for v in line[::2]] + [v for x, _, r in part.get("dots", ()) for v in (x - r, x + r)]
+    ys = [v for line in part.get("lines", ()) for v in line[1::2]] + [v for _, y, r in part.get("dots", ()) for v in (y - r, y + r)]
+    return min(xs), min(ys), (max(xs) - min(xs)) or 1.0, (max(ys) - min(ys)) or 1.0
+
+
+def _mock_line_svg(part):
+    """Line art as one inline SVG: polylines and circles in currentColor, scaled to fit, the y axis turned upward."""
+    left, bottom, width, height = _mock_line_box(part)
+    n = lambda value: f"{value + 0.0:.3f}".rstrip("0").rstrip(".").replace("-0", "0", 1 if abs(value) < .0005 else 0) or "0"   # noqa: E731
+    pad = max(width, height) * .06
+    return (f'<svg viewBox="{n(left - pad)} {n(-bottom - height - pad)} {n(width + 2 * pad)} {n(height + 2 * pad)}" '
+            'aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" '
+            'stroke-linejoin="round">' + "".join(
+                '<polyline vector-effect="non-scaling-stroke" points="'
+                + " ".join(n(x) + "," + n(-y) for x, y in zip(line[::2], line[1::2])) + '"/>' for line in part.get("lines", ()))
+            + "".join(f'<circle vector-effect="non-scaling-stroke" cx="{n(x)}" cy="{n(-y)}" r="{n(r)}"/>'
+                      for x, y, r in part.get("dots", ())) + '</svg>')
+
+
+def _mock_line_braille(part, columns=32, rows=8):
+    """The same line art as rows of braille cells for a terminal, keeping the aspect ratio."""
+    left, bottom, width, height = _mock_line_box(part)
+    wide, tall = columns * 2 - 1, rows * 4 - 1
+    scale = min(wide / width, tall / height)
+    lit = set()
+
+    def stroke(points):
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            steps = max(1, round(max(abs(x1 - x0), abs(y1 - y0)) * scale * 2))
+            for step in range(steps + 1):
+                x, y = x0 + (x1 - x0) * step / steps, y0 + (y1 - y0) * step / steps
+                lit.add((round((x - left) * scale), tall - round((y - bottom) * scale)))
+    for line in part.get("lines", ()):
+        stroke(list(zip(line[::2], line[1::2])))
+    for x, y, r in part.get("dots", ()):
+        stroke([(x + r * math.cos(turn * math.pi / 12), y + r * math.sin(turn * math.pi / 12)) for turn in range(25)])
+    bits = ((0, 0, 1), (0, 1, 2), (0, 2, 4), (1, 0, 8), (1, 1, 16), (1, 2, 32), (0, 3, 64), (1, 3, 128))
+    used = max(x for x, _ in lit) // 2 + 1
+    return [("".join(chr(0x2800 + sum(bit for dx, dy, bit in bits if (col * 2 + dx, row * 4 + dy) in lit))
+                     for col in range(used))).rstrip("\u2800") or "\u2800" for row in range(rows)]
 
 
 def _mock_art(raw):
@@ -4852,6 +4897,18 @@ def _validate_mock_part(raw):
         part["broken"] = _mock_flag(raw, "broken")
         if _mock_art(raw):
             part["art"] = _mock_art(raw)
+        for key, limit, size in (("lines", 16, None), ("dots", 8, 3)):   # line art from coordinates, y upward
+            if _strip_unset(raw, key):
+                continue
+            part[key] = []
+            for row in _mock_items(raw, limit, 1, key):
+                if type(row) is not list or (len(row) != size if size else len(row) % 2 or not 4 <= len(row) <= 32):
+                    raise ValueError("ui-mock image lines are x,y pairs (2..16 points) and dots are x,y,radius")
+                part[key].append([_axis_number(value, f"ui-mock image {key}") for value in row])
+                if max(map(abs, part[key][-1])) > 1e6 or size and part[key][-1][2] <= 0:
+                    raise ValueError(f"ui-mock image {key} are within ±1e6 and a radius is above 0")
+        if "art" in part and ("lines" in part or "dots" in part) or part["broken"] and len(part) > 2 + ("text" in part):
+            raise ValueError("ui-mock image shows one of art, line art (lines, dots) or broken")
     elif kind == "text" and not _strip_unset(raw, "look"):
         part["look"] = _axis_choice(raw["look"], ("muted", "heading"), "ui-mock text look")
     elif kind in _MOCK_VALUES:
@@ -4936,7 +4993,7 @@ def _mock_label(data):
         elif kind == "checklist":
             words.append("、".join(("済：" if item["checked"] else "未：") + item["text"] for item in part["items"]))
         elif kind == "image":
-            words.append("画像" + ("（表示が壊れている）" if part["broken"] else "")
+            words.append("画像" + ("（表示が壊れている）" if part["broken"] else "（線画）" if part.keys() & {"lines", "dots"} else "")
                          + ("：" + part["text"] if "text" in part else ""))
         elif kind == "select":
             words.append(part.get("text", "選択") + "：" + "、".join(part["items"]))
@@ -5102,7 +5159,8 @@ def _ui_mock_markup(data):
         elif kind == "image":
             parts.append('<div class="aa-mock-image"' + (' data-mock-broken>✕' if part["broken"] else
                                                          '><span class="aa-mock-art">' + esc(part["art"]) + '</span>'
-                                                         if "art" in part else '>🖼')
+                                                         if "art" in part else '>' + _mock_line_svg(part)
+                                                         if part.keys() & {"lines", "dots"} else '>🖼')
                          + '</div>' + ('<p>' + esc(part["text"]) + '</p>' if "text" in part else ""))
         elif kind == "chip":
             parts.append('<span class="aa-mock-chip">' + esc(part["text"]) + '</span>')
@@ -6379,8 +6437,14 @@ def _ui_mock_text(data, literal, styled, dim):
             for _ in range(part["count"]):
                 add(dim("─" * 12), 12)
         elif kind == "image":
-            add(("[✕]" if part["broken"] else "[" + literal(part.get("art", "▨")) + "]")
-                + (" " + literal(part["text"]) if "text" in part else ""))
+            if part.keys() & {"lines", "dots"}:
+                for row in _mock_line_braille(part):
+                    add(row)
+                if "text" in part:
+                    add(literal(part["text"]))
+            else:
+                add(("[✕]" if part["broken"] else "[" + literal(part.get("art", "▨")) + "]")
+                    + (" " + literal(part["text"]) if "text" in part else ""))
         elif kind == "chip":
             add("(" + literal(part["text"]) + ")")
         elif kind in ("tabs", "nav"):

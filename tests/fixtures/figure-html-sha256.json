@@ -23,7 +23,7 @@
   "fixture:model-roles-tree.json": "f025a99c62968e1868e8bf560d386b1c882ecc65f16552bf16ce09152508342f",
   "fixture:mutation-comparison.json": "2d0018105b1cdf10df2d389c6d4cb765bc2e72cf2cbb3c2f33850ec72a7df2a0",
   "fixture:parallel-lanes.json": "3cf1785ca381b37dbe86ebcaa40f4c5b4ebe6fa83f01220f4af627cafe2957c1",
-  "fixture:permission-check-ui-mock.json": "410a98b01c40c729f21c3b8696ed3c47ce9d219b9b56ac66d7df4952a9dec505",
+  "fixture:permission-check-ui-mock.json": "d6d3d9a4c728eb4ff663de27a897231429ed99129a0c74c6f369a11a99affdbc",
   "fixture:probe-run-glyph-grid.json": "e0be29e955bfba65ceef056dca0baaea7aa52d38b0eaebd20d3a3f1682a6e25b",
   "fixture:propose-probe-compose-algorithm.json": "bf797ee781ca2911aaf7e008d6d14e5a7dad0429250ce7164a435a7cba4dea13",
   "fixture:responsive-bento-grid.json": "12d52703635944cea9df5377eeea6031642f9fc4901fa3a71a7f2d0c7dece5b0",
@@ -52,5 +52,5 @@
   "template:terminal": "5dc18d1121b52993041b46477372074636872073ac809e5713b28ad61a431096",
   "template:text-art": "4f0e7b6dab9835e3fffddb140e423a436e6878dc0fe9417b73848011179afc87",
   "template:tree": "42ba6d87b924900237bd1c910cc2af3021ec858346fe1476ceab766d2cd4400f",
-  "template:ui-mock": "a0b0cb6ff9ee0d64e3960e41207327dc9e9f272dfd5e47518d77f2e4532dc72c"
+  "template:ui-mock": "0ca6e3a5d713eaf1c2901966bcbab53c3c23eadd1d3da3ede5d6d00ca8d2cab8"
 }
