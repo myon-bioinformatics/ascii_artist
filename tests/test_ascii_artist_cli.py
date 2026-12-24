@@ -146,8 +146,8 @@ def test_table_cli_heavy_style(run):
 
 
 def test_documented_public_api_matches_all():
-    import json, re
-    guide = json.loads((ROOT / "docs" / "guide.page.json").read_text(encoding="utf-8"))
+    import re
+    guide = aa._toon_codec().loads((ROOT / "docs" / "guide.page.toon").read_text(encoding="utf-8"), strict=True)
     texts = []
     stack = [guide]
     while stack:

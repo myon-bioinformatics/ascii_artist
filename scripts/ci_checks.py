@@ -117,7 +117,7 @@ def cmd_build_pages() -> int:
             "-m",
             "pysaiyanweboo",
             "--page",
-            "docs/guide.page.json",
+            "docs/guide.page.toon",
             "--run-steps",
             "--home-screen",
             "_site",
