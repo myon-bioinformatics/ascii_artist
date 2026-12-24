@@ -6,8 +6,7 @@ a bare frame, holding up to ten drawn parts (text, a status bar, an app bar, spe
 buttons, a drop-down menu, a checklist, grey placeholder lines, an image box, a chip,
 and the [screen patterns](#screen-patterns): tabs, radio buttons, a breadcrumb, a
 stepper, pagination, a switch, a slider, a progress bar, a rating, a toast, a labelled
-field, list rows, a table, number tiles, a bottom navigation, an accordion and a
-divider). Nothing in it is a real
+field, list rows, a table, number tiles, a bottom navigation, an accordion, a divider, a card and a floating action button). Nothing in it is a real
 control: buttons and fields are `<span>`/`<div>`, never `<button>` or `<input>`, so a
 screen reader never announces a control that cannot be used. The whole mock is one
 image (`role="img"`) whose label is the title followed by every visible text in
@@ -109,6 +108,8 @@ from 1.
 | `divider` | A rule, with optional `text` in its middle. |
 | `segments` | `items`: 2 to 4 strings as a segmented control. `selected` (default 1) is bold in a bordered pill. |
 | `select` | `items`: 1 to 3 strings, each a closed drop-down showing that value and ▾, after an optional `text` label. |
+| `card` | `title`, with optional `text`, `note`, `action` and `tone`. |
+| `fab` | `icon`, with optional `label` and `tone`: a floating action button at the lower right. |
 | `gallery` | `items`: 1 to 6 cards of `{title, note, art, tone}` in `columns` (1 to 3, default 2). Each card has a thumbnail showing `art` (default 🖼) with a border in its `tone`; `thumb: handheld` draws the thumbnail as a small handheld. |
 
 A preview with its controls, and a grid of cards to check:
@@ -272,6 +273,116 @@ ui-mock:
         ホーム,⌂
         進捗,▦
         通知,🔔
+        設定,⚙
+~~~
+
+A feed, a player and a map search:
+
+~~~toon
+ui-mock:
+  title: フィード画面
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      title: ホーム
+      actions[1]: 🔔
+    - kind: input
+      leading: 🔍
+      text: 検索
+      trailing: 🎙
+    - kind: card
+      title: UIモックを作りました
+      text: チャット・設定・進捗画面をTOONで描けます
+      note: 3分前
+      action: 開く
+      tone: info
+    - kind: card
+      title: CI計測
+      text: Pages中央値 6.28分、最大 11.38分
+      note: 20:13
+      action: 詳細
+      tone: success
+    - kind: fab
+      icon: ＋
+      label: 投稿
+      tone: accent
+    - kind: nav
+      items[5]{label,icon}:
+        ,⌂
+        ,🔍
+        ,🔔
+        ,✉
+        ,◯
+~~~
+
+~~~toon
+ui-mock:
+  title: 音楽プレイヤー
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ⌄
+      title: 再生中
+      actions[1]: ⋯
+    - kind: image
+      art: ♪
+      text: 夜のドライブ
+    - kind: text
+      text: Muse Ensemble
+      look: muted
+    - kind: slider
+      text: 1:24 / 3:40
+      value: 38
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        ⏮,neutral,
+        ▶,accent,cursor
+        ⏭,neutral,
+    - kind: rating
+      value: 5
+      text: お気に入り
+    - kind: nav
+      selected: 2
+      items[4]{label,icon}:
+        ホーム,⌂
+        再生,♪
+        一覧,☰
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: 地図検索
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      leading: ‹
+      title: 近くを探す
+      actions[1]: ◎
+    - kind: input
+      leading: 🔍
+      text: カフェ
+      trailing: 🎙
+    - kind: image
+      art: ⌖
+      text: 現在地の周辺
+    - kind: rows
+      items[3]{text,icon,note}:
+        青いカフェ,☕,120m
+        駅前ベーカリー,🥐,300m
+        公園,🌳,450m
+    - kind: chip
+      text: 営業中だけ
+    - kind: nav
+      selected: 2
+      items[4]{label,icon}:
+        ホーム,⌂
+        地図,⌖
+        保存,★
         設定,⚙
 ~~~
 

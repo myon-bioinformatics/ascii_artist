@@ -4640,6 +4640,8 @@ _MOCK_PART_FIELDS = {
     "segments": (("items",), ("selected",)),
     "select": (("items",), ("text",)),
     "gallery": (("items",), ("columns", "thumb")),
+    "card": (("title",), ("text", "note", "action", "tone")),
+    "fab": (("icon",), ("label", "tone")),
 }
 _MOCK_STRINGS = {"menu": (1, 6), "tabs": (2, 5), "radio": (2, 5), "breadcrumb": (2, 5), "stepper": (2, 5),
                  "segments": (2, 4), "select": (1, 3)}  # items are strings
@@ -4775,6 +4777,11 @@ _MOCK_CSS = """
 .aa-mock-thumb{display:flex;align-items:center;justify-content:center;gap:.3rem;min-height:3rem;padding:.3rem;border:2px solid var(--aa-c);border-radius:.6rem;background:var(--ui-panel,transparent)}
 .aa-mock-thumb em{flex:1;min-width:0;padding:.3rem .1rem;border-radius:.3rem;font-style:normal;text-align:center;letter-spacing:.15em;overflow:hidden}
 .aa-mock-thumb[data-mock-handheld] em{border:2px solid currentColor}
+.aa-mock-card{display:flex;flex-direction:column;gap:.25rem;padding:.65rem;border:1px solid var(--ui-border,#c9ced6);border-left:4px solid var(--aa-c);border-radius:.8rem;background:var(--ui-panel,transparent)}
+.aa-mock-card>b{font-size:1.05em}
+.aa-mock-card>small{opacity:.75}
+.aa-mock-card>span{align-self:flex-end;padding:0 .6em;border:1px solid currentColor;border-radius:999px;font-weight:700}
+.aa-mock-fab{align-self:flex-end;display:flex;align-items:center;gap:.4rem;min-width:3rem;min-height:3rem;justify-content:center;padding:.4rem .8rem;border-radius:999px;background:var(--aa-c);color:#fff;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.28)}
 """
 
 
@@ -4902,7 +4909,7 @@ def _validate_mock_part(raw):
     required, optional = _MOCK_PART_FIELDS[kind]
     _figure_fields(raw, ("kind",) + required, optional)
     part = {"kind": kind}
-    for key in ("text", "icon", "label", "note", "title", "time", "leading", "avatar", "trailing", "reaction"):
+    for key in ("text", "icon", "label", "note", "title", "time", "leading", "avatar", "trailing", "reaction", "action"):
         if not _strip_unset(raw, key):
             part[key] = _flow_label(raw[key], length=120)
     for key in ("icon", "leading", "avatar", "trailing", "reaction"):
@@ -5018,6 +5025,8 @@ def _validate_mock_part(raw):
             part["items"].append({"title": _flow_label(item["title"], length=120),
                                   "note": "" if _strip_unset(item, "note") else _flow_label(item["note"], length=120),
                                   "art": _mock_art(item), "tone": _mock_tone(item, kind)})
+    elif kind in ("card", "fab"):
+        part["tone"] = _mock_tone(raw, kind)
     elif kind == "table":
         rows = _mock_items(raw, 6, 2, "rows")
         if any(type(row) is not list or not 2 <= len(row) <= 4 or len(row) != len(rows[0]) for row in rows):
@@ -5113,6 +5122,13 @@ def _mock_label(data):
         elif kind == "accordion":
             words.append("折りたたみ：" + "、".join(item["text"] + ("（開）" if item["open"] else "（閉）")
                                               for item in part["items"]))
+        elif kind == "card":
+            words.append("カード：" + part["title"]
+                         + ("、" + part["text"] if "text" in part else "")
+                         + ("（" + part["note"] + "）" if "note" in part else "")
+                         + ("、" + part["action"] if "action" in part else ""))
+        elif kind == "fab":
+            words.append("ボタン：" + part["icon"] + (" " + part["label"] if "label" in part else ""))
         elif kind == "divider" and "text" in part:
             words.append(part["text"])
     return "／".join(words)
@@ -5259,6 +5275,15 @@ def _ui_mock_markup(data):
                          + '</div>' + ('<p>' + esc(part["text"]) + '</p>' if "text" in part else ""))
         elif kind == "chip":
             parts.append('<span class="aa-mock-chip">' + esc(part["text"]) + '</span>')
+        elif kind == "card":
+            parts.append(f'<div class="aa-mock-card" style="--aa-c:{_BOARD_SOLID[part["tone"]]}"><b>'
+                         + esc(part["title"]) + '</b>'
+                         + ('<p>' + esc(part["text"]) + '</p>' if "text" in part else '')
+                         + ('<small>' + esc(part["note"]) + '</small>' if "note" in part else '')
+                         + ('<span>' + esc(part["action"]) + '</span>' if "action" in part else '') + '</div>')
+        elif kind == "fab":
+            parts.append(f'<span class="aa-mock-fab" style="--aa-c:{_BOARD_SOLID[part["tone"]]}">'
+                         + esc(part["icon"]) + (esc(part["label"]) if "label" in part else '') + '</span>')
         else:
             parts.append(_mock_pattern_markup(part))
     parts.append('</div>' + ('<div class="aa-mock-keys" aria-hidden="true"><i></i><i></i></div>'
@@ -6551,6 +6576,15 @@ def _ui_mock_text(data, literal, styled, dim):
                     + (" " + literal(part["text"]) if "text" in part else ""))
         elif kind == "chip":
             add("(" + literal(part["text"]) + ")")
+        elif kind == "card":
+            add(styled("▌ " + literal(part["title"]), part["tone"]), 2 + _cell_width(literal(part["title"])))
+            if "text" in part:
+                add("  " + literal(part["text"]))
+            if "note" in part or "action" in part:
+                add("  " + " · ".join(literal(part[key]) for key in ("note", "action") if key in part))
+        elif kind == "fab":
+            text = "[" + literal(part["icon"]) + (" " + literal(part["label"]) if "label" in part else "") + "]"
+            add(styled(text, part["tone"]), _cell_width(text), right=True)
         elif kind in ("tabs", "nav"):
             names = [(" ".join(filter(None, (literal(item["icon"]), literal(item["label"]))))) if kind == "nav"
                      else literal(item) for item in part["items"]]
