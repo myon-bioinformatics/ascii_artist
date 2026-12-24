@@ -61,7 +61,7 @@ The same figure as an envelope ([fixture](../tests/fixtures/permission-check-ui-
 | Field | Meaning |
 | --- | --- |
 | `title` | Required. Not shown; it starts the image label. |
-| `chrome` | `window` (default: a title bar with three decorative dots), `phone` (a narrow rounded screen with a notch), `browser` (dots and an address pill), `dialog` (a raised box with a ✕), `note` (a yellow sticky note) or `plain` (a dashed frame only). |
+| `chrome` | `window` (default: a title bar with three decorative dots), `phone` (a narrow rounded screen with a notch), `browser` (dots and an address pill), `dialog` (a raised box with a ✕), `handheld` (a game handheld: a direction pad at the left, two round keys at the right and the parts on its screen; no title), `note` (a yellow sticky note) or `plain` (a dashed frame only). |
 | `window_title` | Optional text in the bar: the window title, the phone's screen title, the browser's address or the dialog's title. Not with `note` or `plain`. |
 | `parts` | 1 to 10 parts, drawn top to bottom. |
 
@@ -69,14 +69,14 @@ Each part has a `kind` and the fields of that kind:
 
 | `kind` | Fields |
 | --- | --- |
-| `text` | `text`. |
+| `text` | `text`. Optional `look`: `muted` (small and faint, for a caption) or `heading` (larger and bold). |
 | `bubble` | `text` and `side` (`left`, the default, or `right`). |
 | `input` | Optional `text` and `icon` (1 or 2 characters). A round send dot sits at the right end. |
 | `buttons` | `items`: 1 to 3 of `{label, tone, mark}`. `tone` is one of the six shared tones (default `neutral`); a toned button has a bolder label. `mark: cursor` adds a dashed outline and a ▶ to say "press here". |
 | `menu` | `items`: 1 to 6 strings, shown as an open drop-down. `selected` is an item number from 1; that item is bold with a bar and a ✓ and also heads the menu. |
 | `checklist` | `items`: 1 to 6 of `{text, checked}` (☑ or ☐). |
 | `lines` | `count` 1 to 6 grey lines that stand in for text. |
-| `image` | An image placeholder box (nothing is loaded). `broken: true` shows ✕ in a dashed box. Optional `text` under it. |
+| `image` | An image placeholder box (nothing is loaded). `broken: true` shows ✕ in a dashed box. Optional `text` under it. Optional `art`: 1 to 4 characters shown instead of 🖼, such as 웃웃웃 for three figures. |
 | `chip` | `text` in a small pill, such as ↺ 戻す. |
 
 ### Screen patterns
@@ -104,6 +104,31 @@ from 1.
 | `nav` | `items`: 2 to 5 of `{label, icon}` as a bottom navigation. `selected` (default 1) is bold with a bar above it. |
 | `accordion` | `items`: 1 to 5 of `{text, open}`. An open item shows ▾ and two grey lines; a closed one ▸. |
 | `divider` | A rule, with optional `text` in its middle. |
+| `segments` | `items`: 2 to 4 strings as a segmented control. `selected` (default 1) is bold in a bordered pill. |
+| `select` | `items`: 1 to 3 strings, each a closed drop-down showing that value and ▾, after an optional `text` label. |
+| `gallery` | `items`: 1 to 6 cards of `{title, note, art, tone}` in `columns` (1 to 3, default 2). Each card has a thumbnail showing `art` (default 🖼) with a border in its `tone`; `thumb: handheld` draws the thumbnail as a small handheld. |
+
+A preview with its controls, and a grid of cards to check:
+
+~~~toon
+ui-mock:
+  title: 棒人間のプレビューと操作パネル
+  chrome: plain
+  parts[5]:
+    - kind: image
+      art: 웃웃웃
+    - kind: text
+      text: 棒人間の構成プレビュー（標準 SVG による試作）
+      look: muted
+    - kind: segments
+      items[3]: 発光,カラー,白黒
+    - kind: select
+      text: 姿勢
+      items[2]: 歩行,眼鏡
+    - kind: slider
+      text: Seed
+      value: 21
+~~~
 
 ~~~toon
 ui-mock:
@@ -207,7 +232,8 @@ part, so no terminal width is needed. A `window` box is rounded, with its
 tone with `▶` before the one under the cursor, a menu its head with `▾` and then every
 item (`✓` before the selected one), checklist items `☑` or `☐`, lines faint rules, an
 image `[▨]` (`[✕]` when broken) and a chip `(text)`. `phone` and `browser` use the window's box, a `dialog` a
-double-lined one. The screen patterns are one line each unless they are lists: tabs and a navigation put the
+double-lined one and a `handheld` a heavy-lined one with no title bar. An image with `art` is `[웃웃웃]`, muted text is
+faint, segments are `[a] | b`, a select `label [value ▾]` and gallery cards `[art] title — note`. The screen patterns are one line each unless they are lists: tabs and a navigation put the
 current one in `[ ]`, radio items are `◉`/`○`, a stepper is `(✓) a ─ [2] b ─ (3) c`, pagination `‹ 1 [2] 3 ›`, a
 switch `[オン ●]` or `[○ オフ]`, a slider `├────●──────┤ 40`, progress `[██████░░░░] 60%`, a rating `★★★★☆`, a toast
 `▌ text` with the bar in its tone, a field its label, `[ text ]` and its note (`⚠` when wrong), rows
