@@ -400,8 +400,15 @@ class UiMockPatternTests(unittest.TestCase):
         self.assertIn('<svg viewBox="-0.413 -3.053 1.156 3.226"', faced)   # a face takes a dot's room
         self.assertIn('<g class="aa-mock-face" transform="translate(0.35 -2.66) scale(0.22)">'
                       '<circle vector-effect="non-scaling-stroke" r="1"/></g></svg>', faced)
-        self.assertEqual(aa.figure_text(mock([{"kind": "image", "faces": part["dots"]}])),
-                         aa.figure_text(mock([{"kind": "image", "dots": part["dots"]}])))
+        painted = aa.figure_html(mock([{"kind": "image", "faces": part["dots"],
+                                        "face_colors": {"head": "#93c5fd", "eyes": "#FFFFFF"}}]))
+        self.assertIn('<g class="aa-mock-face" transform="translate(0.35 -2.66) scale(0.22)" '
+                      'style="--face-head:#93c5fd;--face-eyes:#FFFFFF"><circle', painted)
+        heads = self.boxed(mock([{"kind": "image", "lines": part["lines"], "faces": part["dots"]}], chrome="note"), "┌┐└┘", "││")
+        self.assertEqual(len(heads), 8)
+        self.assertEqual("".join(heads).count("😃"), 1)
+        self.assertIn("😃", heads[0])                                   # the head is at the top, where the dot's circle was
+        self.assertNotIn("😃", "".join(rows) if (rows := self.boxed(mock([part], chrome="note"), "┌┐└┘", "││")) else "")
         rows = self.boxed(mock([part], chrome="note"), "┌┐└┘", "││")
         self.assertEqual(len(rows), 9)
         self.assertEqual(rows[-1], "姿勢")
@@ -416,7 +423,12 @@ class UiMockPatternTests(unittest.TestCase):
                 "nan": {"lines": [[0, 0, float("nan"), 1]]}, "huge": {"lines": [[0, 0, 1e7, 1]]}, "flat list": {"lines": [0, 0, 1, 1]},
                 "dot size": {"dots": [[0, 0]]}, "dot radius": {"dots": [[0, 0, 0]]}, "9 dots": {"dots": [[0, 0, 1]] * 9},
                 "with art": {"art": "웃", "lines": [[0, 0, 1, 1]]}, "face size": {"faces": [[0, 0]]}, "face radius": {"faces": [[0, 0, -1]]},
-                "9 faces": {"faces": [[0, 0, 1]] * 9}, "face with art": {"art": "웃", "faces": [[0, 0, 1]]}, "broken": {"broken": True, "dots": [[0, 0, 1]]}}.items():
+                "9 faces": {"faces": [[0, 0, 1]] * 9}, "face with art": {"art": "웃", "faces": [[0, 0, 1]]},
+                "colors no face": {"dots": [[0, 0, 1]], "face_colors": {"head": "#ffffff"}},
+                "color name": {"faces": [[0, 0, 1]], "face_colors": {"Head;x": "#ffffff"}},
+                "color value": {"faces": [[0, 0, 1]], "face_colors": {"head": "red;stroke:url(x)"}},
+                "color short": {"faces": [[0, 0, 1]], "face_colors": {"head": "#fff"}},
+                "9 colors": {"faces": [[0, 0, 1]], "face_colors": {"a" * n: "#ffffff" for n in range(1, 10)}}, "broken": {"broken": True, "dots": [[0, 0, 1]]}}.items():
             with self.subTest(case=name):
                 with self.assertRaises(ValueError):
                     aa.validate_figure(mock([{"kind": "image", **bad}]))
