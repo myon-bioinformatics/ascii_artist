@@ -1,0 +1,148 @@
+schema: pswb-page/1
+title: ascii_artist 利用ガイド
+theme: modern
+description: テキストアートの生成と、テキスト図の変換（標準ライブラリのみ）。
+icon: ./icon.png
+favicon: ./favicon.png
+blocks[3]:
+  - type: badges
+    items[3]: 📄 単一ファイル,🧰 標準ライブラリのみ,🐍 Python 3.12+
+  - type: tabs
+    id: guide
+    tabs[3]:
+      - label: 🧩 機能一覧
+        blocks[5]:
+          - type: section
+            title: 📥 取得
+            blocks[2]{type,text}:
+              text,1 ファイルを置くだけで動きます（pip 不要）。
+              output,"curl -fsSLO https://raw.githubusercontent.com/myon-bioinformatics/ascii_artist/main/ascii_artist.py"
+          - type: section
+            title: ▶️ 実行
+            blocks[9]:
+              - type: card
+                title: ⬛ 図形
+                text: square / triangle / diamond を描きます。引数はトークンの繰り返し回数で、--char の省略時は * です。 最初は square 3 だけで試せます。出力の星が横に3個、縦に3行あるかを数えると、表示の幅に頼らず形を確かめられます。
+                blocks[3]{type,text}:
+                  output,"$ python ascii_artist.py square 3\n***\n***\n***"
+                  output,"$ python ascii_artist.py triangle 3\n*\n**\n***"
+                  output,"$ python ascii_artist.py diamond 3\n  *\n ***\n*****\n ***\n  *"
+              - type: card
+                title: 🔲 枠で囲む
+                text: "ファイル、または標準入力の文字を枠で囲みます。--style は ascii / double / heavy / rounded / single（省略時は single）、--padding は N または H,V（N は従来どおり横方向のみ、省略時は 1）です。--align / --title / --width / --shadow は「枠の拡張と分岐」を参照。"
+                blocks[2]{type,text}:
+                  output,"$ echo hello | python ascii_artist.py box -\n┌───────┐\n│ hello │\n└───────┘"
+                  output,"$ echo hi | python ascii_artist.py box --style double --padding 0 -\n╔══╗\n║hi║\n╚══╝"
+              - type: card
+                title: 🌳 ツリー
+                text: CLI の tree は ROOT の直下に ITEM を並べます（入れ子は Python の tree()）。--charset は unicode / ascii（省略時は unicode）です。
+                blocks[2]{type,text}:
+                  output,"$ python ascii_artist.py tree root a b\nroot\n├─→ a\n└─→ b"
+                  output,"$ python ascii_artist.py tree --charset ascii root a b\nroot\n+-> a\n\\-> b"
+              - type: card
+                title: ⬇️ フロー
+                text: 縦の流れ図にします。--charset は unicode / ascii（省略時は unicode）です。
+                blocks[2]{type,text}:
+                  output,"$ python ascii_artist.py flow a b c\na\n ↓\nb\n ↓\nc"
+                  output,"$ python ascii_artist.py flow --charset ascii a b c\na\n v\nb\n v\nc"
+              - type: card
+                title: 🧩 テンプレート
+                text: 組み込みの名前を一覧します（template NAME で表示）。
+                blocks[1]{type,text}:
+                  output,"$ python ascii_artist.py templates\ncat\ncoffee\ndog\nfish\nheart\nicon_ironmate\nironmate\nowl\nrocket\nstar\ntree\nwelcome"
+              - type: card
+                title: 🔠 バナー文字
+                text: A-Z・0-9・一部の記号を 5 行の大きな文字で描きます。小文字は大文字で描き、それ以外の文字はエラーです（--fallback で代わりの文字を指定）。
+                blocks[1]{type,text}:
+                  output,"$ python ascii_artist.py banner hi\n#   # ###\n#   #  #\n#####  #\n#   #  #\n#   # ###"
+              - type: card
+                title: 📊 表
+                text: CSV/TSV を表にします。--style は ascii / double / heavy / rounded / single（省略時は ascii）。全角文字は 2 マスとして幅を揃えます（--align lr で列ごとに左・右寄せ）。
+                blocks[2]{type,text}:
+                  output,"$ printf '名前,値段\\nりんご,120\\n' | python ascii_artist.py table --align lr\n+--------+------+\n|  名前  | 値段 |\n+--------+------+\n| りんご |  120 |\n+--------+------+"
+                  output,"$ printf 'name,yen\\napple,120\\nkiwi,3\\n' | python ascii_artist.py table --style heavy --align lr\n┏━━━━━━━┳━━━━━┓\n┃ name  ┃ yen ┃\n┣━━━━━━━╋━━━━━┫\n┃ apple ┃ 120 ┃\n┃ kiwi  ┃   3 ┃\n┗━━━━━━━┻━━━━━┛"
+              - type: card
+                title: 🔄 変換
+                text: 図を Diagram IR 経由で変換します。--from は dot / json / mermaid / outline、--to は dot / json / mermaid / outline / render。--to render では --charset unicode|ascii と --layout adjacency|layered（省略時は adjacency）を指定できます。
+                blocks[2]{type,text}:
+                  output,"$ printf '# a\\n## b\\n' | python ascii_artist.py convert --from outline --to render -\na\n└─→ b\nb"
+                  output,"$ printf '# a\\n## b\\n' | python ascii_artist.py convert --from outline --to render --layout layered -\nLayer 1\n  [1] a\n  [1] → [2]\n\nLayer 2\n  [2] b"
+              - type: card
+                title: 🃏 カードフロー
+                text: "標準入力の JSON カードを描画または更新します。flow-cards の --format は html / fragment / mermaid（省略時は html）、--theme は github-like / modern。flow-patch は {spec, patch} を原子的に適用し、--pretty でインデントします。"
+                blocks[2]{type,text}:
+                  output,"$ printf '%s' '{\"title\":\"Build\",\"sources\":[{\"title\":\"Code\"}],\"steps\":[{\"title\":\"Test\"}]}' | python ascii_artist.py flow-cards --format mermaid\n```mermaid\nflowchart TB\n    subgraph input[\"Sources\"]\n        direction LR\n        S0[\"Code\"]\n    end\n    T0[\"Test\"]\n    S0 --> T0\n```"
+                  output,"$ printf '%s' '{\"spec\":{\"title\":\"Build\",\"sources\":[{\"title\":\"Code\"}],\"steps\":[{\"title\":\"Test\"}]},\"patch\":[{\"path\":\"/title\",\"value\":\"CI\"}]}' | python ascii_artist.py flow-patch --pretty\n{\n  \"title\": \"CI\",\n  \"sources_label\": \"Sources\",\n  \"sources\": [\n    {\n      \"title\": \"Code\",\n      \"note\": \"\"\n    }\n  ],\n  \"steps\": [\n    {\n      \"title\": \"Test\",\n      \"note\": \"\"\n    }\n  ]\n}"
+          - type: section
+            title: 🐍 Python から呼ぶ
+            blocks[6]:
+              - type: card
+                title: generate_box()
+                text: CLI の box と同じく、style と padding を渡せます。
+                blocks[1]{type,text}:
+                  output,"$ python -c 'import ascii_artist; print(ascii_artist.generate_box(\"hi\"))'\n┌────┐\n│ hi │\n└────┘"
+              - type: card
+                title: branch()
+                text: 1 対多、任意で多対 1 の分岐図です。同じものは CLI の branch でも呼べます。
+                blocks[1]{type,text}:
+                  output,"$ python -c 'import ascii_artist; print(ascii_artist.branch(\"root\", [\"left\", \"right\"], \"end\"))'\n    root\n      │\n  ┌───┼───┐\n  ↓       ↓\nleft    right\n  └───┴───┘\n      ↓\n     end"
+              - type: card
+                title: 入れ子の tree()
+                text: 子は入れ子のマッピングです。再帰ではなく反復で辿るため、深い木でもインタプリタの再帰上限に縛られません。
+                blocks[1]{type,text}:
+                  output,"$ python -c 'import ascii_artist; print(ascii_artist.tree(\"root\", {\"a\": {\"a1\": {}}, \"b\": {}}))'\nroot\n├─→ a\n│  └─→ a1\n└─→ b"
+              - type: text
+                text: 公開 API（__all__）は次のとおりです。generate_square / generate_triangle / generate_diamond / generate_box / box_html / get_template / list_templates / banner / banner_charset / render_table / render_prompt_ascii / SUPPORTED / UNSUPPORTED / Node / Edge / Diagram / diagram / to_dict / from_dict / render_diagram / flow / branch / tree / json_tree / to_json / from_json / to_edges / from_edges / to_adjacency / from_adjacency / to_mermaid / from_mermaid / to_dot / from_dot / to_markdown_outline / from_markdown_outline / validate_flow / flow_html / flow_mermaid / flow_markdown / flow_fence_html / flow_fragment_css / flow_document / flow_css / patch_flow / import_flow_workspace / validate_flow_workspace / read_flow_workspace / flow_workspace_bytes / patch_flow_workspace / AXIS_SCHEMA / validate_axis / parse_axis_json / axis_html / axis_markdown / axis_fence_html / FIGURE_SCHEMA / FIGURE_KINDS / validate_checklist / checklist_html / make_figure / figure_template / validate_figure / FIGURE_INPUT_FORMATS / parse_figure / parse_figure_json / figure_html / figure_css / figure_css_once / FIGURE_CSS_MODES / FIGURE_VARIANTS / figure_text / FIGURE_TARGETS / COLOR_LEVELS / figure_render / figure_ansi / render_figure / figure_markdown / figure_toon / figure_fence_html / figure_fence_renderer / diagram_diff / compare_diagram_figures / validate_grid / grid_from_text / grid_text / grid_html / grid_svg。branch は既存の branch() を呼びます。
+              - type: card
+                title: 🔲 枠のオプション
+                text: "--style heavy と --title、縦横パディング、中央寄せ。"
+                blocks[4]{type,text}:
+                  output,"$ printf hi | python ascii_artist.py box --style heavy --title Hi --padding 1,1 --align center --width 14\n┏━ Hi ━━━━━━━┓\n┃            ┃\n┃     hi     ┃\n┃            ┃\n┗━━━━━━━━━━━━┛"
+                  output,"$ printf '日本\\nab' | python ascii_artist.py box --style ascii --padding 0 --align center\n+----+\n|日本|\n| ab |\n+----+"
+                  output,"$ printf hello | python ascii_artist.py box --style ascii --padding 0 --width 4\n+--+\n|he|\n|ll|\n|o |\n+--+"
+                  output,"$ printf Hi | python ascii_artist.py box --style ascii --padding 0 --shadow\n+--+#\n|Hi|#\n+--+#\n ####"
+              - type: card
+                title: 🌿 分岐（branch）
+                text: ROOT から ITEM へ分岐し、--target を付けると再び合流します。
+                blocks[1]{type,text}:
+                  output,"$ python ascii_artist.py branch root left right --target end\n    root\n      │\n  ┌───┼───┐\n  ↓       ↓\nleft    right\n  └───┴───┘\n      ↓\n     end"
+          - type: section
+            title: 🧱 Markdownにリッチな構造図を渡す
+            blocks[3]{type,text}:
+              text,ascii_artist がカード構造・双方向矢印・整列・描画・検証を担当。Markdown側には図のJSONスキーマやCSSを再実装しない。既存の標準入力から一時ファイルや取得キャッシュを渡すこともできる。
+              output,python -S ascii_artist.py flow-cards --format markdown < tests/fixtures/responsibility-flow.json > flow.md
+              text,ascii-flow はMarkdownの転送用フェンス。対応する描画関数を登録しないMarkdownビューアではコードとして見える。既存のMermaid出力も利用できる。
+          - type: section
+            title: 🧪 JSONの引き渡し前プレビュー
+            blocks[3]{type,text}:
+              text,JSONの波括弧・角括弧・カンマ・配列の添字を既存の樹形図で表現。重複キー、不正構文、非有限値を拒否し、--figureでは受け取り側の既存検証を呼びます。図はパース済みの値の確認用で、元のJSONや描画テストの代わりではありません。
+              output,"python -S ascii_artist.py figure-template flow > draft.json\npython -S ascii_artist.py json-tree draft.json --figure"
+              text,実データの値はそのまま表示されます。共有前に秘密や個人情報を除いてください。
+      - label: 🔬 検証ガイド
+        blocks[1]:
+          - type: runbook
+            id: verify
+            books[1]:
+              - label: ⚡ そのまま
+                intro: 📋 コピーして手元で試し、結果を記録できます。🤖 の手順は、Pages の公開で実際に動かした結果も載ります。
+                runbook:
+                  key: ascii_artist/verify
+                  steps[3]{id,title,command,expect,expect_stdout_contains,run}:
+                    banner,🔠 大きな文字,python3 ascii_artist.py banner hi,"#   # ###\n#   #  #\n#####  #\n#   #  #\n#   # ###","#   # ###\n#   #  #\n#####  #\n#   #  #\n#   # ###",true
+                    table,📊 CSV → 罫線の表,"printf 'name,yen\\napple,120\\n' | python3 ascii_artist.py table --align lr","+-------+-----+\n| name  | yen |\n+-------+-----+\n| apple | 120 |\n+-------+-----+","+-------+-----+\n| name  | yen |\n+-------+-----+\n| apple | 120 |\n+-------+-----+",true
+                    flow,🔀 流れ図,python3 ascii_artist.py flow a b c,"a\n ↓\nb\n ↓\nc","a\n ↓\nb\n ↓\nc",true
+      - label: 🎞 GIF デモ
+        blocks[1]:
+          - type: card
+            title: 🧪 ブラウザテスト
+            blocks[1]{type,src,alt}:
+              image,./demos/browser.gif,ブラウザテストを実際の Chromium で動かした様子
+  - type: section
+    title: 🔗 リンク
+    blocks[1]:
+      - type: links
+        items[4]{label,href}:
+          📦 リポジトリ,"https://github.com/myon-bioinformatics/ascii_artist"
+          📖 README,"https://github.com/myon-bioinformatics/ascii_artist#readme"
+          📄 ascii_artist.py,"https://github.com/myon-bioinformatics/ascii_artist/blob/main/ascii_artist.py"
+          🩺 診断,./repository-diagnostics.html
