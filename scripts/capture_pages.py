@@ -1689,6 +1689,7 @@ def assert_ui_mock(page):
                 + art.figure_html(art.make_figure("ui-mock", title="型3", chrome="browser", window_title="w" * 120, parts=more[:3]))
                 + art.figure_html(art.make_figure("ui-mock", title="型4", chrome="handheld", parts=[
                     {"kind": "text", "text": long * 2, "look": "heading"}, {"kind": "image", "art": "웃웃웃웃"},
+                    {"kind": "image", "text": long, "lines": [[0, 0, 900, 1], [0, 0, 1, 2]], "dots": [[450, 30, 30]]},
                     {"kind": "text", "text": long * 2, "look": "muted"}, {"kind": "segments", "items": [long] * 4, "selected": 4},
                     {"kind": "select", "text": long, "items": [long] * 3},
                     {"kind": "gallery", "columns": 3, "thumb": "handheld",

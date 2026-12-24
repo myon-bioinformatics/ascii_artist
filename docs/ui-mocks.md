@@ -76,7 +76,7 @@ Each part has a `kind` and the fields of that kind:
 | `menu` | `items`: 1 to 6 strings, shown as an open drop-down. `selected` is an item number from 1; that item is bold with a bar and a ✓ and also heads the menu. |
 | `checklist` | `items`: 1 to 6 of `{text, checked}` (☑ or ☐). |
 | `lines` | `count` 1 to 6 grey lines that stand in for text. |
-| `image` | An image placeholder box (nothing is loaded). `broken: true` shows ✕ in a dashed box. Optional `text` under it. Optional `art`: 1 to 4 characters shown instead of 🖼, such as 웃웃웃 for three figures. |
+| `image` | An image placeholder box (nothing is loaded). `broken: true` shows ✕ in a dashed box. Optional `text` under it. Optional `art`: 1 to 4 characters shown instead of 🖼, such as 웃웃웃 for three figures. Or line art from coordinates: `lines` (1 to 16 polylines, each a flat list of x,y pairs for 2 to 16 points) and `dots` (1 to 8 circles as x,y,radius), in any unit with y upward; they are scaled to fit and drawn in the text colour as one inline SVG, so the joints a simulation returns can be pasted as they are. One of `art`, line art or `broken`. |
 | `chip` | `text` in a small pill, such as ↺ 戻す. |
 
 ### Screen patterns
@@ -232,7 +232,7 @@ part, so no terminal width is needed. A `window` box is rounded, with its
 tone with `▶` before the one under the cursor, a menu its head with `▾` and then every
 item (`✓` before the selected one), checklist items `☑` or `☐`, lines faint rules, an
 image `[▨]` (`[✕]` when broken) and a chip `(text)`. `phone` and `browser` use the window's box, a `dialog` a
-double-lined one and a `handheld` a heavy-lined one with no title bar. An image with `art` is `[웃웃웃]`, muted text is
+double-lined one and a `handheld` a heavy-lined one with no title bar. An image with `art` is `[웃웃웃]`, one with line art is the same drawing in eight rows of braille cells, muted text is
 faint, segments are `[a] | b`, a select `label [value ▾]` and gallery cards `[art] title — note`. The screen patterns are one line each unless they are lists: tabs and a navigation put the
 current one in `[ ]`, radio items are `◉`/`○`, a stepper is `(✓) a ─ [2] b ─ (3) c`, pagination `‹ 1 [2] 3 ›`, a
 switch `[オン ●]` or `[○ オフ]`, a slider `├────●──────┤ 40`, progress `[██████░░░░] 60%`, a rating `★★★★☆`, a toast
