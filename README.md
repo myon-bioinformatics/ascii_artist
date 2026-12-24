@@ -79,6 +79,7 @@ python -S ascii_artist.py figure-template checklist > draft.json
 python -S ascii_artist.py figure draft.json --format html > preview.html
 python -S ascii_artist.py figure draft.json --format markdown > article.md
 python -S ascii_artist.py figure draft.json --format toon > draft.toon   # 📜 figure-template checklist --format toon も可
+python -S ascii_artist.py figure draft.toon --input-format toon --format markdown > article.md   # 📜 TOON で書いた図は TOON のフェンスのまま
 python -S ascii_artist.py figure draft.json --format ansi --color auto
 python -S ascii_artist.py figure-diff previous.json current.json --to markdown > comparison.md
 ```
