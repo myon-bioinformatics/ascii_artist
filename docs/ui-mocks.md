@@ -1,9 +1,13 @@
 # UI mocks
 
 `ui-mock` is a typed figure kind (`ascii-artist-figure/1`) that draws a small
-screen mock: a window with a title bar, a sticky note or a bare frame, holding up to
-ten drawn parts (text, speech bubbles, an input field, buttons, a drop-down menu, a
-checklist, grey placeholder lines, an image box and a chip). Nothing in it is a real
+screen mock: a window with a title bar, a phone, a browser, a dialog, a sticky note or
+a bare frame, holding up to ten drawn parts (text, speech bubbles, an input field,
+buttons, a drop-down menu, a checklist, grey placeholder lines, an image box, a chip,
+and the [screen patterns](#screen-patterns): tabs, radio buttons, a breadcrumb, a
+stepper, pagination, a switch, a slider, a progress bar, a rating, a toast, a labelled
+field, list rows, a table, number tiles, a bottom navigation, an accordion and a
+divider). Nothing in it is a real
 control: buttons and fields are `<span>`/`<div>`, never `<button>` or `<input>`, so a
 screen reader never announces a control that cannot be used. The whole mock is one
 image (`role="img"`) whose label is the title followed by every visible text in
@@ -57,8 +61,8 @@ The same figure as an envelope ([fixture](../tests/fixtures/permission-check-ui-
 | Field | Meaning |
 | --- | --- |
 | `title` | Required. Not shown; it starts the image label. |
-| `chrome` | `window` (default: a title bar with three decorative dots), `note` (a yellow sticky note) or `plain` (a dashed frame only). |
-| `window_title` | Optional text in the title bar; only with `chrome: window`. |
+| `chrome` | `window` (default: a title bar with three decorative dots), `phone` (a narrow rounded screen with a notch), `browser` (dots and an address pill), `dialog` (a raised box with a ✕), `note` (a yellow sticky note) or `plain` (a dashed frame only). |
+| `window_title` | Optional text in the bar: the window title, the phone's screen title, the browser's address or the dialog's title. Not with `note` or `plain`. |
 | `parts` | 1 to 10 parts, drawn top to bottom. |
 
 Each part has a `kind` and the fields of that kind:
@@ -75,12 +79,66 @@ Each part has a `kind` and the fields of that kind:
 | `image` | An image placeholder box (nothing is loaded). `broken: true` shows ✕ in a dashed box. Optional `text` under it. |
 | `chip` | `text` in a small pill, such as ↺ 戻す. |
 
+### Screen patterns
+
+These parts draw a common screen pattern so that a design can be tried as a picture
+before any of it becomes a real display feature. `selected` is always an item number
+from 1.
+
+| `kind` | Fields |
+| --- | --- |
+| `tabs` | `items`: 2 to 5 strings. `selected` (default 1) is bold with a bar under it. |
+| `radio` | `items`: 2 to 5 strings. `selected` is ◉, the others ○; with no `selected` none is chosen. |
+| `breadcrumb` | `items`: 2 to 5 strings joined by ›; the last one is bold (the current page). |
+| `stepper` | `items`: 2 to 5 step names in numbered circles. Steps before `selected` (default 1) show ✓; the selected one is bold with a thick ring. |
+| `pagination` | `count` 2 to 9 pages between ‹ and ›. `selected` (default 1) has a thick border. |
+| `toggle` | `text` and `on` (default false). The switch says オン with a filled knob at the right, or オフ with a hollow knob at the left in a dashed pill. |
+| `slider` | `value` 0 to 100 on a track with a knob, the number at the right. Optional `text` above. |
+| `progress` | `value` 0 to 100 as a filled bar with the percentage at the right. Optional `text` above. |
+| `rating` | `value` 0 to 5 as ★ and ☆. Optional `text` after the stars. |
+| `toast` | `text` in a notice with a bar in its `tone` (default `neutral`) and an optional `icon` (1 or 2 characters). |
+| `field` | `label` above a field box with optional `text`, and an optional `note` under it. `invalid: true` makes the box dashed and puts ⚠ before the note. |
+| `rows` | `items`: 1 to 5 of `{text, icon, note}`: a round icon (1 or 2 characters; an empty circle without one), the text, a small note at the right and ›. |
+| `table` | `rows`: 2 to 6 rows of the same 2 to 4 cells; the first row is the header. |
+| `stats` | `items`: 1 to 3 of `{label, value}` as number tiles. |
+| `nav` | `items`: 2 to 5 of `{label, icon}` as a bottom navigation. `selected` (default 1) is bold with a bar above it. |
+| `accordion` | `items`: 1 to 5 of `{text, open}`. An open item shows ▾ and two grey lines; a closed one ▸. |
+| `divider` | A rule, with optional `text` in its middle. |
+
+~~~toon
+ui-mock:
+  title: 登録のダイアログ
+  chrome: dialog
+  window_title: アカウントを作る
+  parts[5]:
+    - kind: stepper
+      items[3]: 入力,確認,完了
+      selected: 2
+    - kind: field
+      label: メール
+      text: myon@example
+      note: 形式が正しくありません
+      invalid: true
+    - kind: toggle
+      text: お知らせを受け取る
+      on: true
+    - kind: progress
+      text: 入力の進み具合
+      value: 60
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        戻る,neutral,
+        次へ,accent,cursor
+~~~
+
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
 buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
 An empty TOON cell means the field is not set, so a button row with an empty
 `mark` cell is fine. Meaning never rests on colour alone: the pressed button has an
-outline and ▶, the selected menu item has a bar and ✓, and checked items have ☑.
+outline and ▶, the selected menu item has a bar and ✓, checked items have ☑, the
+current tab, step, page and navigation item are bold with a bar or a thick border, a
+switch says オン or オフ, and a wrong field is dashed with ⚠.
 The note uses fixed dark text on yellow (`#3b3000` on `#fff3b0`, measured in the tests)
 in both themes; the window and the plain frame follow the page theme.
 
@@ -148,7 +206,13 @@ part, so no terminal width is needed. A `window` box is rounded, with its
 (right-aligned for `side: right`), an input `[ icon text ]`, buttons `[label]` in their
 tone with `▶` before the one under the cursor, a menu its head with `▾` and then every
 item (`✓` before the selected one), checklist items `☑` or `☐`, lines faint rules, an
-image `[▨]` (`[✕]` when broken) and a chip `(text)`. Inside a card board, a frame, a bento card or a
+image `[▨]` (`[✕]` when broken) and a chip `(text)`. `phone` and `browser` use the window's box, a `dialog` a
+double-lined one. The screen patterns are one line each unless they are lists: tabs and a navigation put the
+current one in `[ ]`, radio items are `◉`/`○`, a stepper is `(✓) a ─ [2] b ─ (3) c`, pagination `‹ 1 [2] 3 ›`, a
+switch `[オン ●]` or `[○ オフ]`, a slider `├────●──────┤ 40`, progress `[██████░░░░] 60%`, a rating `★★★★☆`, a toast
+`▌ text` with the bar in its tone, a field its label, `[ text ]` and its note (`⚠` when wrong), rows
+`(icon) text — note ›`, a table aligned columns with a rule under the header, number tiles `value  label`, an
+accordion `▾`/`▸` and a divider a faint rule. Inside a card board, a frame, a bento card or a
 hub centre the mock draws the same way, without repeating its title.
 The box is measured in terminal cells, so an emoji such as 🖼 counts as two cells and the right
 edge stays straight in a terminal that draws emoji wide.

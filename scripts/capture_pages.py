@@ -1668,8 +1668,25 @@ def assert_ui_mock(page):
              {"kind": "checklist", "items": [{"text": "スマホで見やすい" * 8, "checked": True}, {"text": "未"}]},
              {"kind": "lines", "count": 6}, {"kind": "image", "broken": True, "text": "崩れた画像"},
              {"kind": "chip", "text": "↺ 戻す" * 20}]
+    long = "とても長い名前" * 6
+    patterns = [{"kind": "tabs", "items": [long] * 5, "selected": 5}, {"kind": "radio", "items": [long] * 5},
+                {"kind": "breadcrumb", "items": [long] * 5}, {"kind": "stepper", "items": [long] * 5, "selected": 3},
+                {"kind": "pagination", "count": 9, "selected": 9}, {"kind": "toggle", "text": long * 2, "on": True},
+                {"kind": "slider", "value": 100, "text": long * 2}, {"kind": "progress", "value": 0, "text": long},
+                {"kind": "rating", "value": 5, "text": long * 2},
+                {"kind": "toast", "text": "https://example.com/" + "a" * 90, "tone": "danger", "icon": "⚠"}]
+    more = [{"kind": "field", "label": long, "text": "x" * 120, "note": long * 2, "invalid": True},
+            {"kind": "rows", "items": [{"text": long * 2, "icon": "田", "note": long}] * 5},
+            {"kind": "table", "rows": [[long] * 4] * 6},
+            {"kind": "stats", "items": [{"label": long, "value": "1,234,567,890"}] * 3},
+            {"kind": "nav", "items": [{"label": long, "icon": "🏠"}] * 5, "selected": 5},
+            {"kind": "accordion", "items": [{"text": long * 2, "open": True}, {"text": long}]},
+            {"kind": "divider", "text": long * 2}]
     fragment = (art.figure_html(art.parse_figure_json((FIXTURES / "permission-check-ui-mock.json").read_bytes()))
                 + art.figure_html(art.make_figure("ui-mock", title="全部", window_title="w" * 120, parts=every))
+                + art.figure_html(art.make_figure("ui-mock", title="型", chrome="phone", window_title="w" * 120, parts=patterns))
+                + art.figure_html(art.make_figure("ui-mock", title="型2", chrome="dialog", window_title="w" * 120, parts=more))
+                + art.figure_html(art.make_figure("ui-mock", title="型3", chrome="browser", window_title="w" * 120, parts=more[:3]))
                 + art.figure_html(art.make_figure("ui-mock", title="付箋", chrome="note", parts=[
                     {"kind": "text", "text": "メモ・絵文字は使わない"}, {"kind": "buttons", "items": [{"label": "OK"}]}])))
 
