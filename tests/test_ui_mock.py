@@ -383,7 +383,8 @@ class UiMockPatternTests(unittest.TestCase):
                 "card title": {"parts": [{"kind": "card", "text": "t"}]},
                 "card tone": {"parts": [{"kind": "card", "title": "t", "tone": "pink"}]},
                 "fab icon": {"parts": [{"kind": "fab", "label": "投稿"}]},
-                "fab tone": {"parts": [{"kind": "fab", "icon": "＋", "tone": "pink"}]}}.items():
+                "fab tone": {"parts": [{"kind": "fab", "icon": "＋", "tone": "pink"}]},
+                }.items():
             with self.subTest(case=name):
                 with self.assertRaises(ValueError):
                     aa.validate_figure(mock(**data))

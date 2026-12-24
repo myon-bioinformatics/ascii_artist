@@ -1737,6 +1737,35 @@ def assert_ui_mock(page):
                     {"kind": "rows", "items": [{"text": long, "icon": "☕", "note": "120m"}, {"text": long, "icon": "🥐", "note": "300m"}]},
                     {"kind": "chip", "text": "営業中だけ"},
                     {"kind": "nav", "selected": 2, "items": [{"label": "ホーム", "icon": "⌂"}, {"label": "地図", "icon": "⌖"}]}]))
+                + art.figure_html(art.make_figure("ui-mock", title="予定", chrome="phone", theme="light", parts=[
+                    {"kind": "appbar", "leading": "☰", "title": long, "actions": ["🔍", "＋"]},
+                    {"kind": "segments", "selected": 4, "items": ["日", "月", "火", "水"]},
+                    {"kind": "stats", "items": [{"label": "日", "value": "21"}, {"label": "月", "value": "22"}, {"label": "水", "value": "24"}]},
+                    {"kind": "rows", "items": [{"text": long, "icon": "◷", "note": long}, {"text": long, "icon": "✎", "note": long}]},
+                    {"kind": "fab", "icon": "＋", "label": "予定", "tone": "accent"},
+                    {"kind": "nav", "selected": 2, "items": [{"label": "今日", "icon": "◷"}, {"label": "月", "icon": "▦"}]}]))
+                + art.figure_html(art.make_figure("ui-mock", title="自分", chrome="phone", theme="dark", parts=[
+                    {"kind": "appbar", "leading": "‹", "title": long, "actions": ["⋯"]},
+                    {"kind": "image", "art": "◯", "text": long},
+                    {"kind": "stats", "items": [{"label": long, "value": "128"}, {"label": long, "value": "64"}, {"label": long, "value": "256"}]},
+                    {"kind": "buttons", "items": [{"label": long, "tone": "accent", "mark": "cursor"}, {"label": long}]},
+                    {"kind": "rows", "items": [{"text": long, "icon": "▤", "note": long}, {"text": long, "icon": "★", "note": long}]},
+                    {"kind": "nav", "selected": 2, "items": [{"label": "ホーム", "icon": "⌂"}, {"label": "自分", "icon": "◯"}]}]))
+                + art.figure_html(art.make_figure("ui-mock", title="店", chrome="phone", theme="light", parts=[
+                    {"kind": "appbar", "leading": "‹", "title": long, "actions": ["🛒"]},
+                    {"kind": "input", "leading": "🔍", "text": long, "trailing": "🎙"},
+                    {"kind": "gallery", "columns": 2, "items": [{"title": long, "note": "¥480", "art": "▤", "tone": "info"},
+                                                                {"title": long, "note": "¥220", "art": "✎", "tone": "accent"}]},
+                    {"kind": "card", "title": long, "text": long, "action": "購入へ", "tone": "success"},
+                    {"kind": "nav", "items": [{"label": "ストア", "icon": "🛍"}, {"label": "カート", "icon": "🛒"}]}]))
+                + art.figure_html(art.make_figure("ui-mock", title="入る", chrome="phone", theme="dark", parts=[
+                    {"kind": "appbar", "leading": "‹", "title": long},
+                    {"kind": "image", "art": "✦", "text": long},
+                    {"kind": "input", "leading": "✉", "text": long},
+                    {"kind": "input", "leading": "🔒", "text": long, "trailing": "👁"},
+                    {"kind": "toggle", "text": long, "on": True},
+                    {"kind": "toggle", "text": long, "on": False},
+                    {"kind": "buttons", "items": [{"label": long, "tone": "accent", "mark": "cursor"}, {"label": long}]}]))
                 + art.figure_html(art.make_figure("ui-mock", title="付箋", chrome="note", parts=[
                     {"kind": "text", "text": "メモ・絵文字は使わない"}, {"kind": "buttons", "items": [{"label": "OK"}]}])))
 

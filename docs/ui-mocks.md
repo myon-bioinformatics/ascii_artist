@@ -386,6 +386,216 @@ ui-mock:
         設定,⚙
 ~~~
 
+A calendar, a profile, shopping, a sign-in form, notifications and onboarding:
+
+~~~toon
+ui-mock:
+  title: カレンダー
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: 12月
+      actions[2]: 🔍,＋
+    - kind: segments
+      selected: 3
+      items[3]: 月,火,水
+    - kind: stats
+      items[3]{label,value}:
+        月,"22"
+        火,"23"
+        水,"24"
+    - kind: divider
+      text: 今日
+    - kind: rows
+      items[3]{text,icon,note}:
+        "09:00 朝会",◷,30分
+        "13:00 設計レビュー",✎,会議室A
+        "19:00 夕食",🍽,家族
+    - kind: fab
+      icon: ＋
+      label: 予定
+      tone: accent
+    - kind: nav
+      selected: 2
+      items[4]{label,icon}:
+        今日,◷
+        月,▦
+        検索,🔍
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: プロフィール
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: プロフィール
+      actions[1]: ⋯
+    - kind: image
+      art: ◯
+      text: 妙本
+    - kind: text
+      text: "@myon · 東京"
+      look: muted
+    - kind: stats
+      items[3]{label,value}:
+        投稿,"128"
+        フォロー,"64"
+        フォロワー,"256"
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        フォローする,accent,cursor
+        メッセージ,neutral,
+    - kind: rows
+      items[3]{text,icon,note}:
+        投稿,▤,128件
+        保存,★,32件
+        設定,⚙,
+    - kind: nav
+      selected: 4
+      items[4]{label,icon}:
+        ホーム,⌂
+        検索,🔍
+        通知,🔔
+        自分,◯
+~~~
+
+~~~toon
+ui-mock:
+  title: 買い物
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      leading: ‹
+      title: ストア
+      actions[1]: 🛒
+    - kind: input
+      leading: 🔍
+      text: 商品を検索
+      trailing: 🎙
+    - kind: gallery
+      columns: 2
+      items[4]{title,note,art,tone}:
+        ノート,¥480,▤,info
+        ペン,¥220,✎,accent
+        マグ,¥980,☕,warning
+        バッグ,"¥2,400",👜,success
+    - kind: card
+      title: 合計 ¥4,080
+      text: 4点 · 送料無料
+      action: 購入へ
+      tone: success
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        カートを見る,accent,cursor
+        あとで買う,neutral,
+    - kind: nav
+      selected: 1
+      items[4]{label,icon}:
+        ストア,🛍
+        検索,🔍
+        カート,🛒
+        自分,◯
+~~~
+
+~~~toon
+ui-mock:
+  title: ログイン
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: ログイン
+    - kind: image
+      art: ✦
+      text: Muse
+    - kind: input
+      leading: ✉
+      text: メールアドレス
+    - kind: input
+      leading: 🔒
+      text: パスワード
+      trailing: 👁
+    - kind: toggle
+      text: ログイン状態を保持
+      on: true
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        ログイン,accent,cursor
+        パスワードを忘れた,neutral,
+    - kind: divider
+      text: または
+~~~
+
+~~~toon
+ui-mock:
+  title: 通知一覧
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ‹
+      title: 通知
+      actions[1]: ✓
+    - kind: segments
+      selected: 1
+      items[3]: すべて,未読,メンション
+    - kind: rows
+      items[4]{text,icon,note}:
+        PR #288のCIが完了,✓,2分前
+        新しいコメント,💬,15分前
+        CI中央値が改善,📉,1時間前
+        週次レポート,▤,昨日
+    - kind: toggle
+      text: プッシュ通知（音あり）
+      on: true
+    - kind: toggle
+      text: 夜間モード 21:30–06:30
+      on: false
+    - kind: nav
+      selected: 3
+      items[4]{label,icon}:
+        ホーム,⌂
+        検索,🔍
+        通知,🔔
+        自分,◯
+~~~
+
+~~~toon
+ui-mock:
+  title: はじめに
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      title: ようこそ
+      actions[1]: ✕
+    - kind: image
+      art: ✦
+      text: できること
+    - kind: text
+      text: 画面の構造をTOONで書くと、HTMLと端末の両方に描けます。
+    - kind: segments
+      selected: 2
+      items[3]: "1","2","3"
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        次へ,accent,cursor
+        あとで,neutral,
+    - kind: nav
+      items[3]{label,icon}:
+        紹介,✦
+        設定,⚙
+        開始,▶
+~~~
+
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
 buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
