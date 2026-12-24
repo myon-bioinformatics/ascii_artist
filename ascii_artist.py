@@ -4616,7 +4616,7 @@ _MOCK_PART_FIELDS = {
     "menu": (("items",), ("selected",)),
     "checklist": (("items",), ()),
     "lines": (("count",), ()),
-    "image": ((), ("text", "broken", "art", "lines", "dots", "faces", "face_colors")),
+    "image": ((), ("text", "broken", "art", "lines", "dots", "faces", "face_colors", "face_wear")),
     "chip": (("text",), ()),
     "tabs": (("items",), ("selected",)),
     "radio": (("items",), ("selected",)),
@@ -4823,6 +4823,7 @@ def _mock_line_svg(part):
             + "".join(f'<circle vector-effect="non-scaling-stroke" cx="{n(x)}" cy="{n(-y)}" r="{n(r)}"/>'
                       for x, y, r in part.get("dots", ()))
             + "".join(f'<g class="aa-mock-face" transform="translate({n(x)} {n(-y)}) scale({n(r)})"'
+                      + (' data-wear="' + " ".join(part["face_wear"]) + '"' if "face_wear" in part else '')
                       + (' style="' + ";".join(f"--face-{name}:{color}" for name, color in part["face_colors"].items()) + '"'
                          if "face_colors" in part else '')
                       + '><circle vector-effect="non-scaling-stroke" r="1"/></g>' for x, y, r in part.get("faces", ())) + '</svg>')
@@ -4830,7 +4831,8 @@ def _mock_line_svg(part):
 
 def _mock_line_braille(part, columns=32, rows=8):
     """The same line art as rows of braille cells for a terminal, keeping the aspect ratio. A face is 😃, two cells wide,
-    on the cell of its centre: a face's detail does not survive braille dots."""
+    on the cell of its centre (🤓 😎 🤠 🤴 when it wears glasses, sunglasses, a hat or a crown): a face's detail does not
+    survive braille dots."""
     left, bottom, width, height = _mock_line_box(part)
     wide, tall = columns * 2 - 1, rows * 4 - 1
     scale = min(wide / width, tall / height)
@@ -4849,12 +4851,14 @@ def _mock_line_braille(part, columns=32, rows=8):
     bits = ((0, 0, 1), (0, 1, 2), (0, 2, 4), (1, 0, 8), (1, 1, 16), (1, 2, 32), (0, 3, 64), (1, 3, 128))
     heads = {(min(rows - 1, max(0, (tall - round((y - bottom) * scale)) // 4)), max(0, round((x - left) * scale) // 2))
              for x, y, _ in part.get("faces", ())}
+    head = next((face for name, face in (("sunglasses", "😎"), ("glasses", "🤓"), ("hat", "🤠"), ("crown", "🤴"))
+                 if name in part.get("face_wear", ())), "😃")           # the nearest emoji for what the faces wear
     used = max([x // 2 for x, _ in lit] + [col + 1 for _, col in heads]) + 1
     drawn = []
     for row in range(rows):
         cells = [chr(0x2800 + sum(bit for dx, dy, bit in bits if (col * 2 + dx, row * 4 + dy) in lit)) for col in range(used)]
         for _, col in sorted(head for head in heads if head[0] == row):
-            cells[col:col + 2] = ["😃", ""]
+            cells[col:col + 2] = [head, ""]
         drawn.append("".join(cells).rstrip("\u2800") or "\u2800")
     return drawn
 
@@ -4931,6 +4935,12 @@ def _validate_mock_part(raw):
                     or re.fullmatch(r"#[0-9A-Fa-f]{6}", color) is None for name, color in colors.items()):
                 raise ValueError("ui-mock image face_colors name 1..8 parts of its faces, each #RRGGBB")
             part["face_colors"] = dict(colors)
+        if not _strip_unset(raw, "face_wear"):                             # what the host's face has on, by name
+            wear = raw["face_wear"]
+            if "faces" not in part or type(wear) is not list or not 1 <= len(wear) <= 4 or len(set(map(str, wear))) != len(wear) \
+                    or any(type(name) is not str or re.fullmatch(r"[a-z][a-z-]{0,15}", name) is None for name in wear):
+                raise ValueError("ui-mock image face_wear names 1..4 different things its faces wear")
+            part["face_wear"] = list(wear)
         if "art" in part and part.keys() & _MOCK_LINE_ART or part["broken"] and len(part) > 2 + ("text" in part):
             raise ValueError("ui-mock image shows one of art, line art (lines, dots, faces) or broken")
     elif kind == "text" and not _strip_unset(raw, "look"):

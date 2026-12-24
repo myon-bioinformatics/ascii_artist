@@ -404,6 +404,11 @@ class UiMockPatternTests(unittest.TestCase):
                                         "face_colors": {"head": "#93c5fd", "eyes": "#FFFFFF"}}]))
         self.assertIn('<g class="aa-mock-face" transform="translate(0.35 -2.66) scale(0.22)" '
                       'style="--face-head:#93c5fd;--face-eyes:#FFFFFF"><circle', painted)
+        dressed = {"kind": "image", "faces": part["dots"], "face_wear": ["glasses", "hat"], "face_colors": {"hat": "#065f46"}}
+        self.assertIn('scale(0.22)" data-wear="glasses hat" style="--face-hat:#065f46"><circle', aa.figure_html(mock([dressed])))
+        for wear, emoji in ((["glasses", "hat"], "🤓"), (["hat", "sunglasses"], "😎"), (["hat"], "🤠"), (["crown"], "🤴"), (["ribbon"], "😃")):
+            shown = "".join(self.boxed(mock([{**dressed, "face_wear": wear, "face_colors": ""}], chrome="note"), "┌┐└┘", "││"))
+            self.assertEqual((shown.count(emoji), sum(shown.count(other) for other in "😃🤓😎🤠🤴")), (1, 1))
         heads = self.boxed(mock([{"kind": "image", "lines": part["lines"], "faces": part["dots"]}], chrome="note"), "┌┐└┘", "││")
         self.assertEqual(len(heads), 8)
         self.assertEqual("".join(heads).count("😃"), 1)
@@ -425,6 +430,9 @@ class UiMockPatternTests(unittest.TestCase):
                 "with art": {"art": "웃", "lines": [[0, 0, 1, 1]]}, "face size": {"faces": [[0, 0]]}, "face radius": {"faces": [[0, 0, -1]]},
                 "9 faces": {"faces": [[0, 0, 1]] * 9}, "face with art": {"art": "웃", "faces": [[0, 0, 1]]},
                 "colors no face": {"dots": [[0, 0, 1]], "face_colors": {"head": "#ffffff"}},
+                "wear no face": {"dots": [[0, 0, 1]], "face_wear": ["hat"]}, "wear twice": {"faces": [[0, 0, 1]], "face_wear": ["hat", "hat"]},
+                "wear name": {"faces": [[0, 0, 1]], "face_wear": ['hat" onload="x']}, "wear text": {"faces": [[0, 0, 1]], "face_wear": "hat"},
+                "5 worn": {"faces": [[0, 0, 1]], "face_wear": ["a", "b", "c", "d", "e"]},
                 "color name": {"faces": [[0, 0, 1]], "face_colors": {"Head;x": "#ffffff"}},
                 "color value": {"faces": [[0, 0, 1]], "face_colors": {"head": "red;stroke:url(x)"}},
                 "color short": {"faces": [[0, 0, 1]], "face_colors": {"head": "#fff"}},
