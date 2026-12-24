@@ -212,5 +212,165 @@ class UiMockInsideTests(unittest.TestCase):
         self.assertNotIn(aa._MOCK_CSS, aa.figure_html(aa.figure_template("frames")))
 
 
+PATTERNS = [
+    {"kind": "tabs", "items": ["すべて", "未読"], "selected": 2},
+    {"kind": "radio", "items": ["個人", "チーム"], "selected": 1},
+    {"kind": "breadcrumb", "items": ["ホーム", "12月"]},
+    {"kind": "stepper", "items": ["入力", "確認", "完了"], "selected": 2},
+    {"kind": "pagination", "count": 3, "selected": 2},
+    {"kind": "toggle", "text": "通知", "on": True},
+    {"kind": "slider", "value": 40, "text": "音量"},
+    {"kind": "progress", "value": 60},
+    {"kind": "rating", "value": 4},
+    {"kind": "toast", "text": "保存しました", "tone": "success", "icon": "✓"},
+]
+MORE_PATTERNS = [
+    {"kind": "field", "label": "メール", "text": "a@b", "note": "形式が違います", "invalid": True},
+    {"kind": "rows", "items": [{"text": "見積もり", "icon": "田", "note": "10:24"}, {"text": "請求書"}]},
+    {"kind": "table", "rows": [["記事", "閲覧"], ["枠と影", "310"]]},
+    {"kind": "stats", "items": [{"label": "記事", "value": "12"}]},
+    {"kind": "nav", "items": [{"label": "ホーム", "icon": "🏠"}, {"label": "設定"}]},
+    {"kind": "accordion", "items": [{"text": "開いた", "open": True}, {"text": "閉じた"}]},
+    {"kind": "divider", "text": "くわしく"},
+    {"kind": "divider"},
+]
+
+
+class UiMockPatternTests(unittest.TestCase):
+    """The parts that draw a common screen pattern, and the phone, browser and dialog chromes."""
+
+    def test_every_part_kind_is_covered_by_a_test_list(self):
+        self.assertEqual({part["kind"] for part in EVERY_PART + PATTERNS + MORE_PATTERNS}, set(aa._MOCK_PART_FIELDS))
+
+    def test_patterns_draw_their_state_without_a_real_control(self):
+        fragment = aa.figure_html(mock(PATTERNS, chrome="phone", window_title="受信箱"))
+        self.assertTrue(fragment.startswith(
+            '<figure class="aa-mock aa-mock-phone" role="img" aria-label="模型／受信箱／タブ：すべて、未読（選択中）'
+            '／選択肢：個人（選択中）、チーム／現在地：ホーム › 12月／手順：入力（済）、確認（いま）、完了／ページ：2／3'
+            '／通知：オン／音量：40／進み具合：60%／評価：4／5／お知らせ：保存しました"><style>'))
+        for piece in ('<div class="aa-mock-bar"><i class="aa-mock-notch" aria-hidden="true"></i>受信箱</div>',
+                      '<div class="aa-mock-tabs"><span>すべて</span><span data-mock-selected>未読</span></div>',
+                      '<ul class="aa-mock-check"><li>◉<span>個人</span></li><li>○<span>チーム</span></li></ul>',
+                      '<p class="aa-mock-crumbs">ホーム<i>›</i><b>12月</b></p>',
+                      '<ol class="aa-mock-steps"><li><b>✓</b>入力</li><li data-mock-selected><b>2</b>確認</li>'
+                      '<li><b>3</b>完了</li></ol>',
+                      '<div class="aa-mock-pages"><span>‹</span><span>1</span><span data-mock-selected>2</span>'
+                      '<span>3</span><span>›</span></div>',
+                      '<div class="aa-mock-toggle"><span>通知</span><b data-mock-on>オン<i></i></b></div>',
+                      '<div class="aa-mock-meter"><span>音量</span><div class="aa-mock-track" style="--v:40"><i></i>'
+                      '<u></u></div><b>40</b></div>',
+                      '<div class="aa-mock-meter"><div class="aa-mock-track" style="--v:60"><i></i></div><b>60%</b></div>',
+                      '<p class="aa-mock-rating"><b>★★★★☆</b></p>',
+                      '<div class="aa-mock-toast" style="--aa-c:' + aa._BOARD_SOLID["success"]
+                      + '"><b>✓</b><span>保存しました</span></div>'):
+            self.assertIn(piece, fragment)
+        more = aa.figure_html(mock(MORE_PATTERNS, chrome="dialog", window_title="登録"))
+        self.assertIn('aria-label="模型／登録／入力欄 メール：a@b（エラー：形式が違います）／一覧：見積もり（10:24）、請求書'
+                      '／表：記事、閲覧；枠と影、310／数値：記事 12／ナビ：ホーム（選択中）、設定'
+                      '／折りたたみ：開いた（開）、閉じた（閉）／くわしく">', more)
+        for piece in ('<div class="aa-mock-bar"><span>登録</span><b aria-hidden="true">✕</b></div>',
+                      '<div class="aa-mock-field" data-mock-invalid><b>メール</b><span>a@b</span>'
+                      '<small>⚠ 形式が違います</small></div>',
+                      '<ul class="aa-mock-rows"><li><b>田</b><span>見積もり</span><small>10:24</small><i>›</i></li>'
+                      '<li><b></b><span>請求書</span><i>›</i></li></ul>',
+                      '<div class="aa-mock-table" style="--n:2"><b>記事</b><b>閲覧</b><span>枠と影</span><span>310</span></div>',
+                      '<div class="aa-mock-stats"><span><b>12</b>記事</span></div>',
+                      '<div class="aa-mock-nav"><span data-mock-selected><b>🏠</b>ホーム</span><span>設定</span></div>',
+                      '<ul class="aa-mock-fold"><li data-mock-open><b>▾</b><span>開いた</span><div class="aa-mock-lines">'
+                      '<i></i><i></i></div></li><li><b>▸</b><span>閉じた</span></li></ul>',
+                      '<div class="aa-mock-rule"><i></i><span>くわしく</span><i></i></div><div class="aa-mock-rule"><i></i></div>'):
+            self.assertIn(piece, more)
+        browser = aa.figure_html(mock(chrome="browser", window_title="example.com"))
+        self.assertIn('<span class="aa-mock-url">example.com</span></div>', browser)
+        for drawn in (fragment, more, browser):
+            self.assertIsNone(CONTROLS.search(drawn))
+            self.assertIsNone(MOTION.search(drawn))
+
+    def test_defaults_escaping_and_round_trip(self):
+        parts = aa.validate_figure(mock([
+            {"kind": "tabs", "items": ["a", "b"]}, {"kind": "radio", "items": ["a", "b"], "selected": ""},
+            {"kind": "pagination", "count": 2}, {"kind": "toggle", "text": "t", "on": ""},
+            {"kind": "toast", "text": "t", "tone": "", "icon": ""}, {"kind": "field", "label": "l", "text": ""}]))["data"]["parts"]
+        self.assertEqual(parts, [
+            {"kind": "tabs", "items": ["a", "b"], "selected": 1}, {"kind": "radio", "items": ["a", "b"]},
+            {"kind": "pagination", "count": 2, "selected": 1}, {"kind": "toggle", "text": "t", "on": False},
+            {"kind": "toast", "text": "t", "tone": "neutral"}, {"kind": "field", "label": "l", "invalid": False}])
+        bad = "<script>x</script>"
+        fragment = aa.figure_html(mock([
+            {"kind": "tabs", "items": [bad, bad]}, {"kind": "field", "label": bad, "text": bad, "note": bad},
+            {"kind": "rows", "items": [{"text": bad, "note": bad}]}, {"kind": "table", "rows": [[bad, bad], [bad, bad]]},
+            {"kind": "stats", "items": [{"label": bad, "value": bad}]}, {"kind": "toast", "text": bad}],
+            chrome="browser", window_title=bad))
+        self.assertNotIn("<script", fragment)
+        for parts in (PATTERNS, MORE_PATTERNS):
+            spec = mock(parts, chrome="dialog")
+            again = aa.parse_figure_json(aa.figure_json(spec)) if hasattr(aa, "figure_json") else aa.validate_figure(spec)
+            self.assertEqual(aa.figure_html(again), aa.figure_html(spec))
+            self.assertEqual(aa.validate_figure(aa.validate_figure(spec)), aa.validate_figure(spec))
+
+    def boxed(self, spec, corners, tees):
+        """The rows inside the box, after checking the corners, the title rule and that every line is one width."""
+        lines = aa.figure_text(spec).splitlines()[1:]
+        width = aa.display_width(lines[0])
+        self.assertEqual((lines[0][0], lines[0][-1], lines[-1][0], lines[-1][-1]), tuple(corners))
+        self.assertEqual((lines[2][0], lines[2][-1]), tuple(tees))
+        self.assertEqual({aa._cell_width(line) for line in lines}, {width})
+        return [line[2:-2].rstrip() for line in lines[1:-1]]
+
+    def test_patterns_in_a_terminal(self):
+        self.assertEqual(self.boxed(mock(PATTERNS, chrome="dialog", window_title="登録"), "╔╗╚╝", "╠╣"), [
+            "登録", "═" * 30, " すべて  [未読]", "◉ 個人", "○ チーム", "ホーム › 12月",
+            "(✓) 入力 ─ [2] 確認 ─ (3) 完了", "‹ 1 [2] 3 ›", "通知 [オン ●]", "音量 ├────●──────┤ 40",
+            "[██████░░░░] 60%", "★★★★☆", "▌ ✓ 保存しました"])
+        self.assertEqual(self.boxed(mock(MORE_PATTERNS, chrome="phone"), "╭╮╰╯", "├┤")[2:], [
+            "メール", "[ a@b ]", "⚠ 形式が違います", "(田) 見積もり — 10:24 ›", "( ) 請求書 ›", "記事   │ 閲覧",
+            "───────┼─────", "枠と影 │ 310", "12  記事", "[🏠 ホーム]  設定", "▾ 開いた", "  ──────────", "▸ 閉じた",
+            "── くわしく ──", "────────────"])
+        coloured = aa.figure_text(mock(PATTERNS), color=True)
+        self.assertIn("\x1b[32m▌\x1b[0m ✓ 保存しました", coloured)
+        self.assertEqual(re.sub(r"\x1b\[[0-9;]*m", "", coloured), aa.figure_text(mock(PATTERNS)))
+
+    def test_invalid_patterns_are_rejected(self):
+        cases = {
+            "1 tab": {"kind": "tabs", "items": ["a"]}, "6 tabs": {"kind": "tabs", "items": ["a"] * 6},
+            "tab selected": {"kind": "tabs", "items": ["a", "b"], "selected": 3},
+            "radio selected": {"kind": "radio", "items": ["a", "b"], "selected": 0},
+            "crumb selected": {"kind": "breadcrumb", "items": ["a", "b"], "selected": 1},
+            "step text": {"kind": "stepper", "items": ["a", 2]},
+            "1 page": {"kind": "pagination", "count": 1}, "10 pages": {"kind": "pagination", "count": 10},
+            "page selected": {"kind": "pagination", "count": 3, "selected": 4},
+            "toggle on": {"kind": "toggle", "text": "t", "on": "yes"}, "toggle text": {"kind": "toggle"},
+            "slider 101": {"kind": "slider", "value": 101}, "slider float": {"kind": "slider", "value": 1.5},
+            "progress -1": {"kind": "progress", "value": -1}, "progress bool": {"kind": "progress", "value": True},
+            "rating 6": {"kind": "rating", "value": 6},
+            "toast tone": {"kind": "toast", "text": "t", "tone": "pink"},
+            "toast icon": {"kind": "toast", "text": "t", "icon": "abc"},
+            "field label": {"kind": "field", "text": "t"},
+            "field invalid": {"kind": "field", "label": "l", "invalid": 1},
+            "6 rows": {"kind": "rows", "items": [{"text": "a"}] * 6},
+            "row extra": {"kind": "rows", "items": [{"text": "a", "href": "https://a.example"}]},
+            "row icon": {"kind": "rows", "items": [{"text": "a", "icon": "abc"}]},
+            "table 1 row": {"kind": "table", "rows": [["a", "b"]]},
+            "table ragged": {"kind": "table", "rows": [["a", "b"], ["c"]]},
+            "table 5 cells": {"kind": "table", "rows": [["a"] * 5, ["a"] * 5]},
+            "table cell": {"kind": "table", "rows": [["a", 1], ["c", "d"]]},
+            "4 stats": {"kind": "stats", "items": [{"label": "l", "value": "1"}] * 4},
+            "stat value": {"kind": "stats", "items": [{"label": "l"}]},
+            "1 nav": {"kind": "nav", "items": [{"label": "a"}]},
+            "nav selected": {"kind": "nav", "items": [{"label": "a"}, {"label": "b"}], "selected": 3},
+            "fold open": {"kind": "accordion", "items": [{"text": "a", "open": "yes"}]},
+            "divider extra": {"kind": "divider", "count": 2},
+        }
+        for name, part in cases.items():
+            with self.subTest(case=name):
+                with self.assertRaises(ValueError):
+                    aa.validate_figure(mock([part]))
+        for chrome in ("note", "plain"):
+            with self.assertRaises(ValueError):
+                aa.validate_figure(mock(chrome=chrome, window_title="t"))
+        with self.assertRaises(ValueError):
+            aa.validate_figure(mock(chrome="tablet"))
+
+
 if __name__ == "__main__":
     unittest.main()
