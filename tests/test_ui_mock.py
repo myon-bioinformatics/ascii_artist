@@ -407,9 +407,10 @@ class UiMockPatternTests(unittest.TestCase):
         dressed = {"kind": "image", "faces": part["dots"], "face_wear": ["glasses", "hat"], "face_colors": {"hat": "#065f46"}}
         self.assertIn('scale(0.22)" data-wear="glasses hat" style="--face-hat:#065f46"><circle', aa.figure_html(mock([dressed])))
         for wear, emoji in ((["glasses", "hat"], "🤓"), (["hat", "sunglasses"], "😎"), (["hat"], "🤠"), (["crown"], "🤴"), (["ribbon"], "😃"),
-                            (["hat-left"], "🤠"), (["glasses", "crown-eyes"], "🤓")):   # a host's placement suffix keeps the item
+                            (["hat-left"], "🤠"), (["glasses", "crown-eyes"], "🤓"),
+                            (["brows", "mustache", "hat"], "🥸"), (["beard"], "🧔"), (["brows"], "😃")):   # a host's placement suffix keeps the item
             shown = "".join(self.boxed(mock([{**dressed, "face_wear": wear, "face_colors": ""}], chrome="note"), "┌┐└┘", "││"))
-            self.assertEqual((shown.count(emoji), sum(shown.count(other) for other in "😃🤓😎🤠🤴")), (1, 1))
+            self.assertEqual((shown.count(emoji), sum(shown.count(other) for other in "😃🤓😎🤠🤴🥸🧔")), (1, 1))
         heads = self.boxed(mock([{"kind": "image", "lines": part["lines"], "faces": part["dots"]}], chrome="note"), "┌┐└┘", "││")
         self.assertEqual(len(heads), 8)
         self.assertEqual("".join(heads).count("😃"), 1)

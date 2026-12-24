@@ -4831,7 +4831,7 @@ def _mock_line_svg(part):
 
 def _mock_line_braille(part, columns=32, rows=8):
     """The same line art as rows of braille cells for a terminal, keeping the aspect ratio. A face is 😃, two cells wide,
-    on the cell of its centre (🤓 😎 🤠 🤴 when it wears glasses, sunglasses, a hat or a crown): a face's detail does not
+    on the cell of its centre (🤓 😎 🥸 🧔 🤠 🤴 when it wears glasses, sunglasses, a mustache, a beard, a hat or a crown): a face's detail does not
     survive braille dots."""
     left, bottom, width, height = _mock_line_box(part)
     wide, tall = columns * 2 - 1, rows * 4 - 1
@@ -4851,7 +4851,8 @@ def _mock_line_braille(part, columns=32, rows=8):
     bits = ((0, 0, 1), (0, 1, 2), (0, 2, 4), (1, 0, 8), (1, 1, 16), (1, 2, 32), (0, 3, 64), (1, 3, 128))
     heads = {(min(rows - 1, max(0, (tall - round((y - bottom) * scale)) // 4)), max(0, round((x - left) * scale) // 2))
              for x, y, _ in part.get("faces", ())}
-    head = next((face for name, face in (("sunglasses", "😎"), ("glasses", "🤓"), ("hat", "🤠"), ("crown", "🤴"))
+    head = next((face for name, face in (("sunglasses", "😎"), ("glasses", "🤓"), ("mustache", "🥸"), ("beard", "🧔"),
+                                     ("hat", "🤠"), ("crown", "🤴"))
                  if name in {worn.split("-")[0] for worn in part.get("face_wear", ())}), "😃")   # the nearest emoji for what they wear
     used = max([x // 2 for x, _ in lit] + [col + 1 for _, col in heads]) + 1
     drawn = []
