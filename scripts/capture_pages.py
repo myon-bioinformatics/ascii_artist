@@ -1811,9 +1811,16 @@ def assert_ui_mock(page):
             return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); });
         })()""")
         assert len(note) == 2 and min(note) >= 4.5, (width, note)
-        right = page.locator(".aa-mock-bubble[data-mock-right]").bounding_box()
-        left = page.locator(".aa-mock-bubble:not([data-mock-right])").bounding_box()
-        assert right["x"] + right["width"] > left["x"] + left["width"], (width, left, right)
+        # The original long URL and the newer chat each have a left/right
+        # pair. Check both inside their own mock instead of selecting globally.
+        mocks = page.locator(".aa-mock").filter(has=page.locator(".aa-mock-bubble[data-mock-right]"))
+        assert mocks.count() == 2, (width, mocks.count())
+        for mock in mocks.all():
+            right = mock.locator(".aa-mock-bubble[data-mock-right]")
+            left = mock.locator(".aa-mock-bubble:not([data-mock-right])")
+            assert right.count() == left.count() == 1, (width, right.count(), left.count())
+            rbox, lbox = right.bounding_box(), left.bounding_box()
+            assert rbox["x"] + rbox["width"] > lbox["x"] + lbox["width"], (width, lbox, rbox)
 
     assert_static_fits(page, fragment, check)
 

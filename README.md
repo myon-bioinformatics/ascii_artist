@@ -492,7 +492,7 @@ Historical recording: 🗓️ 2026-11-07 · 🧭 Chromium 153 · 🐧 Linux · �
 ```sh
 mkdir -p /tmp/site
 uv run --locked --group pages --group browser python scripts/ascii_artist_repository_diagnostics.py /tmp/site
-uv run --no-project --with git+https://github.com/myon-bioinformatics/PySaiyanWeBoo python -c "import pysaiyanweboo as p; p.guide_site('docs/guide.page.json', '/tmp/site', repository='myon-bioinformatics/ascii_artist', brand='ascii_artist', assets=['docs/evidence/browser.gif=demos/browser.gif'])"
+uv run --no-project --with git+https://github.com/myon-bioinformatics/PySaiyanWeBoo python -c "import pysaiyanweboo as p; p.guide_site('docs/guide.page.toon', '/tmp/site', repository='myon-bioinformatics/ascii_artist', brand='ascii_artist', assets=['docs/evidence/browser.gif=demos/browser.gif'])"
 uv run --locked --group pages --group browser python scripts/capture_pages.py --site /tmp/site --results /tmp/pages --sha "$(git rev-parse HEAD)"
 uvx --from git+https://github.com/myon-bioinformatics/BrowserTestKit evidence-gif docs/evidence/browser.gif --serve /tmp/site --force   # 🧾 plan: browser.json
 ```
