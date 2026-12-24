@@ -4616,7 +4616,7 @@ _MOCK_PART_FIELDS = {
     "menu": (("items",), ("selected",)),
     "checklist": (("items",), ()),
     "lines": (("count",), ()),
-    "image": ((), ("text", "broken", "art", "lines", "dots", "faces")),
+    "image": ((), ("text", "broken", "art", "lines", "dots", "faces", "face_colors")),
     "chip": (("text",), ()),
     "tabs": (("items",), ("selected",)),
     "radio": (("items",), ("selected",)),
@@ -4822,12 +4822,15 @@ def _mock_line_svg(part):
                 + " ".join(n(x) + "," + n(-y) for x, y in zip(line[::2], line[1::2])) + '"/>' for line in part.get("lines", ()))
             + "".join(f'<circle vector-effect="non-scaling-stroke" cx="{n(x)}" cy="{n(-y)}" r="{n(r)}"/>'
                       for x, y, r in part.get("dots", ()))
-            + "".join(f'<g class="aa-mock-face" transform="translate({n(x)} {n(-y)}) scale({n(r)})">'
-                      '<circle vector-effect="non-scaling-stroke" r="1"/></g>' for x, y, r in part.get("faces", ())) + '</svg>')
+            + "".join(f'<g class="aa-mock-face" transform="translate({n(x)} {n(-y)}) scale({n(r)})"'
+                      + (' style="' + ";".join(f"--face-{name}:{color}" for name, color in part["face_colors"].items()) + '"'
+                         if "face_colors" in part else '')
+                      + '><circle vector-effect="non-scaling-stroke" r="1"/></g>' for x, y, r in part.get("faces", ())) + '</svg>')
 
 
 def _mock_line_braille(part, columns=32, rows=8):
-    """The same line art as rows of braille cells for a terminal, keeping the aspect ratio."""
+    """The same line art as rows of braille cells for a terminal, keeping the aspect ratio. A face is 😃, two cells wide,
+    on the cell of its centre: a face's detail does not survive braille dots."""
     left, bottom, width, height = _mock_line_box(part)
     wide, tall = columns * 2 - 1, rows * 4 - 1
     scale = min(wide / width, tall / height)
@@ -4841,12 +4844,19 @@ def _mock_line_braille(part, columns=32, rows=8):
                 lit.add((round((x - left) * scale), tall - round((y - bottom) * scale)))
     for line in part.get("lines", ()):
         stroke(list(zip(line[::2], line[1::2])))
-    for x, y, r in part.get("dots", []) + part.get("faces", []):
+    for x, y, r in part.get("dots", []):
         stroke([(x + r * math.cos(turn * math.pi / 12), y + r * math.sin(turn * math.pi / 12)) for turn in range(25)])
     bits = ((0, 0, 1), (0, 1, 2), (0, 2, 4), (1, 0, 8), (1, 1, 16), (1, 2, 32), (0, 3, 64), (1, 3, 128))
-    used = max(x for x, _ in lit) // 2 + 1
-    return [("".join(chr(0x2800 + sum(bit for dx, dy, bit in bits if (col * 2 + dx, row * 4 + dy) in lit))
-                     for col in range(used))).rstrip("\u2800") or "\u2800" for row in range(rows)]
+    heads = {(min(rows - 1, max(0, (tall - round((y - bottom) * scale)) // 4)), max(0, round((x - left) * scale) // 2))
+             for x, y, _ in part.get("faces", ())}
+    used = max([x // 2 for x, _ in lit] + [col + 1 for _, col in heads]) + 1
+    drawn = []
+    for row in range(rows):
+        cells = [chr(0x2800 + sum(bit for dx, dy, bit in bits if (col * 2 + dx, row * 4 + dy) in lit)) for col in range(used)]
+        for _, col in sorted(head for head in heads if head[0] == row):
+            cells[col:col + 2] = ["😃", ""]
+        drawn.append("".join(cells).rstrip("\u2800") or "\u2800")
+    return drawn
 
 
 def _mock_art(raw):
@@ -4914,6 +4924,13 @@ def _validate_mock_part(raw):
                 part[key].append([_axis_number(value, f"ui-mock image {key}") for value in row])
                 if max(map(abs, part[key][-1])) > 1e6 or size and part[key][-1][2] <= 0:
                     raise ValueError(f"ui-mock image {key} are within ±1e6 and a radius is above 0")
+        if not _strip_unset(raw, "face_colors"):                           # the host's face parts by name; it knows which exist
+            colors = raw["face_colors"]
+            if "faces" not in part or type(colors) is not dict or not 1 <= len(colors) <= 8 or any(
+                    type(name) is not str or re.fullmatch(r"[a-z][a-z-]{0,15}", name) is None or type(color) is not str
+                    or re.fullmatch(r"#[0-9A-Fa-f]{6}", color) is None for name, color in colors.items()):
+                raise ValueError("ui-mock image face_colors name 1..8 parts of its faces, each #RRGGBB")
+            part["face_colors"] = dict(colors)
         if "art" in part and part.keys() & _MOCK_LINE_ART or part["broken"] and len(part) > 2 + ("text" in part):
             raise ValueError("ui-mock image shows one of art, line art (lines, dots, faces) or broken")
     elif kind == "text" and not _strip_unset(raw, "look"):
