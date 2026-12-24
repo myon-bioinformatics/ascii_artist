@@ -1687,6 +1687,12 @@ def assert_ui_mock(page):
                 + art.figure_html(art.make_figure("ui-mock", title="型", chrome="phone", window_title="w" * 120, parts=patterns))
                 + art.figure_html(art.make_figure("ui-mock", title="型2", chrome="dialog", window_title="w" * 120, parts=more))
                 + art.figure_html(art.make_figure("ui-mock", title="型3", chrome="browser", window_title="w" * 120, parts=more[:3]))
+                + art.figure_html(art.make_figure("ui-mock", title="型4", chrome="handheld", parts=[
+                    {"kind": "text", "text": long * 2, "look": "heading"}, {"kind": "image", "art": "웃웃웃웃"},
+                    {"kind": "text", "text": long * 2, "look": "muted"}, {"kind": "segments", "items": [long] * 4, "selected": 4},
+                    {"kind": "select", "text": long, "items": [long] * 3},
+                    {"kind": "gallery", "columns": 3, "thumb": "handheld",
+                     "items": [{"title": long, "note": long * 2, "art": "웃웃웃웃", "tone": "accent"}] * 6}]))
                 + art.figure_html(art.make_figure("ui-mock", title="付箋", chrome="note", parts=[
                     {"kind": "text", "text": "メモ・絵文字は使わない"}, {"kind": "buttons", "items": [{"label": "OK"}]}])))
 

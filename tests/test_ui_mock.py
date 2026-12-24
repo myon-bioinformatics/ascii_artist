@@ -234,13 +234,23 @@ MORE_PATTERNS = [
     {"kind": "divider", "text": "くわしく"},
     {"kind": "divider"},
 ]
+PANELS = [
+    {"kind": "text", "text": "検証対象", "look": "heading"},
+    {"kind": "image", "art": "웃웃웃"},
+    {"kind": "text", "text": "試作", "look": "muted"},
+    {"kind": "segments", "items": ["発光", "カラー"], "selected": 2},
+    {"kind": "select", "text": "姿勢", "items": ["歩行", "眼鏡"]},
+    {"kind": "gallery", "thumb": "handheld", "items": [{"title": "320 px", "note": "検証待ち", "art": "웃", "tone": "accent"},
+                                                       {"title": "1280 px"}]},
+]
 
 
 class UiMockPatternTests(unittest.TestCase):
     """The parts that draw a common screen pattern, and the phone, browser and dialog chromes."""
 
     def test_every_part_kind_is_covered_by_a_test_list(self):
-        self.assertEqual({part["kind"] for part in EVERY_PART + PATTERNS + MORE_PATTERNS}, set(aa._MOCK_PART_FIELDS))
+        self.assertEqual({part["kind"] for part in EVERY_PART + PATTERNS + MORE_PATTERNS + PANELS},
+                         set(aa._MOCK_PART_FIELDS))
 
     def test_patterns_draw_their_state_without_a_real_control(self):
         fragment = aa.figure_html(mock(PATTERNS, chrome="phone", window_title="受信箱"))
@@ -329,6 +339,49 @@ class UiMockPatternTests(unittest.TestCase):
         coloured = aa.figure_text(mock(PATTERNS), color=True)
         self.assertIn("\x1b[32m▌\x1b[0m ✓ 保存しました", coloured)
         self.assertEqual(re.sub(r"\x1b\[[0-9;]*m", "", coloured), aa.figure_text(mock(PATTERNS)))
+
+    def test_a_preview_panel_and_a_card_gallery_in_a_handheld(self):
+        fragment = aa.figure_html(mock(PANELS, chrome="handheld"))
+        self.assertIn('aria-label="模型／検証対象／画像／試作／切り替え：発光、カラー（選択中）／姿勢：歩行、眼鏡'
+                      '／カード：320 px（検証待ち）、1280 px">', fragment)
+        for piece in ('<div class="aa-mock-pad" aria-hidden="true">✚</div><div class="aa-mock-body">',
+                      '<p class="aa-mock-heading">検証対象</p>',
+                      '<div class="aa-mock-image"><span class="aa-mock-art">웃웃웃</span></div>',
+                      '<p class="aa-mock-muted">試作</p>',
+                      '<div class="aa-mock-segments"><span>発光</span><span data-mock-selected>カラー</span></div>',
+                      '<div class="aa-mock-selects"><span>姿勢</span><b>歩行<i>▾</i></b><b>眼鏡<i>▾</i></b></div>',
+                      '<ul class="aa-mock-gallery" style="--n:2"><li><span class="aa-mock-thumb" style="--aa-c:'
+                      + aa._BOARD_SOLID["accent"] + '" data-mock-handheld>✚<em>웃</em><i></i></span><b>320 px</b>'
+                      '<small>検証待ち</small></li><li><span class="aa-mock-thumb" style="--aa-c:' + aa._BOARD_SOLID["neutral"]
+                      + '" data-mock-handheld>✚<em>🖼</em><i></i></span><b>1280 px</b></li></ul>',
+                      '</div><div class="aa-mock-keys" aria-hidden="true"><i></i><i></i></div></figure>'):
+            self.assertIn(piece, fragment)
+        plain = aa.figure_html(mock([{"kind": "gallery", "columns": 3, "items": [{"title": "a"}]}]))
+        self.assertIn('style="--n:3"><li><span class="aa-mock-thumb" style="--aa-c:#617083"><em>🖼</em></span><b>a</b></li>', plain)
+        self.assertNotIn("aa-mock-keys", plain.split("</style>")[1])
+        self.assertIsNone(CONTROLS.search(fragment))
+        self.assertIsNone(MOTION.search(fragment))
+        self.assertEqual(self.boxed(mock(PANELS + [{"kind": "divider"}], chrome="note"), "┌┐└┘", "││")[:-1], [
+            "検証対象", "[웃웃웃]", "試作", "発光 | [カラー]", "姿勢 [歩行 ▾] [眼鏡 ▾]", "[웃] 320 px — 検証待ち", "[▨] 1280 px"])
+        lines = aa.figure_text(mock(PANELS, chrome="handheld")).splitlines()
+        self.assertEqual((lines[1][0], lines[1][1], lines[2][0], lines[-1][-1]), ("╭", "━", "┃", "╯"))
+        self.assertIn("\x1b[2m試作\x1b[22m", aa.figure_text(mock(PANELS), color=True))
+        for name, part in {
+                "look": {"kind": "text", "text": "t", "look": "loud"}, "art 5": {"kind": "image", "art": "abcde"},
+                "1 segment": {"kind": "segments", "items": ["a"]}, "5 segments": {"kind": "segments", "items": ["a"] * 5},
+                "segment selected": {"kind": "segments", "items": ["a", "b"], "selected": 3},
+                "no select": {"kind": "select", "items": []}, "4 selects": {"kind": "select", "items": ["a"] * 4},
+                "select selected": {"kind": "select", "items": ["a"], "selected": 1},
+                "7 cards": {"kind": "gallery", "items": [{"title": "a"}] * 7},
+                "card title": {"kind": "gallery", "items": [{"note": "a"}]},
+                "card tone": {"kind": "gallery", "items": [{"title": "a", "tone": "pink"}]},
+                "columns 4": {"kind": "gallery", "columns": 4, "items": [{"title": "a"}]},
+                "thumb": {"kind": "gallery", "thumb": "tablet", "items": [{"title": "a"}]}}.items():
+            with self.subTest(case=name):
+                with self.assertRaises(ValueError):
+                    aa.validate_figure(mock([part]))
+        with self.assertRaises(ValueError):
+            aa.validate_figure(mock(chrome="handheld", window_title="t"))
 
     def test_invalid_patterns_are_rejected(self):
         cases = {
