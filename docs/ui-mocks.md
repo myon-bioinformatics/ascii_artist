@@ -6,7 +6,7 @@ a bare frame, holding up to ten drawn parts (text, a status bar, an app bar, spe
 buttons, a drop-down menu, a checklist, grey placeholder lines, an image box, a chip,
 and the [screen patterns](#screen-patterns): tabs, radio buttons, a breadcrumb, a
 stepper, pagination, a switch, a slider, a progress bar, a rating, a toast, a labelled
-field, list rows, a table, number tiles, a bottom navigation, an accordion, a divider, a card and a floating action button). Nothing in it is a real
+field, list rows, a table, number tiles, a bottom navigation, an accordion, a divider, a card, a floating action button and a canvas). Nothing in it is a real
 control: buttons and fields are `<span>`/`<div>`, never `<button>` or `<input>`, so a
 screen reader never announces a control that cannot be used. The whole mock is one
 image (`role="img"`) whose label is the title followed by every visible text in
@@ -102,7 +102,7 @@ from 1.
 | `field` | `label` above a field box with optional `text`, and an optional `note` under it. `invalid: true` makes the box dashed and puts ⚠ before the note. |
 | `rows` | `items`: 1 to 5 of `{text, icon, note}`: a round icon (1 or 2 characters; an empty circle without one), the text, a small note at the right and ›. |
 | `table` | `rows`: 2 to 6 rows of the same 2 to 4 cells; the first row is the header. |
-| `stats` | `items`: 1 to 3 of `{label, value}` as number tiles. |
+| `stats` | `items`: 1 to 4 of `{label, value}` as number tiles. |
 | `nav` | `items`: 2 to 5 of `{label, icon}` as a bottom navigation; either field may stand alone, so an icon-only bar is fine. `selected` (default 1) is bold with a bar above it. |
 | `accordion` | `items`: 1 to 5 of `{text, open}`. An open item shows ▾ and two grey lines; a closed one ▸. |
 | `divider` | A rule, with optional `text` in its middle. |
@@ -110,7 +110,8 @@ from 1.
 | `select` | `items`: 1 to 3 strings, each a closed drop-down showing that value and ▾, after an optional `text` label. |
 | `card` | `title`, with optional `text`, `note`, `action` and `tone`. |
 | `fab` | `icon`, with optional `label` and `tone`: a floating action button at the lower right. |
-| `gallery` | `items`: 1 to 6 cards of `{title, note, art, tone}` in `columns` (1 to 3, default 2). Each card has a thumbnail showing `art` (default 🖼) with a border in its `tone`; `thumb: handheld` draws the thumbnail as a small handheld. |
+| `canvas` | `lines`: 1 to 8 strings of at most 48 characters, drawn as monospace art (a chart, a tank, a node graph), with optional caption `text` and `tone`. |
+| `gallery` | `items`: 1 to 8 cards of `{title, note, art, tone}` in `columns` (1 to 4, default 2). Each card has a thumbnail showing `art` (default 🖼) with a border in its `tone`; `thumb: handheld` draws the thumbnail as a small handheld. |
 
 A preview with its controls, and a grid of cards to check:
 
@@ -594,6 +595,322 @@ ui-mock:
         紹介,✦
         設定,⚙
         開始,▶
+~~~
+
+Screens from technical reports and simulations — a CI reuse card, a manual
+frame, simulators with sliders and a canvas, an interval graph, a workflow
+editor and an image workshop:
+
+~~~toon
+ui-mock:
+  title: 観測結果の再利用
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: CI成果物
+      actions[1]: ⋯
+    - kind: text
+      text: Python 3.12
+      look: heading
+    - kind: gallery
+      columns: 4
+      items[4]{title,note,art,tone}:
+        producer 1,観測1回→4試験,⚙,success
+        producer 2,観測1回→3試験,⚙,success
+        producer 3,観測1回→3試験,⚙,success
+        producer 4,観測1回→2試験,⚙,success
+    - kind: text
+      text: Python 3.15
+      look: heading
+    - kind: gallery
+      columns: 4
+      items[4]{title,note,art,tone}:
+        producer 1,観測1回→4試験,⚙,success
+        producer 2,観測1回→3試験,⚙,success
+        producer 3,観測1回→3試験,⚙,success
+        producer 4,観測1回→2試験,⚙,success
+    - kind: card
+      title: "24 → 8回"
+      text: 66.7%の観測回数削減
+      note: 試験ごとに観測する場合との比較
+      tone: success
+    - kind: input
+      leading: ＋
+      text: メッセージを送信
+      trailing: 🎙
+~~~
+
+~~~toon
+ui-mock:
+  title: 操作マニュアル
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      title: 操作マニュアルの表示例
+      actions[1]: ⋯
+    - kind: canvas
+      lines[4]: "┌──────────────┐","│ ● ● ●        │","│ 変換が完了   │","└──────────────┘"
+      text: 操作フレーム
+      tone: info
+    - kind: text
+      text: 結果の確認
+      look: heading
+    - kind: card
+      title: チャットによる補足
+      text: 「変換が正常に完了しました」
+      tone: accent
+    - kind: stepper
+      selected: 3
+      items[3]: 選択,実行,完了
+    - kind: rows
+      items[3]{text,icon,note}:
+        操作マニュアル,▤,操作画面／手順・注意点
+        物理シミュレーション,◉,物体の運動／速度・位置
+        チャット,💬,対話の進行／解説・実行結果
+~~~
+
+~~~toon
+ui-mock:
+  title: ろ材シミュレータ
+  chrome: phone
+  theme: dark
+  parts[8]:
+    - kind: appbar
+      leading: ‹
+      title: 流動性ろ材 vs ロールろ材
+      actions[1]: ⋯
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        流動性ろ材（エア循環）,neutral,
+        ロールろ材（固定式）,info,cursor
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        🧽 週1掃除（リセット）,neutral,
+        ⏸ 一時停止,neutral,
+    - kind: slider
+      text: "エアレーション流量: 12 L/min"
+      value: 55
+    - kind: slider
+      text: "フン・給餌負荷: 10 g/日"
+      value: 42
+    - kind: canvas
+      lines[4]: "  ·  ·    ┃┃┃┃┃"," · · ·    ┃┃┃┃┃","  ·  ·    ┃┃┃┃┃","━━━━━━━━━━━━━━━━"
+      text: Day 6.5
+      tone: info
+    - kind: stats
+      items[4]{label,value}:
+        蓄積ゴミ (g),"11.0"
+        目詰まり率,22%
+        硝化効率,74%
+        水質状態,良好
+    - kind: input
+      leading: ＋
+      text: Ask anything
+      trailing: ➤
+~~~
+
+~~~toon
+ui-mock:
+  title: ばねシミュレーション
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 重ねた2物体の分離と再衝突
+      actions[1]: ▶
+    - kind: slider
+      text: "ばね定数 k: 40 N/m"
+      value: 30
+    - kind: slider
+      text: "質量 m (各): 1.0 kg"
+      value: 25
+    - kind: canvas
+      lines[4]: "   ╭──╮     ╭──╮","  ╱    ╲   ╱    ╲","─╱──────╲─╱──────╲─","    ╰──╯     ╰──╯"
+      text: 自然長 x=0 ／ 衝突 t=T
+      tone: warning
+    - kind: stats
+      items[4]{label,value}:
+        分離位置,x = 0
+        単振動周期 T,0.99 s
+        分離初速,4.87 m/s
+        必要縮み量,1.68 m
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        ▶ 再生,info,cursor
+        ↺ リセット,neutral,
+    - kind: input
+      leading: ＋
+      text: Ask anything
+      trailing: ➤
+~~~
+
+~~~toon
+ui-mock:
+  title: 区間付きグラフ
+  chrome: phone
+  theme: dark
+  parts[5]:
+    - kind: appbar
+      leading: ☰
+      title: 区間付きグラフの概念図
+      actions[1]: ⋯
+    - kind: canvas
+      lines[5]: "区間1    区間2    区間3","●  ●    ●  ●    ●  ●","└─┬┘┄┄●┄┄└─┬┘","  ├┤      ├┤      ├┤","●  ●    ●  ●    ●  ●"
+      text: 区間で接続関係が変化する
+      tone: warning
+    - kind: text
+      text: 辺が有効となる区間を持つグラフ
+    - kind: rows
+      items[3]{text,icon,note}:
+        区間指定による部分グラフ抽出,◉,
+        グラフのスナップショットと差分,▤,
+        変更された辺に関係する部分だけ再計算,⚙,
+    - kind: input
+      leading: ＋
+      text: メッセージを送信
+      trailing: 🎙
+~~~
+
+~~~toon
+ui-mock:
+  title: 水循環シミュレーション
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: 🪄
+      title: 4次元ポケットシミュレーション
+      actions[1]: ⋮
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        📁 開く,neutral,
+        ▶ 再生,info,cursor
+        ⏸ 一時停止,neutral,
+    - kind: card
+      title: 🌊 物理 ／ 流体・水循環
+      tone: info
+    - kind: canvas
+      lines[4]: "┌────┐  ┌────┐  ┌────┐","│████│→ │    │→ │    │","│████│  │██  │  │█   │","└────┘  └────┘  └────┘"
+      text: 供給槽 → 観察槽 → 回収槽
+      tone: info
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        2D,neutral,cursor
+        3D,neutral,
+        📈 履歴,neutral,
+    - kind: rows
+      items[3]{text,icon,note}:
+        実験条件・パラメータ,🎛,
+        観測結果・保存則・解析解との差,📊,
+        計算・描画の提供元,🧩,
+    - kind: input
+      leading: ＋
+      text: メッセージを送信
+      trailing: 🎙
+~~~
+
+~~~toon
+ui-mock:
+  title: ダニエル電池
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 🔋 ダニエル電池の素焼き板
+      actions[1]: ⋯
+    - kind: text
+      text: SSIS（Nernst起電力）＋ FFSS（整数イオン保存）
+      look: muted
+    - kind: canvas
+      lines[4]: "Zn ┃ · SO4 ┊ Cu · ┃ Cu","   ┃  ·    ┊  ·   ┃","   ┃ · Zn  ┊ Cu · ┃","   ┗━━━━━━━┷━━━━━━┛"
+      text: Zn (-) ／ 素焼き板 ／ Cu (+)
+      tone: warning
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        🧱 素焼き板（イオン通過）,info,cursor
+        🚧 イオンを通さない壁,neutral,
+        🌊 仕切りなし,neutral,
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        ↺ リセット,neutral,
+    - kind: stats
+      items[2]{label,value}:
+        外部電流,持続
+        起電力,1.10 V
+    - kind: input
+      leading: ＋
+      text: Ask anything
+      trailing: ➤
+~~~
+
+~~~toon
+ui-mock:
+  title: ワークフロー編集
+  chrome: browser
+  theme: dark
+  window_title: workflow.example
+  parts[5]:
+    - kind: appbar
+      leading: ☰
+      title: AI Agent workflow
+      actions[2]: ▶,⋯
+    - kind: canvas
+      lines[5]: "[フォーム] ── [AI Agent] ──◇ 管理者?","                  ┊  true ─ [Slack追加]","                  ┊  false ─ [Slack更新]","        ◯モデル  ◯メモリ  ◯ツール","        Anthropic Postgres Entra/Jira"
+      text: ノードと接続
+      tone: info
+    - kind: rows
+      items[3]{text,icon,note}:
+        Chat Model,AI,Anthropic
+        Memory,🧠,Postgres
+        Tool,🧩,Entra ID／Jira
+    - kind: chip
+      text: Logs
+    - kind: nav
+      items[4]{label,icon}:
+        編集,✎
+        実行,▶
+        ログ,▤
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: 画像工房
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      title: 🖼 画像工房
+      actions[2]: 📁,⚙
+    - kind: card
+      title: HTML変換・形式変換・検証
+      text: HTML → Markdown ／ CSV・JSON・Office形式
+      tone: info
+    - kind: canvas
+      lines[4]: "┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  ☀","┊    ╱╲        ╱╲  ┊","┊   ╱  ╲      ╱  ╲ ┊","└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘"
+      text: 画像編集・スライド・GIF・図表
+      tone: success
+    - kind: nav
+      items[5]{label,icon}:
+        文字,T
+        図形,△
+        画像,🖼
+        戻す,↩
+        重ね,☰
+    - kind: text
+      text: 目標構成の模式図。現時点の公開画面ではありません。
+      look: muted
+    - kind: input
+      leading: ＋
+      text: メッセージを送信
+      trailing: 🎙
 ~~~
 
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3

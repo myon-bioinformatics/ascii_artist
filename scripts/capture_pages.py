@@ -1766,6 +1766,34 @@ def assert_ui_mock(page):
                     {"kind": "toggle", "text": long, "on": True},
                     {"kind": "toggle", "text": long, "on": False},
                     {"kind": "buttons", "items": [{"label": long, "tone": "accent", "mark": "cursor"}, {"label": long}]}]))
+                + art.figure_html(art.make_figure("ui-mock", title="再利用", chrome="phone", theme="dark", parts=[
+                    {"kind": "appbar", "leading": "☰", "title": long, "actions": ["⋯"]},
+                    {"kind": "text", "text": "Python 3.12", "look": "heading"},
+                    {"kind": "gallery", "columns": 4, "items": [{"title": long, "note": long, "art": "⚙", "tone": "success"}] * 4},
+                    {"kind": "card", "title": long, "text": long, "note": long, "tone": "success"},
+                    {"kind": "input", "leading": "＋", "text": long, "trailing": "🎙"}]))
+                + art.figure_html(art.make_figure("ui-mock", title="実験", chrome="phone", theme="dark", parts=[
+                    {"kind": "appbar", "leading": "‹", "title": long, "actions": ["▶"]},
+                    {"kind": "buttons", "items": [{"label": long, "tone": "info", "mark": "cursor"}, {"label": long}]},
+                    {"kind": "slider", "text": long, "value": 55},
+                    {"kind": "slider", "text": long, "value": 42},
+                    {"kind": "canvas", "lines": ["  ·  ·    ┃┃┃┃┃", " · · ·    ┃┃┃┃┃", "━━━━━━━━━━━━━━━━"], "text": long, "tone": "info"},
+                    {"kind": "stats", "items": [{"label": long, "value": "11.0"}, {"label": long, "value": "22%"},
+                                                {"label": long, "value": "74%"}, {"label": long, "value": long}]},
+                    {"kind": "input", "leading": "＋", "text": long, "trailing": "➤"}]))
+                + art.figure_html(art.make_figure("ui-mock", title="流れ", chrome="browser", theme="dark", window_title="workflow.example", parts=[
+                    {"kind": "appbar", "leading": "☰", "title": long, "actions": ["▶", "⋯"]},
+                    {"kind": "canvas", "lines": ["[フォーム] ── [AI Agent] ──◇ 管理者?", "                  ┊  true ─ [Slack追加]",
+                                                "        ◯モデル  ◯メモリ  ◯ツール"], "text": long, "tone": "info"},
+                    {"kind": "rows", "items": [{"text": long, "icon": "AI", "note": long}, {"text": long, "icon": "🧠", "note": long}]},
+                    {"kind": "nav", "items": [{"label": "編集", "icon": "✎"}, {"label": "実行", "icon": "▶"}]}]))
+                + art.figure_html(art.make_figure("ui-mock", title="工房", chrome="phone", theme="light", parts=[
+                    {"kind": "appbar", "leading": "☰", "title": long, "actions": ["📁", "⚙"]},
+                    {"kind": "card", "title": long, "text": long, "tone": "info"},
+                    {"kind": "canvas", "lines": ["┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  ☀", "┊    ╱╲        ╱╲  ┊", "└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘"],
+                     "text": long, "tone": "success"},
+                    {"kind": "nav", "items": [{"label": "文字", "icon": "T"}, {"label": "画像", "icon": "🖼"}, {"label": "戻す", "icon": "↩"}]},
+                    {"kind": "input", "leading": "＋", "text": long, "trailing": "🎙"}]))
                 + art.figure_html(art.make_figure("ui-mock", title="付箋", chrome="note", parts=[
                     {"kind": "text", "text": "メモ・絵文字は使わない"}, {"kind": "buttons", "items": [{"label": "OK"}]}])))
 

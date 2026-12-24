@@ -4642,6 +4642,7 @@ _MOCK_PART_FIELDS = {
     "gallery": (("items",), ("columns", "thumb")),
     "card": (("title",), ("text", "note", "action", "tone")),
     "fab": (("icon",), ("label", "tone")),
+    "canvas": (("lines",), ("text", "tone")),
 }
 _MOCK_STRINGS = {"menu": (1, 6), "tabs": (2, 5), "radio": (2, 5), "breadcrumb": (2, 5), "stepper": (2, 5),
                  "segments": (2, 4), "select": (1, 3)}  # items are strings
@@ -4782,6 +4783,9 @@ _MOCK_CSS = """
 .aa-mock-card>small{opacity:.75}
 .aa-mock-card>span{align-self:flex-end;padding:0 .6em;border:1px solid currentColor;border-radius:999px;font-weight:700}
 .aa-mock-fab{align-self:flex-end;display:flex;align-items:center;gap:.4rem;min-width:3rem;min-height:3rem;justify-content:center;padding:.4rem .8rem;border-radius:999px;background:var(--aa-c);color:#fff;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.aa-mock-canvas{padding:.65rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.8rem;background:var(--ui-panel,transparent)}
+.aa-mock-canvas pre{margin:0;overflow:hidden;color:var(--aa-c);font:700 1em/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
+.aa-mock-canvas small{display:block;margin-top:.35rem;opacity:.75}
 """
 
 
@@ -4996,7 +5000,7 @@ def _validate_mock_part(raw):
         part["invalid"] = _mock_flag(raw, "invalid")
     elif kind in ("rows", "nav", "stats", "accordion"):
         need, more, least, limit = {"rows": (("text",), ("icon", "note"), 1, 5), "nav": ((), ("label", "icon"), 2, 5),
-                                    "stats": (("label", "value"), (), 1, 3),
+                                    "stats": (("label", "value"), (), 1, 4),
                                     "accordion": (("text",), ("open",), 1, 5)}[kind]
         part["items"] = []
         for item in _mock_items(raw, limit, least):
@@ -5015,18 +5019,23 @@ def _validate_mock_part(raw):
             part["items"].append(entry)
     elif kind == "gallery":
         part["columns"] = 2 if _strip_unset(raw, "columns") else raw["columns"]
-        if type(part["columns"]) is not int or not 1 <= part["columns"] <= 3:
-            raise ValueError("ui-mock gallery columns must be an integer in 1..3")
+        if type(part["columns"]) is not int or not 1 <= part["columns"] <= 4:
+            raise ValueError("ui-mock gallery columns must be an integer in 1..4")
         part["thumb"] = "image" if _strip_unset(raw, "thumb") else _axis_choice(
             raw["thumb"], ("image", "handheld"), "ui-mock gallery thumb")
         part["items"] = []
-        for item in _mock_items(raw, 6):
+        for item in _mock_items(raw, 8):
             _figure_fields(item, ("title",), ("note", "art", "tone"))
             part["items"].append({"title": _flow_label(item["title"], length=120),
                                   "note": "" if _strip_unset(item, "note") else _flow_label(item["note"], length=120),
                                   "art": _mock_art(item), "tone": _mock_tone(item, kind)})
-    elif kind in ("card", "fab"):
+    elif kind in ("card", "fab", "canvas"):
         part["tone"] = _mock_tone(raw, kind)
+        if kind == "canvas":
+            lines = _mock_items(raw, 8, 1, "lines")
+            if any(type(line) is not str or not line or len(line) > 48 for line in lines):
+                raise ValueError("ui-mock canvas lines must be 1..8 strings of at most 48 characters")
+            part["lines"] = [_flow_label(line, length=48) for line in lines]
     elif kind == "table":
         rows = _mock_items(raw, 6, 2, "rows")
         if any(type(row) is not list or not 2 <= len(row) <= 4 or len(row) != len(rows[0]) for row in rows):
@@ -5129,6 +5138,8 @@ def _mock_label(data):
                          + ("、" + part["action"] if "action" in part else ""))
         elif kind == "fab":
             words.append("ボタン：" + part["icon"] + (" " + part["label"] if "label" in part else ""))
+        elif kind == "canvas":
+            words.append("キャンバス：" + (part.get("text") or "／".join(part["lines"])))
         elif kind == "divider" and "text" in part:
             words.append(part["text"])
     return "／".join(words)
@@ -5284,6 +5295,10 @@ def _ui_mock_markup(data):
         elif kind == "fab":
             parts.append(f'<span class="aa-mock-fab" style="--aa-c:{_BOARD_SOLID[part["tone"]]}">'
                          + esc(part["icon"]) + (esc(part["label"]) if "label" in part else '') + '</span>')
+        elif kind == "canvas":
+            parts.append(f'<div class="aa-mock-canvas" style="--aa-c:{_BOARD_SOLID[part["tone"]]}"><pre>'
+                         + esc("\n".join(part["lines"])) + '</pre>'
+                         + ('<small>' + esc(part["text"]) + '</small>' if "text" in part else '') + '</div>')
         else:
             parts.append(_mock_pattern_markup(part))
     parts.append('</div>' + ('<div class="aa-mock-keys" aria-hidden="true"><i></i><i></i></div>'
@@ -6585,6 +6600,11 @@ def _ui_mock_text(data, literal, styled, dim):
         elif kind == "fab":
             text = "[" + literal(part["icon"]) + (" " + literal(part["label"]) if "label" in part else "") + "]"
             add(styled(text, part["tone"]), _cell_width(text), right=True)
+        elif kind == "canvas":
+            for line in part["lines"]:
+                add(styled(literal(line), part["tone"]), _cell_width(literal(line)))
+            if "text" in part:
+                add(literal(part["text"]))
         elif kind in ("tabs", "nav"):
             names = [(" ".join(filter(None, (literal(item["icon"]), literal(item["label"]))))) if kind == "nav"
                      else literal(item) for item in part["items"]]
