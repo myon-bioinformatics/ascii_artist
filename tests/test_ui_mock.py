@@ -232,9 +232,11 @@ MORE_PATTERNS = [
     {"kind": "nav", "items": [{"label": "ホーム", "icon": "🏠"}, {"label": "設定"}]},
     {"kind": "accordion", "items": [{"text": "開いた", "open": True}, {"text": "閉じた"}]},
     {"kind": "divider", "text": "くわしく"},
-    {"kind": "divider"},
+    {"kind": "canvas", "lines": ["╭─╮", "╰─╯"], "text": "波形", "tone": "info"},
 ]
 PANELS = [
+    {"kind": "statusbar", "time": "21:08", "icons": ["📶", "🛜", "🔋"]},
+    {"kind": "appbar", "leading": "☰", "avatar": "◯", "title": "Muse", "actions": ["📞", "🎁"]},
     {"kind": "text", "text": "検証対象", "look": "heading"},
     {"kind": "image", "art": "웃웃웃"},
     {"kind": "text", "text": "試作", "look": "muted"},
@@ -242,6 +244,8 @@ PANELS = [
     {"kind": "select", "text": "姿勢", "items": ["歩行", "眼鏡"]},
     {"kind": "gallery", "thumb": "handheld", "items": [{"title": "320 px", "note": "検証待ち", "art": "웃", "tone": "accent"},
                                                        {"title": "1280 px"}]},
+    {"kind": "card", "title": "新しい投稿", "text": "UIモックを作りました", "note": "3分前", "action": "開く", "tone": "info"},
+    {"kind": "fab", "icon": "＋", "label": "投稿", "tone": "accent"},
 ]
 
 
@@ -277,7 +281,7 @@ class UiMockPatternTests(unittest.TestCase):
         more = aa.figure_html(mock(MORE_PATTERNS, chrome="dialog", window_title="登録"))
         self.assertIn('aria-label="模型／登録／入力欄 メール：a@b（エラー：形式が違います）／一覧：見積もり（10:24）、請求書'
                       '／表：記事、閲覧；枠と影、310／数値：記事 12／ナビ：ホーム（選択中）、設定'
-                      '／折りたたみ：開いた（開）、閉じた（閉）／くわしく">', more)
+                      '／折りたたみ：開いた（開）、閉じた（閉）／くわしく／キャンバス：波形">', more)
         for piece in ('<div class="aa-mock-bar"><span>登録</span><b aria-hidden="true">✕</b></div>',
                       '<div class="aa-mock-field" data-mock-invalid><b>メール</b><span>a@b</span>'
                       '<small>⚠ 形式が違います</small></div>',
@@ -288,7 +292,8 @@ class UiMockPatternTests(unittest.TestCase):
                       '<div class="aa-mock-nav"><span data-mock-selected><b>🏠</b>ホーム</span><span>設定</span></div>',
                       '<ul class="aa-mock-fold"><li data-mock-open><b>▾</b><span>開いた</span><div class="aa-mock-lines">'
                       '<i></i><i></i></div></li><li><b>▸</b><span>閉じた</span></li></ul>',
-                      '<div class="aa-mock-rule"><i></i><span>くわしく</span><i></i></div><div class="aa-mock-rule"><i></i></div>'):
+                      '<div class="aa-mock-rule"><i></i><span>くわしく</span><i></i></div>',
+                      '<div class="aa-mock-canvas" style="--aa-c:' + aa._BOARD_SOLID["info"] + '"><pre>╭─╮\n╰─╯</pre><small>波形</small></div>'):
             self.assertIn(piece, more)
         browser = aa.figure_html(mock(chrome="browser", window_title="example.com"))
         self.assertIn('<span class="aa-mock-url">example.com</span></div>', browser)
@@ -335,16 +340,66 @@ class UiMockPatternTests(unittest.TestCase):
         self.assertEqual(self.boxed(mock(MORE_PATTERNS, chrome="phone"), "╭╮╰╯", "├┤")[2:], [
             "メール", "[ a@b ]", "⚠ 形式が違います", "(田) 見積もり — 10:24 ›", "( ) 請求書 ›", "記事   │ 閲覧",
             "───────┼─────", "枠と影 │ 310", "12  記事", "[🏠 ホーム]  設定", "▾ 開いた", "  ──────────", "▸ 閉じた",
-            "── くわしく ──", "────────────"])
+            "── くわしく ──", "╭─╮", "╰─╯", "波形"])
         coloured = aa.figure_text(mock(PATTERNS), color=True)
         self.assertIn("\x1b[32m▌\x1b[0m ✓ 保存しました", coloured)
         self.assertEqual(re.sub(r"\x1b\[[0-9;]*m", "", coloured), aa.figure_text(mock(PATTERNS)))
 
+    def test_a_dark_phone_chat_screen(self):
+        parts = [
+            {"kind": "statusbar", "time": "21:08", "icons": ["📶", "🛜", "🔋"]},
+            {"kind": "appbar", "leading": "☰", "avatar": "◯", "title": "Muse", "actions": ["📞", "🎁"]},
+            {"kind": "bubble", "text": "要観察です", "reaction": "❤️"},
+            {"kind": "bubble", "side": "right", "tone": "info", "text": "マージする"},
+            {"kind": "divider", "text": "午後8:24"},
+            {"kind": "input", "leading": "＋", "text": "メッセージ", "trailing": "🎙"},
+            {"kind": "nav", "items": [{"icon": icon} for icon in ("💬", "📄", "💡", "☑", "◯")]}]
+        spec = mock(parts, chrome="phone", theme="dark")
+        fragment = aa.figure_html(spec)
+        self.assertIn('class="aa-mock aa-mock-phone aa-mock-dark"', fragment)
+        self.assertIn('aria-label="模型／ステータスバー：21:08 📶 🛜 🔋／アプリバー：☰ ◯ Muse 📞 🎁／要観察です（リアクション：❤️）'
+                      '／マージする／午後8:24／入力欄：メッセージ／ナビ：💬（選択中）、📄、💡、☑、◯"', fragment)
+        for piece in ('<p class="aa-mock-bubble" data-mock-reaction><span class="aa-mock-reaction">❤️</span>要観察です</p>',
+                      '<p class="aa-mock-bubble" data-mock-right style="--aa-c:' + aa._BOARD_SOLID["info"]
+                      + '" data-mock-tone>マージする</p>',
+                      '<div class="aa-mock-input">＋<span>メッセージ</span>🎙</div>',
+                      '<div class="aa-mock-nav"><span data-mock-selected><b>💬</b></span>'):
+            self.assertIn(piece, fragment)
+        self.assertIsNone(CONTROLS.search(fragment))
+        rows = self.boxed(spec, "╭╮╰╯", "├┤")[2:]
+        self.assertEqual(rows, ["21:08 📶 🛜 🔋", "☰ ◯ Muse 📞 🎁", "「要観察です」 ❤️", "        「マージする」", "── 午後8:24 ──",
+                                "[ ＋ メッセージ 🎙 ]", "[💬]  📄   💡   ☑   ◯"])
+        self.assertIn("\x1b[36m「マージする」\x1b[0m", aa.figure_text(spec, color=True))
+        for name, data in {
+                "theme": {"theme": "sepia"}, "note theme": {"chrome": "note", "theme": "dark"},
+                "statusbar time": {"parts": [{"kind": "statusbar"}]},
+                "statusbar icons": {"parts": [{"kind": "statusbar", "time": "21:08", "icons": ["a"] * 5}]},
+                "appbar title": {"parts": [{"kind": "appbar"}]},
+                "appbar actions": {"parts": [{"kind": "appbar", "title": "t", "actions": ["a"] * 4}]},
+                "appbar action": {"parts": [{"kind": "appbar", "title": "t", "actions": ["abc"]}]},
+                "bubble tone": {"parts": [{"kind": "bubble", "text": "t", "tone": "pink"}]},
+                "reaction": {"parts": [{"kind": "bubble", "text": "t", "reaction": "abc"}]},
+                "input icons": {"parts": [{"kind": "input", "icon": "a", "leading": "b"}]},
+                "nav empty": {"parts": [{"kind": "nav", "items": [{}, {"icon": "💬"}]}]},
+                "card title": {"parts": [{"kind": "card", "text": "t"}]},
+                "card tone": {"parts": [{"kind": "card", "title": "t", "tone": "pink"}]},
+                "fab icon": {"parts": [{"kind": "fab", "label": "投稿"}]},
+                "fab tone": {"parts": [{"kind": "fab", "icon": "＋", "tone": "pink"}]},
+                "canvas empty": {"parts": [{"kind": "canvas", "lines": []}]},
+                "canvas long": {"parts": [{"kind": "canvas", "lines": ["x" * 49]}]},
+                "canvas tone": {"parts": [{"kind": "canvas", "lines": ["x"], "tone": "pink"}]}}.items():
+            with self.subTest(case=name):
+                with self.assertRaises(ValueError):
+                    aa.validate_figure(mock(**data))
+
     def test_a_preview_panel_and_a_card_gallery_in_a_handheld(self):
         fragment = aa.figure_html(mock(PANELS, chrome="handheld"))
-        self.assertIn('aria-label="模型／検証対象／画像／試作／切り替え：発光、カラー（選択中）／姿勢：歩行、眼鏡'
-                      '／カード：320 px（検証待ち）、1280 px">', fragment)
+        self.assertIn('aria-label="模型／ステータスバー：21:08 📶 🛜 🔋／アプリバー：☰ ◯ Muse 📞 🎁／検証対象／画像／試作／切り替え：発光、カラー（選択中）／姿勢：歩行、眼鏡'
+                      '／カード：320 px（検証待ち）、1280 px／カード：新しい投稿、UIモックを作りました（3分前）、開く／ボタン：＋ 投稿">', fragment)
         for piece in ('<div class="aa-mock-pad" aria-hidden="true">✚</div><div class="aa-mock-body">',
+                      '<div class="aa-mock-statusbar"><b>21:08</b><span>📶🛜🔋</span></div>',
+                      '<div class="aa-mock-appbar"><span>☰</span><span class="aa-mock-avatar">◯</span><b>Muse</b>'
+                      '<span class="aa-mock-actions">📞🎁</span></div>',
                       '<p class="aa-mock-heading">検証対象</p>',
                       '<div class="aa-mock-image"><span class="aa-mock-art">웃웃웃</span></div>',
                       '<p class="aa-mock-muted">試作</p>',
@@ -354,6 +409,9 @@ class UiMockPatternTests(unittest.TestCase):
                       + aa._BOARD_SOLID["accent"] + '" data-mock-handheld>✚<em>웃</em><i></i></span><b>320 px</b>'
                       '<small>検証待ち</small></li><li><span class="aa-mock-thumb" style="--aa-c:' + aa._BOARD_SOLID["neutral"]
                       + '" data-mock-handheld>✚<em>🖼</em><i></i></span><b>1280 px</b></li></ul>',
+                      '<div class="aa-mock-card" style="--aa-c:' + aa._BOARD_SOLID["info"] + '"><b>新しい投稿</b>'
+                      '<p>UIモックを作りました</p><small>3分前</small><span>開く</span></div>',
+                      '<span class="aa-mock-fab" style="--aa-c:' + aa._BOARD_SOLID["accent"] + '">＋投稿</span>',
                       '</div><div class="aa-mock-keys" aria-hidden="true"><i></i><i></i></div></figure>'):
             self.assertIn(piece, fragment)
         plain = aa.figure_html(mock([{"kind": "gallery", "columns": 3, "items": [{"title": "a"}]}]))
@@ -361,8 +419,10 @@ class UiMockPatternTests(unittest.TestCase):
         self.assertNotIn("aa-mock-keys", plain.split("</style>")[1])
         self.assertIsNone(CONTROLS.search(fragment))
         self.assertIsNone(MOTION.search(fragment))
-        self.assertEqual(self.boxed(mock(PANELS + [{"kind": "divider"}], chrome="note"), "┌┐└┘", "││")[:-1], [
-            "検証対象", "[웃웃웃]", "試作", "発光 | [カラー]", "姿勢 [歩行 ▾] [眼鏡 ▾]", "[웃] 320 px — 検証待ち", "[▨] 1280 px"])
+        self.assertEqual(self.boxed(mock(PANELS, chrome="note"), "┌┐└┘", "││"), [
+            "21:08 📶 🛜 🔋", "☰ ◯ Muse 📞 🎁", "検証対象", "[웃웃웃]", "試作", "発光 | [カラー]", "姿勢 [歩行 ▾] [眼鏡 ▾]",
+            "[웃] 320 px — 検証待ち", "[▨] 1280 px", "▌ 新しい投稿", "  UIモックを作りました", "  3分前 · 開く",
+            "             [＋ 投稿]"])
         lines = aa.figure_text(mock(PANELS, chrome="handheld")).splitlines()
         self.assertEqual((lines[1][0], lines[1][1], lines[2][0], lines[-1][-1]), ("╭", "━", "┃", "╯"))
         self.assertIn("\x1b[2m試作\x1b[22m", aa.figure_text(mock(PANELS), color=True))
@@ -372,10 +432,10 @@ class UiMockPatternTests(unittest.TestCase):
                 "segment selected": {"kind": "segments", "items": ["a", "b"], "selected": 3},
                 "no select": {"kind": "select", "items": []}, "4 selects": {"kind": "select", "items": ["a"] * 4},
                 "select selected": {"kind": "select", "items": ["a"], "selected": 1},
-                "7 cards": {"kind": "gallery", "items": [{"title": "a"}] * 7},
+                "9 cards": {"kind": "gallery", "items": [{"title": "a"}] * 9},
                 "card title": {"kind": "gallery", "items": [{"note": "a"}]},
                 "card tone": {"kind": "gallery", "items": [{"title": "a", "tone": "pink"}]},
-                "columns 4": {"kind": "gallery", "columns": 4, "items": [{"title": "a"}]},
+                "columns 5": {"kind": "gallery", "columns": 5, "items": [{"title": "a"}]},
                 "thumb": {"kind": "gallery", "thumb": "tablet", "items": [{"title": "a"}]}}.items():
             with self.subTest(case=name):
                 with self.assertRaises(ValueError):
@@ -467,7 +527,7 @@ class UiMockPatternTests(unittest.TestCase):
             "table ragged": {"kind": "table", "rows": [["a", "b"], ["c"]]},
             "table 5 cells": {"kind": "table", "rows": [["a"] * 5, ["a"] * 5]},
             "table cell": {"kind": "table", "rows": [["a", 1], ["c", "d"]]},
-            "4 stats": {"kind": "stats", "items": [{"label": "l", "value": "1"}] * 4},
+            "5 stats": {"kind": "stats", "items": [{"label": "l", "value": "1"}] * 5},
             "stat value": {"kind": "stats", "items": [{"label": "l"}]},
             "1 nav": {"kind": "nav", "items": [{"label": "a"}]},
             "nav selected": {"kind": "nav", "items": [{"label": "a"}, {"label": "b"}], "selected": 3},

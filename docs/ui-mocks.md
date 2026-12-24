@@ -2,12 +2,11 @@
 
 `ui-mock` is a typed figure kind (`ascii-artist-figure/1`) that draws a small
 screen mock: a window with a title bar, a phone, a browser, a dialog, a sticky note or
-a bare frame, holding up to ten drawn parts (text, speech bubbles, an input field,
+a bare frame, holding up to ten drawn parts (text, a status bar, an app bar, speech bubbles, an input field,
 buttons, a drop-down menu, a checklist, grey placeholder lines, an image box, a chip,
 and the [screen patterns](#screen-patterns): tabs, radio buttons, a breadcrumb, a
 stepper, pagination, a switch, a slider, a progress bar, a rating, a toast, a labelled
-field, list rows, a table, number tiles, a bottom navigation, an accordion and a
-divider). Nothing in it is a real
+field, list rows, a table, number tiles, a bottom navigation, an accordion, a divider, a card, a floating action button and a canvas). Nothing in it is a real
 control: buttons and fields are `<span>`/`<div>`, never `<button>` or `<input>`, so a
 screen reader never announces a control that cannot be used. The whole mock is one
 image (`role="img"`) whose label is the title followed by every visible text in
@@ -63,6 +62,7 @@ The same figure as an envelope ([fixture](../tests/fixtures/permission-check-ui-
 | `title` | Required. Not shown; it starts the image label. |
 | `chrome` | `window` (default: a title bar with three decorative dots), `phone` (a narrow rounded screen with a notch), `browser` (dots and an address pill), `dialog` (a raised box with a ✕), `handheld` (a game handheld: a direction pad at the left, two round keys at the right and the parts on its screen; no title), `note` (a yellow sticky note) or `plain` (a dashed frame only). |
 | `window_title` | Optional text in the bar: the window title, the phone's screen title, the browser's address or the dialog's title. Not with `note` or `plain`. |
+| `theme` | Optional `light` or `dark`, fixing the mock's own colours instead of following the page. Not with `note`, whose colours are fixed. |
 | `parts` | 1 to 10 parts, drawn top to bottom. |
 
 Each part has a `kind` and the fields of that kind:
@@ -70,8 +70,10 @@ Each part has a `kind` and the fields of that kind:
 | `kind` | Fields |
 | --- | --- |
 | `text` | `text`. Optional `look`: `muted` (small and faint, for a caption) or `heading` (larger and bold). |
-| `bubble` | `text` and `side` (`left`, the default, or `right`). |
-| `input` | Optional `text` and `icon` (1 or 2 characters). A round send dot sits at the right end. |
+| `statusbar` | `time`, with up to 4 optional `icons` (1 or 2 characters each). |
+| `appbar` | `title`, with optional `leading`, `avatar` and up to 3 `actions`; each symbol is 1 or 2 characters. |
+| `bubble` | `text` and `side` (`left`, the default, or `right`). Optional `tone` fills the bubble; optional `reaction` (1 or 2 characters) sits as a badge at its lower corner. |
+| `input` | Optional `text`, `leading` and `trailing` symbols (1 or 2 characters each). `icon` is the older spelling of `leading`; give only one of them. Without `trailing`, a round send dot sits at the right end. |
 | `buttons` | `items`: 1 to 3 of `{label, tone, mark}`. `tone` is one of the six shared tones (default `neutral`); a toned button has a bolder label. `mark: cursor` adds a dashed outline and a ▶ to say "press here". |
 | `menu` | `items`: 1 to 6 strings, shown as an open drop-down. `selected` is an item number from 1; that item is bold with a bar and a ✓ and also heads the menu. |
 | `checklist` | `items`: 1 to 6 of `{text, checked}` (☑ or ☐). |
@@ -100,13 +102,16 @@ from 1.
 | `field` | `label` above a field box with optional `text`, and an optional `note` under it. `invalid: true` makes the box dashed and puts ⚠ before the note. |
 | `rows` | `items`: 1 to 5 of `{text, icon, note}`: a round icon (1 or 2 characters; an empty circle without one), the text, a small note at the right and ›. |
 | `table` | `rows`: 2 to 6 rows of the same 2 to 4 cells; the first row is the header. |
-| `stats` | `items`: 1 to 3 of `{label, value}` as number tiles. |
-| `nav` | `items`: 2 to 5 of `{label, icon}` as a bottom navigation. `selected` (default 1) is bold with a bar above it. |
+| `stats` | `items`: 1 to 4 of `{label, value}` as number tiles. |
+| `nav` | `items`: 2 to 5 of `{label, icon}` as a bottom navigation; either field may stand alone, so an icon-only bar is fine. `selected` (default 1) is bold with a bar above it. |
 | `accordion` | `items`: 1 to 5 of `{text, open}`. An open item shows ▾ and two grey lines; a closed one ▸. |
 | `divider` | A rule, with optional `text` in its middle. |
 | `segments` | `items`: 2 to 4 strings as a segmented control. `selected` (default 1) is bold in a bordered pill. |
 | `select` | `items`: 1 to 3 strings, each a closed drop-down showing that value and ▾, after an optional `text` label. |
-| `gallery` | `items`: 1 to 6 cards of `{title, note, art, tone}` in `columns` (1 to 3, default 2). Each card has a thumbnail showing `art` (default 🖼) with a border in its `tone`; `thumb: handheld` draws the thumbnail as a small handheld. |
+| `card` | `title`, with optional `text`, `note`, `action` and `tone`. |
+| `fab` | `icon`, with optional `label` and `tone`: a floating action button at the lower right. |
+| `canvas` | `lines`: 1 to 8 strings of at most 48 characters, drawn as monospace art (a chart, a tank, a node graph), with optional caption `text` and `tone`. |
+| `gallery` | `items`: 1 to 8 cards of `{title, note, art, tone}` in `columns` (1 to 4, default 2). Each card has a thumbnail showing `art` (default 🖼) with a border in its `tone`; `thumb: handheld` draws the thumbnail as a small handheld. |
 
 A preview with its controls, and a grid of cards to check:
 
@@ -154,6 +159,758 @@ ui-mock:
       items[2]{label,tone,mark}:
         戻る,neutral,
         次へ,accent,cursor
+~~~
+
+A phone chat screen, approximated rather than reproduced:
+
+~~~toon
+ui-mock:
+  title: Museとのチャット画面
+  chrome: phone
+  theme: dark
+  parts[9]:
+    - kind: statusbar
+      time: "21:08"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      leading: ☰
+      avatar: ◯
+      title: Muse
+      actions[2]: 📞,🎁
+    - kind: bubble
+      text: 上昇傾向、要観察です
+      reaction: ❤️
+    - kind: bubble
+      side: right
+      tone: info
+      text: 全緑の3件をマージする
+    - kind: bubble
+      text: その3件は並行でマージ済みでした
+      reaction: 👍
+    - kind: divider
+      text: 午後8:24
+    - kind: bubble
+      text: 20:42再確認: オープンPR 0件・純Issue 1件です🎉
+    - kind: input
+      leading: ＋
+      text: メッセージ
+      trailing: 🎙
+    - kind: nav
+      items[5]{label,icon}:
+        ,💬
+        ,📄
+        ,💡
+        ,☑
+        ,◯
+~~~
+
+The same parts draw other screens. A settings screen:
+
+~~~toon
+ui-mock:
+  title: 設定画面
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: statusbar
+      time: "21:08"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      leading: ‹
+      title: 設定
+      actions[1]: 🔍
+    - kind: rows
+      items[3]{text,icon,note}:
+        プロフィール,◯,
+        通知,🔔,オン
+        ストレージ,▦,62%
+    - kind: toggle
+      text: ダークテーマ
+      on: true
+    - kind: slider
+      text: 文字サイズ
+      value: 60
+    - kind: nav
+      selected: 5
+      items[5]{label,icon}:
+        ,💬
+        ,📄
+        ,💡
+        ,☑
+        ,⚙
+~~~
+
+A small dashboard:
+
+~~~toon
+ui-mock:
+  title: 進捗ダッシュボード
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      title: 進捗
+      actions[1]: ↻
+    - kind: stats
+      items[3]{label,value}:
+        オープンPR,"0"
+        純Issue,"1"
+        全緑,"3"
+    - kind: progress
+      text: 今週の目標
+      value: 75
+    - kind: gallery
+      columns: 2
+      items[2]{title,note,art,tone}:
+        CI,中央値 6.28分,◷,info
+        Pages,最大 11.38分,▦,success
+    - kind: toast
+      icon: ✓
+      tone: success
+      text: 計測を更新しました
+    - kind: nav
+      items[4]{label,icon}:
+        ホーム,⌂
+        進捗,▦
+        通知,🔔
+        設定,⚙
+~~~
+
+A feed, a player and a map search:
+
+~~~toon
+ui-mock:
+  title: フィード画面
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      title: ホーム
+      actions[1]: 🔔
+    - kind: input
+      leading: 🔍
+      text: 検索
+      trailing: 🎙
+    - kind: card
+      title: UIモックを作りました
+      text: チャット・設定・進捗画面をTOONで描けます
+      note: 3分前
+      action: 開く
+      tone: info
+    - kind: card
+      title: CI計測
+      text: Pages中央値 6.28分、最大 11.38分
+      note: 20:13
+      action: 詳細
+      tone: success
+    - kind: fab
+      icon: ＋
+      label: 投稿
+      tone: accent
+    - kind: nav
+      items[5]{label,icon}:
+        ,⌂
+        ,🔍
+        ,🔔
+        ,✉
+        ,◯
+~~~
+
+~~~toon
+ui-mock:
+  title: 音楽プレイヤー
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ⌄
+      title: 再生中
+      actions[1]: ⋯
+    - kind: image
+      art: ♪
+      text: 夜のドライブ
+    - kind: text
+      text: Muse Ensemble
+      look: muted
+    - kind: slider
+      text: 1:24 / 3:40
+      value: 38
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        ⏮,neutral,
+        ▶,accent,cursor
+        ⏭,neutral,
+    - kind: rating
+      value: 5
+      text: お気に入り
+    - kind: nav
+      selected: 2
+      items[4]{label,icon}:
+        ホーム,⌂
+        再生,♪
+        一覧,☰
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: 地図検索
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      leading: ‹
+      title: 近くを探す
+      actions[1]: ◎
+    - kind: input
+      leading: 🔍
+      text: カフェ
+      trailing: 🎙
+    - kind: image
+      art: ⌖
+      text: 現在地の周辺
+    - kind: rows
+      items[3]{text,icon,note}:
+        青いカフェ,☕,120m
+        駅前ベーカリー,🥐,300m
+        公園,🌳,450m
+    - kind: chip
+      text: 営業中だけ
+    - kind: nav
+      selected: 2
+      items[4]{label,icon}:
+        ホーム,⌂
+        地図,⌖
+        保存,★
+        設定,⚙
+~~~
+
+A calendar, a profile, shopping, a sign-in form, notifications and onboarding:
+
+~~~toon
+ui-mock:
+  title: カレンダー
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: 12月
+      actions[2]: 🔍,＋
+    - kind: segments
+      selected: 3
+      items[3]: 月,火,水
+    - kind: stats
+      items[3]{label,value}:
+        月,"22"
+        火,"23"
+        水,"24"
+    - kind: divider
+      text: 今日
+    - kind: rows
+      items[3]{text,icon,note}:
+        "09:00 朝会",◷,30分
+        "13:00 設計レビュー",✎,会議室A
+        "19:00 夕食",🍽,家族
+    - kind: fab
+      icon: ＋
+      label: 予定
+      tone: accent
+    - kind: nav
+      selected: 2
+      items[4]{label,icon}:
+        今日,◷
+        月,▦
+        検索,🔍
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: プロフィール
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: プロフィール
+      actions[1]: ⋯
+    - kind: image
+      art: ◯
+      text: 妙本
+    - kind: text
+      text: "@myon · 東京"
+      look: muted
+    - kind: stats
+      items[3]{label,value}:
+        投稿,"128"
+        フォロー,"64"
+        フォロワー,"256"
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        フォローする,accent,cursor
+        メッセージ,neutral,
+    - kind: rows
+      items[3]{text,icon,note}:
+        投稿,▤,128件
+        保存,★,32件
+        設定,⚙,
+    - kind: nav
+      selected: 4
+      items[4]{label,icon}:
+        ホーム,⌂
+        検索,🔍
+        通知,🔔
+        自分,◯
+~~~
+
+~~~toon
+ui-mock:
+  title: 買い物
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      leading: ‹
+      title: ストア
+      actions[1]: 🛒
+    - kind: input
+      leading: 🔍
+      text: 商品を検索
+      trailing: 🎙
+    - kind: gallery
+      columns: 2
+      items[4]{title,note,art,tone}:
+        ノート,¥480,▤,info
+        ペン,¥220,✎,accent
+        マグ,¥980,☕,warning
+        バッグ,"¥2,400",👜,success
+    - kind: card
+      title: 合計 ¥4,080
+      text: 4点 · 送料無料
+      action: 購入へ
+      tone: success
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        カートを見る,accent,cursor
+        あとで買う,neutral,
+    - kind: nav
+      selected: 1
+      items[4]{label,icon}:
+        ストア,🛍
+        検索,🔍
+        カート,🛒
+        自分,◯
+~~~
+
+~~~toon
+ui-mock:
+  title: ログイン
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: ログイン
+    - kind: image
+      art: ✦
+      text: Muse
+    - kind: input
+      leading: ✉
+      text: メールアドレス
+    - kind: input
+      leading: 🔒
+      text: パスワード
+      trailing: 👁
+    - kind: toggle
+      text: ログイン状態を保持
+      on: true
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        ログイン,accent,cursor
+        パスワードを忘れた,neutral,
+    - kind: divider
+      text: または
+~~~
+
+~~~toon
+ui-mock:
+  title: 通知一覧
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ‹
+      title: 通知
+      actions[1]: ✓
+    - kind: segments
+      selected: 1
+      items[3]: すべて,未読,メンション
+    - kind: rows
+      items[4]{text,icon,note}:
+        PR #288のCIが完了,✓,2分前
+        新しいコメント,💬,15分前
+        CI中央値が改善,📉,1時間前
+        週次レポート,▤,昨日
+    - kind: toggle
+      text: プッシュ通知（音あり）
+      on: true
+    - kind: toggle
+      text: 夜間モード 21:30–06:30
+      on: false
+    - kind: nav
+      selected: 3
+      items[4]{label,icon}:
+        ホーム,⌂
+        検索,🔍
+        通知,🔔
+        自分,◯
+~~~
+
+~~~toon
+ui-mock:
+  title: はじめに
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      title: ようこそ
+      actions[1]: ✕
+    - kind: image
+      art: ✦
+      text: できること
+    - kind: text
+      text: 画面の構造をTOONで書くと、HTMLと端末の両方に描けます。
+    - kind: segments
+      selected: 2
+      items[3]: "1","2","3"
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        次へ,accent,cursor
+        あとで,neutral,
+    - kind: nav
+      items[3]{label,icon}:
+        紹介,✦
+        設定,⚙
+        開始,▶
+~~~
+
+Screens from technical reports and simulations — a CI reuse card, a manual
+frame, simulators with sliders and a canvas, an interval graph, a workflow
+editor and an image workshop:
+
+~~~toon
+ui-mock:
+  title: 観測結果の再利用
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: CI成果物
+      actions[1]: ⋯
+    - kind: text
+      text: Python 3.12
+      look: heading
+    - kind: gallery
+      columns: 4
+      items[4]{title,note,art,tone}:
+        producer 1,観測1回→4試験,⚙,success
+        producer 2,観測1回→3試験,⚙,success
+        producer 3,観測1回→3試験,⚙,success
+        producer 4,観測1回→2試験,⚙,success
+    - kind: text
+      text: Python 3.15
+      look: heading
+    - kind: gallery
+      columns: 4
+      items[4]{title,note,art,tone}:
+        producer 1,観測1回→4試験,⚙,success
+        producer 2,観測1回→3試験,⚙,success
+        producer 3,観測1回→3試験,⚙,success
+        producer 4,観測1回→2試験,⚙,success
+    - kind: card
+      title: "24 → 8回"
+      text: 66.7%の観測回数削減
+      note: 試験ごとに観測する場合との比較
+      tone: success
+    - kind: input
+      leading: ＋
+      text: メッセージを送信
+      trailing: 🎙
+~~~
+
+~~~toon
+ui-mock:
+  title: 操作マニュアル
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      title: 操作マニュアルの表示例
+      actions[1]: ⋯
+    - kind: canvas
+      lines[4]: "┌──────────────┐","│ ● ● ●        │","│ 変換が完了   │","└──────────────┘"
+      text: 操作フレーム
+      tone: info
+    - kind: text
+      text: 結果の確認
+      look: heading
+    - kind: card
+      title: チャットによる補足
+      text: 「変換が正常に完了しました」
+      tone: accent
+    - kind: stepper
+      selected: 3
+      items[3]: 選択,実行,完了
+    - kind: rows
+      items[3]{text,icon,note}:
+        操作マニュアル,▤,操作画面／手順・注意点
+        物理シミュレーション,◉,物体の運動／速度・位置
+        チャット,💬,対話の進行／解説・実行結果
+~~~
+
+~~~toon
+ui-mock:
+  title: ろ材シミュレータ
+  chrome: phone
+  theme: dark
+  parts[8]:
+    - kind: appbar
+      leading: ‹
+      title: 流動性ろ材 vs ロールろ材
+      actions[1]: ⋯
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        流動性ろ材（エア循環）,neutral,
+        ロールろ材（固定式）,info,cursor
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        🧽 週1掃除（リセット）,neutral,
+        ⏸ 一時停止,neutral,
+    - kind: slider
+      text: "エアレーション流量: 12 L/min"
+      value: 55
+    - kind: slider
+      text: "フン・給餌負荷: 10 g/日"
+      value: 42
+    - kind: canvas
+      lines[4]: "  ·  ·    ┃┃┃┃┃"," · · ·    ┃┃┃┃┃","  ·  ·    ┃┃┃┃┃","━━━━━━━━━━━━━━━━"
+      text: Day 6.5
+      tone: info
+    - kind: stats
+      items[4]{label,value}:
+        蓄積ゴミ (g),"11.0"
+        目詰まり率,22%
+        硝化効率,74%
+        水質状態,良好
+    - kind: input
+      leading: ＋
+      text: Ask anything
+      trailing: ➤
+~~~
+
+~~~toon
+ui-mock:
+  title: ばねシミュレーション
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 重ねた2物体の分離と再衝突
+      actions[1]: ▶
+    - kind: slider
+      text: "ばね定数 k: 40 N/m"
+      value: 30
+    - kind: slider
+      text: "質量 m (各): 1.0 kg"
+      value: 25
+    - kind: canvas
+      lines[4]: "   ╭──╮     ╭──╮","  ╱    ╲   ╱    ╲","─╱──────╲─╱──────╲─","    ╰──╯     ╰──╯"
+      text: 自然長 x=0 ／ 衝突 t=T
+      tone: warning
+    - kind: stats
+      items[4]{label,value}:
+        分離位置,x = 0
+        単振動周期 T,0.99 s
+        分離初速,4.87 m/s
+        必要縮み量,1.68 m
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        ▶ 再生,info,cursor
+        ↺ リセット,neutral,
+    - kind: input
+      leading: ＋
+      text: Ask anything
+      trailing: ➤
+~~~
+
+~~~toon
+ui-mock:
+  title: 区間付きグラフ
+  chrome: phone
+  theme: dark
+  parts[5]:
+    - kind: appbar
+      leading: ☰
+      title: 区間付きグラフの概念図
+      actions[1]: ⋯
+    - kind: canvas
+      lines[5]: "区間1    区間2    区間3","●  ●    ●  ●    ●  ●","└─┬┘┄┄●┄┄└─┬┘","  ├┤      ├┤      ├┤","●  ●    ●  ●    ●  ●"
+      text: 区間で接続関係が変化する
+      tone: warning
+    - kind: text
+      text: 辺が有効となる区間を持つグラフ
+    - kind: rows
+      items[3]{text,icon,note}:
+        区間指定による部分グラフ抽出,◉,
+        グラフのスナップショットと差分,▤,
+        変更された辺に関係する部分だけ再計算,⚙,
+    - kind: input
+      leading: ＋
+      text: メッセージを送信
+      trailing: 🎙
+~~~
+
+~~~toon
+ui-mock:
+  title: 水循環シミュレーション
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: 🪄
+      title: 4次元ポケットシミュレーション
+      actions[1]: ⋮
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        📁 開く,neutral,
+        ▶ 再生,info,cursor
+        ⏸ 一時停止,neutral,
+    - kind: card
+      title: 🌊 物理 ／ 流体・水循環
+      tone: info
+    - kind: canvas
+      lines[4]: "┌────┐  ┌────┐  ┌────┐","│████│→ │    │→ │    │","│████│  │██  │  │█   │","└────┘  └────┘  └────┘"
+      text: 供給槽 → 観察槽 → 回収槽
+      tone: info
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        2D,neutral,cursor
+        3D,neutral,
+        📈 履歴,neutral,
+    - kind: rows
+      items[3]{text,icon,note}:
+        実験条件・パラメータ,🎛,
+        観測結果・保存則・解析解との差,📊,
+        計算・描画の提供元,🧩,
+    - kind: input
+      leading: ＋
+      text: メッセージを送信
+      trailing: 🎙
+~~~
+
+~~~toon
+ui-mock:
+  title: ダニエル電池
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 🔋 ダニエル電池の素焼き板
+      actions[1]: ⋯
+    - kind: text
+      text: SSIS（Nernst起電力）＋ FFSS（整数イオン保存）
+      look: muted
+    - kind: canvas
+      lines[4]: "Zn ┃ · SO4 ┊ Cu · ┃ Cu","   ┃  ·    ┊  ·   ┃","   ┃ · Zn  ┊ Cu · ┃","   ┗━━━━━━━┷━━━━━━┛"
+      text: Zn (-) ／ 素焼き板 ／ Cu (+)
+      tone: warning
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        🧱 素焼き板（イオン通過）,info,cursor
+        🚧 イオンを通さない壁,neutral,
+        🌊 仕切りなし,neutral,
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        ↺ リセット,neutral,
+    - kind: stats
+      items[2]{label,value}:
+        外部電流,持続
+        起電力,1.10 V
+    - kind: input
+      leading: ＋
+      text: Ask anything
+      trailing: ➤
+~~~
+
+~~~toon
+ui-mock:
+  title: ワークフロー編集
+  chrome: browser
+  theme: dark
+  window_title: workflow.example
+  parts[5]:
+    - kind: appbar
+      leading: ☰
+      title: AI Agent workflow
+      actions[2]: ▶,⋯
+    - kind: canvas
+      lines[5]: "[フォーム] ── [AI Agent] ──◇ 管理者?","                  ┊  true ─ [Slack追加]","                  ┊  false ─ [Slack更新]","        ◯モデル  ◯メモリ  ◯ツール","        Anthropic Postgres Entra/Jira"
+      text: ノードと接続
+      tone: info
+    - kind: rows
+      items[3]{text,icon,note}:
+        Chat Model,AI,Anthropic
+        Memory,🧠,Postgres
+        Tool,🧩,Entra ID／Jira
+    - kind: chip
+      text: Logs
+    - kind: nav
+      items[4]{label,icon}:
+        編集,✎
+        実行,▶
+        ログ,▤
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: 画像工房
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      title: 🖼 画像工房
+      actions[2]: 📁,⚙
+    - kind: card
+      title: HTML変換・形式変換・検証
+      text: HTML → Markdown ／ CSV・JSON・Office形式
+      tone: info
+    - kind: canvas
+      lines[4]: "┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐  ☀","┊    ╱╲        ╱╲  ┊","┊   ╱  ╲      ╱  ╲ ┊","└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘"
+      text: 画像編集・スライド・GIF・図表
+      tone: success
+    - kind: nav
+      items[5]{label,icon}:
+        文字,T
+        図形,△
+        画像,🖼
+        戻す,↩
+        重ね,☰
+    - kind: text
+      text: 目標構成の模式図。現時点の公開画面ではありません。
+      look: muted
+    - kind: input
+      leading: ＋
+      text: メッセージを送信
+      trailing: 🎙
 ~~~
 
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
@@ -227,8 +984,9 @@ and for the note's text contrast.
 `figure_text(spec)` writes the title, then the mock as one box sized to its widest
 part, so no terminal width is needed. A `window` box is rounded, with its
 `window_title` in a bar above a rule (the three dots are left out); `note` is square and
-`plain` dashed, as in HTML. Each part takes its own lines: a bubble is `「text」`
-(right-aligned for `side: right`), an input `[ icon text ]`, buttons `[label]` in their
+`plain` dashed, as in HTML. Each part takes its own lines: a status bar and an app bar are their symbols and
+title on one line, a bubble is `「text」` (right-aligned for `side: right`, in its tone's
+colour, with its reaction after it), an input `[ leading text trailing ]`, buttons `[label]` in their
 tone with `▶` before the one under the cursor, a menu its head with `▾` and then every
 item (`✓` before the selected one), checklist items `☑` or `☐`, lines faint rules, an
 image `[▨]` (`[✕]` when broken) and a chip `(text)`. `phone` and `browser` use the window's box, a `dialog` a
