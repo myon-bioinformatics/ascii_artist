@@ -4852,7 +4852,7 @@ def _mock_line_braille(part, columns=32, rows=8):
     heads = {(min(rows - 1, max(0, (tall - round((y - bottom) * scale)) // 4)), max(0, round((x - left) * scale) // 2))
              for x, y, _ in part.get("faces", ())}
     head = next((face for name, face in (("sunglasses", "😎"), ("glasses", "🤓"), ("hat", "🤠"), ("crown", "🤴"))
-                 if name in part.get("face_wear", ())), "😃")           # the nearest emoji for what the faces wear
+                 if name in {worn.split("-")[0] for worn in part.get("face_wear", ())}), "😃")   # the nearest emoji for what they wear
     used = max([x // 2 for x, _ in lit] + [col + 1 for _, col in heads]) + 1
     drawn = []
     for row in range(rows):
