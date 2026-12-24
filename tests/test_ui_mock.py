@@ -396,6 +396,12 @@ class UiMockPatternTests(unittest.TestCase):
             '<polyline vector-effect="non-scaling-stroke" points="0.25,-1.84 0.32,-2.44"/>'
             '<circle vector-effect="non-scaling-stroke" cx="0.35" cy="-2.66" r="0.22"/></svg></div><p>姿勢</p>', fragment)
         self.assertIsNone(CONTROLS.search(fragment))
+        faced = aa.figure_html(mock([{"kind": "image", "lines": part["lines"], "faces": part["dots"]}]))
+        self.assertIn('<svg viewBox="-0.413 -3.053 1.156 3.226"', faced)   # a face takes a dot's room
+        self.assertIn('<g class="aa-mock-face" transform="translate(0.35 -2.66) scale(0.22)">'
+                      '<circle vector-effect="non-scaling-stroke" r="1"/></g></svg>', faced)
+        self.assertEqual(aa.figure_text(mock([{"kind": "image", "faces": part["dots"]}])),
+                         aa.figure_text(mock([{"kind": "image", "dots": part["dots"]}])))
         rows = self.boxed(mock([part], chrome="note"), "┌┐└┘", "││")
         self.assertEqual(len(rows), 9)
         self.assertEqual(rows[-1], "姿勢")
@@ -409,7 +415,8 @@ class UiMockPatternTests(unittest.TestCase):
                 "17 lines": {"lines": [[0, 0, 1, 1]] * 17}, "text number": {"lines": [[0, 0, "1", 1]]},
                 "nan": {"lines": [[0, 0, float("nan"), 1]]}, "huge": {"lines": [[0, 0, 1e7, 1]]}, "flat list": {"lines": [0, 0, 1, 1]},
                 "dot size": {"dots": [[0, 0]]}, "dot radius": {"dots": [[0, 0, 0]]}, "9 dots": {"dots": [[0, 0, 1]] * 9},
-                "with art": {"art": "웃", "lines": [[0, 0, 1, 1]]}, "broken": {"broken": True, "dots": [[0, 0, 1]]}}.items():
+                "with art": {"art": "웃", "lines": [[0, 0, 1, 1]]}, "face size": {"faces": [[0, 0]]}, "face radius": {"faces": [[0, 0, -1]]},
+                "9 faces": {"faces": [[0, 0, 1]] * 9}, "face with art": {"art": "웃", "faces": [[0, 0, 1]]}, "broken": {"broken": True, "dots": [[0, 0, 1]]}}.items():
             with self.subTest(case=name):
                 with self.assertRaises(ValueError):
                     aa.validate_figure(mock([{"kind": "image", **bad}]))
