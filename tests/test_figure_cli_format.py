@@ -67,8 +67,15 @@ def test_toon_input_matches_json_input(run, source, tmp_path):
     path = tmp_path / "figure.toon"
     path.write_text(TOON, encoding="utf-8")
     for target in TARGETS:
-        assert run(["figure", str(path), "--input-format", "toon", "--format", target]) == \
-            run(["figure", source, "--format", target])
+        if target != "markdown":
+            assert run(["figure", str(path), "--input-format", "toon", "--format", target]) == \
+                run(["figure", source, "--format", target])
+    # 📜 markdown keeps the input's language: TOON in → TOON fence body, JSON in → the JSON fence as before.
+    assert run(["figure", str(path), "--input-format", "toon", "--format", "markdown"]) == \
+        (0, aa.figure_markdown(SPEC, body="toon"), "")
+    assert run(["figure", source, "--format", "markdown"]) == (0, aa.figure_markdown(SPEC), "")
+    rc, out, _ = run(["figure", str(path), "--input-format", "toon", "--format", "markdown"])
+    assert out.startswith("\x60\x60\x60ascii-figure\ntree:\n") and aa._fence_figure(out.split("\n", 1)[1].rsplit("\x60\x60\x60", 1)[0]) == SPEC
     rc, out, err = run(["figure", source, "--input-format", "toon"])
     assert (rc, out) == (2, "")
 

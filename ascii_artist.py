@@ -7141,7 +7141,7 @@ def _cli_figure(args: argparse.Namespace) -> str:
     if args.to == "html":
         return figure_html(spec, css=args.css or "embedded", variant=args.variant or "classic")
     if args.to == "markdown":
-        return figure_markdown(spec)
+        return figure_markdown(spec, body=args.input_format)        # 📜 the fence keeps the language it was written in
     if args.to == "json":
         return json.dumps(spec, ensure_ascii=False, indent=2, allow_nan=False)
     if args.to == "toon":
@@ -7312,7 +7312,8 @@ def _cli_parser() -> argparse.ArgumentParser:
                              "--to is an alias")
     target.add_argument("--to", dest="to", choices=outputs, default="html", help=argparse.SUPPRESS)
     figure.add_argument("--input-format", choices=FIGURE_INPUT_FORMATS, default="json",
-                        help="source format (default: %(default)s); toon needs the vendored codec")
+                        help="source format (default: %(default)s); toon needs the vendored codec, "
+                             "and 📜 --format markdown then writes the TOON fence body")
     figure.add_argument("--color", choices=("auto", "always", "never"),
                         help="ansi only; auto reads NO_COLOR, FORCE_COLOR, TERM and the TTY (default: always, 16 colours)")
     figure.add_argument("--color-depth", choices=_RENDER_COLOR_DEPTHS,
