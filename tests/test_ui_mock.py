@@ -235,6 +235,8 @@ MORE_PATTERNS = [
     {"kind": "divider"},
 ]
 PANELS = [
+    {"kind": "statusbar", "time": "21:08", "icons": ["📶", "🛜", "🔋"]},
+    {"kind": "appbar", "leading": "☰", "avatar": "◯", "title": "Muse", "actions": ["📞", "🎁"]},
     {"kind": "text", "text": "検証対象", "look": "heading"},
     {"kind": "image", "art": "웃웃웃"},
     {"kind": "text", "text": "試作", "look": "muted"},
@@ -340,11 +342,54 @@ class UiMockPatternTests(unittest.TestCase):
         self.assertIn("\x1b[32m▌\x1b[0m ✓ 保存しました", coloured)
         self.assertEqual(re.sub(r"\x1b\[[0-9;]*m", "", coloured), aa.figure_text(mock(PATTERNS)))
 
+    def test_a_dark_phone_chat_screen(self):
+        parts = [
+            {"kind": "statusbar", "time": "21:08", "icons": ["📶", "🛜", "🔋"]},
+            {"kind": "appbar", "leading": "☰", "avatar": "◯", "title": "Muse", "actions": ["📞", "🎁"]},
+            {"kind": "bubble", "text": "要観察です", "reaction": "❤️"},
+            {"kind": "bubble", "side": "right", "tone": "info", "text": "マージする"},
+            {"kind": "divider", "text": "午後8:24"},
+            {"kind": "input", "leading": "＋", "text": "メッセージ", "trailing": "🎙"},
+            {"kind": "nav", "items": [{"icon": icon} for icon in ("💬", "📄", "💡", "☑", "◯")]}]
+        spec = mock(parts, chrome="phone", theme="dark")
+        fragment = aa.figure_html(spec)
+        self.assertIn('class="aa-mock aa-mock-phone aa-mock-dark"', fragment)
+        self.assertIn('aria-label="模型／ステータスバー：21:08 📶 🛜 🔋／アプリバー：☰ ◯ Muse 📞 🎁／要観察です（リアクション：❤️）'
+                      '／マージする／午後8:24／入力欄：メッセージ／ナビ：💬（選択中）、📄、💡、☑、◯"', fragment)
+        for piece in ('<p class="aa-mock-bubble" data-mock-reaction><span class="aa-mock-reaction">❤️</span>要観察です</p>',
+                      '<p class="aa-mock-bubble" data-mock-right style="--aa-c:' + aa._BOARD_SOLID["info"]
+                      + '" data-mock-tone>マージする</p>',
+                      '<div class="aa-mock-input">＋<span>メッセージ</span>🎙</div>',
+                      '<div class="aa-mock-nav"><span data-mock-selected><b>💬</b></span>'):
+            self.assertIn(piece, fragment)
+        self.assertIsNone(CONTROLS.search(fragment))
+        rows = self.boxed(spec, "╭╮╰╯", "├┤")[2:]
+        self.assertEqual(rows, ["21:08 📶 🛜 🔋", "☰ ◯ Muse 📞 🎁", "「要観察です」 ❤️", "        「マージする」", "── 午後8:24 ──",
+                                "[ ＋ メッセージ 🎙 ]", "[💬]  📄   💡   ☑   ◯"])
+        self.assertIn("\x1b[36m「マージする」\x1b[0m", aa.figure_text(spec, color=True))
+        for name, data in {
+                "theme": {"theme": "sepia"}, "note theme": {"chrome": "note", "theme": "dark"},
+                "statusbar time": {"parts": [{"kind": "statusbar"}]},
+                "statusbar icons": {"parts": [{"kind": "statusbar", "time": "21:08", "icons": ["a"] * 5}]},
+                "appbar title": {"parts": [{"kind": "appbar"}]},
+                "appbar actions": {"parts": [{"kind": "appbar", "title": "t", "actions": ["a"] * 4}]},
+                "appbar action": {"parts": [{"kind": "appbar", "title": "t", "actions": ["abc"]}]},
+                "bubble tone": {"parts": [{"kind": "bubble", "text": "t", "tone": "pink"}]},
+                "reaction": {"parts": [{"kind": "bubble", "text": "t", "reaction": "abc"}]},
+                "input icons": {"parts": [{"kind": "input", "icon": "a", "leading": "b"}]},
+                "nav empty": {"parts": [{"kind": "nav", "items": [{}, {"icon": "💬"}]}]}}.items():
+            with self.subTest(case=name):
+                with self.assertRaises(ValueError):
+                    aa.validate_figure(mock(**data))
+
     def test_a_preview_panel_and_a_card_gallery_in_a_handheld(self):
         fragment = aa.figure_html(mock(PANELS, chrome="handheld"))
-        self.assertIn('aria-label="模型／検証対象／画像／試作／切り替え：発光、カラー（選択中）／姿勢：歩行、眼鏡'
+        self.assertIn('aria-label="模型／ステータスバー：21:08 📶 🛜 🔋／アプリバー：☰ ◯ Muse 📞 🎁／検証対象／画像／試作／切り替え：発光、カラー（選択中）／姿勢：歩行、眼鏡'
                       '／カード：320 px（検証待ち）、1280 px">', fragment)
         for piece in ('<div class="aa-mock-pad" aria-hidden="true">✚</div><div class="aa-mock-body">',
+                      '<div class="aa-mock-statusbar"><b>21:08</b><span>📶🛜🔋</span></div>',
+                      '<div class="aa-mock-appbar"><span>☰</span><span class="aa-mock-avatar">◯</span><b>Muse</b>'
+                      '<span class="aa-mock-actions">📞🎁</span></div>',
                       '<p class="aa-mock-heading">検証対象</p>',
                       '<div class="aa-mock-image"><span class="aa-mock-art">웃웃웃</span></div>',
                       '<p class="aa-mock-muted">試作</p>',
@@ -362,7 +407,7 @@ class UiMockPatternTests(unittest.TestCase):
         self.assertIsNone(CONTROLS.search(fragment))
         self.assertIsNone(MOTION.search(fragment))
         self.assertEqual(self.boxed(mock(PANELS + [{"kind": "divider"}], chrome="note"), "┌┐└┘", "││")[:-1], [
-            "検証対象", "[웃웃웃]", "試作", "発光 | [カラー]", "姿勢 [歩行 ▾] [眼鏡 ▾]", "[웃] 320 px — 検証待ち", "[▨] 1280 px"])
+            "21:08 📶 🛜 🔋", "☰ ◯ Muse 📞 🎁", "検証対象", "[웃웃웃]", "試作", "発光 | [カラー]", "姿勢 [歩行 ▾] [眼鏡 ▾]", "[웃] 320 px — 検証待ち", "[▨] 1280 px"])
         lines = aa.figure_text(mock(PANELS, chrome="handheld")).splitlines()
         self.assertEqual((lines[1][0], lines[1][1], lines[2][0], lines[-1][-1]), ("╭", "━", "┃", "╯"))
         self.assertIn("\x1b[2m試作\x1b[22m", aa.figure_text(mock(PANELS), color=True))

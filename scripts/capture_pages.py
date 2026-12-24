@@ -1694,6 +1694,28 @@ def assert_ui_mock(page):
                     {"kind": "select", "text": long, "items": [long] * 3},
                     {"kind": "gallery", "columns": 3, "thumb": "handheld",
                      "items": [{"title": long, "note": long * 2, "art": "웃웃웃웃", "tone": "accent"}] * 6}]))
+                + art.figure_html(art.make_figure("ui-mock", title="チャット", chrome="phone", theme="dark", parts=[
+                    {"kind": "statusbar", "time": "21:08", "icons": ["📶", "🛜", "🔋"]},
+                    {"kind": "appbar", "leading": "☰", "avatar": "◯", "title": "Muse", "actions": ["📞", "🎁"]},
+                    {"kind": "bubble", "text": long, "reaction": "❤️"},
+                    {"kind": "bubble", "side": "right", "tone": "info", "text": long},
+                    {"kind": "divider", "text": "午後8:24"},
+                    {"kind": "input", "leading": "＋", "text": "メッセージ", "trailing": "🎙"},
+                    {"kind": "nav", "items": [{"icon": icon} for icon in ("💬", "📄", "💡", "☑", "◯")]}]))
+                + art.figure_html(art.make_figure("ui-mock", title="設定", chrome="phone", theme="light", parts=[
+                    {"kind": "statusbar", "time": "21:08", "icons": ["📶", "🛜", "🔋"]},
+                    {"kind": "appbar", "leading": "‹", "title": long, "actions": ["🔍"]},
+                    {"kind": "rows", "items": [{"text": long, "icon": "◯"}, {"text": long, "icon": "🔔", "note": "オン"}]},
+                    {"kind": "toggle", "text": long, "on": True},
+                    {"kind": "slider", "text": long, "value": 60},
+                    {"kind": "nav", "selected": 5, "items": [{"icon": icon} for icon in ("💬", "📄", "💡", "☑", "⚙")]}]))
+                + art.figure_html(art.make_figure("ui-mock", title="進捗", chrome="phone", theme="dark", parts=[
+                    {"kind": "appbar", "leading": "☰", "title": "進捗", "actions": ["↻"]},
+                    {"kind": "stats", "items": [{"label": "オープンPR", "value": "0"}, {"label": "純Issue", "value": "1"}]},
+                    {"kind": "progress", "text": long, "value": 75},
+                    {"kind": "gallery", "items": [{"title": long, "note": long, "art": "◷", "tone": "info"}]},
+                    {"kind": "toast", "icon": "✓", "tone": "success", "text": long},
+                    {"kind": "nav", "items": [{"label": "ホーム", "icon": "⌂"}, {"label": "設定", "icon": "⚙"}]}]))
                 + art.figure_html(art.make_figure("ui-mock", title="付箋", chrome="note", parts=[
                     {"kind": "text", "text": "メモ・絵文字は使わない"}, {"kind": "buttons", "items": [{"label": "OK"}]}])))
 

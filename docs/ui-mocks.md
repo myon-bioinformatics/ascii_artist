@@ -2,7 +2,7 @@
 
 `ui-mock` is a typed figure kind (`ascii-artist-figure/1`) that draws a small
 screen mock: a window with a title bar, a phone, a browser, a dialog, a sticky note or
-a bare frame, holding up to ten drawn parts (text, speech bubbles, an input field,
+a bare frame, holding up to ten drawn parts (text, a status bar, an app bar, speech bubbles, an input field,
 buttons, a drop-down menu, a checklist, grey placeholder lines, an image box, a chip,
 and the [screen patterns](#screen-patterns): tabs, radio buttons, a breadcrumb, a
 stepper, pagination, a switch, a slider, a progress bar, a rating, a toast, a labelled
@@ -63,6 +63,7 @@ The same figure as an envelope ([fixture](../tests/fixtures/permission-check-ui-
 | `title` | Required. Not shown; it starts the image label. |
 | `chrome` | `window` (default: a title bar with three decorative dots), `phone` (a narrow rounded screen with a notch), `browser` (dots and an address pill), `dialog` (a raised box with a ✕), `handheld` (a game handheld: a direction pad at the left, two round keys at the right and the parts on its screen; no title), `note` (a yellow sticky note) or `plain` (a dashed frame only). |
 | `window_title` | Optional text in the bar: the window title, the phone's screen title, the browser's address or the dialog's title. Not with `note` or `plain`. |
+| `theme` | Optional `light` or `dark`, fixing the mock's own colours instead of following the page. Not with `note`, whose colours are fixed. |
 | `parts` | 1 to 10 parts, drawn top to bottom. |
 
 Each part has a `kind` and the fields of that kind:
@@ -70,8 +71,10 @@ Each part has a `kind` and the fields of that kind:
 | `kind` | Fields |
 | --- | --- |
 | `text` | `text`. Optional `look`: `muted` (small and faint, for a caption) or `heading` (larger and bold). |
-| `bubble` | `text` and `side` (`left`, the default, or `right`). |
-| `input` | Optional `text` and `icon` (1 or 2 characters). A round send dot sits at the right end. |
+| `statusbar` | `time`, with up to 4 optional `icons` (1 or 2 characters each). |
+| `appbar` | `title`, with optional `leading`, `avatar` and up to 3 `actions`; each symbol is 1 or 2 characters. |
+| `bubble` | `text` and `side` (`left`, the default, or `right`). Optional `tone` fills the bubble; optional `reaction` (1 or 2 characters) sits as a badge at its lower corner. |
+| `input` | Optional `text`, `leading` and `trailing` symbols (1 or 2 characters each). `icon` is the older spelling of `leading`; give only one of them. Without `trailing`, a round send dot sits at the right end. |
 | `buttons` | `items`: 1 to 3 of `{label, tone, mark}`. `tone` is one of the six shared tones (default `neutral`); a toned button has a bolder label. `mark: cursor` adds a dashed outline and a ▶ to say "press here". |
 | `menu` | `items`: 1 to 6 strings, shown as an open drop-down. `selected` is an item number from 1; that item is bold with a bar and a ✓ and also heads the menu. |
 | `checklist` | `items`: 1 to 6 of `{text, checked}` (☑ or ☐). |
@@ -101,7 +104,7 @@ from 1.
 | `rows` | `items`: 1 to 5 of `{text, icon, note}`: a round icon (1 or 2 characters; an empty circle without one), the text, a small note at the right and ›. |
 | `table` | `rows`: 2 to 6 rows of the same 2 to 4 cells; the first row is the header. |
 | `stats` | `items`: 1 to 3 of `{label, value}` as number tiles. |
-| `nav` | `items`: 2 to 5 of `{label, icon}` as a bottom navigation. `selected` (default 1) is bold with a bar above it. |
+| `nav` | `items`: 2 to 5 of `{label, icon}` as a bottom navigation; either field may stand alone, so an icon-only bar is fine. `selected` (default 1) is bold with a bar above it. |
 | `accordion` | `items`: 1 to 5 of `{text, open}`. An open item shows ▾ and two grey lines; a closed one ▸. |
 | `divider` | A rule, with optional `text` in its middle. |
 | `segments` | `items`: 2 to 4 strings as a segmented control. `selected` (default 1) is bold in a bordered pill. |
@@ -154,6 +157,122 @@ ui-mock:
       items[2]{label,tone,mark}:
         戻る,neutral,
         次へ,accent,cursor
+~~~
+
+A phone chat screen, approximated rather than reproduced:
+
+~~~toon
+ui-mock:
+  title: Museとのチャット画面
+  chrome: phone
+  theme: dark
+  parts[9]:
+    - kind: statusbar
+      time: "21:08"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      leading: ☰
+      avatar: ◯
+      title: Muse
+      actions[2]: 📞,🎁
+    - kind: bubble
+      text: 上昇傾向、要観察です
+      reaction: ❤️
+    - kind: bubble
+      side: right
+      tone: info
+      text: 全緑の3件をマージする
+    - kind: bubble
+      text: その3件は並行でマージ済みでした
+      reaction: 👍
+    - kind: divider
+      text: 午後8:24
+    - kind: bubble
+      text: 20:42再確認: オープンPR 0件・純Issue 1件です🎉
+    - kind: input
+      leading: ＋
+      text: メッセージ
+      trailing: 🎙
+    - kind: nav
+      items[5]{label,icon}:
+        ,💬
+        ,📄
+        ,💡
+        ,☑
+        ,◯
+~~~
+
+The same parts draw other screens. A settings screen:
+
+~~~toon
+ui-mock:
+  title: 設定画面
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: statusbar
+      time: "21:08"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      leading: ‹
+      title: 設定
+      actions[1]: 🔍
+    - kind: rows
+      items[3]{text,icon,note}:
+        プロフィール,◯,
+        通知,🔔,オン
+        ストレージ,▦,62%
+    - kind: toggle
+      text: ダークテーマ
+      on: true
+    - kind: slider
+      text: 文字サイズ
+      value: 60
+    - kind: nav
+      selected: 5
+      items[5]{label,icon}:
+        ,💬
+        ,📄
+        ,💡
+        ,☑
+        ,⚙
+~~~
+
+A small dashboard:
+
+~~~toon
+ui-mock:
+  title: 進捗ダッシュボード
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      title: 進捗
+      actions[1]: ↻
+    - kind: stats
+      items[3]{label,value}:
+        オープンPR,"0"
+        純Issue,"1"
+        全緑,"3"
+    - kind: progress
+      text: 今週の目標
+      value: 75
+    - kind: gallery
+      columns: 2
+      items[2]{title,note,art,tone}:
+        CI,中央値 6.28分,◷,info
+        Pages,最大 11.38分,▦,success
+    - kind: toast
+      icon: ✓
+      tone: success
+      text: 計測を更新しました
+    - kind: nav
+      items[4]{label,icon}:
+        ホーム,⌂
+        進捗,▦
+        通知,🔔
+        設定,⚙
 ~~~
 
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
@@ -227,8 +346,9 @@ and for the note's text contrast.
 `figure_text(spec)` writes the title, then the mock as one box sized to its widest
 part, so no terminal width is needed. A `window` box is rounded, with its
 `window_title` in a bar above a rule (the three dots are left out); `note` is square and
-`plain` dashed, as in HTML. Each part takes its own lines: a bubble is `「text」`
-(right-aligned for `side: right`), an input `[ icon text ]`, buttons `[label]` in their
+`plain` dashed, as in HTML. Each part takes its own lines: a status bar and an app bar are their symbols and
+title on one line, a bubble is `「text」` (right-aligned for `side: right`, in its tone's
+colour, with its reaction after it), an input `[ leading text trailing ]`, buttons `[label]` in their
 tone with `▶` before the one under the cursor, a menu its head with `▾` and then every
 item (`✓` before the selected one), checklist items `☑` or `☐`, lines faint rules, an
 image `[▨]` (`[✕]` when broken) and a chip `(text)`. `phone` and `browser` use the window's box, a `dialog` a
