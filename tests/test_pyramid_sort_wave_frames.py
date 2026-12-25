@@ -11,7 +11,7 @@ import unittest
 from dataclasses import asdict, fields
 from unittest import mock
 
-from pyramid_sort_wave_frames import FRAME_SCHEMA, build_frames, iter_frame_timeline, main
+from scripts.pyramid_sort_wave_frames import FRAME_SCHEMA, build_frames, iter_frame_timeline, main
 
 
 
