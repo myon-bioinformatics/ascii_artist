@@ -2,7 +2,7 @@
 
 import unittest
 
-from etch_sketch_snapshot import (
+from scripts.etch_sketch_snapshot import (
     SCHEMA,
     etch_sketch_snapshot_record,
     etch_sketch_text_snapshot,

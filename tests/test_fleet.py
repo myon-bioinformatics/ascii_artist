@@ -331,6 +331,8 @@ class ScriptsDescribeThemselves(unittest.TestCase):
         for path in sorted(root.glob("*.py")):
             if path.name != "conftest.py":
                 fleet.check_imports(root, path.name)
+        for helper in ("scripts/etch_sketch_snapshot.py", "scripts/pyramid_sort_wave_frames.py"):
+            fleet.check_imports(root, helper)                  # stdlib-only projections moved out of the root
 
 
 def test_parity_and_actionlint_have_only_the_automatic_ci_entry():
