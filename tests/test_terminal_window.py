@@ -3,6 +3,7 @@ import copy, re, unittest
 from pathlib import Path
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import contrast
 
 ROOT = Path(__file__).resolve().parents[1]
 FENCE = "\x60" * 3
@@ -21,17 +22,6 @@ def term(**data):
 
 def body_of(kind):
     return {key: value for key, value in aa.figure_template(kind)["data"].items() if key != "title"}
-
-
-def contrast(fg, bg):
-    def lum(hex_colour):
-        value = hex_colour.lstrip("#")
-        value = "".join(c * 2 for c in value) if len(value) == 3 else value
-        rgb = [int(value[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-        rgb = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
-        return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
-    high, low = sorted((lum(fg), lum(bg)), reverse=True)
-    return (high + 0.05) / (low + 0.05)
 
 
 class TerminalTests(unittest.TestCase):

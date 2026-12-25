@@ -2,20 +2,11 @@
 import re, unittest
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import contrast
 
 MOTION = re.compile(r"@keyframes|animation|transition|<script|image/gif", re.IGNORECASE)
 CONTROLS = re.compile(r"<(a|button|input|label|select)\b|tabindex|role=\"tab", re.IGNORECASE)
 TABS = [{"label": "Mobile"}, {"label": "Tablet", "active": True}, {"label": "Laptop", "active": False}]
-
-
-def contrast(fg, bg):
-    def lum(hex_colour):
-        value = hex_colour.lstrip("#")
-        rgb = [int(value[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-        rgb = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
-        return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
-    high, low = sorted((lum(fg), lum(bg)), reverse=True)
-    return (high + 0.05) / (low + 0.05)
 
 
 def term(**data):

@@ -12,21 +12,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ascii_artist as aa  # noqa: E402
+from ascii_artist_cli_test_support import figure_specs  # noqa: E402
 
 PINS = ROOT / "tests" / "fixtures" / "figure-html-sha256.json"
 
 
 def current_pins():
-    pins = {}
-    for path in sorted((ROOT / "tests" / "fixtures").glob("*.toon")):
-        try:
-            spec = aa.parse_figure(path.read_bytes(), input_format="toon")
-        except ValueError:
-            continue                                   # axis, flow and other non-figure fixtures
-        pins["fixture:" + path.name] = hashlib.sha256(aa.figure_html(spec).encode("utf-8")).hexdigest()
-    for kind in aa.FIGURE_KINDS:
-        pins["template:" + kind] = hashlib.sha256(aa.figure_html(aa.figure_template(kind)).encode("utf-8")).hexdigest()
-    return pins
+    return {key: hashlib.sha256(aa.figure_html(spec).encode("utf-8")).hexdigest() for key, spec in figure_specs().items()}
 
 
 def test_default_figure_html_matches_the_pins():

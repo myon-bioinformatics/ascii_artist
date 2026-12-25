@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ascii_artist as aa  # noqa: E402
+from ascii_artist_cli_test_support import figure_specs  # noqa: E402
 
 PINS = json.loads((ROOT / "tests" / "fixtures" / "figure-text-sha256.json").read_text(encoding="utf-8"))
 
@@ -27,16 +28,6 @@ class Stream:
 
 
 TONED = aa.make_figure("tree", title="Plan", nodes=[{"label": "root", "tag": "hot", "tone": "danger"}])
-
-
-def specs():
-    found = {"template:" + kind: aa.figure_template(kind) for kind in aa.FIGURE_KINDS}
-    for path in sorted((ROOT / "tests" / "fixtures").glob("*.toon")):
-        try:
-            found["fixture:" + path.name] = aa.parse_figure(path.read_bytes(), input_format="toon")
-        except ValueError:
-            continue
-    return found
 
 
 def digest(call):
@@ -57,7 +48,7 @@ def hostile_env(monkeypatch):
 
 def test_default_ansi_equals_main_in_a_piped_environment_with_no_color(hostile_env, monkeypatch):
     monkeypatch.setattr(sys, "stdout", Stream(False))
-    for name, spec in specs().items():
+    for name, spec in figure_specs().items():
         assert digest(lambda: aa.figure_render(spec, "ansi")) == PINS[name]["ansi"], name
         assert digest(lambda: aa.figure_ansi(spec)) == PINS[name]["ansi"], name
     assert aa.figure_render(TONED, "ansi") == aa.figure_text(TONED, color=True)
