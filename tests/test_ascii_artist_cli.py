@@ -11,17 +11,12 @@ sys.path.insert(0, str(ROOT))
 import ascii_artist as aa  # noqa: E402
 
 
-from ascii_artist_cli_test_support import run_cli
+from ascii_artist_cli_test_support import main_result, run_cli
 
 
 def _cli(argv, stdin="", monkeypatch=None, capsys=None):
     monkeypatch.setattr(sys, "stdin", io.StringIO(stdin))
-    try:
-        rc = aa.main(argv)
-    except SystemExit as exc:
-        rc = exc.code
-    out, err = capsys.readouterr()
-    return rc, out, err
+    return main_result(capsys, argv)
 
 
 @pytest.fixture

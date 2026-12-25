@@ -1,25 +1,15 @@
 """Card diagram presentation: reuse the canonical DAG and typed figure fence."""
 import copy, json, subprocess, sys, unittest
-from html.parser import HTMLParser
 from pathlib import Path
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import start_tags
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def load_example(name):
     return aa._toon_codec().loads((ROOT / "tests" / "fixtures" / name).read_text(encoding="utf-8"), strict=True)
-
-
-class Tags(HTMLParser):
-    def __init__(self, fragment):
-        super().__init__()
-        self.tags = []
-        self.feed(fragment)
-
-    def handle_starttag(self, tag, attrs):
-        self.tags.append((tag, dict(attrs)))
 
 
 class CardDiagramTests(unittest.TestCase):
@@ -41,7 +31,7 @@ class CardDiagramTests(unittest.TestCase):
                 before = copy.deepcopy(original)
                 spec = aa.validate_figure(original)
                 fragment = aa.figure_html(spec)
-                tags = Tags(fragment).tags
+                tags = start_tags(fragment)
                 rendered = [a["data-diagram-node"] for _, a in tags if "data-diagram-node" in a]
                 self.assertCountEqual(rendered, [n["id"] for n in spec["data"]["nodes"]])
                 observed = [(a["data-diagram-edge-source"], a["data-diagram-edge-target"])
@@ -117,7 +107,7 @@ class CardDiagramTests(unittest.TestCase):
         spec = aa.validate_figure(raw)
         self.assertEqual(raw, before)
         fragment = aa.figure_html(spec)
-        tags = Tags(fragment).tags
+        tags = start_tags(fragment)
         steps = [attrs["data-diagram-step"] for _, attrs in tags
                  if "data-diagram-step" in attrs]
         self.assertEqual(steps, ["1", "2", "3", "4", "5"])
@@ -167,7 +157,7 @@ class CardDiagramTests(unittest.TestCase):
             with self.subTest(filename=filename):
                 spec = aa.validate_figure(load_example(filename))
                 fragment = aa.figure_html(spec)
-                tags = Tags(fragment).tags
+                tags = start_tags(fragment)
                 expected = [(e["source"], e["target"]) for e in spec["data"]["edges"]]
                 routed = [(a["data-diagram-line-source"], a["data-diagram-line-target"])
                           for _, a in tags if "data-diagram-line-source" in a]
@@ -194,7 +184,7 @@ class CardDiagramTests(unittest.TestCase):
             rows=[["a", "b"], ["c<&>"]],
         )
         fragment = aa.figure_html(spec)
-        tags = Tags(fragment).tags
+        tags = start_tags(fragment)
         heads = [a for tag, a in tags if tag == "polyline" and "data-diagram-arrow-target" in a]
         self.assertEqual(len(heads), 1)
         self.assertEqual(heads[0]["data-diagram-arrow-target"], "c<&>")
@@ -208,7 +198,7 @@ class CardDiagramTests(unittest.TestCase):
         spec = load_example("minimal-diagnostics.toon")["figures"]["currency"]
         before = copy.deepcopy(spec)
         fragment = aa.figure_html(spec)
-        tags = Tags(fragment).tags
+        tags = start_tags(fragment)
         shared = [a for tag, a in tags if "data-diagram-shared-line" in a]
         self.assertEqual(len(shared), 1)
         self.assertEqual(shared[0]["style"], "stroke:var(--ui-muted,currentColor)")
@@ -268,7 +258,7 @@ class CardDiagramTests(unittest.TestCase):
                               rows=[["a"], ["b", "c"]], edges=edges)
         before = copy.deepcopy(spec)
         fragment = aa.figure_html(spec)
-        tags = Tags(fragment).tags
+        tags = start_tags(fragment)
         pairs = [(a["data-diagram-line-source"], a["data-diagram-line-target"])
                  for _, a in tags if "data-diagram-line-source" in a]
         self.assertCountEqual(pairs, [("a", "b"), ("a", "c")])

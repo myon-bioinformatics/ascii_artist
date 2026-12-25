@@ -1,4 +1,7 @@
-"""Repository-relative helpers shared by the tests: the CLI loader, the figure specs the pin tests walk, and WCAG contrast."""
+"""Repository-relative helpers shared by the tests: the CLI loaders, the figure specs the pin tests walk, start tags, digests and WCAG contrast."""
+import hashlib
+from html.parser import HTMLParser
+
 from scripts.ascii_artist_support import ROOT, cli_args
 
 
@@ -8,6 +11,46 @@ def load_vendored(name, relpath):
 
 
 run_cli = cli_args.run_cli
+
+
+def main_result(capsys, argv):
+    """ascii_artist.main(argv) in-process: (exit code, stdout, stderr); an argparse exit counts as its code."""
+    import ascii_artist as aa
+
+    try:
+        rc = aa.main(argv)
+    except SystemExit as exc:
+        rc = exc.code
+    return (rc, *capsys.readouterr())
+
+
+def start_tags(source):
+    """Every start tag of an HTML fragment as (name, attrs dict), in document order."""
+    found = []
+    parser = HTMLParser()
+    parser.handle_starttag = lambda tag, attrs: found.append((tag, dict(attrs)))
+    parser.feed(source)
+    return found
+
+
+def digest(call):
+    """sha256 of call()'s text, or "ValueError" when it raises one."""
+    try:
+        out = call()
+    except ValueError:
+        return "ValueError"
+    return hashlib.sha256(out.encode("utf-8")).hexdigest()
+
+
+def strip(**data):
+    """A two-node strip-layout diagram figure; keyword arguments override its data."""
+    import ascii_artist as aa
+
+    base = {"title": "流れ", "layout": "strip",
+            "nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
+            "rows": [["a"], ["b"]], "edges": [{"source": "a", "target": "b"}]}
+    base.update(data)
+    return {"schema": aa.FIGURE_SCHEMA, "kind": "diagram", "data": base}
 
 
 def figure_specs():

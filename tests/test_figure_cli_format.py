@@ -9,6 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import ascii_artist as aa  # noqa: E402
+from ascii_artist_cli_test_support import main_result  # noqa: E402
 
 SPEC = aa.make_figure("tree", title="Plan", nodes=[
     {"label": "root", "tag": "ok", "tone": "success",
@@ -31,14 +32,7 @@ def run(monkeypatch, capsys):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("TERM", "xterm")
 
-    def call(argv):
-        try:
-            rc = aa.main(argv)
-        except SystemExit as exc:
-            rc = exc.code
-        out, err = capsys.readouterr()
-        return rc, out, err
-    return call
+    return lambda argv: main_result(capsys, argv)
 
 
 def test_spec_tree_is_valid_and_coloured():

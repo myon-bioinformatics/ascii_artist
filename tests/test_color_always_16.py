@@ -1,5 +1,4 @@
 """color="always" is main's 16 colours whatever COLORTERM and TERM say; the environment's depth is read for auto only."""
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -10,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ascii_artist as aa  # noqa: E402
-from ascii_artist_cli_test_support import figure_specs  # noqa: E402
+from ascii_artist_cli_test_support import digest, figure_specs  # noqa: E402
 
 PINS = json.loads((ROOT / "tests" / "fixtures" / "figure-text-sha256.json").read_text(encoding="utf-8"))
 RICH = {"COLORTERM": "truecolor", "TERM": "xterm-256color"}
@@ -32,14 +31,6 @@ TONED = aa.make_figure("tree", title="Plan", nodes=[
 def rich_terminal(monkeypatch):
     monkeypatch.setenv("COLORTERM", "truecolor")
     monkeypatch.setenv("TERM", "xterm-256color")
-
-
-def digest(call):
-    try:
-        out = call()
-    except ValueError:
-        return "ValueError"
-    return hashlib.sha256(out.encode("utf-8")).hexdigest()
 
 
 @pytest.mark.parametrize("tty", (False, True))

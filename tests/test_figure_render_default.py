@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ascii_artist as aa  # noqa: E402
-from ascii_artist_cli_test_support import figure_specs  # noqa: E402
+from ascii_artist_cli_test_support import digest, figure_specs  # noqa: E402
 
 PINS = json.loads((ROOT / "tests" / "fixtures" / "figure-text-sha256.json").read_text(encoding="utf-8"))
 
@@ -28,14 +28,6 @@ class Stream:
 
 
 TONED = aa.make_figure("tree", title="Plan", nodes=[{"label": "root", "tag": "hot", "tone": "danger"}])
-
-
-def digest(call):
-    try:
-        out = call()
-    except ValueError:
-        return "ValueError"
-    return hashlib.sha256(out.encode("utf-8")).hexdigest()
 
 
 @pytest.fixture
