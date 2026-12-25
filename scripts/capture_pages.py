@@ -19,6 +19,17 @@ def _fixture(filename: str) -> dict:
     return art._toon_codec().loads((FIXTURES / filename).read_text(encoding="utf-8"), strict=True)
 
 
+def _figure(filename: str) -> dict:
+    """One figure fixture, read and validated by ascii_artist's own TOON reader."""
+    return art.parse_figure((FIXTURES / filename).read_bytes(), input_format="toon")
+
+
+def _show(page, theme: str, body: str) -> None:
+    """The page each check opens: the mobile viewport, flow_css in ``theme`` and ``body`` in one ui-page main."""
+    page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
+                     '<style>' + art.flow_css(theme=theme) + '</style><main class="ui-page">' + body + '</main>')
+
+
 def sample_output() -> str:
     return art.branch("Request <&>", ["Parse", "Render"], target="Done",
                       charset="ascii") + "\n\n" + art.get_template("cat")
@@ -112,14 +123,12 @@ def assert_card_diagrams(page):
         ("branch-diagram.toon", "normal", "abnormal"),
         ("lifecycle-diagram.toon", "success", "failure"),
     ):
-        spec = art.parse_figure((FIXTURES / filename).read_bytes(), input_format="toon")
+        spec = _figure(filename)
         fragment = art.figure_html(spec)
         for theme in ("github-like", "modern"):
             for width in (320, 1280):
                 page.set_viewport_size({"width": width, "height": 900})
-                page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
-                                 '<style>' + art.flow_css(theme=theme) + '</style>'
-                                 '<main class="ui-page">' + fragment + '</main>')
+                _show(page, theme, fragment)
                 expect(page.locator("[data-diagram-node]")).to_have_count(len(spec["data"]["nodes"]))
                 expect(page.locator("[data-diagram-edge-source]")).to_have_count(len(spec["data"]["edges"]))
                 expect(page.locator("script")).to_have_count(0)
@@ -147,7 +156,7 @@ def assert_card_diagrams(page):
                             assert marker["y"] > previous
                         previous = marker["y"]
                     expect(page.locator("[aria-current]")).to_have_count(0)
-    line_specs = [(filename, art.parse_figure((FIXTURES / filename).read_bytes(), input_format="toon"))
+    line_specs = [(filename, _figure(filename))
                   for filename in ("handoff-lines.toon", "parallel-lanes.toon",
                                    "mutation-comparison.toon", "batch-comparison.toon", "compact-roles.toon",
                                    "evidence-reuse.toon", "snapshot-transfer.toon")]
@@ -164,9 +173,7 @@ def assert_card_diagrams(page):
         for theme in ("github-like", "modern"):
             for width in (320, 1280):
                 page.set_viewport_size({"width": width, "height": 900})
-                page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
-                                 '<style>' + art.flow_css(theme=theme) + '</style>'
-                                 '<main class="ui-page">' + fragment + '</main>')
+                _show(page, theme, fragment)
                 expect(page.locator("[data-diagram-node]")).to_have_count(len(spec["data"]["nodes"]))
                 expect(page.locator("[data-diagram-edge-source]")).to_have_count(len(spec["data"]["edges"]))
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -234,15 +241,13 @@ def assert_strip_diagrams(page):
     board = _fixture("agent-pattern-board.toon")["data"]
     specs = [(card["id"], art.make_figure("diagram", title=card["title"], **card["diagram"]))
              for card in board["cards"]]
-    specs.append(("strip-extras", art.parse_figure((FIXTURES / "strip-extras.toon").read_bytes(), input_format="toon")))
+    specs.append(("strip-extras", _figure("strip-extras.toon")))
     for identity, spec in specs:
         fragment = art.figure_html(spec)
         for theme in ("github-like", "modern"):
             for width in (320, 360, 1280):
                 page.set_viewport_size({"width": width, "height": 900})
-                page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
-                                 '<style>' + art.flow_css(theme=theme) + '</style>'
-                                 '<main class="ui-page">' + fragment + '</main>')
+                _show(page, theme, fragment)
                 expect(page.locator("[data-strip-node]")).to_have_count(len(spec["data"]["nodes"]))
                 expect(page.locator("script")).to_have_count(0)
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (identity, width)
@@ -260,7 +265,7 @@ def assert_card_board(page):
     """The agent-pattern card-board (grid and rows layouts) stays inside 320 to 1280 px."""
     from playwright.sync_api import expect
 
-    spec = art.parse_figure((FIXTURES / "agent-pattern-board.toon").read_bytes(), input_format="toon")
+    spec = _figure("agent-pattern-board.toon")
     rows = json.loads(json.dumps(spec))
     rows["data"]["layout"] = "rows"
     del rows["data"]["columns"]
@@ -269,9 +274,7 @@ def assert_card_board(page):
         for theme in ("github-like", "modern"):
             for width in (320, 360, 600, 1280):
                 page.set_viewport_size({"width": width, "height": 900})
-                page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
-                                 '<style>' + art.flow_css(theme=theme) + '</style>'
-                                 '<main class="ui-page">' + fragment + '</main>')
+                _show(page, theme, fragment)
                 cards = page.locator("[data-board-card]")
                 expect(cards).to_have_count(12)
                 expect(page.locator(".aa-board-table tbody tr")).to_have_count(12)
@@ -295,13 +298,11 @@ def assert_still_frames(page):
     """The frames figure stays static and inside 320 to 1280 px; panels stack below 40rem."""
     from playwright.sync_api import expect
 
-    fragment = art.figure_html(art.parse_figure((FIXTURES / "context-compaction-frames.toon").read_bytes(), input_format="toon"))
+    fragment = art.figure_html(_figure("context-compaction-frames.toon"))
     for theme in ("github-like", "modern"):
         for width in (320, 360, 600, 1280):
             page.set_viewport_size({"width": width, "height": 900})
-            page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
-                             '<style>' + art.flow_css(theme=theme) + '</style>'
-                             '<main class="ui-page">' + fragment + '</main>')
+            _show(page, theme, fragment)
             items = page.locator(".aa-frames-item")
             expect(items).to_have_count(4)
             expect(page.locator("script")).to_have_count(0)
@@ -327,7 +328,7 @@ def assert_frames_guide(page):
     """Native controls select only their own guide; printed output retains all steps."""
     from playwright.sync_api import expect
 
-    spec = art.parse_figure((FIXTURES / "context-compaction-frames.toon").read_bytes(), input_format="toon")
+    spec = _figure("context-compaction-frames.toon")
     spec["data"]["guide"] = True
     spec["data"]["frames"][1]["label"] = "長い日本語 ABC123 検証"
     spec["data"]["frames"][1]["reply"] = "独立した表示の確認"
@@ -370,7 +371,7 @@ def assert_chat_scene(page):
     """Every chat-scene stage is a static CSS state inside 320 to 1280 px."""
     from playwright.sync_api import expect
 
-    spec = art.parse_figure((FIXTURES / "chat-scene-dim-others.toon").read_bytes(), input_format="toon")
+    spec = _figure("chat-scene-dim-others.toon")
     effects = {"none": ("1", "none"), "dim_others": ("0.5", "none"),
                "darken_others": ("1", "brightness(0.5)"), "gray_others": ("1", "grayscale(1)")}
     for stage, (opacity, effect) in effects.items():
@@ -382,9 +383,7 @@ def assert_chat_scene(page):
         for theme in ("github-like", "modern"):
             for width in (320, 360, 600, 1280):
                 page.set_viewport_size({"width": width, "height": 900})
-                page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
-                                 '<style>' + art.flow_css(theme=theme) + '</style>'
-                                 '<main class="ui-page">' + fragment + '</main>')
+                _show(page, theme, fragment)
                 expect(page.locator(".aa-chat-msg")).to_have_count(2)
                 expect(page.locator("script")).to_have_count(0)
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (stage, width)
@@ -1269,13 +1268,11 @@ def assert_grid_glyph(page):
     """Glyph cells stay inside 320 to 1280 px; every cell shows its symbol and nothing moves."""
     from playwright.sync_api import expect
 
-    fragment = art.figure_html(art.parse_figure((FIXTURES / "probe-run-glyph-grid.toon").read_bytes(), input_format="toon"))
+    fragment = art.figure_html(_figure("probe-run-glyph-grid.toon"))
     for theme in ("github-like", "modern"):
         for width in (320, 360, 600, 1280):
             page.set_viewport_size({"width": width, "height": 900})
-            page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
-                             '<style>' + art.flow_css(theme=theme) + '</style>'
-                             '<main class="ui-page">' + fragment + '</main>')
+            _show(page, theme, fragment)
             expect(page.locator("[data-grid-cell-glyph]")).to_have_count(12)
             expect(page.locator("script")).to_have_count(0)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, width)
@@ -1331,9 +1328,7 @@ def assert_static_fits(page, fragment, check=None):
     for theme in ("github-like", "modern"):
         for width in (320, 360, 600, 1280):
             page.set_viewport_size({"width": width, "height": 900})
-            page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
-                             '<style>' + art.flow_css(theme=theme) + '</style>'
-                             '<main class="ui-page">' + fragment + '</main>')
+            _show(page, theme, fragment)
             expect(page.locator("script")).to_have_count(0)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, width)
             # Inside a horizontal scroller (a wide <pre>, a strip of screens) the scroller is what must fit.
@@ -1418,7 +1413,7 @@ def assert_semantic_variant(page):
 
 def assert_sequence_ladder(page):
     """The four-party ARP ladder keeps its long labels inside 320 px; arrows point the right way."""
-    fragment = art.figure_html(art.parse_figure((FIXTURES / "arp-four-party-sequence.toon").read_bytes(), input_format="toon"))
+    fragment = art.figure_html(_figure("arp-four-party-sequence.toon"))
 
     def check(width):
         actors = [page.locator(".aa-seq-actor").nth(i).bounding_box() for i in range(4)]
@@ -1434,7 +1429,7 @@ def assert_sequence_ladder(page):
 
 def assert_bits_table(page):
     """The subnet-mask bits table keeps four equal cells per row inside 320 px."""
-    fragment = art.figure_html(art.parse_figure((FIXTURES / "subnet-mask-bits.toon").read_bytes(), input_format="toon"))
+    fragment = art.figure_html(_figure("subnet-mask-bits.toon"))
 
     def check(width):
         cells = [page.locator(".aa-bits-cell").nth(i).bounding_box() for i in range(4)]
@@ -1446,7 +1441,7 @@ def assert_bits_table(page):
 
 def assert_icon_array(page):
     """The 22-to-65 icon frames stay inside 320 px; unlit icons are faint and lit ones are not."""
-    fragment = art.figure_html(art.parse_figure((FIXTURES / "growing-icon-frames.toon").read_bytes(), input_format="toon"))
+    fragment = art.figure_html(_figure("growing-icon-frames.toon"))
 
     def check(width):
         expect_counts = page.evaluate("[document.querySelectorAll('.aa-icons-grid span').length,"
@@ -1461,7 +1456,7 @@ def assert_icon_array(page):
 
 def assert_compare_sides(page):
     """The two sides sit side by side when wide and stack below two 11rem tracks."""
-    fragment = art.figure_html(art.parse_figure((FIXTURES / "drawn-vs-picked-compare.toon").read_bytes(), input_format="toon"))
+    fragment = art.figure_html(_figure("drawn-vs-picked-compare.toon"))
 
     def check(width):
         left, right = (page.locator(".aa-compare-side").nth(i).bounding_box() for i in range(2))
@@ -1480,7 +1475,7 @@ def assert_role_tree(page):
     deep = {"label": "ディレクトリの名前がとても長い場合の折り返しの確認用ラベル" * 2}
     for level in range(5):
         deep = {"tag": "dir", "icon": "📁", "label": f"level-{5 - level}", "note": "説明" * 20, "children": [deep]}
-    fragment = (art.figure_html(art.parse_figure((FIXTURES / "model-roles-tree.toon").read_bytes(), input_format="toon"))
+    fragment = (art.figure_html(_figure("model-roles-tree.toon"))
                 + art.figure_html(art.make_figure("tree", title="深い木", nodes=[deep])))
 
     def check(width):
@@ -1496,7 +1491,7 @@ def assert_role_tree(page):
 def assert_prompt_block(page):
     """The prompt block wraps long steps inside 320 px, selects as one block and has no button."""
     long_step = "https://example.com/" + "a" * 300
-    fragment = (art.figure_html(art.parse_figure((FIXTURES / "advisor-setup-prompt.toon").read_bytes(), input_format="toon"))
+    fragment = (art.figure_html(_figure("advisor-setup-prompt.toon"))
                 + art.figure_html(art.make_figure("prompt", title="長い手順", steps=[long_step, "長い日本語の手順" * 40])))
 
     def check(width):
@@ -1512,7 +1507,7 @@ def assert_prompt_block(page):
 def assert_terminal_window(page):
     """The terminal stays dark in both themes, fits 320 px and stacks log text under the actor when narrow."""
     tree = {"nodes": [{"tag": "Sonnet", "tone": "danger", "label": "main", "children": [{"label": "Haiku"}]}]}
-    fragment = (art.figure_html(art.parse_figure((FIXTURES / "advisor-session-terminal.toon").read_bytes(), input_format="toon"))
+    fragment = (art.figure_html(_figure("advisor-session-terminal.toon"))
                 + art.figure_html(art.make_figure("terminal", title="長い", command="x" * 200, body={"tree": tree},
                                                   log=[{"time": "23:59:59.999", "actor": "a-very-long-actor-name-x",
                                                         "text": "長い本文" * 30, "tone": "danger"}])))
@@ -1612,7 +1607,7 @@ def assert_algorithm_frame(page):
     """The pseudocode box keeps long lines inside 320 px, indents by level and tints only the hot line."""
     long_lines = [{"indent": level, "text": "とても長い日本語の手順の説明" * 6 + " https://example.com/" + "a" * 120,
                    "mark": "hot" if level == 2 else ""} for level in range(5)]
-    fragment = (art.figure_html(art.parse_figure((FIXTURES / "propose-probe-compose-algorithm.toon").read_bytes(), input_format="toon"))
+    fragment = (art.figure_html(_figure("propose-probe-compose-algorithm.toon"))
                 + art.figure_html(art.make_figure("algorithm", title="長い行", input="x" * 150, output="y" * 150,
                                                   lines=long_lines * 8)))
 
@@ -1656,6 +1651,8 @@ def assert_card_board_groups(page):
                    for f, h in zip(firsts, heads)), (width, firsts, heads)
         assert page.evaluate("document.querySelectorAll('.aa-board-group > h5').length") == 5, width
 
+    assert_static_fits(page, fragment, check)
+
 
 def assert_ui_mock(page):
     """Every part kind fits 320 px; no real controls; the note keeps its dark-on-yellow text in both themes."""
@@ -1682,7 +1679,7 @@ def assert_ui_mock(page):
             {"kind": "nav", "items": [{"label": long, "icon": "🏠"}] * 5, "selected": 5},
             {"kind": "accordion", "items": [{"text": long * 2, "open": True}, {"text": long}]},
             {"kind": "divider", "text": long * 2}]
-    fragment = (art.figure_html(art.parse_figure((FIXTURES / "permission-check-ui-mock.toon").read_bytes(), input_format="toon"))
+    fragment = (art.figure_html(_figure("permission-check-ui-mock.toon"))
                 + art.figure_html(art.make_figure("ui-mock", title="全部", window_title="w" * 120, parts=every))
                 + art.figure_html(art.make_figure("ui-mock", title="型", chrome="phone", window_title="w" * 120, parts=patterns))
                 + art.figure_html(art.make_figure("ui-mock", title="型2", chrome="dialog", window_title="w" * 120, parts=more))
@@ -1836,7 +1833,7 @@ def assert_bento_grid(page):
               {"id": "b", "label": "bits", "body": {"bits": {"rows": [{"label": "mask", "cells": [
                   {"text": "255"}, {"text": "255"}, {"text": "255"}, {"text": "0"}]}]}}},
               {"id": "l", "label": "https://example.com/" + "a" * 100, "col_span": 6}]
-    fragment = (art.figure_html(art.parse_figure((FIXTURES / "responsive-bento-grid.toon").read_bytes(), input_format="toon"))
+    fragment = (art.figure_html(_figure("responsive-bento-grid.toon"))
                 + art.figure_html(art.make_figure("bento", title="中身", columns=6, cards=bodies)))
 
     def check(width):
@@ -1862,7 +1859,7 @@ def assert_bento_hub(page):
     many = [{"id": str(i), "number": f"{i:02}", "label": "とても長い道具の名前" * 3 if i == 4 else f"tool {i}",
              "tag": "MOBILE & APPS" * (3 if i == 5 else 1), "done": i % 2 == 0,
              "href": "https://example.com/" + "a" * 80 if i == 6 else ""} for i in range(1, 25)]
-    fragment = (art.figure_html(art.parse_figure((FIXTURES / "toolchain-hub-bento.toon").read_bytes(), input_format="toon"))
+    fragment = (art.figure_html(_figure("toolchain-hub-bento.toon"))
                 + art.figure_html(art.make_figure("bento", title="24枚", layout="hub", cards=many, center={"ui-mock": {
                     "parts": [{"kind": "text", "text": "中央の模型"}, {"kind": "lines", "count": 3}]}})))
 
@@ -1930,17 +1927,13 @@ def assert_bento_hosts(page):
         for width in (320, 360, 600, 1280):
             page.set_viewport_size({"width": width, "height": 900})
             for host, wrap in hosts.items():
-                page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
-                                 '<style>' + art.flow_css(theme=theme) + '</style>'
-                                 '<main class="ui-page">' + wrap(bento) + wrap(hub) + '</main>')
+                _show(page, theme, wrap(bento) + wrap(hub))
                 boxes = page.evaluate("[...document.querySelectorAll('.aa-bento, .aa-hub')].map(el => {"
                                       " const r = el.getBoundingClientRect(); return [el.className, r.width, r.left, r.right]; })")
                 assert [b[0] for b in boxes] == ["aa-bento", "aa-hub"], (theme, width, host, boxes)
                 assert all(b[1] > 0 and b[2] >= 0 and b[3] <= width for b in boxes), (theme, width, host, boxes)
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, width, host)
-            page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
-                             '<style>' + art.flow_css(theme=theme) + '</style>'
-                             '<main class="ui-page">' + marked + '</main>')
+            _show(page, theme, marked)
             marks = page.evaluate(contrast)
             assert len(marks) == 5 and min(m[1] for m in marks) >= 4.5, (theme, width, marks)
     page.set_viewport_size({"width": 1280, "height": 900})
@@ -1980,9 +1973,7 @@ def assert_checklist_marks(page):
     for theme in ("github-like", "modern"):
         for width in (320, 360, 600, 1280):
             page.set_viewport_size({"width": width, "height": 900})
-            page.set_content('<meta name="viewport" content="width=device-width,initial-scale=1">'
-                             '<style>' + art.flow_css(theme=theme) + '</style>'
-                             '<main class="ui-page">' + fragment + '</main>')
+            _show(page, theme, fragment)
             marks = page.evaluate(contrast)
             assert len(marks) == 40, (theme, width, len(marks))
             assert min(m[3] for m in marks) >= 4.5, (theme, width, [m for m in marks if m[3] < 4.5])
