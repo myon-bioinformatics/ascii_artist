@@ -5156,6 +5156,14 @@ def _mock_label(data):
     return "／".join(words)
 
 
+def _mock_tone_style(tone):
+    return f' style="--aa-c:{_BOARD_SOLID[tone]}"'
+
+
+def _mock_optional_tag(part, key, tag):
+    return f"<{tag}>" + html.escape(part[key]) + f"</{tag}>" if key in part else ""
+
+
 def _mock_pattern_markup(part):
     """The parts that draw a common screen pattern. A state never rests on colour alone: the current tab, step, page
     and nav item are bold with a bar or a thick ring, a switch says オン or オフ, a wrong field is dashed with ⚠."""
@@ -5168,7 +5176,7 @@ def _mock_pattern_markup(part):
     if kind == "gallery":
         handheld = part["thumb"] == "handheld"
         return f'<ul class="aa-mock-gallery" style="--n:{part["columns"]}">' + "".join(
-            f'<li><span class="aa-mock-thumb" style="--aa-c:{_BOARD_SOLID[item["tone"]]}"'
+            '<li><span class="aa-mock-thumb"' + _mock_tone_style(item["tone"])
             + (' data-mock-handheld>✚' if handheld else '>') + '<em>' + esc(item["art"] or "🖼") + '</em>'
             + ('<i></i>' if handheld else '') + '</span><b>' + esc(item["title"]) + '</b>'
             + ('<small>' + esc(item["note"]) + '</small>' if item["note"] else '') + '</li>'
@@ -5200,7 +5208,7 @@ def _mock_pattern_markup(part):
     if kind == "rating":
         return '<p class="aa-mock-rating"><b>' + _mock_stars(part) + '</b>' + esc(part.get("text", "")) + '</p>'
     if kind == "toast":
-        return f'<div class="aa-mock-toast" style="--aa-c:{_BOARD_SOLID[part["tone"]]}">' \
+        return '<div class="aa-mock-toast"' + _mock_tone_style(part["tone"]) + '>' \
             + ('<b>' + esc(part["icon"]) + '</b>' if "icon" in part else '') + text + '</div>'
     if kind == "field":
         return '<div class="aa-mock-field"' + (' data-mock-invalid' if part["invalid"] else '') + '><b>' \
@@ -5262,7 +5270,7 @@ def _ui_mock_markup(data):
                             if "actions" in part else '') + '</div>')
         elif kind == "bubble":
             right = " data-mock-right" if part["side"] == "right" else ""
-            tone = (f' style="--aa-c:{_BOARD_SOLID[part["tone"]]}" data-mock-tone' if "tone" in part else "")
+            tone = (_mock_tone_style(part["tone"]) + " data-mock-tone" if "tone" in part else "")
             reaction = (' data-mock-reaction><span class="aa-mock-reaction">' + esc(part["reaction"]) + '</span>'
                         if "reaction" in part else ">")
             parts.append(f'<p class="aa-mock-bubble"{right}{tone}{reaction}' + esc(part["text"]) + '</p>')
@@ -5273,7 +5281,7 @@ def _ui_mock_markup(data):
                          + (esc(part["trailing"]) if "trailing" in part else '<i></i>') + '</div>')
         elif kind == "buttons":
             parts.append('<div class="aa-mock-buttons">' + "".join(
-                f'<span class="aa-mock-btn" style="--aa-c:{_BOARD_SOLID[item["tone"]]}"'
+                '<span class="aa-mock-btn"' + _mock_tone_style(item["tone"])
                 + (' data-mock-tone' if item["tone"] != "neutral" else '')
                 + (' data-mock-cursor><b>▶</b>' if item["mark"] else '>') + esc(item["label"]) + '</span>'
                 for item in part["items"]) + '</div>')
@@ -5298,18 +5306,17 @@ def _ui_mock_markup(data):
         elif kind == "chip":
             parts.append('<span class="aa-mock-chip">' + esc(part["text"]) + '</span>')
         elif kind == "card":
-            parts.append(f'<div class="aa-mock-card" style="--aa-c:{_BOARD_SOLID[part["tone"]]}"><b>'
+            parts.append('<div class="aa-mock-card"' + _mock_tone_style(part["tone"]) + '><b>'
                          + esc(part["title"]) + '</b>'
-                         + ('<p>' + esc(part["text"]) + '</p>' if "text" in part else '')
-                         + ('<small>' + esc(part["note"]) + '</small>' if "note" in part else '')
-                         + ('<span>' + esc(part["action"]) + '</span>' if "action" in part else '') + '</div>')
+                         + _mock_optional_tag(part, "text", "p") + _mock_optional_tag(part, "note", "small")
+                         + _mock_optional_tag(part, "action", "span") + '</div>')
         elif kind == "fab":
-            parts.append(f'<span class="aa-mock-fab" style="--aa-c:{_BOARD_SOLID[part["tone"]]}">'
+            parts.append('<span class="aa-mock-fab"' + _mock_tone_style(part["tone"]) + '>'
                          + esc(part["icon"]) + (esc(part["label"]) if "label" in part else '') + '</span>')
         elif kind == "canvas":
-            parts.append(f'<div class="aa-mock-canvas" style="--aa-c:{_BOARD_SOLID[part["tone"]]}"><pre>'
+            parts.append('<div class="aa-mock-canvas"' + _mock_tone_style(part["tone"]) + '><pre>'
                          + esc("\n".join(part["lines"])) + '</pre>'
-                         + ('<small>' + esc(part["text"]) + '</small>' if "text" in part else '') + '</div>')
+                         + _mock_optional_tag(part, "text", "small") + '</div>')
         else:
             parts.append(_mock_pattern_markup(part))
     parts.append('</div>' + ('<div class="aa-mock-keys" aria-hidden="true"><i></i><i></i></div>'
