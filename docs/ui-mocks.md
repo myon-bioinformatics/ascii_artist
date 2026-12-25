@@ -913,6 +913,51 @@ ui-mock:
       trailing: 🎙
 ~~~
 
+A seasonal dashboard combining the newer parts — status bar, app bar, canvas,
+stats, card, reaction and icon navigation:
+
+~~~toon
+ui-mock:
+  title: 艦隊の朝
+  chrome: phone
+  theme: dark
+  parts[8]:
+    - kind: statusbar
+      time: "08:19"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      leading: ☰
+      title: 🎄 艦隊の朝
+      actions[1]: 🎁
+    - kind: canvas
+      lines[5]: "    ★","   /|\\","  /*|*\\"," /*/|\\*\\","   |||"
+      text: 12月25日
+      tone: success
+    - kind: stats
+      items[3]{label,value}:
+        オープンPR,"0"
+        純Issue,"1"
+        ドラフト,"0"
+    - kind: card
+      title: 親 #715
+      text: producer receiptは964ケースで確認済み
+      note: 自然な部分再実行待ち
+      tone: info
+    - kind: bubble
+      text: メリークリスマス。キューは静かです
+      reaction: 🎁
+    - kind: input
+      leading: ＋
+      text: メッセージを送信
+      trailing: 🎙
+    - kind: nav
+      items[4]{label,icon}:
+        朝,☀️
+        PR,🔀
+        CI,🧪
+        図,🎨
+~~~
+
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
 buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
