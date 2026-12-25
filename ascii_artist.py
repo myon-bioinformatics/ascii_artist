@@ -1600,8 +1600,6 @@ def axis_html(spec):
     def num(value):
         return format(value, ".6g")
 
-    colors = {"neutral": "#617083", "info": "#5285bb", "success": "#329b83",
-              "warning": "#c18d31", "danger": "#c64b4b"}
     margin = {"left": "0 auto 0 0", "center": "0 auto", "right": "0 0 0 auto"}[data["align"]]
     parts = [
         f'<figure class="ascii-artist-axis" style="text-align:{data["align"]};min-width:0;max-width:100%;margin:1em auto">',
@@ -1628,7 +1626,7 @@ def axis_html(spec):
 
     for reg in data.get("regions", ()):
         xa, xb = sorted((x(reg["from"]), x(reg["to"])))
-        color = colors[reg["tone"]]
+        color = _BOARD_SOLID[reg["tone"]]
         dash = ' stroke-dasharray="5 5"' if reg["style"] == "dashed" else ""
         parts.append(f'<rect x="{xa:.3f}" y="{top_y-4}" width="{max(xb-xa, 2.0):.3f}" '
                      f'height="{axis_y-top_y+2}" rx="8" fill="{color}" fill-opacity=".08" '
@@ -1643,7 +1641,7 @@ def axis_html(spec):
                      f'font-size="17" font-weight="600">{e(row["label"])}</text>')
         for seg in row["segments"]:
             xa, xb = x(seg["from"]), x(seg["to"])
-            scolor = colors[seg["tone"]] if "tone" in seg else "#5285bb"
+            scolor = _BOARD_SOLID[seg["tone"]] if "tone" in seg else "#5285bb"
             parts.append(f'<line x1="{xa:.3f}" y1="{y}" x2="{xb:.3f}" y2="{y}" '
                          f'stroke="{scolor}" stroke-width="9" stroke-linecap="round"'
                          + (' stroke-dasharray="5 12"' if seg["style"] == "dashed" else "")
@@ -1662,7 +1660,7 @@ def axis_html(spec):
                 parts.append(f'<text x="{coord:.3f}" y="{y-14}" text-anchor="middle" '
                              f'fill="currentColor" font-size="17">{arrow}</text>')
         for mark in row["markers"]:
-            pos, color = x(mark["value"]), colors[mark["tone"]]
+            pos, color = x(mark["value"]), _BOARD_SOLID[mark["tone"]]
             shape = mark["symbol"]
             if shape in ("dot", "ring"):
                 parts.append(f'<circle cx="{pos:.3f}" cy="{y}" r="8" '
@@ -1682,7 +1680,7 @@ def axis_html(spec):
 
     parts.append('</svg></div>')
     if data.get("legend"):
-        parts.append(_color_legend_html((colors[item["tone"]], item["label"])
+        parts.append(_color_legend_html((_BOARD_SOLID[item["tone"]], item["label"])
                                         for item in data["legend"]))
     if data["caption"]:
         parts.append(f'<p>{e(data["caption"])}</p>')
