@@ -6566,6 +6566,12 @@ def _ui_mock_text(data, literal, styled, dim):
     def add(text, shown=None, right=False):
         rows.append((text, _cell_width(text) if shown is None else shown, right))
 
+    def spaced(part, key, before=False):
+        """An optional field with its separating space, before or after what it joins."""
+        if key not in part:
+            return ""
+        return literal(part[key]) + " " if before else " " + literal(part[key])
+
     for part in data["parts"]:
         kind = part["kind"]
         if kind == "text":
@@ -6577,13 +6583,13 @@ def _ui_mock_text(data, literal, styled, dim):
             add(" ".join([literal(part[key]) for key in ("leading", "avatar") if key in part]
                          + [literal(part["title"])] + [literal(item) for item in part.get("actions", [])]))
         elif kind == "bubble":
-            text = "「" + literal(part["text"]) + "」" + (" " + literal(part["reaction"]) if "reaction" in part else "")
+            text = "「" + literal(part["text"]) + "」" + spaced(part, "reaction")
             add(styled(text, part["tone"]) if "tone" in part else text, _cell_width(text),
                 right=part["side"] == "right")
         elif kind == "input":
             leading = part.get("leading", part.get("icon", ""))
             add("[ " + (literal(leading) + " " if leading else "") + literal(part.get("text", ""))
-                + (" " + literal(part["trailing"]) if "trailing" in part else "") + " ]")
+                + spaced(part, "trailing") + " ]")
         elif kind == "buttons":
             labels = [("[▶ " if item["mark"] else "[") + literal(item["label"]) + "]" for item in part["items"]]
             add(" ".join(styled(label, item["tone"]) for label, item in zip(labels, part["items"])),
@@ -6606,7 +6612,7 @@ def _ui_mock_text(data, literal, styled, dim):
                     add(literal(part["text"]))
             else:
                 add(("[✕]" if part["broken"] else "[" + literal(part.get("art", "▨")) + "]")
-                    + (" " + literal(part["text"]) if "text" in part else ""))
+                    + spaced(part, "text"))
         elif kind == "chip":
             add("(" + literal(part["text"]) + ")")
         elif kind == "card":
@@ -6616,7 +6622,7 @@ def _ui_mock_text(data, literal, styled, dim):
             if "note" in part or "action" in part:
                 add("  " + " · ".join(literal(part[key]) for key in ("note", "action") if key in part))
         elif kind == "fab":
-            text = "[" + literal(part["icon"]) + (" " + literal(part["label"]) if "label" in part else "") + "]"
+            text = "[" + literal(part["icon"]) + spaced(part, "label") + "]"
             add(styled(text, part["tone"]), _cell_width(text), right=True)
         elif kind == "canvas":
             for line in part["lines"]:
@@ -6632,7 +6638,7 @@ def _ui_mock_text(data, literal, styled, dim):
             add(" | ".join("[" + literal(item) + "]" if number == part["selected"] else literal(item)
                            for number, item in enumerate(part["items"], 1)))
         elif kind == "select":
-            add((literal(part["text"]) + " " if "text" in part else "")
+            add(spaced(part, "text", before=True)
                 + " ".join("[" + literal(item) + " ▾]" for item in part["items"]))
         elif kind == "gallery":
             for item in part["items"]:
@@ -6654,10 +6660,10 @@ def _ui_mock_text(data, literal, styled, dim):
         elif kind in ("slider", "progress"):
             at = round(part["value"] / 10)
             gauge = "├" + "─" * at + "●" + "─" * (10 - at) + "┤" if kind == "slider" else "[" + "█" * at + "░" * (10 - at) + "]"
-            add((literal(part["text"]) + " " if "text" in part else "") + gauge + f" {part['value']}"
+            add(spaced(part, "text", before=True) + gauge + f" {part['value']}"
                 + ("%" if kind == "progress" else ""))
         elif kind == "rating":
-            add(_mock_stars(part) + (" " + literal(part["text"]) if "text" in part else ""))
+            add(_mock_stars(part) + spaced(part, "text"))
         elif kind == "toast":
             rest = " " + (literal(part["icon"]) + " " if "icon" in part else "") + literal(part["text"])
             add(styled("▌", part["tone"]) + rest, 1 + _cell_width(rest))
