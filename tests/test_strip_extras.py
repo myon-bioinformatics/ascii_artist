@@ -1,8 +1,9 @@
 """Strip extras: meter threshold/display, chip, active/chosen, boxes and in-node items."""
-import copy, hashlib, json, unittest
+import copy, hashlib, unittest
 from pathlib import Path
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import strip
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -30,14 +31,6 @@ BASELINE_SHA256 = {
 
 def extras_spec():
     return aa.parse_figure((FIXTURES / "strip-extras.toon").read_bytes(), input_format="toon")
-
-
-def strip(**data):
-    base = {"title": "流れ", "layout": "strip",
-            "nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
-            "rows": [["a"], ["b"]], "edges": [{"source": "a", "target": "b"}]}
-    base.update(data)
-    return {"schema": aa.FIGURE_SCHEMA, "kind": "diagram", "data": base}
 
 
 def with_node(**fields):

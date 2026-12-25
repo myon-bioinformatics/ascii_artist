@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ascii_artist as aa  # noqa: E402
-from ascii_artist_cli_test_support import figure_specs  # noqa: E402
+from ascii_artist_cli_test_support import figure_specs, main_result  # noqa: E402
 
 STYLE = re.compile(r"<style>(.*?)</style>", re.S)
 
@@ -76,11 +76,7 @@ def test_cli_css(tmp_path, capsys):
     source.write_text(json.dumps(spec), encoding="utf-8")
 
     def run(*argv):
-        try:
-            rc = aa.main(["figure", str(source), *argv])
-        except SystemExit as exc:
-            rc = exc.code
-        return (rc, *capsys.readouterr())
+        return main_result(capsys, ["figure", str(source), *argv])
 
     assert run()[:2] == (0, aa.figure_html(spec) + "\n")
     assert run("--css", "embedded")[:2] == (0, aa.figure_html(spec) + "\n")

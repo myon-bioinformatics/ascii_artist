@@ -4,13 +4,12 @@ Stdlib unittest (also runs under ``python -S -m unittest``). The Node 26+ adapte
 parity cases skip it, and mixed cases omit its branch, when it is unavailable (``vendor/fleet_check.node``).
 """
 import copy, json, os, subprocess, sys, tempfile, unittest
-from html.parser import HTMLParser
 from pathlib import Path
 
 from ascii_artist import flow_css, flow_document, flow_html, FLOW_MAX_INPUT, FLOW_MAX_PATCH, FLOW_MAX_WORKSPACE, flow_mermaid, flow_workspace_bytes, FLOW_WORKSPACE_SCHEMA, from_dict, import_flow_workspace, patch_flow, patch_flow_workspace, read_flow_workspace, validate_flow, validate_flow_workspace, _toon_codec
 
 
-from ascii_artist_cli_test_support import load_vendored, run_cli
+from ascii_artist_cli_test_support import load_vendored, run_cli, start_tags
 
 fleet = load_vendored("ascii_artist_fleet_check", "vendor/fleet_check.py")
 
@@ -22,21 +21,12 @@ NODE_ENTRY = [NODE, "vendor/py_launch.cjs", "--env-var", "ASCII_ARTIST_PYTHON", 
 RUNNERS = [[sys.executable, "-S", "ascii_artist.py"], *([NODE_ENTRY] if NODE else [])]
 
 
-class Elements(HTMLParser):
-    def __init__(self, source):
-        super().__init__()
-        self.tags = []
-        self.feed(source)
-    def handle_starttag(self, tag, attrs):
-        self.tags.append((tag, dict(attrs)))
-
-
 # ──── diagram: validation, HTML safety, CLI and output contracts ────
 
 class FlowDiagramTests(unittest.TestCase):
     def test_html_structure_and_no_js(self):
         source = flow_document(SPEC, embed_css=False)
-        tags = Elements(source).tags
+        tags = start_tags(source)
         self.assertEqual(sum(tag == "li" for tag, _ in tags), 5)
         self.assertEqual(sum(tag == "script" for tag, _ in tags), 0)
         self.assertIn('flow.css', source)
@@ -48,7 +38,7 @@ class FlowDiagramTests(unittest.TestCase):
                 "steps": [{"title": hostile, "note": hostile}]}
         source = flow_html(spec)
         self.assertNotIn("<script>", source)
-        self.assertEqual(sum(tag == "li" for tag, _ in Elements(source).tags), 2)
+        self.assertEqual(sum(tag == "li" for tag, _ in start_tags(source)), 2)
         markdown = flow_mermaid(spec)
         self.assertEqual(markdown.count("S0 --> T0"), 1)
         self.assertIn("#quot;", markdown)

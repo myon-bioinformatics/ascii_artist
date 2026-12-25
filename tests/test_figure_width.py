@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ascii_artist as aa  # noqa: E402
+from ascii_artist_cli_test_support import main_result  # noqa: E402
 
 SGR = re.compile(r"\x1b\[[0-9;]*m")
 FLOW = aa.make_figure("flow", title="レビューの流れ（とても長い題名がここに入ります）", sources_label="入力",
@@ -147,13 +148,7 @@ def run(monkeypatch, capsys):
     for name in ("NO_COLOR", "FORCE_COLOR", "COLORTERM"):
         monkeypatch.delenv(name, raising=False)
 
-    def call(argv):
-        try:
-            rc = aa.main(argv)
-        except SystemExit as exc:
-            rc = exc.code
-        return (rc, *capsys.readouterr())
-    return call
+    return lambda argv: main_result(capsys, argv)
 
 
 def test_cli_width(run, tmp_path, monkeypatch):

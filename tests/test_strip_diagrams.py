@@ -1,9 +1,9 @@
 """Strip diagram layout: explicit stages, static markup, unchanged existing output."""
-import copy, hashlib, json, unittest
-from html.parser import HTMLParser
+import copy, hashlib, unittest
 from pathlib import Path
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import start_tags, strip
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -46,24 +46,6 @@ def pattern_strips():
             for card in board["cards"]]
 
 
-def strip(**data):
-    base = {"title": "流れ", "layout": "strip",
-            "nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
-            "rows": [["a"], ["b"]], "edges": [{"source": "a", "target": "b"}]}
-    base.update(data)
-    return {"schema": aa.FIGURE_SCHEMA, "kind": "diagram", "data": base}
-
-
-class Tags(HTMLParser):
-    def __init__(self, fragment):
-        super().__init__()
-        self.tags = []
-        self.feed(fragment)
-
-    def handle_starttag(self, tag, attrs):
-        self.tags.append((tag, dict(attrs)))
-
-
 class StripDiagramTests(unittest.TestCase):
     def test_existing_fixture_and_template_output_is_byte_identical(self):
         actual = {}
@@ -84,7 +66,7 @@ class StripDiagramTests(unittest.TestCase):
         for identity, spec in strips.items():
             with self.subTest(pattern=identity):
                 fragment = aa.figure_html(spec)
-                tags = Tags(fragment).tags
+                tags = start_tags(fragment)
                 placed = [a["data-strip-node"] for _, a in tags if "data-strip-node" in a]
                 self.assertCountEqual(placed, [n["id"] for n in spec["data"]["nodes"]])
                 arrows = sum(1 for _, a in tags if a.get("class") == "aa-strip-arrow")

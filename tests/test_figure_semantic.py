@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ascii_artist as aa  # noqa: E402
-from ascii_artist_cli_test_support import figure_specs  # noqa: E402
+from ascii_artist_cli_test_support import figure_specs, main_result  # noqa: E402
 
 PINS = ROOT / "tests" / "fixtures" / "figure-semantic-sha256.json"
 
@@ -145,11 +145,7 @@ def test_bad_variant_and_the_cli(tmp_path, capsys):
     source.write_text(json.dumps(BITS), encoding="utf-8")
 
     def run(*argv):
-        try:
-            rc = aa.main(["figure", str(source), *argv])
-        except SystemExit as exc:
-            rc = exc.code
-        return (rc, *capsys.readouterr())
+        return main_result(capsys, ["figure", str(source), *argv])
 
     assert run("--variant", "semantic")[:2] == (0, aa.figure_html(BITS, variant="semantic") + "\n")
     assert run("--variant", "semantic", "--css", "none")[:2] == (

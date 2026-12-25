@@ -4,11 +4,10 @@ Stdlib-only and safe under python -S. All data is recorded/illustrative;
 this module never fetches GitHub state or infers progress from links.
 """
 import copy, json, re, tempfile, unittest
-from html.parser import HTMLParser
 from pathlib import Path
 
 import ascii_artist as aa
-from ascii_artist_cli_test_support import run_cli
+from ascii_artist_cli_test_support import run_cli, start_tags
 
 ROOT = Path(__file__).resolve().parents[1]
 FENCE = chr(96) * 3
@@ -29,16 +28,6 @@ def progress_spec():
                 {"label": "根拠", "state": "info"},
             ]},
         ])
-
-
-class _Tags(HTMLParser):
-    def __init__(self, source):
-        super().__init__()
-        self.tags = []
-        self.feed(source)
-
-    def handle_starttag(self, name, attrs):
-        self.tags.append((name, dict(attrs)))
 
 
 class FigureComposerTests(unittest.TestCase):
@@ -88,7 +77,7 @@ class FigureComposerTests(unittest.TestCase):
         spec = progress_spec()
         before = copy.deepcopy(spec)
         page = aa.figure_html(spec)
-        tags = _Tags(page).tags
+        tags = start_tags(page)
         self.assertEqual(spec, before)
         self.assertIn("&lt;script&gt; &amp;", page)
         self.assertNotIn("<script>", page)
@@ -116,7 +105,7 @@ class FigureComposerTests(unittest.TestCase):
                 before = copy.deepcopy(spec)
                 page = aa.figure_html(spec)
                 plain, color = aa.figure_text(spec), aa.figure_text(spec, color=True)
-                progress = [attrs for tag, attrs in _Tags(page).tags if tag == "progress"]
+                progress = [attrs for tag, attrs in start_tags(page) if tag == "progress"]
                 self.assertEqual(len(progress), 1)
                 self.assertEqual((progress[0]["value"], progress[0]["max"]), (str(done), "6"))
                 self.assertIn(f"{done}/6", page)
@@ -255,7 +244,7 @@ class SetRelationTests(unittest.TestCase):
                                       a="観測行 & 正規", b="必須行", relation=relation)
                 before = copy.deepcopy(spec)
                 page = aa.figure_html(spec)
-                tags = _Tags(page).tags
+                tags = start_tags(page)
                 ellipses = [attrs for tag, attrs in tags if tag == "ellipse"]
                 self.assertEqual([e["data-set-role"] for e in ellipses], ["a", "b"])
                 a, b = [{k: int(e[k]) for k in ("cx", "cy", "rx", "ry")}
@@ -293,7 +282,7 @@ class SetRelationTests(unittest.TestCase):
                                       a="左 <script>", b="右 & B", relation=relation)
                 children.append(spec)
                 page = aa.figure_html(spec)
-                tags = _Tags(page).tags
+                tags = start_tags(page)
                 ellipses = [attrs for tag, attrs in tags if tag == "ellipse"]
                 self.assertEqual([e["data-set-role"] for e in ellipses], ["a", "b"])
                 a, b = [tuple(int(e[k]) for k in ("cx", "cy", "rx", "ry")) for e in ellipses]
@@ -393,7 +382,7 @@ class CompactDiagramExamplesTests(unittest.TestCase):
                 self.assertIn(second, page)
                 self.assertEqual(len(spec["data"]["nodes"]), node_count)
                 self.assertEqual(len(spec["data"]["edges"]), edge_count)
-                tags = _Tags(page).tags
+                tags = start_tags(page)
                 ids = [a["data-diagram-node"] for _, a in tags if "data-diagram-node" in a]
                 self.assertCountEqual(ids, [n["id"] for n in spec["data"]["nodes"]])
                 pairs = [(a["data-diagram-edge-source"], a["data-diagram-edge-target"])
