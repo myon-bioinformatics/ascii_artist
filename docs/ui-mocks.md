@@ -1730,6 +1730,475 @@ ui-mock:
         設定,⚙
 ~~~
 
+More design-work screens — wireframe, user flow, persona, journey,
+usability test, A/B test, heatmap, design review, handoff, annotation,
+states and form validation:
+
+~~~toon
+ui-mock:
+  title: ワイヤーフレーム
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: ワイヤー
+      actions[1]: ⋯
+    - kind: canvas
+      lines[5]: "┌──────────┐","│  Header  │","├──────────┤","│ □□□ □□□ │","│ ──────── │"
+      text: 低忠実度
+      tone: neutral
+    - kind: segments
+      selected: 1
+      items[3]: 低,中,高
+    - kind: rows
+      items[3]{text,icon,note}:
+        見出し,Ａ,必須
+        画像,▭,任意
+        ボタン,▬,主導線
+    - kind: toggle
+      text: 注釈を表示
+      "on": true
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        共有,accent,cursor
+        複製,neutral,
+    - kind: nav
+      items[3]{label,icon}:
+        画面,▭
+        部品,▦
+        注釈,✎
+~~~
+
+~~~toon
+ui-mock:
+  title: ユーザーフロー
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 購入フロー
+      actions[1]: ⋯
+    - kind: stepper
+      selected: 3
+      items[5]: 商品,カート,入力,確認,完了
+    - kind: canvas
+      lines[3]: "商品 ─▶ カート","          │","完了 ◀─ 確認"
+      text: 離脱率 18%
+      tone: warning
+    - kind: rows
+      items[3]{text,icon,note}:
+        入力で離脱,⚠,12%
+        確認で離脱,⚠,4%
+        完了,✓,82%
+    - kind: card
+      title: 改善案
+      text: 入力項目を7から4へ減らす
+      tone: info
+    - kind: progress
+      text: 完了率
+      value: 82
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        案を試す,accent,cursor
+~~~
+
+~~~toon
+ui-mock:
+  title: ペルソナ
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: ペルソナ
+      actions[1]: ⋯
+    - kind: image
+      art: ◯
+      text: 田中さん・34歳
+    - kind: rows
+      items[4]{text,icon,note}:
+        職業,▤,会社員
+        利用場面,🚃,通勤中
+        目的,◎,短時間で予約
+        苦手,⚠,長い入力
+    - kind: card
+      title: 一言
+      text: 乗り換えの合間に終わらせたい
+      tone: info
+    - kind: stats
+      items[3]{label,value}:
+        利用,週3回
+        滞在,2分
+        満足,"4.2"
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        編集,accent,cursor
+        複製,neutral,
+    - kind: nav
+      items[3]{label,icon}:
+        人物,◯
+        行動,→
+        画面,▭
+~~~
+
+~~~toon
+ui-mock:
+  title: ジャーニーマップ
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 体験の流れ
+      actions[1]: ⋯
+    - kind: stepper
+      selected: 2
+      items[4]: 発見,検討,購入,利用
+    - kind: canvas
+      lines[3]: "満足  ╱╲","     ╱  ╲__╱","不満 ╱"
+      text: 感情曲線
+      tone: accent
+    - kind: rows
+      items[4]{text,icon,note}:
+        発見,🔍,広告
+        検討,▤,比較
+        購入,🛒,入力が長い
+        利用,✓,簡単
+    - kind: card
+      title: 最大の不満
+      text: 購入時の入力
+      tone: danger
+    - kind: progress
+      text: 改善進捗
+      value: 40
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        課題を見る,accent,cursor
+~~~
+
+~~~toon
+ui-mock:
+  title: ユーザビリティテスト
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      leading: ‹
+      title: テスト結果
+      actions[1]: ⋯
+    - kind: stats
+      items[4]{label,value}:
+        参加者,"8人"
+        成功率,75%
+        平均時間,42秒
+        満足,"4.1"
+    - kind: checklist
+      items[4]{text,checked}:
+        予約できる,true
+        変更できる,true
+        取消できる,false
+        問い合わせできる,true
+    - kind: card
+      title: つまずき
+      text: 取消ボタンが見つからない
+      tone: warning
+    - kind: rows
+      items[2]{text,icon,note}:
+        録画,▶,"8件"
+        メモ,✎,"23件"
+    - kind: progress
+      text: 修正済み
+      value: 50
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        課題化,accent,cursor
+        再テスト,neutral,
+    - kind: nav
+      items[3]{label,icon}:
+        結果,✓
+        録画,▶
+        課題,⚠
+~~~
+
+~~~toon
+ui-mock:
+  title: ABテスト
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: A/Bテスト
+      actions[1]: ⋯
+    - kind: segments
+      selected: 2
+      items[2]: A案,B案
+    - kind: stats
+      items[4]{label,value}:
+        A転換,3.2%
+        B転換,3.9%
+        差,+0.7pt
+        信頼,96%
+    - kind: canvas
+      lines[3]: "A ▓▓▓▓","B ▓▓▓▓▓▓","  └──────"
+      text: B案が優勢
+      tone: success
+    - kind: progress
+      text: 必要標本
+      value: 88
+    - kind: card
+      title: 判定
+      text: あと2日で確定できます
+      tone: info
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        継続,accent,cursor
+        終了,neutral,
+~~~
+
+~~~toon
+ui-mock:
+  title: ヒートマップ
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: タップ分布
+      actions[1]: ⋯
+    - kind: canvas
+      lines[4]: "┌──────────┐","│  ░░  ▓▓  │","│ ░▓▓▓ ░░  │","│    ▓▓    │"
+      text: 濃いほど多い
+      tone: warning
+    - kind: rows
+      items[3]{text,icon,note}:
+        購入ボタン,●,42%
+        商品画像,▭,31%
+        検索,🔍,12%
+    - kind: segments
+      selected: 1
+      items[3]: タップ,スクロール,視線
+    - kind: slider
+      text: 期間 7日
+      value: 35
+    - kind: card
+      title: 気づき
+      text: 下部の導線はほぼ押されていません
+      tone: warning
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        改善案を作る,accent,cursor
+~~~
+
+~~~toon
+ui-mock:
+  title: デザインレビュー
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      leading: ‹
+      title: レビュー
+      actions[2]: 🔔,⋯
+    - kind: bubble
+      side: left
+      text: ボタンの余白を広げたいです
+      reaction: 👍
+    - kind: bubble
+      side: right
+      text: 16から20へ変更しました
+    - kind: checklist
+      items[4]{text,checked}:
+        余白,true
+        色,true
+        文字,false
+        動き,false
+    - kind: rows
+      items[2]{text,icon,note}:
+        未解決,💬,"3件"
+        解決済み,✓,"12件"
+    - kind: input
+      leading: 💬
+      text: コメントを追加
+      trailing: ➤
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        承認,accent,cursor
+        変更依頼,neutral,
+    - kind: nav
+      items[3]{label,icon}:
+        画面,▭
+        意見,💬
+        履歴,◷
+~~~
+
+~~~toon
+ui-mock:
+  title: 開発ハンドオフ
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      leading: ‹
+      title: ハンドオフ
+      actions[1]: ⋯
+    - kind: stats
+      items[4]{label,value}:
+        画面,"24"
+        部品,"48"
+        トークン,"126"
+        素材,"36"
+    - kind: rows
+      items[4]{text,icon,note}:
+        色トークン,🎨,JSON
+        アイコン,▦,SVG
+        画像,▭,WebP
+        仕様,▤,Markdown
+    - kind: checklist
+      items[4]{text,checked}:
+        状態違い,true
+        空状態,true
+        エラー,true
+        読み込み,false
+    - kind: progress
+      text: 準備率
+      value: 92
+    - kind: card
+      title: 未準備
+      text: 読み込み中の見た目
+      tone: warning
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        書き出し,accent,cursor
+        共有,neutral,
+    - kind: nav
+      items[3]{label,icon}:
+        画面,▭
+        部品,▦
+        素材,▤
+~~~
+
+~~~toon
+ui-mock:
+  title: 仕様注釈
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 注釈
+      actions[1]: ⋯
+    - kind: canvas
+      lines[4]: "┌──────────┐","│① Header  │","│② [購入]  │","└──────────┘"
+      text: 番号で対応
+      tone: info
+    - kind: rows
+      items[3]{text,icon,note}:
+        ① 固定表示,📌,上部
+        ② 主ボタン,▬,全幅
+        ③ 余白,↔,20px
+    - kind: toggle
+      text: 寸法を表示
+      "on": true
+    - kind: segments
+      selected: 1
+      items[3]: 寸法,色,文字
+    - kind: card
+      title: 補足
+      text: 長い名前では2行まで許容
+      tone: neutral
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        PDF化,accent,cursor
+~~~
+
+~~~toon
+ui-mock:
+  title: 状態一覧
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      leading: ‹
+      title: 状態
+      actions[1]: ⋯
+    - kind: card
+      title: 空
+      text: まだ何もありません
+      action: 追加する
+      tone: neutral
+    - kind: card
+      title: 読み込み中
+      text: しばらくお待ちください
+      tone: info
+    - kind: card
+      title: エラー
+      text: 通信に失敗しました
+      action: 再試行
+      tone: danger
+    - kind: card
+      title: 完了
+      text: 保存しました
+      tone: success
+    - kind: toast
+      icon: ✓
+      text: 完了通知の例
+      tone: success
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        全状態を書き出し,accent,cursor
+        閉じる,neutral,
+    - kind: nav
+      items[3]{label,icon}:
+        状態,◐
+        部品,▦
+        仕様,▤
+~~~
+
+~~~toon
+ui-mock:
+  title: フォーム検証
+  chrome: phone
+  theme: light
+  parts[9]:
+    - kind: appbar
+      leading: ‹
+      title: 入力フォーム
+      actions[1]: ⋯
+    - kind: input
+      leading: ✉
+      text: mail@example.jp
+      trailing: ✓
+    - kind: input
+      leading: 🔒
+      text: パスワード
+      trailing: 👁
+    - kind: toast
+      icon: ⚠
+      text: 8文字以上で入力してください
+      tone: danger
+    - kind: checklist
+      items[3]{text,checked}:
+        8文字以上,false
+        数字を含む,true
+        記号を含む,true
+    - kind: progress
+      text: 入力の進み具合
+      value: 66
+    - kind: toggle
+      text: 利用規約に同意
+      "on": false
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        登録,accent,cursor
+        戻る,neutral,
+    - kind: text
+      text: エラーは項目の直下に出します
+      look: muted
+~~~
+
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
 buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
