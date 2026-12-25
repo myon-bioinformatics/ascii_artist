@@ -4908,6 +4908,23 @@ def _mock_icon(raw):
     return icon
 
 
+def _mock_glyphs(raw, key, limit, owner):
+    """A short list of 1-or-2-character glyphs, as in a status bar or an app bar."""
+    glyphs = [_flow_label(item, length=120) for item in _mock_items(raw, limit, key=key)]
+    if any(len(_clusters(item)) > 2 for item in glyphs):
+        raise ValueError(f"ui-mock {owner} {key} must be 1 or 2 characters")
+    return glyphs
+
+
+def _mock_optional_label(raw, key):
+    return "" if _strip_unset(raw, key) else _flow_label(raw[key], length=120)
+
+
+# Item parts whose entries are small records: required fields, optional fields, fewest and most entries.
+_MOCK_ITEM_PARTS = {"rows": (("text",), ("icon", "note"), 1, 5), "nav": ((), ("label", "icon"), 2, 5),
+                    "stats": (("label", "value"), (), 1, 4), "accordion": (("text",), ("open",), 1, 5)}
+
+
 def _validate_mock_part(raw):
     kind = _axis_choice(raw.get("kind") if type(raw) is dict else None, tuple(_MOCK_PART_FIELDS), "ui-mock part kind")
     required, optional = _MOCK_PART_FIELDS[kind]
@@ -4920,13 +4937,9 @@ def _validate_mock_part(raw):
         if key in part and len(_clusters(part[key])) > 2:
             raise ValueError(f"ui-mock {key} must be 1 or 2 characters")
     if kind == "statusbar" and not _strip_unset(raw, "icons"):
-        part["icons"] = [_flow_label(item, length=120) for item in _mock_items(raw, 4, key="icons")]
-        if any(len(_clusters(item)) > 2 for item in part["icons"]):
-            raise ValueError("ui-mock statusbar icons must be 1 or 2 characters")
+        part["icons"] = _mock_glyphs(raw, "icons", 4, "statusbar")
     elif kind == "appbar" and not _strip_unset(raw, "actions"):
-        part["actions"] = [_flow_label(item, length=120) for item in _mock_items(raw, 3, key="actions")]
-        if any(len(_clusters(item)) > 2 for item in part["actions"]):
-            raise ValueError("ui-mock appbar actions must be 1 or 2 characters")
+        part["actions"] = _mock_glyphs(raw, "actions", 3, "appbar")
     elif kind == "bubble":
         part["side"] = "left" if _strip_unset(raw, "side") else _axis_choice(
             raw["side"], ("left", "right"), "ui-mock bubble side")
@@ -4959,8 +4972,8 @@ def _validate_mock_part(raw):
         part["count"] = raw["count"]
     elif kind == "image":
         part["broken"] = _mock_flag(raw, "broken")
-        if _mock_art(raw):
-            part["art"] = _mock_art(raw)
+        if art := _mock_art(raw):
+            part["art"] = art
         for key, limit, size in (("lines", 16, None), ("dots", 8, 3), ("faces", 8, 3)):   # line art from coordinates, y upward
             if _strip_unset(raw, key):
                 continue
@@ -4998,22 +5011,20 @@ def _validate_mock_part(raw):
         part["tone"] = _mock_tone(raw, kind)
     elif kind == "field":
         part["invalid"] = _mock_flag(raw, "invalid")
-    elif kind in ("rows", "nav", "stats", "accordion"):
-        need, more, least, limit = {"rows": (("text",), ("icon", "note"), 1, 5), "nav": ((), ("label", "icon"), 2, 5),
-                                    "stats": (("label", "value"), (), 1, 4),
-                                    "accordion": (("text",), ("open",), 1, 5)}[kind]
+    elif kind in _MOCK_ITEM_PARTS:
+        need, more, least, limit = _MOCK_ITEM_PARTS[kind]
         part["items"] = []
         for item in _mock_items(raw, limit, least):
             _figure_fields(item, need, more)
             entry = {key: _flow_label(item[key], length=120) for key in need}
             if kind == "nav":
-                entry["label"] = "" if _strip_unset(item, "label") else _flow_label(item["label"], length=120)
+                entry["label"] = _mock_optional_label(item, "label")
                 if not entry["label"] and _strip_unset(item, "icon"):
                     raise ValueError("ui-mock nav item needs a label or an icon")
             if "icon" in more:
                 entry["icon"] = _mock_icon(item)
             if "note" in more:
-                entry["note"] = "" if _strip_unset(item, "note") else _flow_label(item["note"], length=120)
+                entry["note"] = _mock_optional_label(item, "note")
             if "open" in more:
                 entry["open"] = _mock_flag(item, "open")
             part["items"].append(entry)
@@ -5027,7 +5038,7 @@ def _validate_mock_part(raw):
         for item in _mock_items(raw, 8):
             _figure_fields(item, ("title",), ("note", "art", "tone"))
             part["items"].append({"title": _flow_label(item["title"], length=120),
-                                  "note": "" if _strip_unset(item, "note") else _flow_label(item["note"], length=120),
+                                  "note": _mock_optional_label(item, "note"),
                                   "art": _mock_art(item), "tone": _mock_tone(item, kind)})
     elif kind in ("card", "fab", "canvas"):
         part["tone"] = _mock_tone(raw, kind)
