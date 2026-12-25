@@ -3,9 +3,9 @@ import copy, json, re, unittest
 from pathlib import Path
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import MOTION
 
 ROOT = Path(__file__).resolve().parents[1]
-MOTION = re.compile(r"@keyframes|animation|transition|<script|image/gif", re.IGNORECASE)
 
 
 def fixture_spec():

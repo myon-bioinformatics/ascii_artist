@@ -2,8 +2,8 @@
 import re, unittest
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import MOTION
 
-MOTION = re.compile(r"@keyframes|animation|transition|<script|image/gif", re.IGNORECASE)
 
 
 def board(groups, cards=None, **data):

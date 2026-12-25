@@ -1,12 +1,12 @@
 """card-board figure: one validated set of cards drawn as a grid and as a table."""
-import copy, json, re, subprocess, sys, unittest
+import json, re, subprocess, sys, unittest
 from unittest import mock
 from pathlib import Path
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import assert_figure_round_trip
 
 ROOT = Path(__file__).resolve().parents[1]
-FENCE = "\x60" * 3
 
 
 def board_spec():
@@ -78,11 +78,7 @@ class CardBoardTests(unittest.TestCase):
 
     def test_round_trip_and_normalization_is_idempotent(self):
         spec = board_spec()
-        page = aa.figure_html(spec)
-        body = aa.figure_markdown(spec).split("\n", 1)[1].rsplit("\n" + FENCE, 1)[0]
-        self.assertEqual(aa.parse_figure_json(body), spec)
-        self.assertEqual(aa.figure_fence_html(body), page)
-        self.assertEqual(aa.validate_figure(copy.deepcopy(spec)), spec)
+        assert_figure_round_trip(spec)
         template = aa.figure_template("card-board")
         self.assertIn('<figure class="aa-board">', aa.figure_html(template))
         self.assertNotIn("aa-strip-box", aa.figure_html(template))

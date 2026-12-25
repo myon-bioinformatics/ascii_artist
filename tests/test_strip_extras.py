@@ -1,13 +1,12 @@
 """Strip extras: meter threshold/display, chip, active/chosen, boxes and in-node items."""
-import copy, hashlib, unittest
+import hashlib, unittest
 from pathlib import Path
 
 import ascii_artist as aa
-from ascii_artist_cli_test_support import strip
+from ascii_artist_cli_test_support import assert_figure_round_trip, strip
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
-FENCE = "\x60" * 3
 
 # figure_html digests of the 12 pattern strips and both card-board layouts, taken at the
 # commit before these fields existed: a strip that does not use them keeps its bytes.
@@ -119,10 +118,7 @@ class StripExtrasTests(unittest.TestCase):
         off = aa.validate_figure(with_node(active=False))["data"]["nodes"][0]
         self.assertNotIn("active", off)
         spec = extras_spec()
-        body = aa.figure_markdown(spec).split("\n", 1)[1].rsplit("\n" + FENCE, 1)[0]
-        self.assertEqual(aa.parse_figure_json(body), spec)
-        self.assertEqual(aa.figure_fence_html(body), aa.figure_html(spec))
-        self.assertEqual(aa.validate_figure(copy.deepcopy(spec)), spec)
+        assert_figure_round_trip(spec)
 
     def test_inside_card_board_and_escaping(self):
         hostile = "<img src=x onerror=alert(1)>"

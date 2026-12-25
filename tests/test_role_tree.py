@@ -1,12 +1,11 @@
 """tree figure: nested nodes with tag pills and CSS branch lines, all shown and static."""
-import copy, re, unittest
+import unittest
 from pathlib import Path
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import MOTION, assert_figure_round_trip
 
 ROOT = Path(__file__).resolve().parents[1]
-FENCE = "\x60" * 3
-MOTION = re.compile(r"@keyframes|animation|transition|<script|image/gif", re.IGNORECASE)
 
 
 def fixture_spec():
@@ -47,11 +46,7 @@ class TreeTests(unittest.TestCase):
 
     def test_round_trip_template_and_idempotence(self):
         spec = fixture_spec()
-        page = aa.figure_html(spec)
-        body = aa.figure_markdown(spec).split("\n", 1)[1].rsplit("\n" + FENCE, 1)[0]
-        self.assertEqual(aa.parse_figure_json(body), spec)
-        self.assertEqual(aa.figure_fence_html(body), page)
-        self.assertEqual(aa.validate_figure(copy.deepcopy(spec)), spec)
+        assert_figure_round_trip(spec)
         template = aa.figure_html(aa.figure_template("tree"))
         self.assertIn('<span class="aa-tree-label">Root</span></span><ul role="list"><li>', template)
         self.assertIsNone(MOTION.search(template))
