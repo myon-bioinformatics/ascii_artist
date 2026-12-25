@@ -1,0 +1,20 @@
+schema: ascii-artist-figure/1
+kind: compare
+data:
+  title: AIに描かせる vs 素材から選ばせる
+  caption: 説明用の例で、計測値ではない。
+  sides[2]:
+    - label: AIに描かせた時
+      tone: danger
+      verdict: × 絵柄がそろわない
+      body:
+        text: 1枚ごとに顔・線の太さ・色がばらばらになる。
+    - label: 素材サイトから選ばせた時
+      tone: success
+      verdict: ✓ 絵柄がそろう
+      body:
+        "icon-array":
+          icon: 🧑
+          total: 3
+          lit: 3
+          label: 3枚

@@ -18,9 +18,9 @@ PINS = ROOT / "tests" / "fixtures" / "figure-html-sha256.json"
 
 def current_pins():
     pins = {}
-    for path in sorted((ROOT / "tests" / "fixtures").glob("*.json")):
+    for path in sorted((ROOT / "tests" / "fixtures").glob("*.toon")):
         try:
-            spec = aa.parse_figure_json(path.read_bytes())
+            spec = aa.parse_figure(path.read_bytes(), input_format="toon")
         except ValueError:
             continue                                   # axis, flow and other non-figure fixtures
         pins["fixture:" + path.name] = hashlib.sha256(aa.figure_html(spec).encode("utf-8")).hexdigest()

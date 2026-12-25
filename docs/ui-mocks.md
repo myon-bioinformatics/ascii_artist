@@ -33,7 +33,7 @@ ui-mock:
       icon: 🖼
 ~~~
 
-The same figure as an envelope ([fixture](../tests/fixtures/permission-check-ui-mock.json)):
+The same figure as a JSON envelope (the [fixture](../tests/fixtures/permission-check-ui-mock.toon) keeps it in TOON):
 
 ~~~json
 {
@@ -1322,7 +1322,7 @@ card-board:
 }
 ~~~
 
-The Pages capture lane checks [the fixture](../tests/fixtures/permission-check-ui-mock.json),
+The Pages capture lane checks [the fixture](../tests/fixtures/permission-check-ui-mock.toon),
 a window with every part kind and long text, and a note, at 320, 360, 600 and
 1280 px in both themes, for horizontal overflow, for the absence of real controls
 and for the note's text contrast.

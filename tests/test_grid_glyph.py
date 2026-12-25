@@ -9,7 +9,7 @@ MOTION = re.compile(r"@keyframes|animation|transition|<script|image/gif", re.IGN
 
 
 def fixture_spec():
-    return aa.parse_figure_json((ROOT / "tests" / "fixtures" / "probe-run-glyph-grid.json").read_bytes())
+    return aa.parse_figure((ROOT / "tests" / "fixtures" / "probe-run-glyph-grid.toon").read_bytes(), input_format="toon")
 
 
 def grid(items, **data):

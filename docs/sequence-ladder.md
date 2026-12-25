@@ -32,5 +32,5 @@ sequence:
 An empty TOON cell means the field is not set. Each message also carries a
 visually hidden "from → to：" text, so a screen reader hears the direction.
 Unknown fields raise `ValueError`. The Pages capture lane checks
-[the four-party ARP fixture](../tests/fixtures/arp-four-party-sequence.json),
+[the four-party ARP fixture](../tests/fixtures/arp-four-party-sequence.toon),
 whose labels are long, at 320, 360, 600 and 1280 px for horizontal overflow.

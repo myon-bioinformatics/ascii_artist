@@ -31,9 +31,9 @@ TONED = aa.make_figure("tree", title="Plan", nodes=[{"label": "root", "tag": "ho
 
 def specs():
     found = {"template:" + kind: aa.figure_template(kind) for kind in aa.FIGURE_KINDS}
-    for path in sorted((ROOT / "tests" / "fixtures").glob("*.json")):
+    for path in sorted((ROOT / "tests" / "fixtures").glob("*.toon")):
         try:
-            found["fixture:" + path.name] = aa.parse_figure_json(path.read_bytes())
+            found["fixture:" + path.name] = aa.parse_figure(path.read_bytes(), input_format="toon")
         except ValueError:
             continue
     return found

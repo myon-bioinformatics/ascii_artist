@@ -1,0 +1,16 @@
+schema: ascii-artist-figure/1
+kind: bento
+data:
+  title: 道具カードが端末を囲む（投稿の配置を再構成）
+  layout: hub
+  center:
+    terminal:
+      title: ~/studio · zsh
+      command: agent rebuild ./target.bin
+  cards[6]{id,number,label,tag,tone,done}:
+    rea,"01",REA,CORE,accent,true
+    ghidra,"02",Ghidra,BINARY,neutral,true
+    ghidramcp,"03",GhidraMCP,BINARY,neutral,false
+    jadx,"05",jadx,MOBILE & APPS,neutral,false
+    frida,"07",Frida,MOBILE & APPS,neutral,false
+    angr,"12",angr,BINARY,neutral,false

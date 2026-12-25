@@ -93,7 +93,7 @@ def test_note_and_plain_chromes_have_their_own_box_and_no_title_bar():
 
 
 def test_the_fixture_and_a_frame_with_a_mock_draw():
-    spec = aa.parse_figure_json((ROOT / "tests" / "fixtures" / "permission-check-ui-mock.json").read_bytes())
+    spec = aa.parse_figure((ROOT / "tests" / "fixtures" / "permission-check-ui-mock.toon").read_bytes(), input_format="toon")
     lines = aa.figure_text(spec).splitlines()
     assert lines[0] == spec["data"]["title"] and "│ [やめる] [▶ 許可]" in "\n".join(lines)
     frames = aa.make_figure("frames", title="コマ", frames=[{"label": "画面", "ui-mock": {"parts": [{"kind": "chip", "text": "x"}]}},

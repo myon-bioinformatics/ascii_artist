@@ -1,0 +1,9 @@
+schema: ascii-artist-figure/1
+kind: frames
+data:
+  title: そろった絵が増える（22→65）
+  caption: 説明用の数で、計測値ではない。
+  numbered: true
+  frames[2]{label,"icon-array"{icon,total,lit,label}}:
+    途中,🧑,65,22,22体
+    完成,🧑,65,65,65体

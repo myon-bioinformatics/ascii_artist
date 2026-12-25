@@ -31,7 +31,7 @@ icon-array:
 The grid is one `role="img"` whose `aria-label` is the title, the label and
 `lit/total`; each glyph is `aria-hidden`. An empty TOON cell means the field is
 not set. Unknown fields raise `ValueError`. The Pages capture lane checks
-[the 22-to-65 frames fixture](../tests/fixtures/growing-icon-frames.json) at 320,
+[the 22-to-65 frames fixture](../tests/fixtures/growing-icon-frames.toon) at 320,
 360, 600 and 1280 px for horizontal overflow.
 
 ## Text and ANSI

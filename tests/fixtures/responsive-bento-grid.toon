@@ -1,0 +1,17 @@
+schema: ascii-artist-figure/1
+kind: bento
+data:
+  title: 幅ごとのベント格子（投稿の配置を再構成）
+  columns: 4
+  cards[9]{id,label,tone,col_span,row_span}:
+    stats,stats,neutral,1,1
+    about,about,neutral,1,1
+    hero,hero,accent,2,1
+    media,media,neutral,1,2
+    feat,feat,neutral,2,1
+    feed,feed,neutral,1,2
+    promo,promo,neutral,2,1
+    tasks,tasks,neutral,1,1
+    card,card,info,1,1
+  narrow:
+    columns: 2

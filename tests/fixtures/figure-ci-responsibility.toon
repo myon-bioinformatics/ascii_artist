@@ -1,0 +1,165 @@
+schema: ascii-artist-figure/1
+kind: diagram
+data:
+  title: CI責務配置：整理前後（概念図）
+  layout: cards
+  appearance: tinted
+  connections: lines
+  nodes[33]:
+    - id: old
+      label: 現在の懸念（概念図）
+      tone: neutral
+      rows[2]:
+        - [3]: ci1,ci2,ci3
+        - [3]: ci4,ci5,ci6
+    - id: ideal
+      label: 整理後の理想構造
+      tone: neutral
+      rows[4]:
+        - [1]: declaration
+        - [1]: shared
+        - [4]: gh_identity,QueRyu,CCCC,cli_args
+        - [1]: rescue
+    - id: ci1
+      label: CI 1
+      tone: neutral
+      rows[1]:
+        - [3]: ci1-old,ci1-dup,ci1-own
+      density: tiles
+    - id: ci1-old
+      label: 旧処理 1
+      tone: danger
+    - id: ci1-dup
+      label: 重複検査 1
+      tone: danger
+    - id: ci1-own
+      label: 独自実装 1
+      tone: danger
+    - id: ci2
+      label: CI 2
+      tone: neutral
+      rows[1]:
+        - [3]: ci2-old,ci2-dup,ci2-own
+      density: tiles
+    - id: ci2-old
+      label: 旧処理 2
+      tone: danger
+    - id: ci2-dup
+      label: 重複検査 2
+      tone: danger
+    - id: ci2-own
+      label: 独自実装 2
+      tone: danger
+    - id: ci3
+      label: CI 3
+      tone: neutral
+      rows[1]:
+        - [3]: ci3-old,ci3-dup,ci3-own
+      density: tiles
+    - id: ci3-old
+      label: 旧処理 3
+      tone: danger
+    - id: ci3-dup
+      label: 重複検査 3
+      tone: danger
+    - id: ci3-own
+      label: 独自実装 3
+      tone: danger
+    - id: ci4
+      label: CI 4
+      tone: neutral
+      rows[1]:
+        - [3]: ci4-old,ci4-dup,ci4-own
+      density: tiles
+    - id: ci4-old
+      label: 旧処理 4
+      tone: danger
+    - id: ci4-dup
+      label: 重複検査 4
+      tone: danger
+    - id: ci4-own
+      label: 独自実装 4
+      tone: danger
+    - id: ci5
+      label: CI 5
+      tone: neutral
+      rows[1]:
+        - [3]: ci5-old,ci5-dup,ci5-own
+      density: tiles
+    - id: ci5-old
+      label: 旧処理 5
+      tone: danger
+    - id: ci5-dup
+      label: 重複検査 5
+      tone: danger
+    - id: ci5-own
+      label: 独自実装 5
+      tone: danger
+    - id: ci6
+      label: CI 6
+      tone: neutral
+      rows[1]:
+        - [3]: ci6-old,ci6-dup,ci6-own
+      density: tiles
+    - id: ci6-old
+      label: 旧処理 6
+      tone: danger
+    - id: ci6-dup
+      label: 重複検査 6
+      tone: danger
+    - id: ci6-own
+      label: 独自実装 6
+      tone: danger
+    - id: declaration
+      label: GitHub Actions / 各リポジトリの宣言型 ci.yml
+      tone: info
+    - id: shared
+      label: NagoyAction / 親共通CI
+      tone: success
+    - id: gh_identity
+      label: gh_identity
+      tone: success
+    - id: QueRyu
+      label: QueRyu
+      tone: success
+    - id: CCCC
+      label: CCCC
+      tone: success
+    - id: cli_args
+      label: cli_args
+      tone: success
+    - id: rescue
+      label: Err-o-RoadRunner / 証跡・救急処理
+      tone: success
+  rows[2]:
+    - [1]: old
+    - [1]: ideal
+  edges[27]{source,target}:
+    ci1,ci1-old
+    ci1,ci1-dup
+    ci1,ci1-own
+    ci2,ci2-old
+    ci2,ci2-dup
+    ci2,ci2-own
+    ci3,ci3-old
+    ci3,ci3-dup
+    ci3,ci3-own
+    ci4,ci4-old
+    ci4,ci4-dup
+    ci4,ci4-own
+    ci5,ci5-old
+    ci5,ci5-dup
+    ci5,ci5-own
+    ci6,ci6-old
+    ci6,ci6-dup
+    ci6,ci6-own
+    declaration,shared
+    shared,gh_identity
+    shared,QueRyu
+    shared,CCCC
+    shared,cli_args
+    gh_identity,rescue
+    QueRyu,rescue
+    CCCC,rescue
+    cli_args,rescue
+  caption: 概念上の責務接続であり、実リポジトリのneeds・API呼び出し・実行成功を主張しない。固有回帰は維持し、共通化した旧処理は整理する。

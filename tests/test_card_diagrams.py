@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def load_example(name):
-    return json.loads((ROOT / "tests" / "fixtures" / name).read_text(encoding="utf-8"))
+    return aa._toon_codec().loads((ROOT / "tests" / "fixtures" / name).read_text(encoding="utf-8"), strict=True)
 
 
 class Tags(HTMLParser):
@@ -35,7 +35,7 @@ class CardDiagramTests(unittest.TestCase):
         self.assertNotIn('data-diagram-edge-source="right" data-diagram-edge-target="end"', fragment)
 
     def test_examples_roundtrip_exact_edges_and_no_phantom_containment(self):
-        for filename in ("grouped-diagram.json", "branch-diagram.json"):
+        for filename in ("grouped-diagram.toon", "branch-diagram.toon"):
             with self.subTest(filename=filename):
                 original = load_example(filename)
                 before = copy.deepcopy(original)
@@ -77,7 +77,7 @@ class CardDiagramTests(unittest.TestCase):
         self.assertIn('data-diagram-tone="success"', fragment)
 
     def test_reject_missing_duplicate_unknown_cycles_and_unsupported_fields(self):
-        raw = load_example("grouped-diagram.json")
+        raw = load_example("grouped-diagram.toon")
         changes = [
             lambda d: d.pop("rows"),
             lambda d: d["rows"].append(["platform"]),
@@ -112,7 +112,7 @@ class CardDiagramTests(unittest.TestCase):
                            nodes=nodes, edges=[], rows=[["0"]])
 
     def test_numbered_steps_and_outcomes_reuse_same_card_diagram(self):
-        raw = load_example("lifecycle-diagram.json")
+        raw = load_example("lifecycle-diagram.toon")
         before = copy.deepcopy(raw)
         spec = aa.validate_figure(raw)
         self.assertEqual(raw, before)
@@ -152,18 +152,18 @@ class CardDiagramTests(unittest.TestCase):
 
     def test_step_bounds(self):
         for invalid in (0, -1, 1000, True, False, 1.0, "1", None, [], {}):
-            raw = load_example("lifecycle-diagram.json")
+            raw = load_example("lifecycle-diagram.toon")
             raw["data"]["nodes"][0]["step"] = invalid
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 aa.validate_figure(raw)
-        raw = load_example("lifecycle-diagram.json")
+        raw = load_example("lifecycle-diagram.toon")
         raw["data"]["nodes"][0]["step"] = 999
         self.assertIn('data-diagram-step="999"', aa.figure_html(raw))
 
     def test_line_examples_preserve_exact_relations_and_fallback(self):
-        for filename in ("handoff-lines.json", "parallel-lanes.json",
-                         "mutation-comparison.json", "batch-comparison.json",
-                         "evidence-reuse.json", "snapshot-transfer.json"):
+        for filename in ("handoff-lines.toon", "parallel-lanes.toon",
+                         "mutation-comparison.toon", "batch-comparison.toon",
+                         "evidence-reuse.toon", "snapshot-transfer.toon"):
             with self.subTest(filename=filename):
                 spec = aa.validate_figure(load_example(filename))
                 fragment = aa.figure_html(spec)
@@ -182,7 +182,7 @@ class CardDiagramTests(unittest.TestCase):
                 self.assertIn("@container ascii-card-rows", fragment)
                 body = "\n".join(aa.figure_markdown(spec).splitlines()[1:-1])
                 self.assertEqual(aa.figure_fence_html(body), fragment)
-        fragment = aa.figure_html(load_example("parallel-lanes.json"))
+        fragment = aa.figure_html(load_example("parallel-lanes.toon"))
         self.assertEqual(fragment.count('stroke-dasharray="5 4"'), 3)
 
     def test_direction_heads_do_not_duplicate_fanin_or_accept_markup(self):
@@ -205,7 +205,7 @@ class CardDiagramTests(unittest.TestCase):
         self.assertEqual(fragment.count('data-diagram-edge-source='), 2)
 
     def test_mixed_fanout_uses_neutral_rail_and_individual_branch_styles(self):
-        spec = load_example("minimal-diagnostics.json")["figures"]["currency"]
+        spec = load_example("minimal-diagnostics.toon")["figures"]["currency"]
         before = copy.deepcopy(spec)
         fragment = aa.figure_html(spec)
         tags = Tags(fragment).tags
@@ -282,7 +282,7 @@ class CardDiagramTests(unittest.TestCase):
         self.assertEqual(aa.figure_fence_html(body), fragment)
 
     def test_line_modes_strict_and_compact_icons_are_escaped(self):
-        spec = load_example("compact-roles.json")
+        spec = load_example("compact-roles.toon")
         spec["data"]["nodes"][0]["icon"] = "<&>"
         spec["data"]["caption"] = "<script> caption"
         fragment = aa.figure_html(spec)
@@ -305,10 +305,10 @@ class CardDiagramTests(unittest.TestCase):
                 aa.validate_figure(changed)
 
     def test_existing_cli_and_invalid_input(self):
-        source = (ROOT / "tests" / "fixtures" / "grouped-diagram.json").read_bytes()
+        source = (ROOT / "tests" / "fixtures" / "grouped-diagram.toon").read_bytes()
         for output in ("html", "markdown", "json"):
             result = subprocess.run([sys.executable, "-S", str(ROOT / "ascii_artist.py"),
-                                     "figure", "-", "--to", output],
+                                     "figure", "-", "--input-format", "toon", "--to", output],
                                     input=source, capture_output=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stderr)
             if output == "html":
@@ -316,7 +316,7 @@ class CardDiagramTests(unittest.TestCase):
             elif output == "markdown":
                 self.assertIn(b"ascii-figure", result.stdout)
             else:
-                self.assertEqual(aa.parse_figure_json(result.stdout), aa.parse_figure_json(source))
+                self.assertEqual(aa.parse_figure_json(result.stdout), aa.parse_figure(source, input_format="toon"))
         result = subprocess.run([sys.executable, "-S", str(ROOT / "ascii_artist.py"),
                                  "figure", "-"], input=b'{"kind":"diagram"}',
                                 capture_output=True, timeout=20)

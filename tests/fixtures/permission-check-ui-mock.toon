@@ -1,0 +1,21 @@
+schema: ascii-artist-figure/1
+kind: ui-mock
+data:
+  title: 許可の前に中身を確かめる（投稿の模型を再構成）
+  chrome: window
+  window_title: 確認
+  parts[4]:
+    - kind: text
+      text: ファイルを書きかえます
+    - kind: lines
+      count: 3
+    - kind: buttons
+      items[2]:
+        - label: やめる
+          tone: neutral
+        - label: 許可
+          tone: accent
+          mark: cursor
+    - kind: input
+      text: 見本.png を添付
+      icon: 🖼

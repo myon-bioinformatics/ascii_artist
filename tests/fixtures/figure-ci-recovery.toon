@@ -1,0 +1,28 @@
+schema: ascii-artist-figure/1
+kind: diagram
+data:
+  title: CI救急工程（提示資料の状態例）
+  layout: cards
+  appearance: tinted
+  connections: lines
+  nodes[6]{id,label,tone,note,icon}:
+    failed,CI・先行ジョブの失敗,danger,異常,●
+    producer,producer_failed による異常伝達,success,伝達,●
+    collector,Err-o-RoadRunner 証跡収集,success,収集,●
+    receipt,復旧用JUnit・handoff生成,success,生成,●
+    logs,元ログ取得・原因診断,warning,報告時点 log_unavailable,●
+    handoff,修正担当への申し送り,success,伝達,●
+  rows[6]:
+    - [1]: failed
+    - [1]: producer
+    - [1]: collector
+    - [1]: receipt
+    - [1]: logs
+    - [1]: handoff
+  edges[5]{source,target}:
+    failed,producer
+    producer,collector
+    collector,receipt
+    receipt,logs
+    logs,handoff
+  caption: 添付報告の描画例。色・状態は入力資料の記録であり、現在の障害や修復の成否を推測しない。

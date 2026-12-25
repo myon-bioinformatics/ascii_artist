@@ -208,16 +208,16 @@ DRAgoWing、バイナリの正規仕様と検証はCCCC等の所有者が担当�
 
 | 入力JSON | 表現 |
 | --- | --- |
-| [figure-ci-comparison.json](../tests/fixtures/figure-ci-comparison.json) | 8→2 の比較枠（表示用の単位セル） |
-| [figure-ci-pytest-path.json](../tests/fixtures/figure-ci-pytest-path.json) | 通常CI経路の前後比較 |
-| [figure-binary-layout.json](../tests/fixtures/figure-binary-layout.json) | 固定ヘッダーと可変長フィールド |
-| [figure-ci-responsibility.json](../tests/fixtures/figure-ci-responsibility.json) | 共通化前後の概念図 |
-| [figure-ci-recovery.json](../tests/fixtures/figure-ci-recovery.json) | 状態付き救急工程 |
+| [figure-ci-comparison.toon](../tests/fixtures/figure-ci-comparison.toon) | 8→2 の比較枠（表示用の単位セル） |
+| [figure-ci-pytest-path.toon](../tests/fixtures/figure-ci-pytest-path.toon) | 通常CI経路の前後比較 |
+| [figure-binary-layout.toon](../tests/fixtures/figure-binary-layout.toon) | 固定ヘッダーと可変長フィールド |
+| [figure-ci-responsibility.toon](../tests/fixtures/figure-ci-responsibility.toon) | 共通化前後の概念図 |
+| [figure-ci-recovery.toon](../tests/fixtures/figure-ci-recovery.toon) | 状態付き救急工程 |
 
 ~~~sh
-python -S ascii_artist.py figure tests/fixtures/figure-ci-comparison.json --to markdown
-python -S ascii_artist.py figure tests/fixtures/figure-binary-layout.json --to html
-python -S ascii_artist.py figure tests/fixtures/figure-ci-responsibility.json --to markdown
+python -S ascii_artist.py figure tests/fixtures/figure-ci-comparison.toon --input-format toon --to markdown
+python -S ascii_artist.py figure tests/fixtures/figure-binary-layout.toon --input-format toon --to html
+python -S ascii_artist.py figure tests/fixtures/figure-ci-responsibility.toon --input-format toon --to markdown
 ~~~
 
 実際のCIでは検証済みの構造・計測値・状態を受け取って同じ図のデータを組み立てる。
@@ -226,7 +226,7 @@ python -S ascii_artist.py figure tests/fixtures/figure-ci-responsibility.json --
 
 ## カード・フロー・タイムライン・比較表を組み合わせる
 
-固定入力は [minimal-diagnostics.json](../tests/fixtures/minimal-diagnostics.json) に集約します。
+固定入力は [minimal-diagnostics.toon](../tests/fixtures/minimal-diagnostics.toon) に集約します。
 CI障害の流れ、セットアップ失敗の連鎖、正常系と異常系、変異の実効範囲、
 保存地点からの再実行、提供元の集約を、既存の部品で描くための模式例です。
 表示するラベル・状態・数値はfixtureで管理します。
@@ -311,7 +311,7 @@ Pagesの320px・1280px×2テーマの検査に含めます。
 異なる状態が合流する場合や複雑な辺は、従来どおり名前付き局所矢印で表します。
 狭い画面でも同じ局所矢印が残ります。色だけに依存せず、節点の注記や線種も使えます。
 
-[既存の合成fixture](../tests/fixtures/minimal-diagnostics.json) の `currency` は中央銀行から
+[既存の合成fixture](../tests/fixtures/minimal-diagnostics.toon) の `currency` は中央銀行から
 3行への移動あり／なしの固定模式例です。実際の移動量・残量・時間変化はFFSS等の
 提供元の責務で、この図は計算・推定しません。既存のカードDAGと合成キャプチャに
 含め、320px・1280px、2テーマで分岐と局所矢印を確認します。

@@ -26,9 +26,9 @@ def digest(spec, color):
 
 def current_pins():
     specs = {}
-    for path in sorted((ROOT / "tests" / "fixtures").glob("*.json")):
+    for path in sorted((ROOT / "tests" / "fixtures").glob("*.toon")):
         try:
-            specs["fixture:" + path.name] = aa.parse_figure_json(path.read_bytes())
+            specs["fixture:" + path.name] = aa.parse_figure(path.read_bytes(), input_format="toon")
         except ValueError:
             continue                                   # pins, axis, flow and other non-figure fixtures
     for kind in aa.FIGURE_KINDS:

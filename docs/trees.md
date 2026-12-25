@@ -76,5 +76,5 @@ The output is a nested HTML list, not an interactive tree widget. List semantics
 remain explicit when CSS hides the default bullet markers. An empty TOON
 cell (or an empty `children` list) means the field is not set. Unknown fields raise
 `ValueError`. The Pages capture lane checks
-[the role tree fixture](../tests/fixtures/model-roles-tree.json) and a six-level
+[the role tree fixture](../tests/fixtures/model-roles-tree.toon) and a six-level
 file tree at 320, 360, 600 and 1280 px for horizontal overflow.
