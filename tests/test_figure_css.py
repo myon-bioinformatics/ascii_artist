@@ -11,22 +11,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ascii_artist as aa  # noqa: E402
+from ascii_artist_cli_test_support import figure_specs  # noqa: E402
 
 STYLE = re.compile(r"<style>(.*?)</style>", re.S)
 
 
-def figures():
-    found = {}
-    for path in sorted((ROOT / "tests" / "fixtures").glob("*.toon")):
-        try:
-            found["fixture:" + path.name] = aa.parse_figure(path.read_bytes(), input_format="toon")
-        except ValueError:
-            continue
-    found.update({"template:" + kind: aa.figure_template(kind) for kind in aa.FIGURE_KINDS})
-    return found
-
-
-FIGURES = figures()
+FIGURES = figure_specs()
 
 
 def made_of(block, pieces):

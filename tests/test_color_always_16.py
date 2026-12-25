@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ascii_artist as aa  # noqa: E402
+from ascii_artist_cli_test_support import figure_specs  # noqa: E402
 
 PINS = json.loads((ROOT / "tests" / "fixtures" / "figure-text-sha256.json").read_text(encoding="utf-8"))
 RICH = {"COLORTERM": "truecolor", "TERM": "xterm-256color"}
@@ -33,16 +34,6 @@ def rich_terminal(monkeypatch):
     monkeypatch.setenv("TERM", "xterm-256color")
 
 
-def specs():
-    found = {"template:" + kind: aa.figure_template(kind) for kind in aa.FIGURE_KINDS}
-    for path in sorted((ROOT / "tests" / "fixtures").glob("*.toon")):
-        try:
-            found["fixture:" + path.name] = aa.parse_figure(path.read_bytes(), input_format="toon")
-        except ValueError:
-            continue
-    return found
-
-
 def digest(call):
     try:
         out = call()
@@ -55,7 +46,7 @@ def digest(call):
 @pytest.mark.parametrize("injected", (False, True))
 def test_always_gives_mains_16_colour_bytes_under_truecolor_and_256color(tty, injected):
     options = {"env": RICH, "stream": Stream(tty)} if injected else {"stream": Stream(tty)}
-    for name, spec in specs().items():
+    for name, spec in figure_specs().items():
         call = lambda: aa.figure_render(spec, "ansi", color="always", **options)  # noqa: E731
         assert digest(call) == PINS[name]["ansi"], name
     out = aa.figure_ansi(TONED, color="always", **options)

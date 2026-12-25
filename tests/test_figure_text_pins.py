@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ascii_artist as aa  # noqa: E402
+from ascii_artist_cli_test_support import figure_specs  # noqa: E402
 
 PINS = ROOT / "tests" / "fixtures" / "figure-text-sha256.json"
 
@@ -25,15 +26,7 @@ def digest(spec, color):
 
 
 def current_pins():
-    specs = {}
-    for path in sorted((ROOT / "tests" / "fixtures").glob("*.toon")):
-        try:
-            specs["fixture:" + path.name] = aa.parse_figure(path.read_bytes(), input_format="toon")
-        except ValueError:
-            continue                                   # pins, axis, flow and other non-figure fixtures
-    for kind in aa.FIGURE_KINDS:
-        specs["template:" + kind] = aa.figure_template(kind)
-    return {key: {"text": digest(spec, False), "ansi": digest(spec, True)} for key, spec in specs.items()}
+    return {key: {"text": digest(spec, False), "ansi": digest(spec, True)} for key, spec in figure_specs().items()}
 
 
 def test_figure_text_matches_the_pins():
