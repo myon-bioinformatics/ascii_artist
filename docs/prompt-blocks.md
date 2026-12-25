@@ -33,5 +33,5 @@ prompt:
 
 Text is HTML-escaped and shown as written. An empty TOON cell means the field is
 not set. Unknown fields raise `ValueError`. The Pages capture lane checks
-[the advisor prompt fixture](../tests/fixtures/advisor-setup-prompt.json) and a
+[the advisor prompt fixture](../tests/fixtures/advisor-setup-prompt.toon) and a
 prompt with very long steps at 320, 360, 600 and 1280 px for horizontal overflow.

@@ -1,0 +1,27 @@
+schema: ascii-artist-figure/1
+kind: diagram
+data:
+  title: スナップショットの更新と伝送（概念図）
+  layout: cards
+  connections: lines
+  appearance: tinted
+  caption: 伝送方式の作例。UTF-8テキストの可逆差分を示し、RDFの意味的差分や測定結果を主張しない。
+  nodes[7]{id,label,note,tone}:
+    initial,初期状態,初回のスナップショット,neutral
+    update1,更新1,既存の関係を追加,neutral
+    update2,更新2,節点と関係を追加,neutral
+    full,全文を送信,初期スナップショット,neutral
+    delta1,差分を送信,変更箇所のみ,success
+    delta2,差分を送信,追加箇所のみ,success
+    verify,前版・復元後のSHA-256を照合,検証失敗は拒否。差分が高費用なら全文を選択する。,info
+  edges[6]{source,target}:
+    initial,full
+    update1,delta1
+    update2,delta2
+    full,verify
+    delta1,verify
+    delta2,verify
+  rows[3]:
+    - [3]: initial,update1,update2
+    - [3]: full,delta1,delta2
+    - [1]: verify

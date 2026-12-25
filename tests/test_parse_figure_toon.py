@@ -241,9 +241,9 @@ def figure_sources():
     """Every kind's template, every docs TOON example and every figure fixture, as validated specs."""
     specs = [(kind, aa.figure_template(kind)) for kind in aa.FIGURE_KINDS]
     specs += [(name, aa.parse_figure(body, input_format="toon")) for name, body in docs_toon_examples()]
-    for path in sorted((ROOT / "tests" / "fixtures").glob("*.json")):
+    for path in sorted((ROOT / "tests" / "fixtures").glob("*.toon")):
         try:
-            specs.append((path.name, aa.parse_figure_json(path.read_bytes())))
+            specs.append((path.name, aa.parse_figure(path.read_bytes(), input_format="toon")))
         except ValueError:
             pass  # not a figure envelope
     return specs

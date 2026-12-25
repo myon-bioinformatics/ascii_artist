@@ -1,0 +1,105 @@
+schema: ascii-artist-figure/1
+kind: diagram
+data:
+  title: ミューテーションテスト・改善前後
+  layout: cards
+  connections: lines
+  appearance: tinted
+  caption: 概念比較。削減時間や実行結果を測定したものではない。
+  nodes[18]:
+    - id: before
+      label: 現行
+      note: 個別の処理を反復
+      tone: neutral
+      rows[3]:
+        - [3]: b1,b2,b3
+        - [3]: p1,p2,p3
+        - [3]: t1,t2,t3
+    - id: after
+      label: 改善案
+      note: 共有できる処理を先に一度だけ
+      tone: neutral
+      rows[3]:
+        - [1]: shared
+        - [3]: a1,a2,a3
+        - [3]: v1,v2,v3
+    - id: b1
+      label: 変異 1
+      note: ""
+      tone: neutral
+    - id: p1
+      label: pytest起動
+      note: 収集・import
+      tone: warning
+    - id: t1
+      label: テスト実行
+      note: ""
+      tone: success
+    - id: a1
+      label: 変異 1
+      note: ""
+      tone: neutral
+    - id: v1
+      label: 必要な検査
+      note: ""
+      tone: success
+    - id: b2
+      label: 変異 2
+      note: ""
+      tone: neutral
+    - id: p2
+      label: pytest起動
+      note: 収集・import
+      tone: warning
+    - id: t2
+      label: テスト実行
+      note: ""
+      tone: success
+    - id: a2
+      label: 変異 2
+      note: ""
+      tone: neutral
+    - id: v2
+      label: 必要な検査
+      note: ""
+      tone: success
+    - id: b3
+      label: 変異 3
+      note: ""
+      tone: neutral
+    - id: p3
+      label: pytest起動
+      note: 収集・import
+      tone: warning
+    - id: t3
+      label: テスト実行
+      note: ""
+      tone: success
+    - id: a3
+      label: 変異 3
+      note: ""
+      tone: neutral
+    - id: v3
+      label: 必要な検査
+      note: ""
+      tone: success
+    - id: shared
+      label: 検証済み入力・実行環境・検査対象の共有
+      note: ""
+      tone: success
+  edges[12]{source,target,tone,style}:
+    b1,p1,neutral,solid
+    p1,t1,neutral,solid
+    shared,a1,neutral,solid
+    a1,v1,neutral,solid
+    b2,p2,neutral,solid
+    p2,t2,neutral,solid
+    shared,a2,neutral,solid
+    a2,v2,neutral,solid
+    b3,p3,neutral,solid
+    p3,t3,neutral,solid
+    shared,a3,neutral,solid
+    a3,v3,neutral,solid
+  rows[2]:
+    - [1]: before
+    - [1]: after

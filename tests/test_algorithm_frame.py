@@ -10,7 +10,7 @@ MOTION = re.compile(r"@keyframes|animation|transition|<script|image/gif", re.IGN
 
 
 def fixture_spec():
-    return aa.parse_figure_json((ROOT / "tests" / "fixtures" / "propose-probe-compose-algorithm.json").read_bytes())
+    return aa.parse_figure((ROOT / "tests" / "fixtures" / "propose-probe-compose-algorithm.toon").read_bytes(), input_format="toon")
 
 
 def algo(lines=None, **data):

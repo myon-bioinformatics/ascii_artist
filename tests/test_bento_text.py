@@ -50,10 +50,10 @@ def test_hub_centre_first_then_numbered_cards():
 
 
 def test_the_fixtures_and_a_frame_with_a_bento_draw():
-    hub = aa.parse_figure_json((ROOT / "tests" / "fixtures" / "toolchain-hub-bento.json").read_bytes())
+    hub = aa.parse_figure((ROOT / "tests" / "fixtures" / "toolchain-hub-bento.toon").read_bytes(), input_format="toon")
     lines = aa.figure_text(hub).splitlines()
     assert lines[2] == "   ┌─ ~/studio · zsh" and lines[-1] == "[12] angr — BINARY" and "[01] REA ✓ — CORE" in lines
-    grid = aa.parse_figure_json((ROOT / "tests" / "fixtures" / "responsive-bento-grid.json").read_bytes())
+    grid = aa.parse_figure((ROOT / "tests" / "fixtures" / "responsive-bento-grid.toon").read_bytes(), input_format="toon")
     assert aa.figure_text(grid).split("\n\n")[1:] == [card["label"] for card in grid["data"]["cards"]]
     frames = aa.make_figure("frames", title="コマ", frames=[
         {"label": "格子", "bento": {"cards": [{"id": "a", "label": "札"}]}},

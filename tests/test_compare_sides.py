@@ -11,7 +11,7 @@ STRIP = {"layout": "strip", "nodes": [{"id": "n", "label": "N", "shape": "chip"}
 
 
 def fixture_spec():
-    return aa.parse_figure_json((ROOT / "tests" / "fixtures" / "drawn-vs-picked-compare.json").read_bytes())
+    return aa.parse_figure((ROOT / "tests" / "fixtures" / "drawn-vs-picked-compare.toon").read_bytes(), input_format="toon")
 
 
 def compare(**data):

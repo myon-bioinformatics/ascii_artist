@@ -74,9 +74,9 @@ def test_layered_and_adjacency_are_render_diagrams_text_under_the_title():
 
 
 def test_every_diagram_fixture_draws_and_ansi_only_adds_colour():
-    for path in sorted((ROOT / "tests" / "fixtures").glob("*.json")):
+    for path in sorted((ROOT / "tests" / "fixtures").glob("*.toon")):
         try:
-            spec = aa.parse_figure_json(path.read_bytes())
+            spec = aa.parse_figure(path.read_bytes(), input_format="toon")
         except ValueError:
             continue
         if spec["kind"] != "diagram":
@@ -88,12 +88,12 @@ def test_every_diagram_fixture_draws_and_ansi_only_adds_colour():
 
 
 def test_strips_inside_boards_frames_and_terminals_draw_untitled():
-    board = aa.parse_figure_json((ROOT / "tests" / "fixtures" / "agent-pattern-board.json").read_bytes())
+    board = aa.parse_figure((ROOT / "tests" / "fixtures" / "agent-pattern-board.toon").read_bytes(), input_format="toon")
     lines = aa.figure_text(board).splitlines()
     assert lines[lines.index("[Single] 単一実行") + 3:][:3] == ["  🤖 担当", "   ↓", "  ✓ 完了"]
-    frames = aa.parse_figure_json((ROOT / "tests" / "fixtures" / "context-compaction-frames.json").read_bytes())
+    frames = aa.parse_figure((ROOT / "tests" / "fixtures" / "context-compaction-frames.toon").read_bytes(), input_format="toon")
     assert "③ 圧縮\n   履歴\n    ↓ 圧縮\n   要約\n" in aa.figure_text(frames)
-    window = aa.parse_figure_json((ROOT / "tests" / "fixtures" / "advisor-session-terminal.json").read_bytes())
+    window = aa.parse_figure((ROOT / "tests" / "fixtures" / "advisor-session-terminal.toon").read_bytes(), input_format="toon")
     assert aa.figure_text(window).splitlines()[2].startswith(" which file 0.64 split [")
 
 

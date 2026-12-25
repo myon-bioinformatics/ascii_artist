@@ -1,129 +1,129 @@
 {
-  "fixture:advisor-session-terminal.json": {
+  "fixture:advisor-session-terminal.toon": {
     "ansi": "4e38858a270143850eb06fe3dda4a37417871f945630b2cef7d422ed84864b2c",
     "text": "739201f8f48dbc850ff4fb881f118ed29db6a3d91e2083b19c609f19460ead60"
   },
-  "fixture:advisor-setup-prompt.json": {
+  "fixture:advisor-setup-prompt.toon": {
     "ansi": "61c5298755d75acf10a5b2f6afab2ac3ea86c7af7847f54dead35805fc669b7a",
     "text": "b1560e25415a0665210f22a4b46444a7bab3da09c09c4bb6b1cc1e975788ed92"
   },
-  "fixture:agent-pattern-board.json": {
+  "fixture:agent-pattern-board.toon": {
     "ansi": "6fb5897fc7b3eacb71cf8e9066e2b91c00414f9af80675bd79297f6edcb3b011",
     "text": "f5d739e856d809d6020e87eba5d0de24e5affe4f4e395f9a2d9707e1572b9b0e"
   },
-  "fixture:arp-four-party-sequence.json": {
+  "fixture:arp-four-party-sequence.toon": {
     "ansi": "433d6c9e3617805841273f81a30ed5d42678924e471df33ee51d549b69ee3a48",
     "text": "2916aaa0975f59fd618167f427e813ec0a0b78f121c393c6bce31da6468c01e0"
   },
-  "fixture:batch-comparison.json": {
+  "fixture:batch-comparison.toon": {
     "ansi": "c3a8f043b55edfef8de80f3e01d2c8840cceb8305ee9ec66ba5c7fedfae52e79",
     "text": "442a51ad04194b882500a1c90f6fc15bcbde60c8f90d08304ccc54fcaac6817a"
   },
-  "fixture:branch-diagram.json": {
+  "fixture:branch-diagram.toon": {
     "ansi": "334fcf0236b40768bcbcc30ff879915465e5373a709d6f3bfc12817ecc2aa13a",
     "text": "6b52b3f1b8ec62bc300c8f6a5966fd7d270672846bf5f61077c903d585c91073"
   },
-  "fixture:chat-scene-dim-others.json": {
+  "fixture:chat-scene-dim-others.toon": {
     "ansi": "1add7333077a518ab787f2c237dfbc16276cb984bb5f6c9f7123ee443634aefe",
     "text": "2212b66bf1b3bfba52c172e2fd9e44d46005aa6f8606b76b45b378353b657bec"
   },
-  "fixture:compact-roles.json": {
+  "fixture:compact-roles.toon": {
     "ansi": "045e3cc700356a19084f3e6d83727aab21d77770f67a69933c372391a388c438",
     "text": "045e3cc700356a19084f3e6d83727aab21d77770f67a69933c372391a388c438"
   },
-  "fixture:context-compaction-frames.json": {
+  "fixture:context-compaction-frames.toon": {
     "ansi": "daee6477d75d194ac67a09ddb1f163e042741a575cee2cfe76a39998c9b27c1e",
     "text": "00f453166d54a664a23f908b77f6bb51dc81f891674b681d5043becebf3cfaa7"
   },
-  "fixture:drawn-vs-picked-compare.json": {
+  "fixture:drawn-vs-picked-compare.toon": {
     "ansi": "4fafa00627cf836ef6766781c057ee2fd226a5460c6d58ed1048b0d525722705",
     "text": "40be73d1a64c8788b8a9634b5536954f290e9784a95075c7abb4c76f99e183b9"
   },
-  "fixture:evidence-reuse.json": {
+  "fixture:evidence-reuse.toon": {
     "ansi": "6383d3304c6c2d3ad98a481bd6a0b077075952b24563248f4c1592f012d8dd02",
     "text": "c8740e6a0627f208cfbe15a7a691390bbf07c767f74da195cee696a537f267d4"
   },
-  "fixture:figure-binary-layout.json": {
+  "fixture:figure-binary-layout.toon": {
     "ansi": "90a34107c1e6fbb5d0896f76ddf389e910330ab82ddffc3e571be9799dc7e2e2",
     "text": "50ad77d7d0b1c057eb0fa34ee1e218a9969819012dbd22a4d3879e3fbf9f3d26"
   },
-  "fixture:figure-checklist.json": {
+  "fixture:figure-checklist.toon": {
     "ansi": "8880002a897718b6a2ee22a4a83e7cf438347e16ee1ac4d4d71c8dfe4f76202a",
     "text": "6efb7e57e0fc26beaf33b42b205c675935a5a0a939dae9f215c12b4b0f59b6b7"
   },
-  "fixture:figure-ci-comparison.json": {
+  "fixture:figure-ci-comparison.toon": {
     "ansi": "16eb2978502b8ae39117d0b3cd7fc43fd829f5f659678cf4d7581a635d4642ab",
     "text": "3a04d26858354c8e604e11b14efb03bd179b5f39fcc0ad3d10f54247fdbf536a"
   },
-  "fixture:figure-ci-pytest-path.json": {
+  "fixture:figure-ci-pytest-path.toon": {
     "ansi": "253d833d2b77e5dfa8e5023c70c63209d18ddf549b76cc8527d000d13dc52d97",
     "text": "2b62a6d9fc5a42179f3d674dacc964293ddae273ec48c6487f81077abf8892dd"
   },
-  "fixture:figure-ci-recovery.json": {
+  "fixture:figure-ci-recovery.toon": {
     "ansi": "ee8d6133e4e6506845845bb462e09ebbadc2512eb840f26e841a7981c28c99ca",
     "text": "9b54b6bfe772956366c1b57a2920881623edf62914792e15b2e5d54f9d0ea0c4"
   },
-  "fixture:figure-ci-responsibility.json": {
+  "fixture:figure-ci-responsibility.toon": {
     "ansi": "0a692e3134318abcd488e7e59ec96e007aa714b89054377c5a32faa0f83c1863",
     "text": "481c69389c34d71e20980a38384e6e6ece90c73ca85d02d253778b81f51a08bc"
   },
-  "fixture:grouped-diagram.json": {
+  "fixture:grouped-diagram.toon": {
     "ansi": "a3566a1a8d05ab9a52c3dc9d8ab93167a13863e418ca87c2c4b420facc4bd51d",
     "text": "c74ac213102db8ec47bc33c39c0fb92c692d790b8f22ba3e64735275423e85db"
   },
-  "fixture:growing-icon-frames.json": {
+  "fixture:growing-icon-frames.toon": {
     "ansi": "d42177496f6b616ba3502d9c5b513b6be20ec0daf3b8450f0589d064d31c01ea",
     "text": "d42177496f6b616ba3502d9c5b513b6be20ec0daf3b8450f0589d064d31c01ea"
   },
-  "fixture:handoff-lines.json": {
+  "fixture:handoff-lines.toon": {
     "ansi": "72b5ebe6c25b99716c0ed281de9ae5479afaed0bd0624cbb23d057664e8e0eaf",
     "text": "c8aa69455fd6edcf1fb02f716078a380f4a70a02339e6b3a3230c4f3917d694d"
   },
-  "fixture:lifecycle-diagram.json": {
+  "fixture:lifecycle-diagram.toon": {
     "ansi": "2b07564dddeb4b1a0cd580ca1077d79e4c9df21da794654a8a23500871ffbde5",
     "text": "37c0f718202a26ab184cba54125c683582ae2c5300a67dc2504e2b8c1f1a168b"
   },
-  "fixture:model-roles-tree.json": {
+  "fixture:model-roles-tree.toon": {
     "ansi": "c1b01e1c437f5b1e600e97a03e35b6bf5d16abc96f0b9ede48eac4d20bf68922",
     "text": "54755a62ec1598df6830875ebb03dbae1b4b0cf99fb223da296aeba5e5379e65"
   },
-  "fixture:mutation-comparison.json": {
+  "fixture:mutation-comparison.toon": {
     "ansi": "d58434ccde74c1eb13264e566863940728a97aeea91d7ecea8415502f7712ffc",
     "text": "16acbc8bfb9fb34dfb11b232b0f1e2c1b513a97016ded2466036983ccb8df2f4"
   },
-  "fixture:parallel-lanes.json": {
+  "fixture:parallel-lanes.toon": {
     "ansi": "2a404d3e626570af33061863e8f8df6a0d25e0717801061ac0ee81740efe9f6e",
     "text": "f3aa1c21fcecd9499ed148e6b153269f6eae82e00a550753fc3b4d4ac24a603c"
   },
-  "fixture:permission-check-ui-mock.json": {
+  "fixture:permission-check-ui-mock.toon": {
     "ansi": "6e6a587599030069ef698914c2b7f740bc5bdb957daa1f9a11afd1a460b3bb44",
     "text": "4d80605a6d9f35b58c0d1bea6e7cf66d1c5444b5b6949970214081d32df97b66"
   },
-  "fixture:probe-run-glyph-grid.json": {
+  "fixture:probe-run-glyph-grid.toon": {
     "ansi": "5796ca2f31bf8370d5c0892b96106f9dc77c6c693d7d54d4b666668c2b3916e1",
     "text": "4979388a921da133482822c46a4044cedf527ff52d67dbbdcd805a22c49db40d"
   },
-  "fixture:propose-probe-compose-algorithm.json": {
+  "fixture:propose-probe-compose-algorithm.toon": {
     "ansi": "588fe361922dda54a72a21efb40962f8048184c50ca6246f37ca4df1f3d4ce38",
     "text": "c27b1d965a585888cda0a024ca58d1850d54ce3f9317d876fb78c5ba168cc2f7"
   },
-  "fixture:responsive-bento-grid.json": {
+  "fixture:responsive-bento-grid.toon": {
     "ansi": "309870ab291d615fb3f15839aa230ceec6e7f6a0ba548bf4a3b35bf4e2a1183b",
     "text": "2854e2529438ca2b230472fcd725c43a4310b224bff3d4384b93280e29ae1272"
   },
-  "fixture:snapshot-transfer.json": {
+  "fixture:snapshot-transfer.toon": {
     "ansi": "48d4704fbd93a4405a4920f7a615997aa8611e739682a3ef63d6ac9d8e9717da",
     "text": "b8bac3b4cc81e1f3aba79414305a1ce9d09e418470f748ca5ba1b20b9ab63c4d"
   },
-  "fixture:strip-extras.json": {
+  "fixture:strip-extras.toon": {
     "ansi": "a939eaf7f6d3a4d31b6c6a80c214cb0e250e59d0b427ea68791443c26400cf1e",
     "text": "01f8668b978892c275533d79d62dc6087c82ce666c15022c16bd33f8a9062e29"
   },
-  "fixture:subnet-mask-bits.json": {
+  "fixture:subnet-mask-bits.toon": {
     "ansi": "ab7ede55d3d816d9d4f7baa90dfb63941421483ec0b486dd89564fc08b7a4e2b",
     "text": "b5522ab9c8d02c6b0234986db9cfacfeec2306c55a374961a12066affd23f079"
   },
-  "fixture:toolchain-hub-bento.json": {
+  "fixture:toolchain-hub-bento.toon": {
     "ansi": "d978479931de2103108f88eee5ca75b7fd57e80e568393f31b27f973eca44873",
     "text": "78f123d595ecad415f95b47e93bc766580ba1fa19423e36a43fd23cf76ed1571"
   },

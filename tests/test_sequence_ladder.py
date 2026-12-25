@@ -11,7 +11,7 @@ PAIR = [{"id": "c", "label": "端末", "tone": "info", "icon": ""}, {"id": "s", 
 
 
 def fixture_spec():
-    return aa.parse_figure_json((ROOT / "tests" / "fixtures" / "arp-four-party-sequence.json").read_bytes())
+    return aa.parse_figure((ROOT / "tests" / "fixtures" / "arp-four-party-sequence.toon").read_bytes(), input_format="toon")
 
 
 def seq(**data):

@@ -29,7 +29,7 @@ BASELINE_SHA256 = {
 
 
 def extras_spec():
-    return aa.parse_figure_json((FIXTURES / "strip-extras.json").read_bytes())
+    return aa.parse_figure((FIXTURES / "strip-extras.toon").read_bytes(), input_format="toon")
 
 
 def strip(**data):
@@ -46,7 +46,7 @@ def with_node(**fields):
 
 class StripExtrasTests(unittest.TestCase):
     def test_strips_without_extras_keep_their_bytes(self):
-        raw = json.loads((FIXTURES / "agent-pattern-board.json").read_text(encoding="utf-8"))
+        raw = aa._toon_codec().loads((FIXTURES / "agent-pattern-board.toon").read_text(encoding="utf-8"), strict=True)
         actual = {"strip:" + c["id"]: hashlib.sha256(aa.figure_html(
             aa.make_figure("diagram", title=c["title"], **c["diagram"])).encode()).hexdigest()
             for c in raw["data"]["cards"]}

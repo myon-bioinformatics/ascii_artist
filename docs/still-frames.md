@@ -46,7 +46,7 @@ layout; `layout: strip` is drawn inline without a second title), `grid`,
 defaults to the frame label. A frame cannot hold a `panel`, a `card-board` or
 another `frames`. Unknown fields raise `ValueError`.
 
-The values in [the fixture](../tests/fixtures/context-compaction-frames.json) are
+The values in [the fixture](../tests/fixtures/context-compaction-frames.toon) are
 illustrative, not measurements. The Pages capture lane checks the fixture at 320,
 360, 600 and 1280 px for horizontal overflow.
 

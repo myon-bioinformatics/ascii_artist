@@ -1,0 +1,21 @@
+schema: ascii-artist-figure/1
+kind: algorithm
+data:
+  title: Propose–Probe–Compose（投稿の図の再構成）
+  input: 現在のハーネス H、タスク T
+  output: 改良したハーネス H'
+  lines[6]:
+    - indent: 0
+      text: H の編集案を出す（Propose）
+    - indent: 0
+      text: 各案で T を実行して比べる（Probe）
+      mark: hot
+    - indent: 1
+      text: 実行の差を証拠にする
+    - indent: 0
+      text: 差から H' を組み立てる（Compose）
+    - indent: 0
+      text: 採用した H' と学びを記録する
+    - indent: 0
+      text: H' を返す
+  caption: 投稿の図を言い換えた説明用の擬似コードで、論文の手順そのものではない。

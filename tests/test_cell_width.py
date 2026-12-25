@@ -42,7 +42,7 @@ def boxed(lines):
 
 
 def test_ui_mock_box_closes_after_an_emoji():
-    spec = aa.parse_figure_json((ROOT / "tests" / "fixtures" / "permission-check-ui-mock.json").read_bytes())
+    spec = aa.parse_figure((ROOT / "tests" / "fixtures" / "permission-check-ui-mock.toon").read_bytes(), input_format="toon")
     lines = aa.figure_text(spec).splitlines()
     assert "│ [ " + FRAME + " 見本.png を添付 ] │" in lines
     boxed(lines[1:])

@@ -1,0 +1,58 @@
+schema: ascii-artist-figure/1
+kind: diagram
+data:
+  title: GitHub Actions — 構成例（概念図）
+  layout: cards
+  nodes[12]:
+    - id: platform
+      label: GitHub Actions
+      note: 実行基盤・脊椎
+    - id: decl
+      label: 宣言層
+      tone: accent
+      rows[3]:
+        - [1]: yaml
+        - [1]: job
+        - [1]: next
+    - id: yaml
+      label: Workflow YAML
+    - id: job
+      label: Job 定義
+    - id: next
+      label: 後続 Job・共通 Workflow
+    - id: obs
+      label: 実行観測層
+      tone: info
+      rows[3]:
+        - [1]: run
+        - [1]: attempt
+        - [1]: observed
+    - id: run
+      label: Workflow Run
+    - id: attempt
+      label: Attempt
+    - id: observed
+      label: 実行 Job・結果
+    - id: evidence
+      label: 証跡・申し送り層
+      tone: warning
+      rows[1]:
+        - [2]: artifact,handoff
+    - id: artifact
+      label: Artifact
+      note: run 単位
+    - id: handoff
+      label: Err-o-RoadRunner
+      note: 申し送り証跡
+  edges[7]{source,target,label}:
+    platform,decl,""
+    platform,obs,""
+    yaml,job,declares_job
+    job,next,needs / calls
+    run,attempt,""
+    attempt,observed,""
+    obs,evidence,証跡
+  rows[3]:
+    - [1]: platform
+    - [2]: decl,obs
+    - [1]: evidence

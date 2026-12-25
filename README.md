@@ -84,7 +84,7 @@ python -S ascii_artist.py figure draft.json --format ansi --color auto
 python -S ascii_artist.py figure-diff previous.json current.json --to markdown > comparison.md
 ```
 
-[仕様と責務・不正入力のルール](docs/figure-composer.md) · [架空の進捗図例](tests/fixtures/figure-checklist.json)
+[仕様と責務・不正入力のルール](docs/figure-composer.md) · [架空の進捗図例](tests/fixtures/figure-checklist.toon)
 
 ## 行列・セルの共通データ
 
@@ -611,10 +611,10 @@ Mermaidの完全な構文や描画、実行条件、JSエディターは追加�
 Use the existing `diagram` figure with `layout="cards"` for responsive branches,
 nested groups, explicit labelled relations and optional status tones/icons.
 Placement never invents graph edges. See [grouped card diagrams](docs/grouped-diagrams.md)
-and `tests/fixtures/grouped-diagram.json` / `tests/fixtures/branch-diagram.json`.
+and `tests/fixtures/grouped-diagram.toon` / `tests/fixtures/branch-diagram.toon`.
 
 For a numbered procedure with final outcome branches, see
-[`tests/fixtures/lifecycle-diagram.json`](tests/fixtures/lifecycle-diagram.json). Set `step`
+[`tests/fixtures/lifecycle-diagram.toon`](tests/fixtures/lifecycle-diagram.toon). Set `step`
 on each numbered card; the presentation does not infer execution or progress.
 
 For simple explicit adjacent-row connectors, dashed edges, comparison groups,
@@ -633,7 +633,7 @@ A still conversation with a cast row, left/right bubbles and a named stage that
 dims the cast members who are not speaking is the `chat-scene` kind; see
 [chat scenes](docs/chat-scene.md).
 
-The [evidence reuse](tests/fixtures/evidence-reuse.json) and [snapshot transfer](tests/fixtures/snapshot-transfer.json) examples use explicit branching, directional connectors and side-by-side comparison panels. They are illustrative, not CI or compression evidence.
+The [evidence reuse](tests/fixtures/evidence-reuse.toon) and [snapshot transfer](tests/fixtures/snapshot-transfer.toon) examples use explicit branching, directional connectors and side-by-side comparison panels. They are illustrative, not CI or compression evidence.
 
 A ladder diagram of actors and numbered messages (replies, lost messages and
 phase bands) is the `sequence` kind; see [sequence ladders](docs/sequence-ladder.md).

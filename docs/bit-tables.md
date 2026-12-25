@@ -43,5 +43,5 @@ bits:
 Rows do not wrap on their own: write 32 bits as four rows with `columns: 8`. A
 cell `text` must be a string, so quote values that TOON would read
 as numbers (such as `"192"`). An empty TOON cell means the field is not set. Unknown fields raise `ValueError`.
-The Pages capture lane checks [the fixture](../tests/fixtures/subnet-mask-bits.json)
+The Pages capture lane checks [the fixture](../tests/fixtures/subnet-mask-bits.toon)
 at 320, 360, 600 and 1280 px for horizontal overflow and equal cell widths.

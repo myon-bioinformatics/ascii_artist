@@ -7,7 +7,7 @@ import copy, json, os, subprocess, sys, tempfile, unittest
 from html.parser import HTMLParser
 from pathlib import Path
 
-from ascii_artist import flow_css, flow_document, flow_html, FLOW_MAX_INPUT, FLOW_MAX_PATCH, FLOW_MAX_WORKSPACE, flow_mermaid, flow_workspace_bytes, FLOW_WORKSPACE_SCHEMA, from_dict, import_flow_workspace, patch_flow, patch_flow_workspace, read_flow_workspace, validate_flow, validate_flow_workspace
+from ascii_artist import flow_css, flow_document, flow_html, FLOW_MAX_INPUT, FLOW_MAX_PATCH, FLOW_MAX_WORKSPACE, flow_mermaid, flow_workspace_bytes, FLOW_WORKSPACE_SCHEMA, from_dict, import_flow_workspace, patch_flow, patch_flow_workspace, read_flow_workspace, validate_flow, validate_flow_workspace, _toon_codec
 
 
 from ascii_artist_cli_test_support import load_vendored, run_cli
@@ -15,7 +15,7 @@ from ascii_artist_cli_test_support import load_vendored, run_cli
 fleet = load_vendored("ascii_artist_fleet_check", "vendor/fleet_check.py")
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = json.loads((ROOT / "tests/fixtures/pr-flow.json").read_text(encoding="utf-8"))
+SPEC = _toon_codec().loads((ROOT / "tests/fixtures/pr-flow.toon").read_text(encoding="utf-8"), strict=True)
 NODE = fleet.node(ci_jobs=("test",))
 # The documented Node entry: the shared launcher called directly (no per-tool wrapper).
 NODE_ENTRY = [NODE, "vendor/py_launch.cjs", "--env-var", "ASCII_ARTIST_PYTHON", "--", "ascii_artist.py"] if NODE else None

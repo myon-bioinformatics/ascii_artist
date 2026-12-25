@@ -1,0 +1,205 @@
+provenance:
+  kind: illustrative
+  note: 提示資料の状態・件数を使った表示例です。現在のCI結果を示すものではありません。
+title: 最小構成の描画
+description: 共通カード・フロー・タイムライン・比較表による構成例
+section_titles:
+  ci: CI障害の流れ
+  setup: セットアップ失敗の連鎖
+  inspection: 意図的な異常検査
+  mutations: 変異の実効範囲
+  schedule: 実行予定表と経路比較
+  responsibility: 重複責務の検出
+  relations: 集合の関係
+  currency: 状態が異なる分岐
+figures:
+  relations:
+    schema: ascii-artist-figure/1
+    kind: panel
+    data:
+      title: 観測証跡に対する命題（模式図）
+      columns: 2
+      figures[7]{schema,kind,data{title,a,b,relation}}:
+        ascii-artist-figure/1,set-relation,intersects,実行可能行,観測行,intersects
+        ascii-artist-figure/1,set-relation,contains_all,観測済みプロファイル,必須プロファイル,contains_all
+        ascii-artist-figure/1,set-relation,一致,分類体系 A,分類体系 B,equal
+        ascii-artist-figure/1,set-relation,真部分集合,分類体系 A,分類体系 B,proper_subset
+        ascii-artist-figure/1,set-relation,真上位集合,分類体系 A,分類体系 B,proper_superset
+        ascii-artist-figure/1,set-relation,部分重複,分類体系 A,分類体系 B,overlap
+        ascii-artist-figure/1,set-relation,排他,分類体系 A,分類体系 B,disjoint
+      caption: 図形の面積は件数・割合を表さない。
+  ci:
+    schema: ascii-artist-figure/1
+    kind: diagram
+    data:
+      title: CI失敗から実行停止まで
+      layout: cards
+      nodes[6]{id,label,note,tone,icon}:
+        prepare,共通follow-main,follow_main_workflow.sh prepare,neutral,""
+        workflow,workflow同期,.github/workflows/ci.yml を更新対象,neutral,""
+        checks,scripts/ci_checks.py,regenerate --update → ensure_checkouts(),neutral,""
+        error,ValueError,missing OTL_REPORT_COMMIT,danger,""
+        candidate,候補検証,未実行,warning,""
+        push,mainへのpush,安全に阻止,neutral,""
+      edges[5]{source,target,label}:
+        prepare,workflow,""
+        workflow,checks,""
+        checks,error,""
+        error,candidate,""
+        error,push,""
+      rows[5]:
+        - [1]: prepare
+        - [1]: workflow
+        - [1]: checks
+        - [1]: error
+        - [2]: candidate,push
+      connections: lines
+      appearance: tinted
+  setup:
+    schema: ascii-artist-figure/1
+    kind: diagram
+    data:
+      title: 環境セットアップと後続への影響
+      layout: cards
+      nodes[5]{id,label,note,tone,icon}:
+        fonts,Noto CJK fonts,5分間のタイムアウト,danger,""
+        chromium,Chromium試験,未実行・スキップ,neutral,""
+        junit,JUnit欠落,保存失敗,danger,""
+        evidence,証跡欠落,スクリーンショット無,danger,""
+        handoff,Err-o-RoadRunner,申し送り生成,success,""
+      edges[5]{source,target,label}:
+        fonts,chromium,""
+        chromium,junit,""
+        chromium,evidence,""
+        junit,handoff,""
+        evidence,handoff,""
+      rows[4]:
+        - [1]: fonts
+        - [1]: chromium
+        - [2]: junit,evidence
+        - [1]: handoff
+      connections: lines
+      appearance: tinted
+  inspection:
+    schema: ascii-artist-figure/1
+    kind: axis
+    data:
+      schema: ascii-artist-axis/1
+      title: 正常系と異常系の比較
+      caption: 正常系はラベルが分離し、順序も正常。異常系は検出対象を記号で示します。
+      min: 0
+      max: 3
+      ticks: 3
+      direction: ltr
+      align: center
+      rows[2]:
+        - label: 正常系
+          segments[1]{from,to,style,closed_start,closed_end,arrow,tone,endpoints}:
+            0,3,solid,true,true,none,success,false
+          markers[4]{value,label,symbol,tone}:
+            0,"",dot,success
+            1,"",dot,success
+            2,"",dot,success
+            3,"",dot,success
+        - label: 異常系
+          segments[1]{from,to,style,closed_start,closed_end,arrow,tone,endpoints}:
+            0,3,solid,true,true,none,danger,false
+          markers[2]{value,label,symbol,tone}:
+            1,ラベル衝突,cross,danger
+            2.5,SVG境界超過,cross,danger
+      tick_labels[4]: 開始,中間保存,完了予定,終了
+      regions[1]{from,to,label,style,tone}:
+        0.85,1.15,保存地点,dashed,info
+  schedule:
+    schema: ascii-artist-figure/1
+    kind: axis
+    data:
+      schema: ascii-artist-axis/1
+      title: 保存地点からの再実行
+      caption: BはT2で異常。T1の保存地点に復元してCを再実行し、T3への到達を予定する模式例。
+      min: 0
+      max: 3
+      ticks: 3
+      direction: ltr
+      align: center
+      rows[3]:
+        - label: A · 計画
+          segments[1]{from,to,style,closed_start,closed_end,arrow,tone,endpoints}:
+            0,3,solid,true,true,none,success,false
+          markers[4]{value,label,symbol,tone}:
+            0,"",dot,success
+            1,"",dot,success
+            2,"",dot,success
+            3,"",dot,success
+        - label: B · 異常
+          segments[1]{from,to,style,closed_start,closed_end,arrow,tone,endpoints}:
+            0,2,solid,true,true,none,info,false
+          markers[3]{value,label,symbol,tone}:
+            0,"",dot,info
+            1,"",dot,info
+            2,異常検出,cross,danger
+        - label: C · 再実行
+          segments[1]{from,to,style,closed_start,closed_end,arrow,tone,endpoints}:
+            1,3,solid,true,true,none,warning,false
+          markers[3]{value,label,symbol,tone}:
+            1,"",dot,warning
+            2,"",dot,warning
+            3,"",dot,warning
+      tick_labels[4]: T0,T1,T2,T3
+      regions[1]{from,to,label,style,tone}:
+        0.85,1.15,保存地点,dashed,info
+  responsibility:
+    schema: ascii-artist-figure/1
+    kind: diagram
+    data:
+      title: 提供元を一つに集約
+      layout: cards
+      nodes[5]{id,label,note,tone,icon}:
+        provider-a,提供元A,同じ責務,danger,""
+        provider-b,提供元B,同じ責務,danger,""
+        canonical,正規提供元,共通実装,success,""
+        consumer-a,利用側A,"",neutral,""
+        consumer-b,利用側B,"",neutral,""
+      edges[4]{source,target,label}:
+        provider-a,canonical,""
+        provider-b,canonical,""
+        canonical,consumer-a,""
+        canonical,consumer-b,""
+      rows[3]:
+        - [2]: provider-a,provider-b
+        - [1]: canonical
+        - [2]: consumer-a,consumer-b
+      connections: lines
+      appearance: tinted
+  currency:
+    schema: ascii-artist-figure/1
+    kind: diagram
+    data:
+      title: 中央銀行からの移動（模式図）
+      layout: cards
+      nodes[4]{id,label,note,tone,icon}:
+        central,中央銀行,"",neutral,""
+        a,メガバンク A,移動あり,neutral,""
+        b,メガバンク B,移動なし,neutral,""
+        c,メガバンク C,移動あり,neutral,""
+      edges[3]{source,target,label,style,tone}:
+        central,a,"",solid,info
+        central,b,"",dashed,neutral
+        central,c,"",solid,info
+      rows[2]:
+        - [1]: central
+        - [3]: a,b,c
+      connections: lines
+      appearance: tinted
+      caption: 状態は説明用の固定例。流量・残量・物理計算を表す値ではありません。
+mutations:
+  headers[5]: 変異対象,パス,内容,cwd,環境変数
+  rows[4]:
+    - [5]: ファイル名,1,0,0,0
+    - [5]: 関数名,0,1,0,0
+    - [5]: cwdのみ,0,0,1,0
+    - [5]: 環境変数名,0,0,0,2
+  caption: 変更箇所と影響する次元の一覧
+  stats[2]:
+    - [3]: ルートのみ変更,PASS,"相対パス変更: 0 / 内容変更: 0"
+    - [3]: 組合せ変異,PASS,"相対パス変更: 1 / 内容変更: 1"

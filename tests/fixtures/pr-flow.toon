@@ -1,0 +1,9 @@
+title: Ironmate Image Studio 統合フロー
+sources_label: 変更元のPR
+sources[3]{title,note}:
+  "#115",画像入力
+  "#116",画像評価
+  "#117",作業履歴
+steps[2]{title,note}:
+  統合 PR #119,integration/image-studio-115-117
+  main,CI・レビュー成功後に1回だけマージ

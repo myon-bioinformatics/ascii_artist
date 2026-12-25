@@ -75,7 +75,7 @@ Below a container width of 40rem the table turns into one block per row with
 the column name before each value. The ordinal pills are presentation of the
 author's values; the board does not compute or source them.
 
-[`tests/fixtures/agent-pattern-board.json`](../tests/fixtures/agent-pattern-board.json)
+[`tests/fixtures/agent-pattern-board.toon`](../tests/fixtures/agent-pattern-board.toon)
 is the regression input. The existing Chromium lane checks it in both layouts and
 themes at 320, 360, 600 and 1280 px without adding screenshots.
 

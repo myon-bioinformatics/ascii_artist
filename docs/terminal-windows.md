@@ -52,7 +52,7 @@ each one is at least 4.5:1 on the dark background. The log is a three-column gri
 (time, actor, text). In a narrow window the text goes under the actor. An empty
 cells that contain `:` (such as times) need double quotes in
 TOON. An empty TOON cell means the field is not set. Unknown fields raise `ValueError`. The Pages
-capture lane checks [the advisor session fixture](../tests/fixtures/advisor-session-terminal.json)
+capture lane checks [the advisor session fixture](../tests/fixtures/advisor-session-terminal.toon)
 and a window with a tree body and long text at 320, 360, 600 and 1280 px, in both
 themes, for horizontal overflow and for the fixed colours.
 

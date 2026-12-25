@@ -42,5 +42,5 @@ body titled like its side keeps that title for screen readers only, so it is not
 shown twice. `layout: strip` diagrams are drawn inline. A side cannot hold a
 `panel`, `card-board`, `frames` or another `compare`. An empty TOON cell means
 the field is not set. Unknown fields raise `ValueError`. The Pages capture lane
-checks [the fixture](../tests/fixtures/drawn-vs-picked-compare.json) at 320, 360,
+checks [the fixture](../tests/fixtures/drawn-vs-picked-compare.toon) at 320, 360,
 600 and 1280 px for horizontal overflow and the stacking.

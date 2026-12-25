@@ -36,5 +36,5 @@ chat-scene:
 A bubble from the cast shows the icon and name above the text; a bubble from
 `you` shows the text only. An empty TOON cell means the default. Unknown fields
 raise `ValueError`. The Pages capture lane checks
-[the fixture](../tests/fixtures/chat-scene-dim-others.json) with every stage at
+[the fixture](../tests/fixtures/chat-scene-dim-others.toon) with every stage at
 320, 360, 600 and 1280 px for horizontal overflow.

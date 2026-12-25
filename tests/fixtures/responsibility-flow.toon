@@ -1,0 +1,8 @@
+title: 圧縮の責務分離
+connector: both
+align: start
+sources[1]{title,note}:
+  🌊 QueRyu,取得・保管の管理
+steps[2]{title,note}:
+  ♻️ CCCC,バイト変換・検証
+  🗜️ TalkCompress,圧縮方法の判断

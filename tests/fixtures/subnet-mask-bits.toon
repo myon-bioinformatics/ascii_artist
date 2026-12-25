@@ -1,0 +1,22 @@
+schema: ascii-artist-figure/1
+kind: bits
+data:
+  title: サブネットマスク（例）
+  caption: 説明用のアドレスで、実在の機器の設定ではない。
+  columns: 4
+  rows[2]:
+    - label: IPアドレス
+      cells[4]{text,tone}:
+        "192",info
+        "168",info
+        "10",info
+        "25",warning
+    - label: マスク
+      cells[4]{text,tone}:
+        "255",info
+        "255",info
+        "255",info
+        "0",warning
+  spans[2]{from,to,label,tone}:
+    1,3,ネットワーク部 (/24),info
+    4,4,ホスト部,warning

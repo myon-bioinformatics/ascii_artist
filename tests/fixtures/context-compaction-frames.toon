@@ -1,0 +1,40 @@
+schema: ascii-artist-figure/1
+kind: frames
+data:
+  title: 文脈圧縮の4コマ
+  caption: 使用量が増え、圧縮で下がる（説明用の値で、計測値ではない）。
+  numbered: true
+  frames[4]:
+    - label: 開始
+      diagram:
+        layout: strip
+        nodes[1]{id,label,tone,shape,value}:
+          a,使用量,success,meter,45
+        rows[1]:
+          - [1]: a
+    - label: 増加
+      note: 長い会話で積み上がる
+      diagram:
+        layout: strip
+        nodes[1]{id,label,tone,shape,value}:
+          a,使用量,warning,meter,82
+        rows[1]:
+          - [1]: a
+    - label: 圧縮
+      diagram:
+        layout: strip
+        nodes[2]{id,label,tone}:
+          log,履歴,warning
+          sum,要約,info
+        edges[1]{source,target,label}:
+          log,sum,圧縮
+        rows[2]:
+          - [1]: log
+          - [1]: sum
+    - label: 再開
+      diagram:
+        layout: strip
+        nodes[1]{id,label,tone,shape,value}:
+          a,使用量,success,meter,30
+        rows[1]:
+          - [1]: a
