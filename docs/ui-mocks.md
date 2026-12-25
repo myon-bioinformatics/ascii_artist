@@ -913,6 +913,354 @@ ui-mock:
       trailing: 🎙
 ~~~
 
+A seasonal dashboard combining the newer parts — status bar, app bar, canvas,
+stats, card, reaction and icon navigation:
+
+~~~toon
+ui-mock:
+  title: 艦隊の朝
+  chrome: phone
+  theme: dark
+  parts[8]:
+    - kind: statusbar
+      time: "08:19"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      leading: ☰
+      title: 🎄 艦隊の朝
+      actions[1]: 🎁
+    - kind: canvas
+      lines[5]: "    ★","   /|\\","  /*|*\\"," /*/|\\*\\","   |||"
+      text: 12月25日
+      tone: success
+    - kind: stats
+      items[3]{label,value}:
+        オープンPR,"0"
+        純Issue,"1"
+        ドラフト,"0"
+    - kind: card
+      title: 親 #715
+      text: producer receiptは964ケースで確認済み
+      note: 自然な部分再実行待ち
+      tone: info
+    - kind: bubble
+      text: メリークリスマス。キューは静かです
+      reaction: 🎁
+    - kind: input
+      leading: ＋
+      text: メッセージを送信
+      trailing: 🎙
+    - kind: nav
+      items[4]{label,icon}:
+        朝,☀️
+        PR,🔀
+        CI,🧪
+        図,🎨
+~~~
+
+Everyday screens in the same vocabulary — weather, banking, transit, video,
+mail, tasks, health and a recipe:
+
+~~~toon
+ui-mock:
+  title: 天気
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: statusbar
+      time: "07:30"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      leading: ☰
+      title: 名古屋市
+      actions[1]: 🔍
+    - kind: canvas
+      lines[3]: "    ☀","  ╲ │ ╱"," ── ◯ ──"
+      text: 晴れ
+      tone: warning
+    - kind: stats
+      items[4]{label,value}:
+        現在,8℃
+        最高,14℃
+        最低,3℃
+        降水,10%
+    - kind: rows
+      items[3]{text,icon,note}:
+        "09:00 晴れ",☀,10℃
+        "12:00 晴れ",☀,14℃
+        "15:00 曇り",☁,13℃
+    - kind: card
+      title: 洗濯指数
+      text: よく乾きます
+      tone: success
+    - kind: nav
+      items[3]{label,icon}:
+        今日,☀
+        週間,▦
+        地図,⌖
+~~~
+
+~~~toon
+ui-mock:
+  title: 銀行
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: 残高照会
+      actions[1]: 🔔
+    - kind: card
+      title: 普通預金
+      text: "¥128,400"
+      note: "****1234"
+      tone: info
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        振込,info,cursor
+        振替,neutral,
+        入出金,neutral,
+    - kind: text
+      text: 最近の取引
+      look: heading
+    - kind: rows
+      items[3]{text,icon,note}:
+        給与,＋,"¥240,000"
+        家賃,－,"¥72,000"
+        電気料金,－,"¥6,820"
+    - kind: toast
+      icon: ✓
+      text: 本人確認済み
+      tone: success
+    - kind: nav
+      items[4]{label,icon}:
+        ホーム,⌂
+        振込,⇄
+        カード,▭
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: 乗り換え案内
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 経路検索
+      actions[1]: ⋯
+    - kind: input
+      leading: ◯
+      text: 名古屋
+      trailing: ⇄
+    - kind: input
+      leading: ◎
+      text: 金山
+      trailing: ☆
+    - kind: segments
+      selected: 1
+      items[3]: 今すぐ,時刻指定,終電
+    - kind: card
+      title: "08:12 → 08:19"
+      text: JR中央線・7分・1駅
+      note: 乗り換えなし
+      action: 詳細
+      tone: success
+    - kind: rows
+      items[2]{text,icon,note}:
+        "08:18 → 08:25",🚃,7分
+        "08:24 → 08:31",🚃,7分
+    - kind: nav
+      items[3]{label,icon}:
+        経路,🚃
+        時刻表,◷
+        保存,☆
+~~~
+
+~~~toon
+ui-mock:
+  title: 動画
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 動画
+      actions[2]: 🔍,⋯
+    - kind: canvas
+      lines[3]: "┌──────────────┐","│      ▶       │","└──────────────┘"
+      text: "12:34"
+      tone: accent
+    - kind: slider
+      text: "03:21 / 12:34"
+      value: 27
+    - kind: text
+      text: TOONで画面を描く
+      look: heading
+    - kind: rows
+      items[2]{text,icon,note}:
+        妙本チャンネル,◯,登録者 1.2万人
+        コメント,💬,"128件"
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        👍 高評価,neutral,cursor
+        共有,neutral,
+        保存,neutral,
+    - kind: nav
+      items[4]{label,icon}:
+        ホーム,⌂
+        検索,🔍
+        登録,▭
+        自分,◯
+~~~
+
+~~~toon
+ui-mock:
+  title: メール
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      title: 受信トレイ
+      actions[2]: 🔍,⋯
+    - kind: input
+      leading: 🔍
+      text: メールを検索
+    - kind: rows
+      items[4]{text,icon,note}:
+        CI完了のお知らせ,✓,"09:12"
+        会議資料の共有,📎,"08:40"
+        領収書,🧾,昨日
+        週次レポート,▤,昨日
+    - kind: chip
+      text: 未読 3件
+    - kind: fab
+      icon: ✎
+      label: 作成
+      tone: accent
+    - kind: nav
+      items[3]{label,icon}:
+        受信,✉
+        送信,➤
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: タスク
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: 今日のタスク
+      actions[1]: ⋯
+    - kind: progress
+      text: 5件中3件完了
+      value: 60
+    - kind: checklist
+      items[5]{text,checked}:
+        朝の棚卸し,true
+        PR確認,true
+        CI計測,true
+        作例追加,false
+        週次整理,false
+    - kind: card
+      title: 次の予定
+      text: "14:00 設計レビュー"
+      tone: warning
+    - kind: fab
+      icon: ＋
+      label: 追加
+      tone: accent
+    - kind: nav
+      items[3]{label,icon}:
+        今日,☑
+        予定,▦
+        設定,⚙
+    - kind: input
+      leading: ＋
+      text: タスクを追加
+      trailing: ➤
+~~~
+
+~~~toon
+ui-mock:
+  title: 健康
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 今日の活動
+      actions[1]: ⋯
+    - kind: canvas
+      lines[3]: "   ╭───╮","  │ 72% │","   ╰───╯"
+      text: 目標まであと少し
+      tone: success
+    - kind: stats
+      items[4]{label,value}:
+        歩数,"7,240"
+        距離,5.1km
+        消費,320kcal
+        睡眠,7.2h
+    - kind: progress
+      text: 歩数目標
+      value: 72
+    - kind: rows
+      items[3]{text,icon,note}:
+        心拍,❤️,68 bpm
+        血圧,◉,"118/76"
+        体重,⚖,62.4kg
+    - kind: card
+      title: 週間サマリー
+      text: 先週より歩数が12%増えています
+      tone: info
+    - kind: nav
+      items[3]{label,icon}:
+        今日,❤️
+        記録,▤
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: レシピ
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 味噌汁
+      actions[2]: ♡,⋯
+    - kind: image
+      art: 🍲
+      text: 豆腐とわかめの味噌汁
+    - kind: stats
+      items[3]{label,value}:
+        時間,15分
+        人数,2人分
+        熱量,84kcal
+    - kind: text
+      text: 材料
+      look: heading
+    - kind: checklist
+      items[4]{text,checked}:
+        豆腐 150g,true
+        わかめ 5g,true
+        味噌 大さじ2,false
+        だし 400ml,false
+    - kind: stepper
+      selected: 2
+      items[3]: 下ごしらえ,煮る,味付け
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        調理開始,accent,cursor
+        買い物リスト,neutral,
+~~~
+
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
 buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
