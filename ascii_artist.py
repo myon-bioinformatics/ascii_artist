@@ -1564,11 +1564,16 @@ def parse_axis_json(source):
 
 def axis_markdown(spec):
     """Produce a portable fenced number-line, with validated deterministic JSON."""
-    data = validate_axis(spec)
+    return _json_fence("ascii-axis", validate_axis(spec))
+
+
+def _json_fence(info, data):
+    """A fenced block of deterministic indented JSON. Markdown readers also split lines on U+0085, U+2028 and U+2029,
+    so those are written as JSON escapes."""
     source = json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)
-    for char in ("\u0085", "\u2028", "\u2029"):
+    for char in "\x85\u2028\u2029":
         source = source.replace(char, "\\u%04x" % ord(char))
-    return "\x60\x60\x60ascii-axis\n" + source + "\n\x60\x60\x60\n"
+    return "\x60\x60\x60" + info + "\n" + source + "\n\x60\x60\x60\n"
 
 
 def axis_fence_html(source):
@@ -1786,12 +1791,7 @@ def flow_markdown(spec):
     Plain Markdown viewers can display the source. Render the fence using
     flow_fence_html for a rich, validated diagram, without enabling raw HTML.
     """
-    data = validate_flow(spec)
-    source = json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)
-    # Markdown readers split on Unicode line boundaries as well as LF.
-    for char in ("\u0085", "\u2028", "\u2029"):
-        source = source.replace(char, "\\u%04x" % ord(char))
-    return "\x60\x60\x60ascii-flow\n" + source + "\n\x60\x60\x60\n"
+    return _json_fence("ascii-flow", validate_flow(spec))
 
 
 def flow_fence_html(source):
@@ -7079,16 +7079,12 @@ def figure_markdown(spec, *, body="json"):
     """Portable Markdown source for generic future figure requests: an ascii-figure fence holding the JSON envelope,
     or with body="toon" the figure_toon fence form (figure_fence_html reads both)."""
     body = _axis_choice(body, FIGURE_INPUT_FORMATS, "figure fence body")
-    if body == "toon":
-        raw = figure_toon(spec).rstrip("\n")
-        if any(char in raw for char in ("\u0085", "\u2028", "\u2029")):
-            raise ValueError("a TOON fence cannot hold U+0085, U+2028 or U+2029; use body='json'")
-    else:
-        raw = json.dumps(validate_figure(spec), ensure_ascii=False, allow_nan=False, indent=2)
-        for char in ("\u0085", "\u2028", "\u2029"):
-            raw = raw.replace(char, "\\u%04x" % ord(char))
-    fence = "\x60" * 3
-    return fence + "ascii-figure\n" + raw + "\n" + fence + "\n"
+    if body == "json":
+        return _json_fence("ascii-figure", validate_figure(spec))
+    raw = figure_toon(spec).rstrip("\n")
+    if any(char in raw for char in "\x85\u2028\u2029"):
+        raise ValueError("a TOON fence cannot hold U+0085, U+2028 or U+2029; use body='json'")
+    return "\x60\x60\x60ascii-figure\n" + raw + "\n\x60\x60\x60\n"
 
 
 def _fence_figure(source):
