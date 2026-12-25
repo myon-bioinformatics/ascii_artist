@@ -397,16 +397,17 @@ sys.exit(0 if ok else 1)
 """
 
 
-def _box_check(tmp_path: Path, old: str | None = None, new: str = "") -> int:
+def _mutation_check(tmp_path: Path, script: str, old: str | None = None, new: str = "") -> int:
+    """Run a check script against a copy of ascii_artist.py with old replaced by new (None: unmutated)."""
     text = (ROOT / "ascii_artist.py").read_text(encoding="utf-8")
     if old is not None:
         assert text.count(old) == 1, old
         text = text.replace(old, new, 1)
     (tmp_path / "ascii_artist.py").write_text(text, encoding="utf-8")
-    (tmp_path / "box_check.py").write_text(BOX_CHECK, encoding="utf-8")
+    (tmp_path / "mutation_check.py").write_text(script, encoding="utf-8")
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
     result = subprocess.run(
-        [sys.executable, "box_check.py"], cwd=tmp_path, timeout=120, env=env,
+        [sys.executable, "mutation_check.py"], cwd=tmp_path, timeout=120, env=env,
         capture_output=True, text=True, encoding="utf-8",
     )
     if result.returncode != 0 and result.stderr:
@@ -415,7 +416,7 @@ def _box_check(tmp_path: Path, old: str | None = None, new: str = "") -> int:
 
 
 def test_box_mutation_unmutated_passes(tmp_path):
-    assert _box_check(tmp_path) == 0
+    assert _mutation_check(tmp_path, BOX_CHECK) == 0
 
 
 @pytest.mark.parametrize("old,new", [
@@ -469,7 +470,7 @@ def test_box_mutation_unmutated_passes(tmp_path):
      "        return _box_shadow(box, ascii_style=False)"),
 ])
 def test_box_mutation_of_real_file_fails_check(tmp_path, old, new):
-    assert _box_check(tmp_path, old, new) != 0
+    assert _mutation_check(tmp_path, BOX_CHECK, old, new) != 0
 
 
 TABLE_MERGE_CHECK = r"""
@@ -508,25 +509,8 @@ sys.exit(0 if ok else 1)
 """
 
 
-def _table_merge_check(tmp_path: Path, old: str | None = None, new: str = "") -> int:
-    text = (ROOT / "ascii_artist.py").read_text(encoding="utf-8")
-    if old is not None:
-        assert text.count(old) == 1, old
-        text = text.replace(old, new, 1)
-    (tmp_path / "ascii_artist.py").write_text(text, encoding="utf-8")
-    (tmp_path / "table_merge_check.py").write_text(TABLE_MERGE_CHECK, encoding="utf-8")
-    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
-    result = subprocess.run(
-        [sys.executable, "table_merge_check.py"], cwd=tmp_path, timeout=120, env=env,
-        capture_output=True, text=True, encoding="utf-8",
-    )
-    if result.returncode != 0 and result.stderr:
-        print(result.stderr, file=sys.stderr)
-    return result.returncode
-
-
 def test_table_merge_mutation_unmutated_passes(tmp_path):
-    assert _table_merge_check(tmp_path) == 0
+    assert _mutation_check(tmp_path, TABLE_MERGE_CHECK) == 0
 
 
 @pytest.mark.parametrize("old,new", [
@@ -552,4 +536,4 @@ def test_table_merge_mutation_unmutated_passes(tmp_path):
     ),
 ])
 def test_table_merge_mutation_of_real_file_fails_check(tmp_path, old, new):
-    assert _table_merge_check(tmp_path, old, new) != 0
+    assert _mutation_check(tmp_path, TABLE_MERGE_CHECK, old, new) != 0

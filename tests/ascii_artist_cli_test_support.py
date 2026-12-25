@@ -1,8 +1,14 @@
-"""Repository-relative helpers shared by the tests: the CLI loaders, the figure specs the pin tests walk, start tags, digests and WCAG contrast."""
+"""Repository-relative helpers shared by the tests: the CLI loaders, the figure specs the pin tests walk, the still-figure MOTION check, fence round trips, start tags, digests and WCAG contrast."""
+import copy
 import hashlib
+import re
 from html.parser import HTMLParser
 
 from scripts.ascii_artist_support import ROOT, cli_args
+
+
+# A still figure carries no motion: no keyframes, animation, transition, script or GIF.
+MOTION = re.compile(r"@keyframes|animation|transition|<script|image/gif", re.IGNORECASE)
 
 
 def load_vendored(name, relpath):
@@ -64,6 +70,16 @@ def figure_specs():
         except ValueError:
             continue                                   # pins, axis, flow and other non-figure fixtures
     return found
+
+
+def assert_figure_round_trip(spec):
+    """A figure's Markdown fence body parses back to it and renders its HTML; validating it again changes nothing."""
+    import ascii_artist as aa
+
+    body = aa.figure_markdown(spec).split("\n", 1)[1].rsplit("\n" + "\x60" * 3, 1)[0]
+    assert aa.parse_figure_json(body) == spec
+    assert aa.figure_fence_html(body) == aa.figure_html(spec)
+    assert aa.validate_figure(copy.deepcopy(spec)) == spec
 
 
 def contrast(fg, bg):

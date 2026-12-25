@@ -1,12 +1,11 @@
 """bento figure: cards of different sizes placed by col_span/row_span and automatic row flow only."""
-import copy, re, unittest
+import re, unittest
 from pathlib import Path
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import MOTION, assert_figure_round_trip
 
 ROOT = Path(__file__).resolve().parents[1]
-FENCE = "\x60" * 3
-MOTION = re.compile(r"@keyframes|animation|transition|<script|image/gif", re.IGNORECASE)
 
 
 def fixture_spec():
@@ -74,10 +73,7 @@ class BentoTests(unittest.TestCase):
 
     def test_round_trip_template_and_idempotence(self):
         spec = fixture_spec()
-        body = aa.figure_markdown(spec).split("\n", 1)[1].rsplit("\n" + FENCE, 1)[0]
-        self.assertEqual(aa.parse_figure_json(body), spec)
-        self.assertEqual(aa.figure_fence_html(body), aa.figure_html(spec))
-        self.assertEqual(aa.validate_figure(copy.deepcopy(spec)), spec)
+        assert_figure_round_trip(spec)
         template = aa.figure_html(aa.figure_template("bento"))
         self.assertTrue(template.endswith('<ul class="aa-bento-grid" style="--cols:4;--ncols:1"><li class="aa-bento-card" '
                                           'data-bento-card="card" style="--aa-c:#617083;--cs:1;--rs:1;--ns:1;--nrs:1">'

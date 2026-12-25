@@ -1,12 +1,11 @@
 """bento layout hub: one centre figure surrounded by numbered cards, DOM order centre then cards."""
-import copy, re, unittest
+import re, unittest
 from pathlib import Path
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import MOTION, assert_figure_round_trip
 
 ROOT = Path(__file__).resolve().parents[1]
-FENCE = "\x60" * 3
-MOTION = re.compile(r"@keyframes|animation|transition|<script|image/gif", re.IGNORECASE)
 TERMINAL = {"terminal": {"title": "~/studio", "command": "agent run"}}
 
 
@@ -83,10 +82,7 @@ class BentoHubTests(unittest.TestCase):
 
     def test_round_trip_and_idempotence(self):
         spec = fixture_spec()
-        body = aa.figure_markdown(spec).split("\n", 1)[1].rsplit("\n" + FENCE, 1)[0]
-        self.assertEqual(aa.parse_figure_json(body), spec)
-        self.assertEqual(aa.figure_fence_html(body), aa.figure_html(spec))
-        self.assertEqual(aa.validate_figure(copy.deepcopy(spec)), spec)
+        assert_figure_round_trip(spec)
 
     def test_limits(self):
         cards = [{"id": str(i), "number": "１２３", "label": "x" * 120, "tag": "t" * 40, "done": True} for i in range(24)]

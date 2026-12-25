@@ -4,8 +4,8 @@ import re
 import pytest
 
 import ascii_artist as aa
+from ascii_artist_cli_test_support import MOTION
 
-MOTION = re.compile(r"@keyframes|animation|transition|<script|image/gif", re.IGNORECASE)
 ESCAPE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 
 

@@ -2,9 +2,8 @@
 import re, unittest
 
 import ascii_artist as aa
-from ascii_artist_cli_test_support import contrast
+from ascii_artist_cli_test_support import MOTION, contrast
 
-MOTION = re.compile(r"@keyframes|animation|transition|<script|image/gif", re.IGNORECASE)
 CONTROLS = re.compile(r"<(a|button|input|label|select)\b|tabindex|role=\"tab", re.IGNORECASE)
 TABS = [{"label": "Mobile"}, {"label": "Tablet", "active": True}, {"label": "Laptop", "active": False}]
 
