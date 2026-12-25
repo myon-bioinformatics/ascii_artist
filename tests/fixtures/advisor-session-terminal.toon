@@ -1,0 +1,23 @@
+schema: ascii-artist-figure/1
+kind: terminal
+data:
+  title: ~/app · zsh
+  command: claude --model sonnet --advisor opus
+  body:
+    diagram:
+      layout: strip
+      nodes[3]{id,label,tone,shape,value,threshold,display}:
+        f,which file,warning,meter,64,75,0.64 split
+        t,which tool,success,meter,81,75,0.81 sharp
+        r,retry or stop,success,meter,98,75,0.98 sharp
+      rows[1]:
+        - [3]: f,t,r
+  log[3]{time,actor,text,tone}:
+    "23:49:02",search,mapped 4 modules,info
+    "23:49:04",jev,retry or stop → stop + ask,success
+    "23:49:06",opus,same error x2 · advice sent,accent
+  status[3]{key,value,tone}:
+    subagents,"[3/3]",info
+    opus,"[on call]",accent
+    jev,"[1647 forks]",success
+  caption: 投稿の画面を書き起こした説明用の値で、計測値ではない。

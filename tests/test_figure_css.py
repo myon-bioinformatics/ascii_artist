@@ -17,9 +17,9 @@ STYLE = re.compile(r"<style>(.*?)</style>", re.S)
 
 def figures():
     found = {}
-    for path in sorted((ROOT / "tests" / "fixtures").glob("*.json")):
+    for path in sorted((ROOT / "tests" / "fixtures").glob("*.toon")):
         try:
-            found["fixture:" + path.name] = aa.parse_figure_json(path.read_bytes())
+            found["fixture:" + path.name] = aa.parse_figure(path.read_bytes(), input_format="toon")
         except ValueError:
             continue
     found.update({"template:" + kind: aa.figure_template(kind) for kind in aa.FIGURE_KINDS})
@@ -60,10 +60,10 @@ def test_figure_css_takes_kinds_figures_or_nothing():
     assert aa.figure_css("tree") == aa.figure_css(["tree"]) == aa._TREE_CSS + aa._TREE_BRANCHES_CSS
     assert aa.figure_css(["flow", "axis", "checklist", "grid", "panel", "set-relation"]) == ""
     assert aa.figure_css([]) == ""
-    frames = FIGURES["fixture:context-compaction-frames.json"]
+    frames = FIGURES["fixture:context-compaction-frames.toon"]
     assert aa.figure_css(frames) == aa.figure_css([frames])
     assert aa._STRIP_CSS in aa.figure_css(frames) and aa._BITS_CSS not in aa.figure_css(frames)
-    hub = FIGURES["fixture:toolchain-hub-bento.json"]
+    hub = FIGURES["fixture:toolchain-hub-bento.toon"]
     assert aa._TERM_CSS in aa.figure_css([hub]) and aa._HUB_CSS in aa.figure_css([hub])
     panel = aa.make_figure("panel", title="P", figures=[aa.figure_template("tree"), aa.figure_template("bits")])
     assert aa.figure_css([panel]) == aa.figure_css(["bits", "tree"]) == aa._BITS_CSS + aa._SEM_CSS + aa._TREE_CSS + aa._TREE_BRANCHES_CSS
@@ -82,7 +82,7 @@ def test_bad_css_choices(call, error):
 
 def test_cli_css(tmp_path, capsys):
     source = tmp_path / "tree.json"
-    spec = FIGURES["fixture:model-roles-tree.json"]
+    spec = FIGURES["fixture:model-roles-tree.toon"]
     source.write_text(json.dumps(spec), encoding="utf-8")
 
     def run(*argv):
@@ -104,7 +104,7 @@ def test_cli_css(tmp_path, capsys):
 def test_figure_css_once_keeps_each_shared_block_once_on_a_page():
     """#264: a page of figures drawn with their embedded <style> (as a Markdown host's fences do) keeps each shared
     block once: the first copy stays, later copies and the <style> they leave empty go, the markup is unchanged."""
-    terminal, diagram = FIGURES["template:terminal"], FIGURES["fixture:batch-comparison.json"]
+    terminal, diagram = FIGURES["template:terminal"], FIGURES["fixture:batch-comparison.toon"]
     host = "<style>main{margin:0}</style><style></style>"
     page = host + "<main>" + "".join(aa.figure_html(spec) for spec in [terminal, diagram] * 10) + "</main>"
     assert (page.count(".aa-term{"), page.count("@container ascii-card-rows")) == (10, 10)

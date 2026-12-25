@@ -1,0 +1,46 @@
+schema: ascii-artist-figure/1
+kind: diagram
+data:
+  title: 構造と責務
+  layout: cards
+  connections: lines
+  appearance: tinted
+  caption: 設計上の概念図。実行順序や実測済み依存関係を示すものではない。
+  nodes[14]{id,label,note,tone}:
+    platform,GitHub Actions,実行基盤・脊椎,neutral
+    declare0,宣言,YAML,accent
+    observe0,実行観測,GitHub API,info
+    evidence0,証跡,既存記録,warning
+    declare1,Workflow,"",accent
+    observe1,Run ID,"",info
+    evidence1,Fleet records,"",warning
+    declare2,Job / needs,"",accent
+    observe2,Attempt,"",info
+    evidence2,Artifact,"",warning
+    declare3,Reusable calls,"",accent
+    observe3,Job ID,"",info
+    evidence3,Handoff,"",warning
+    display,ONTO → DRAgoWing → Portfolio,グラフ構成・描画・既存パネル表示,neutral
+  edges[15]{source,target,tone,style}:
+    platform,declare0,neutral,solid
+    platform,observe0,neutral,solid
+    platform,evidence0,neutral,solid
+    declare0,declare1,accent,solid
+    observe0,observe1,info,solid
+    evidence0,evidence1,warning,solid
+    declare1,declare2,accent,solid
+    observe1,observe2,info,solid
+    evidence1,evidence2,warning,solid
+    declare2,declare3,accent,solid
+    observe2,observe3,info,solid
+    evidence2,evidence3,warning,solid
+    declare3,display,neutral,dashed
+    observe3,display,neutral,dashed
+    evidence3,display,neutral,dashed
+  rows[6]:
+    - [1]: platform
+    - [3]: declare0,observe0,evidence0
+    - [3]: declare1,observe1,evidence1
+    - [3]: declare2,observe2,evidence2
+    - [3]: declare3,observe3,evidence3
+    - [1]: display

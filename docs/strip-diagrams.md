@@ -46,7 +46,7 @@ diagram:
 - Below a container width of 14rem the stages stack vertically and the arrows
   point down.
 
-The 12 diagrams in [`tests/fixtures/agent-pattern-board.json`](../tests/fixtures/agent-pattern-board.json)
+The 12 diagrams in [`tests/fixtures/agent-pattern-board.toon`](../tests/fixtures/agent-pattern-board.toon)
 are the regression input; the existing Chromium lane checks them at 320 and
 1280 px in both themes without adding screenshots.
 
@@ -71,7 +71,7 @@ TOON table cell) means the same as an omitted field.
   of one stage; chips wrap inside it. Members must share one stage, and a node is in
   at most one box. The frame sits where its first member is, members in stage order.
 
-[`tests/fixtures/strip-extras.json`](../tests/fixtures/strip-extras.json) uses all of
+[`tests/fixtures/strip-extras.toon`](../tests/fixtures/strip-extras.toon) uses all of
 them; the Chromium lane checks it at 320, 360 and 1280 px.
 
 ## Terminal (text and ANSI)

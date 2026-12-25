@@ -11,7 +11,7 @@ CONTROLS = re.compile(r"<(button|input|select|textarea|img)\b|tabindex", re.IGNO
 
 
 def fixture_spec():
-    return aa.parse_figure_json((ROOT / "tests" / "fixtures" / "permission-check-ui-mock.json").read_bytes())
+    return aa.parse_figure((ROOT / "tests" / "fixtures" / "permission-check-ui-mock.toon").read_bytes(), input_format="toon")
 
 
 def mock(parts=None, **data):

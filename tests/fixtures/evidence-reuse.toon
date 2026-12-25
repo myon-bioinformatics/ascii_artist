@@ -1,0 +1,34 @@
+schema: ascii-artist-figure/1
+kind: diagram
+data:
+  title: 差分検証と証跡の引継ぎ（概念図）
+  layout: cards
+  connections: lines
+  appearance: tinted
+  caption: 設計上の概念図。証跡の継承・再検証・成功を実際に判定したものではない。
+  nodes[8]{id,label,note,tone}:
+    start,検証開始,GitHub Actions,neutral
+    fetch,直近の有効な検証実績を取得,gh_identity · QueRyu · CCCC,neutral
+    classify,差分・影響範囲の判定,OnTautoLogy · NagoyAction,info
+    reuse,変化なし,証跡継承の候補,success
+    rerun,変更あり,再テスト,warning
+    unknown,失敗・不明,必ず再検証,danger
+    integrate,検証証跡の統合,Err-o-RoadRunner,neutral
+    result,新しいCI実績,次回の検証で参照可能,neutral
+  edges[9]{source,target}:
+    start,fetch
+    fetch,classify
+    classify,reuse
+    classify,rerun
+    classify,unknown
+    reuse,integrate
+    rerun,integrate
+    unknown,integrate
+    integrate,result
+  rows[6]:
+    - [1]: start
+    - [1]: fetch
+    - [1]: classify
+    - [3]: reuse,rerun,unknown
+    - [1]: integrate
+    - [1]: result

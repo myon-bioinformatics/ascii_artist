@@ -1,0 +1,13 @@
+schema: ascii-artist-figure/1
+kind: chat-scene
+data:
+  title: dim_others の例（話しているのはミナ）
+  stage: dim_others
+  speaker: mina
+  cast[3]{id,name,icon}:
+    mina,ミナ,🧑‍🚀
+    taro,タロウ,🧑‍🔬
+    hana,ハナ,🧑‍🍳
+  messages[2]{who,side,text}:
+    mina,left,次の確認は、ファイルがあるかどうかだけで進めます。
+    you,right,了解。足りないときだけ呼んでください。

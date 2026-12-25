@@ -20,9 +20,9 @@ PINS = ROOT / "tests" / "fixtures" / "figure-semantic-sha256.json"
 
 def figures():
     found = {}
-    for path in sorted((ROOT / "tests" / "fixtures").glob("*.json")):
+    for path in sorted((ROOT / "tests" / "fixtures").glob("*.toon")):
         try:
-            found["fixture:" + path.name] = aa.parse_figure_json(path.read_bytes())
+            found["fixture:" + path.name] = aa.parse_figure(path.read_bytes(), input_format="toon")
         except ValueError:
             continue
     found.update({"template:" + kind: aa.figure_template(kind) for kind in aa.FIGURE_KINDS})
@@ -91,7 +91,7 @@ def test_bits_is_a_table_with_row_headers_and_a_spanning_footer():
 
 
 def test_sequence_is_an_ordered_list_of_sentences():
-    spec = FIGURES["fixture:arp-four-party-sequence.json"]
+    spec = FIGURES["fixture:arp-four-party-sequence.toon"]
     markup = aa.figure_html(spec, variant="semantic", css="none")
     items = re.findall(r'<li data-seq-message="(\d+)"[^>]*>(.*?)</li>', markup)
     assert [number for number, _ in items] == ["1", "2", "3", "4"]
@@ -102,7 +102,7 @@ def test_sequence_is_an_ordered_list_of_sentences():
 
 
 def test_compare_is_two_figures_in_a_group_and_nested_figures_follow_the_variant():
-    spec = FIGURES["fixture:drawn-vs-picked-compare.json"]
+    spec = FIGURES["fixture:drawn-vs-picked-compare.toon"]
     markup = aa.figure_html(spec, variant="semantic", css="none")
     assert markup.count('<div class="aa-sem-sides" role="group"') == 1
     assert '<figure style="--aa-c:#c44747"><figcaption>AIに描かせた時</figcaption><p>' in markup
@@ -113,7 +113,7 @@ def test_compare_is_two_figures_in_a_group_and_nested_figures_follow_the_variant
         {"label": "右", "tone": "danger", "verdict": ""}])
     markup = aa.figure_html(other, variant="semantic")
     assert '<div><figure class="aa-sem aa-sem-sequence"' in markup and "<strong>" not in markup
-    frames = FIGURES["fixture:growing-icon-frames.json"]
+    frames = FIGURES["fixture:growing-icon-frames.toon"]
     assert 'class="aa-frames"' in aa.figure_html(frames, variant="semantic")
     assert "aa-sem-icon-array" in aa.figure_html(frames, variant="semantic")
     assert "aa-sem" not in aa.figure_html(frames)
@@ -144,7 +144,7 @@ def test_other_kinds_stay_classic_and_css_none_and_figure_css_cover_semantic():
                    if block == aa._SEM_CSS)
     for kind in aa._FIGURE_HTML_SEMANTIC:
         assert aa._SEM_CSS in aa.figure_css(kind)
-    for name in ("fixture:drawn-vs-picked-compare.json", "fixture:growing-icon-frames.json", "template:icon-array"):
+    for name in ("fixture:drawn-vs-picked-compare.toon", "fixture:growing-icon-frames.toon", "template:icon-array"):
         assert "meter" in [tag for tag, _ in parse(aa.figure_html(FIGURES[name], variant="semantic"))]
 
 

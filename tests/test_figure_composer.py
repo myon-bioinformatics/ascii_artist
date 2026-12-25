@@ -379,15 +379,15 @@ class CompactDiagramExamplesTests(unittest.TestCase):
 
     def test_reference_examples_round_trip_through_existing_renderer(self):
         examples = {
-            "figure-ci-comparison.json": ("75%", "変更後：2件", 18, 0),
-            "figure-ci-pytest-path.json": ("Python 3.15 pytest", "local-ci 固有検査のみ", 8, 0),
-            "figure-binary-layout.json": ("76 B", "DEFLATE", 6, 0),
-            "figure-ci-responsibility.json": ("宣言型 ci.yml", "Err-o-RoadRunner", 33, 27),
-            "figure-ci-recovery.json": ("producer_failed", "log_unavailable", 6, 5),
+            "figure-ci-comparison.toon": ("75%", "変更後：2件", 18, 0),
+            "figure-ci-pytest-path.toon": ("Python 3.15 pytest", "local-ci 固有検査のみ", 8, 0),
+            "figure-binary-layout.toon": ("76 B", "DEFLATE", 6, 0),
+            "figure-ci-responsibility.toon": ("宣言型 ci.yml", "Err-o-RoadRunner", 33, 27),
+            "figure-ci-recovery.toon": ("producer_failed", "log_unavailable", 6, 5),
         }
         for filename, (first, second, node_count, edge_count) in examples.items():
             with self.subTest(filename=filename):
-                spec = aa.parse_figure_json((ROOT / "tests" / "fixtures" / filename).read_bytes())
+                spec = aa.parse_figure((ROOT / "tests" / "fixtures" / filename).read_bytes(), input_format="toon")
                 page = aa.figure_html(spec)
                 self.assertIn(first, page)
                 self.assertIn(second, page)
@@ -406,14 +406,14 @@ class CompactDiagramExamplesTests(unittest.TestCase):
 
     def test_count_and_packet_tile_order(self):
         def read(name):
-            return aa.parse_figure_json((ROOT / "tests" / "fixtures" / name).read_bytes())["data"]
-        comparison = read("figure-ci-comparison.json")
+            return aa.parse_figure((ROOT / "tests" / "fixtures" / name).read_bytes(), input_format="toon")["data"]
+        comparison = read("figure-ci-comparison.toon")
         nodes = {n["id"]: n for n in comparison["nodes"]}
         for key in ("before", "after"):
             self.assertEqual(len(nodes[key]["rows"][0]), 8)
         self.assertEqual(sum(nodes[i]["tone"] == "success" for i in nodes["after"]["rows"][0]), 2)
         self.assertEqual(sum(nodes[i]["note"] == "省略" for i in nodes["after"]["rows"][0]), 6)
-        packet = read("figure-binary-layout.json")
+        packet = read("figure-binary-layout.toon")
         fields = {n["id"]: n for n in packet["nodes"]}
         self.assertEqual(fields["packet"]["rows"], [["magic","key","size","digest","payload"]])
         self.assertEqual(sum(int(fields[i]["note"].split()[0]) for i in fields["packet"]["rows"][0][:-1]), 76)

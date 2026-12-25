@@ -1,0 +1,29 @@
+schema: ascii-artist-figure/1
+kind: diagram
+data:
+  title: 救急申し送り・責務配置
+  layout: cards
+  connections: lines
+  appearance: tinted
+  caption: 設計上の概念図。実行順序や実測済み依存関係を示すものではない。
+  nodes[7]{id,label,note,tone}:
+    setup,環境準備,vendor・setup,neutral
+    tests,テスト実行,JUnit,neutral
+    checks,その他の検査,先行ジョブ,neutral
+    parent,親・共通ワークフロー,producer-failed / 証跡収集,warning
+    xprobe,xprobe,JUnit・失敗識別,info
+    err,Err-o-RoadRunner,トリアージ・障害診断,info
+    handoff,修正担当への救急申し送り,handoff・診断結果・復旧用証跡,success
+  edges[7]{source,target,tone,style}:
+    setup,parent,neutral,solid
+    tests,parent,neutral,solid
+    checks,parent,neutral,solid
+    parent,xprobe,neutral,solid
+    parent,err,neutral,solid
+    xprobe,handoff,neutral,solid
+    err,handoff,neutral,solid
+  rows[4]:
+    - [3]: setup,tests,checks
+    - [1]: parent
+    - [2]: xprobe,err
+    - [1]: handoff

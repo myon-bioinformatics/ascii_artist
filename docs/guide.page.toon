@@ -110,7 +110,7 @@ blocks[3]:
             title: 🧱 Markdownにリッチな構造図を渡す
             blocks[3]{type,text}:
               text,ascii_artist がカード構造・双方向矢印・整列・描画・検証を担当。Markdown側には図のJSONスキーマやCSSを再実装しない。既存の標準入力から一時ファイルや取得キャッシュを渡すこともできる。
-              output,python -S ascii_artist.py flow-cards --format markdown < tests/fixtures/responsibility-flow.json > flow.md
+              output,python -S ascii_artist.py flow-cards --input-format toon --format markdown < tests/fixtures/responsibility-flow.toon > flow.md
               text,ascii-flow はMarkdownの転送用フェンス。対応する描画関数を登録しないMarkdownビューアではコードとして見える。既存のMermaid出力も利用できる。
           - type: section
             title: 🧪 JSONの引き渡し前プレビュー

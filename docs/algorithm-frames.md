@@ -47,6 +47,6 @@ The `--i` custom property on each line holds its indent. An empty TOON cell mean
 the field is not set, so a trailing empty `mark` cell is fine. Cells that contain
 `:` need double quotes in TOON. Unknown fields raise `ValueError`. The text is
 pseudocode to read, not code that runs. The Pages capture lane checks
-[the Propose–Probe–Compose fixture](../tests/fixtures/propose-probe-compose-algorithm.json)
+[the Propose–Probe–Compose fixture](../tests/fixtures/propose-probe-compose-algorithm.toon)
 and a 40-line box with very long lines at 320, 360, 600 and 1280 px, in both
 themes, for horizontal overflow.

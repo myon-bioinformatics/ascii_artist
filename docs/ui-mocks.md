@@ -33,7 +33,7 @@ ui-mock:
       icon: 🖼
 ~~~
 
-The same figure as an envelope ([fixture](../tests/fixtures/permission-check-ui-mock.json)):
+The same figure as a JSON envelope (the [fixture](../tests/fixtures/permission-check-ui-mock.toon) keeps it in TOON):
 
 ~~~json
 {
@@ -1261,6 +1261,475 @@ ui-mock:
         買い物リスト,neutral,
 ~~~
 
+Design-work screens — a design system, palette, type scale, components,
+dark mode, responsive layout, accessibility, motion, grid, icons, brand and
+a prototype flow:
+
+~~~toon
+ui-mock:
+  title: デザインシステム
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      leading: ☰
+      title: Design System
+      actions[1]: 🔍
+    - kind: stats
+      items[4]{label,value}:
+        Components,"48"
+        Tokens,"126"
+        Icons,"96"
+        Patterns,"18"
+    - kind: rows
+      items[4]{text,icon,note}:
+        色,🎨,Palette
+        文字,Ａ,Typography
+        部品,▦,Components
+        動き,〜,Motion
+    - kind: card
+      title: Button / Primary
+      text: 角丸12・高さ48・余白16
+      tone: info
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        Primary,accent,cursor
+        Secondary,neutral,
+    - kind: progress
+      text: 移行率
+      value: 82
+    - kind: toast
+      icon: ✓
+      text: v2.4を公開しました
+      tone: success
+    - kind: nav
+      items[3]{label,icon}:
+        概要,⌂
+        部品,▦
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: カラーパレット
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: カラー
+      actions[1]: ⋯
+    - kind: gallery
+      columns: 4
+      items[8]{art,title}:
+        🟦,Primary
+        🟩,Success
+        🟨,Warning
+        🟥,Danger
+        🟪,Accent
+        ⬛,Text
+        ⬜,Surface
+        🩶,Muted
+    - kind: rows
+      items[4]{text,icon,note}:
+        Primary,🟦,"#2563EB"
+        Success,🟩,"#16A34A"
+        Warning,🟨,"#D97706"
+        Danger,🟥,"#DC2626"
+    - kind: card
+      title: コントラスト
+      text: 本文との比 7.2:1
+      note: WCAG AAA
+      tone: success
+    - kind: segments
+      selected: 1
+      items[2]: ライト,ダーク
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        トークンをコピー,accent,cursor
+        書き出し,neutral,
+    - kind: nav
+      items[3]{label,icon}:
+        色,🎨
+        文字,Ａ
+        部品,▦
+~~~
+
+~~~toon
+ui-mock:
+  title: タイポグラフィ
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 文字
+      actions[1]: ⋯
+    - kind: text
+      text: 見出し Display 32
+      look: heading
+    - kind: text
+      text: 見出し Title 24
+      look: heading
+    - kind: text
+      text: 本文 Body 16。行間は1.6倍で、長文でも読みやすくします。
+    - kind: rows
+      items[4]{text,icon,note}:
+        Display,Ａ,32 / Bold
+        Title,Ａ,24 / Bold
+        Body,Ａ,16 / Regular
+        Caption,Ａ,12 / Regular
+    - kind: slider
+      text: 文字サイズ 16
+      value: 50
+    - kind: card
+      title: 最小サイズ
+      text: 本文は14未満にしません
+      tone: warning
+~~~
+
+~~~toon
+ui-mock:
+  title: コンポーネント
+  chrome: phone
+  theme: light
+  parts[9]:
+    - kind: appbar
+      leading: ‹
+      title: Button
+      actions[1]: ⋯
+    - kind: segments
+      selected: 1
+      items[3]: 通常,押下,無効
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        Primary,accent,cursor
+        Secondary,neutral,
+        Danger,danger,
+    - kind: toggle
+      text: アイコン付き
+      "on": true
+    - kind: toggle
+      text: 全幅
+      "on": false
+    - kind: slider
+      text: 角丸 12
+      value: 60
+    - kind: rows
+      items[3]{text,icon,note}:
+        高さ,↕,"48"
+        左右余白,↔,"16"
+        最小幅,▭,"96"
+    - kind: toast
+      icon: ✓
+      text: 仕様を保存しました
+      tone: success
+    - kind: nav
+      items[3]{label,icon}:
+        部品,▦
+        仕様,▤
+        履歴,◷
+~~~
+
+~~~toon
+ui-mock:
+  title: ダークモード比較
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: テーマ
+      actions[1]: ⋯
+    - kind: segments
+      selected: 2
+      items[3]: ライト,自動,ダーク
+    - kind: card
+      title: ライト
+      text: 白地に濃い文字
+      tone: neutral
+    - kind: card
+      title: ダーク
+      text: 黒地に明るい文字
+      tone: info
+    - kind: rows
+      items[3]{text,icon,note}:
+        背景,◐,"#111827"
+        表面,▭,"#1F2937"
+        文字,Ａ,"#F9FAFB"
+    - kind: toggle
+      text: システム設定に従う
+      "on": true
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        適用,accent,cursor
+~~~
+
+~~~toon
+ui-mock:
+  title: レスポンシブ
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: レイアウト
+      actions[1]: ⋯
+    - kind: segments
+      selected: 1
+      items[3]: スマホ,タブレット,PC
+    - kind: canvas
+      lines[4]: "┌──────────┐","│  Header  │","├────┬─────┤","│Nav │Main │"
+      text: 2カラム
+      tone: info
+    - kind: stats
+      items[3]{label,value}:
+        幅,390px
+        列,"2"
+        余白,16px
+    - kind: slider
+      text: 画面幅
+      value: 35
+    - kind: rows
+      items[3]{text,icon,note}:
+        "〜599px",📱,1カラム
+        "600〜1023px",▭,2カラム
+        "1024px〜",🖥,3カラム
+    - kind: toast
+      icon: ✓
+      text: 折り返しなし
+      tone: success
+~~~
+
+~~~toon
+ui-mock:
+  title: アクセシビリティ
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      leading: ‹
+      title: チェック
+      actions[1]: ⋯
+    - kind: progress
+      text: 達成率
+      value: 88
+    - kind: checklist
+      items[5]{text,checked}:
+        コントラスト比,true
+        タップ領域44以上,true
+        代替テキスト,true
+        フォーカス表示,true
+        動きの軽減,false
+    - kind: card
+      title: 要対応
+      text: アニメーションを止める設定を追加
+      tone: warning
+    - kind: toggle
+      text: 大きな文字
+      "on": false
+    - kind: toggle
+      text: 動きを減らす
+      "on": true
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        再検査,accent,cursor
+    - kind: nav
+      items[3]{label,icon}:
+        検査,✓
+        履歴,◷
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: モーション
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: アニメーション
+      actions[1]: ▶
+    - kind: canvas
+      lines[3]: "● ──────▶ ○","  ease-out","0ms    240ms"
+      text: 画面遷移
+      tone: accent
+    - kind: slider
+      text: 時間 240ms
+      value: 48
+    - kind: segments
+      selected: 2
+      items[3]: linear,ease,ease-out
+    - kind: rows
+      items[3]{text,icon,note}:
+        遷移,→,240ms
+        開閉,↕,180ms
+        押下,●,90ms
+    - kind: toggle
+      text: 動きを減らす
+      "on": false
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        再生,accent,cursor
+        保存,neutral,
+~~~
+
+~~~toon
+ui-mock:
+  title: グリッド
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: グリッド
+      actions[1]: ⋯
+    - kind: canvas
+      lines[4]: "│▓│ │▓│ │▓│ │▓│","│▓│ │▓│ │▓│ │▓│","│▓│ │▓│ │▓│ │▓│","│▓│ │▓│ │▓│ │▓│"
+      text: 4カラム
+      tone: info
+    - kind: stats
+      items[4]{label,value}:
+        列,"4"
+        溝,16px
+        余白,20px
+        基準,8px
+    - kind: slider
+      text: 溝 16px
+      value: 40
+    - kind: toggle
+      text: ガイド表示
+      "on": true
+    - kind: rows
+      items[3]{text,icon,note}:
+        余白,↔,8の倍数
+        角丸,◜,4の倍数
+        高さ,↕,8の倍数
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        適用,accent,cursor
+~~~
+
+~~~toon
+ui-mock:
+  title: アイコン一覧
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      leading: ‹
+      title: アイコン
+      actions[1]: 🔍
+    - kind: input
+      leading: 🔍
+      text: アイコンを検索
+    - kind: gallery
+      columns: 4
+      items[8]{art,title}:
+        ⌂,home
+        🔍,search
+        🔔,bell
+        ⚙,gear
+        ♡,heart
+        ☆,star
+        ✉,mail
+        ▦,grid
+    - kind: segments
+      selected: 1
+      items[3]: 線,塗り,両方
+    - kind: rows
+      items[2]{text,icon,note}:
+        サイズ,▭,24×24
+        線幅,─,2px
+    - kind: nav
+      items[3]{label,icon}:
+        一覧,▦
+        色,🎨
+        文字,Ａ
+~~~
+
+~~~toon
+ui-mock:
+  title: ブランド
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: ブランド
+      actions[1]: ⋯
+    - kind: image
+      art: ◉
+      text: ロゴ
+    - kind: gallery
+      columns: 4
+      items[4]{art,title}:
+        🟦,主色
+        🟩,副色
+        ⬛,文字
+        ⬜,背景
+    - kind: rows
+      items[3]{text,icon,note}:
+        余白,▭,ロゴ高さの半分
+        最小幅,↔,24px
+        禁止,⊘,変形・影・回転
+    - kind: card
+      title: トーン
+      text: 簡潔で、具体的で、親しみやすく
+      tone: info
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        素材を書き出し,accent,cursor
+        ガイドライン,neutral,
+    - kind: nav
+      items[3]{label,icon}:
+        ロゴ,◉
+        色,🎨
+        文字,Ａ
+~~~
+
+~~~toon
+ui-mock:
+  title: プロトタイプ
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      leading: ‹
+      title: 画面遷移
+      actions[1]: ▶
+    - kind: stepper
+      selected: 2
+      items[4]: 一覧,詳細,入力,完了
+    - kind: canvas
+      lines[3]: "一覧 ─▶ 詳細","          │","完了 ◀─ 入力"
+      text: 4画面
+      tone: accent
+    - kind: rows
+      items[4]{text,icon,note}:
+        一覧,▦,開始
+        詳細,▤,タップ
+        入力,✎,ボタン
+        完了,✓,送信
+    - kind: progress
+      text: 接続済み
+      value: 75
+    - kind: card
+      title: 未接続
+      text: 完了画面からの戻り先
+      tone: warning
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        プレビュー,accent,cursor
+        共有,neutral,
+    - kind: nav
+      items[3]{label,icon}:
+        画面,▭
+        遷移,→
+        設定,⚙
+~~~
+
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
 buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
@@ -1322,7 +1791,7 @@ card-board:
 }
 ~~~
 
-The Pages capture lane checks [the fixture](../tests/fixtures/permission-check-ui-mock.json),
+The Pages capture lane checks [the fixture](../tests/fixtures/permission-check-ui-mock.toon),
 a window with every part kind and long text, and a note, at 320, 360, 600 and
 1280 px in both themes, for horizontal overflow, for the absence of real controls
 and for the note's text contrast.

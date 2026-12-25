@@ -150,4 +150,4 @@ BTKの文字観測拡張と対になる変更であり、BTK側の提供後に�
 
 ## 記号セル（`glyph`）
 
-`items` の各項目に任意の `glyph`（1〜2文字。■ ○ ▲ ✓ などの記号や絵文字）を書くと、SVG のセルの中央にその記号を出し、文字投影（`<pre>` と `grid_text`）でも `char` の代わりに使う。`char` は入力の ASCII キーとして残る（`grid_from_text` は今までどおり `char` で読む）。`glyph` は項目どうしで重複不可、空文字は未指定と同じ。`show_values`・`show_labels` のときはセルの中は値・ラベルのままで、文字投影だけが記号になる。`glyph` を書かない項目の出力は変わらない。行の差は、たとえば「編集 ▲」と「編集（差あり）▲差」のように別の値として書けば足り、新しいフィールドは無い。例は [`probe-run-glyph-grid.json`](../tests/fixtures/probe-run-glyph-grid.json)（説明用の印で、実行の記録ではない）。
+`items` の各項目に任意の `glyph`（1〜2文字。■ ○ ▲ ✓ などの記号や絵文字）を書くと、SVG のセルの中央にその記号を出し、文字投影（`<pre>` と `grid_text`）でも `char` の代わりに使う。`char` は入力の ASCII キーとして残る（`grid_from_text` は今までどおり `char` で読む）。`glyph` は項目どうしで重複不可、空文字は未指定と同じ。`show_values`・`show_labels` のときはセルの中は値・ラベルのままで、文字投影だけが記号になる。`glyph` を書かない項目の出力は変わらない。行の差は、たとえば「編集 ▲」と「編集（差あり）▲差」のように別の値として書けば足り、新しいフィールドは無い。例は [`probe-run-glyph-grid.json`](../tests/fixtures/probe-run-glyph-grid.toon)（説明用の印で、実行の記録ではない）。

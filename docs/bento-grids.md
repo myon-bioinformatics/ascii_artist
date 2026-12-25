@@ -79,7 +79,7 @@ duplicate `id`, any other body kind and unknown fields (such as an `areas` strin
 raise `ValueError`. An empty TOON cell means the field is not set. Automatic row
 flow keeps the given order, so it can leave a gap where a tall card stands next to
 a card that is too wide for the rest of the row; reorder the cards to close it.
-The Pages capture lane checks [the fixture](../tests/fixtures/responsive-bento-grid.json)
+The Pages capture lane checks [the fixture](../tests/fixtures/responsive-bento-grid.toon)
 and a six-column grid with every body kind and long text at 320, 360, 600 and
 1280 px, in both themes, for horizontal overflow, for the spans when wide, for the
 narrow columns and for the DOM order.
@@ -148,7 +148,7 @@ fields (`col_span`, `row_span`, `body`) are not used with `hub` and raise
 `ValueError`, as do 1 or 25 cards, a duplicate `id`, a `http` link, a centre of any
 other kind (so no hub, card board, panel or frames inside) and unknown fields. TOON
 reads `12` as a number, so quote numbers such as `"12"`; `number` must be text.
-The Pages capture lane checks [the fixture](../tests/fixtures/toolchain-hub-bento.json)
+The Pages capture lane checks [the fixture](../tests/fixtures/toolchain-hub-bento.toon)
 and a 24-card hub with a UI mock centre, links and long text at 320, 360, 600 and
 1280 px, in both themes, for horizontal overflow, for cards above, beside and
 below the centre when wide, for the centre first when narrow, for the DOM order
