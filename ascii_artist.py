@@ -4908,6 +4908,23 @@ def _mock_icon(raw):
     return icon
 
 
+def _mock_glyphs(raw, key, limit, owner):
+    """A short list of 1-or-2-character glyphs, as in a status bar or an app bar."""
+    glyphs = [_flow_label(item, length=120) for item in _mock_items(raw, limit, key=key)]
+    if any(len(_clusters(item)) > 2 for item in glyphs):
+        raise ValueError(f"ui-mock {owner} {key} must be 1 or 2 characters")
+    return glyphs
+
+
+def _mock_optional_label(raw, key):
+    return "" if _strip_unset(raw, key) else _flow_label(raw[key], length=120)
+
+
+# Item parts whose entries are small records: required fields, optional fields, fewest and most entries.
+_MOCK_ITEM_PARTS = {"rows": (("text",), ("icon", "note"), 1, 5), "nav": ((), ("label", "icon"), 2, 5),
+                    "stats": (("label", "value"), (), 1, 4), "accordion": (("text",), ("open",), 1, 5)}
+
+
 def _validate_mock_part(raw):
     kind = _axis_choice(raw.get("kind") if type(raw) is dict else None, tuple(_MOCK_PART_FIELDS), "ui-mock part kind")
     required, optional = _MOCK_PART_FIELDS[kind]
@@ -4920,13 +4937,9 @@ def _validate_mock_part(raw):
         if key in part and len(_clusters(part[key])) > 2:
             raise ValueError(f"ui-mock {key} must be 1 or 2 characters")
     if kind == "statusbar" and not _strip_unset(raw, "icons"):
-        part["icons"] = [_flow_label(item, length=120) for item in _mock_items(raw, 4, key="icons")]
-        if any(len(_clusters(item)) > 2 for item in part["icons"]):
-            raise ValueError("ui-mock statusbar icons must be 1 or 2 characters")
+        part["icons"] = _mock_glyphs(raw, "icons", 4, "statusbar")
     elif kind == "appbar" and not _strip_unset(raw, "actions"):
-        part["actions"] = [_flow_label(item, length=120) for item in _mock_items(raw, 3, key="actions")]
-        if any(len(_clusters(item)) > 2 for item in part["actions"]):
-            raise ValueError("ui-mock appbar actions must be 1 or 2 characters")
+        part["actions"] = _mock_glyphs(raw, "actions", 3, "appbar")
     elif kind == "bubble":
         part["side"] = "left" if _strip_unset(raw, "side") else _axis_choice(
             raw["side"], ("left", "right"), "ui-mock bubble side")
@@ -4959,8 +4972,8 @@ def _validate_mock_part(raw):
         part["count"] = raw["count"]
     elif kind == "image":
         part["broken"] = _mock_flag(raw, "broken")
-        if _mock_art(raw):
-            part["art"] = _mock_art(raw)
+        if art := _mock_art(raw):
+            part["art"] = art
         for key, limit, size in (("lines", 16, None), ("dots", 8, 3), ("faces", 8, 3)):   # line art from coordinates, y upward
             if _strip_unset(raw, key):
                 continue
@@ -4998,22 +5011,20 @@ def _validate_mock_part(raw):
         part["tone"] = _mock_tone(raw, kind)
     elif kind == "field":
         part["invalid"] = _mock_flag(raw, "invalid")
-    elif kind in ("rows", "nav", "stats", "accordion"):
-        need, more, least, limit = {"rows": (("text",), ("icon", "note"), 1, 5), "nav": ((), ("label", "icon"), 2, 5),
-                                    "stats": (("label", "value"), (), 1, 4),
-                                    "accordion": (("text",), ("open",), 1, 5)}[kind]
+    elif kind in _MOCK_ITEM_PARTS:
+        need, more, least, limit = _MOCK_ITEM_PARTS[kind]
         part["items"] = []
         for item in _mock_items(raw, limit, least):
             _figure_fields(item, need, more)
             entry = {key: _flow_label(item[key], length=120) for key in need}
             if kind == "nav":
-                entry["label"] = "" if _strip_unset(item, "label") else _flow_label(item["label"], length=120)
+                entry["label"] = _mock_optional_label(item, "label")
                 if not entry["label"] and _strip_unset(item, "icon"):
                     raise ValueError("ui-mock nav item needs a label or an icon")
             if "icon" in more:
                 entry["icon"] = _mock_icon(item)
             if "note" in more:
-                entry["note"] = "" if _strip_unset(item, "note") else _flow_label(item["note"], length=120)
+                entry["note"] = _mock_optional_label(item, "note")
             if "open" in more:
                 entry["open"] = _mock_flag(item, "open")
             part["items"].append(entry)
@@ -5027,7 +5038,7 @@ def _validate_mock_part(raw):
         for item in _mock_items(raw, 8):
             _figure_fields(item, ("title",), ("note", "art", "tone"))
             part["items"].append({"title": _flow_label(item["title"], length=120),
-                                  "note": "" if _strip_unset(item, "note") else _flow_label(item["note"], length=120),
+                                  "note": _mock_optional_label(item, "note"),
                                   "art": _mock_art(item), "tone": _mock_tone(item, kind)})
     elif kind in ("card", "fab", "canvas"):
         part["tone"] = _mock_tone(raw, kind)
@@ -5145,6 +5156,14 @@ def _mock_label(data):
     return "／".join(words)
 
 
+def _mock_tone_style(tone):
+    return f' style="--aa-c:{_BOARD_SOLID[tone]}"'
+
+
+def _mock_optional_tag(part, key, tag):
+    return f"<{tag}>" + html.escape(part[key]) + f"</{tag}>" if key in part else ""
+
+
 def _mock_pattern_markup(part):
     """The parts that draw a common screen pattern. A state never rests on colour alone: the current tab, step, page
     and nav item are bold with a bar or a thick ring, a switch says オン or オフ, a wrong field is dashed with ⚠."""
@@ -5157,7 +5176,7 @@ def _mock_pattern_markup(part):
     if kind == "gallery":
         handheld = part["thumb"] == "handheld"
         return f'<ul class="aa-mock-gallery" style="--n:{part["columns"]}">' + "".join(
-            f'<li><span class="aa-mock-thumb" style="--aa-c:{_BOARD_SOLID[item["tone"]]}"'
+            '<li><span class="aa-mock-thumb"' + _mock_tone_style(item["tone"])
             + (' data-mock-handheld>✚' if handheld else '>') + '<em>' + esc(item["art"] or "🖼") + '</em>'
             + ('<i></i>' if handheld else '') + '</span><b>' + esc(item["title"]) + '</b>'
             + ('<small>' + esc(item["note"]) + '</small>' if item["note"] else '') + '</li>'
@@ -5189,7 +5208,7 @@ def _mock_pattern_markup(part):
     if kind == "rating":
         return '<p class="aa-mock-rating"><b>' + _mock_stars(part) + '</b>' + esc(part.get("text", "")) + '</p>'
     if kind == "toast":
-        return f'<div class="aa-mock-toast" style="--aa-c:{_BOARD_SOLID[part["tone"]]}">' \
+        return '<div class="aa-mock-toast"' + _mock_tone_style(part["tone"]) + '>' \
             + ('<b>' + esc(part["icon"]) + '</b>' if "icon" in part else '') + text + '</div>'
     if kind == "field":
         return '<div class="aa-mock-field"' + (' data-mock-invalid' if part["invalid"] else '') + '><b>' \
@@ -5251,7 +5270,7 @@ def _ui_mock_markup(data):
                             if "actions" in part else '') + '</div>')
         elif kind == "bubble":
             right = " data-mock-right" if part["side"] == "right" else ""
-            tone = (f' style="--aa-c:{_BOARD_SOLID[part["tone"]]}" data-mock-tone' if "tone" in part else "")
+            tone = (_mock_tone_style(part["tone"]) + " data-mock-tone" if "tone" in part else "")
             reaction = (' data-mock-reaction><span class="aa-mock-reaction">' + esc(part["reaction"]) + '</span>'
                         if "reaction" in part else ">")
             parts.append(f'<p class="aa-mock-bubble"{right}{tone}{reaction}' + esc(part["text"]) + '</p>')
@@ -5262,7 +5281,7 @@ def _ui_mock_markup(data):
                          + (esc(part["trailing"]) if "trailing" in part else '<i></i>') + '</div>')
         elif kind == "buttons":
             parts.append('<div class="aa-mock-buttons">' + "".join(
-                f'<span class="aa-mock-btn" style="--aa-c:{_BOARD_SOLID[item["tone"]]}"'
+                '<span class="aa-mock-btn"' + _mock_tone_style(item["tone"])
                 + (' data-mock-tone' if item["tone"] != "neutral" else '')
                 + (' data-mock-cursor><b>▶</b>' if item["mark"] else '>') + esc(item["label"]) + '</span>'
                 for item in part["items"]) + '</div>')
@@ -5287,18 +5306,17 @@ def _ui_mock_markup(data):
         elif kind == "chip":
             parts.append('<span class="aa-mock-chip">' + esc(part["text"]) + '</span>')
         elif kind == "card":
-            parts.append(f'<div class="aa-mock-card" style="--aa-c:{_BOARD_SOLID[part["tone"]]}"><b>'
+            parts.append('<div class="aa-mock-card"' + _mock_tone_style(part["tone"]) + '><b>'
                          + esc(part["title"]) + '</b>'
-                         + ('<p>' + esc(part["text"]) + '</p>' if "text" in part else '')
-                         + ('<small>' + esc(part["note"]) + '</small>' if "note" in part else '')
-                         + ('<span>' + esc(part["action"]) + '</span>' if "action" in part else '') + '</div>')
+                         + _mock_optional_tag(part, "text", "p") + _mock_optional_tag(part, "note", "small")
+                         + _mock_optional_tag(part, "action", "span") + '</div>')
         elif kind == "fab":
-            parts.append(f'<span class="aa-mock-fab" style="--aa-c:{_BOARD_SOLID[part["tone"]]}">'
+            parts.append('<span class="aa-mock-fab"' + _mock_tone_style(part["tone"]) + '>'
                          + esc(part["icon"]) + (esc(part["label"]) if "label" in part else '') + '</span>')
         elif kind == "canvas":
-            parts.append(f'<div class="aa-mock-canvas" style="--aa-c:{_BOARD_SOLID[part["tone"]]}"><pre>'
+            parts.append('<div class="aa-mock-canvas"' + _mock_tone_style(part["tone"]) + '><pre>'
                          + esc("\n".join(part["lines"])) + '</pre>'
-                         + ('<small>' + esc(part["text"]) + '</small>' if "text" in part else '') + '</div>')
+                         + _mock_optional_tag(part, "text", "small") + '</div>')
         else:
             parts.append(_mock_pattern_markup(part))
     parts.append('</div>' + ('<div class="aa-mock-keys" aria-hidden="true"><i></i><i></i></div>'
@@ -6548,6 +6566,12 @@ def _ui_mock_text(data, literal, styled, dim):
     def add(text, shown=None, right=False):
         rows.append((text, _cell_width(text) if shown is None else shown, right))
 
+    def spaced(part, key, before=False):
+        """An optional field with its separating space, before or after what it joins."""
+        if key not in part:
+            return ""
+        return literal(part[key]) + " " if before else " " + literal(part[key])
+
     for part in data["parts"]:
         kind = part["kind"]
         if kind == "text":
@@ -6559,13 +6583,13 @@ def _ui_mock_text(data, literal, styled, dim):
             add(" ".join([literal(part[key]) for key in ("leading", "avatar") if key in part]
                          + [literal(part["title"])] + [literal(item) for item in part.get("actions", [])]))
         elif kind == "bubble":
-            text = "「" + literal(part["text"]) + "」" + (" " + literal(part["reaction"]) if "reaction" in part else "")
+            text = "「" + literal(part["text"]) + "」" + spaced(part, "reaction")
             add(styled(text, part["tone"]) if "tone" in part else text, _cell_width(text),
                 right=part["side"] == "right")
         elif kind == "input":
             leading = part.get("leading", part.get("icon", ""))
             add("[ " + (literal(leading) + " " if leading else "") + literal(part.get("text", ""))
-                + (" " + literal(part["trailing"]) if "trailing" in part else "") + " ]")
+                + spaced(part, "trailing") + " ]")
         elif kind == "buttons":
             labels = [("[▶ " if item["mark"] else "[") + literal(item["label"]) + "]" for item in part["items"]]
             add(" ".join(styled(label, item["tone"]) for label, item in zip(labels, part["items"])),
@@ -6588,7 +6612,7 @@ def _ui_mock_text(data, literal, styled, dim):
                     add(literal(part["text"]))
             else:
                 add(("[✕]" if part["broken"] else "[" + literal(part.get("art", "▨")) + "]")
-                    + (" " + literal(part["text"]) if "text" in part else ""))
+                    + spaced(part, "text"))
         elif kind == "chip":
             add("(" + literal(part["text"]) + ")")
         elif kind == "card":
@@ -6598,7 +6622,7 @@ def _ui_mock_text(data, literal, styled, dim):
             if "note" in part or "action" in part:
                 add("  " + " · ".join(literal(part[key]) for key in ("note", "action") if key in part))
         elif kind == "fab":
-            text = "[" + literal(part["icon"]) + (" " + literal(part["label"]) if "label" in part else "") + "]"
+            text = "[" + literal(part["icon"]) + spaced(part, "label") + "]"
             add(styled(text, part["tone"]), _cell_width(text), right=True)
         elif kind == "canvas":
             for line in part["lines"]:
@@ -6614,7 +6638,7 @@ def _ui_mock_text(data, literal, styled, dim):
             add(" | ".join("[" + literal(item) + "]" if number == part["selected"] else literal(item)
                            for number, item in enumerate(part["items"], 1)))
         elif kind == "select":
-            add((literal(part["text"]) + " " if "text" in part else "")
+            add(spaced(part, "text", before=True)
                 + " ".join("[" + literal(item) + " ▾]" for item in part["items"]))
         elif kind == "gallery":
             for item in part["items"]:
@@ -6636,10 +6660,10 @@ def _ui_mock_text(data, literal, styled, dim):
         elif kind in ("slider", "progress"):
             at = round(part["value"] / 10)
             gauge = "├" + "─" * at + "●" + "─" * (10 - at) + "┤" if kind == "slider" else "[" + "█" * at + "░" * (10 - at) + "]"
-            add((literal(part["text"]) + " " if "text" in part else "") + gauge + f" {part['value']}"
+            add(spaced(part, "text", before=True) + gauge + f" {part['value']}"
                 + ("%" if kind == "progress" else ""))
         elif kind == "rating":
-            add(_mock_stars(part) + (" " + literal(part["text"]) if "text" in part else ""))
+            add(_mock_stars(part) + spaced(part, "text"))
         elif kind == "toast":
             rest = " " + (literal(part["icon"]) + " " if "icon" in part else "") + literal(part["text"])
             add(styled("▌", part["tone"]) + rest, 1 + _cell_width(rest))
