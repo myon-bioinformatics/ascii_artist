@@ -327,9 +327,7 @@ class ScriptsDescribeThemselves(unittest.TestCase):
 
     def test_root_scripts_import_only_the_standard_library(self):
         root = fleet.repo_root(__file__)
-        for path in sorted(root.glob("*.py")):
-            if path.name != "conftest.py":
-                fleet.check_imports(root, path.name)
+        fleet.check_imports(root, "*.py")                      # every root script except conftest.py
         for helper in ("scripts/etch_sketch_snapshot.py", "scripts/pyramid_sort_wave_frames.py"):
             fleet.check_imports(root, helper)                  # stdlib-only projections moved out of the root
 

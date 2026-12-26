@@ -1897,14 +1897,18 @@ def _flow_json_bytes(value):
     return json.dumps(value, ensure_ascii=False, allow_nan=False).encode("utf-8")
 
 
+def _flow_json_loads(raw, name="flow"):
+    """UTF-8 JSON bytes of a flow document, patch or workspace; too deep a nesting is a ValueError naming it."""
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except RecursionError as exc:
+        raise ValueError(f"{name} JSON nesting is too deep") from exc
+
+
 def _read_flow_spec_bytes(raw):
     if not isinstance(raw, bytes) or len(raw) > FLOW_MAX_INPUT:
         raise ValueError("flow JSON must be UTF-8 bytes, at most 256KiB")
-    try:
-        document = json.loads(raw.decode("utf-8"))
-    except RecursionError as exc:
-        raise ValueError("flow JSON nesting is too deep") from exc
-    return validate_flow(document)
+    return validate_flow(_flow_json_loads(raw))
 
 
 def import_flow_workspace(raw):
@@ -1929,11 +1933,7 @@ def read_flow_workspace(raw):
     """Parse and validate a bounded UTF-8 flow workspace JSON payload."""
     if not isinstance(raw, bytes) or len(raw) > FLOW_MAX_WORKSPACE:
         raise ValueError("workspace must be UTF-8 bytes, at most 2MiB")
-    try:
-        document = json.loads(raw.decode("utf-8"))
-    except RecursionError as exc:
-        raise ValueError("flow workspace JSON nesting is too deep") from exc
-    return validate_flow_workspace(document)
+    return validate_flow_workspace(_flow_json_loads(raw, "flow workspace"))
 
 
 def flow_workspace_bytes(workspace):
@@ -7235,10 +7235,7 @@ def _cli_flow(args):
     if args.command == "flow-cards" and args.input_format == "toon":
         document = _strict_json(raw, name="flow", input_format="toon")
     else:
-        try:
-            document = json.loads(raw.decode("utf-8"))
-        except RecursionError as exc:
-            raise ValueError("flow JSON nesting is too deep") from exc
+        document = _flow_json_loads(raw)
     if args.command == "flow-patch":
         return json.dumps(_apply_flow_patch_document(document), ensure_ascii=False,
                           indent=2 if args.pretty else None)
