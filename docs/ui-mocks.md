@@ -55,6 +55,35 @@ The same figure as a JSON envelope (the [fixture](../tests/fixtures/permission-c
 }
 ~~~
 
+## When a part must work
+
+A mock only draws. When the reader has to press, choose or fill it in, write the
+[PySaiyanWeBoo](https://github.com/myon-bioinformatics/PySaiyanWeBoo) `blocks` part
+instead: a real control in native HTML and CSS, from the same TOON, in HTML and in a terminal.
+
+| Mock (`kind` or `chrome`) | Real `blocks` part |
+| --- | --- |
+| `tabs`, `segments` | `tabs`; `look: segments` for a segmented row |
+| `select` | `tabs` with `look: select` (a native pull-down that shows the chosen panel) |
+| `radio`, `chip` | `filter` (`one: true` for a single choice): narrows the list under it |
+| `toggle` | `switch`: shows its `blocks` while on, `off` while off |
+| `checklist` | `checklist` |
+| `accordion` | `accordion`; `one: true` keeps one open |
+| `menu` | `menu`: a button that opens a list of links |
+| `nav` | `nav`; `look: sticky` stays at the top |
+| `breadcrumb` | `breadcrumb` |
+| `pagination` | `pager`: 前へ / 次へ links |
+| `buttons` | `links` with `look: buttons` |
+| `input` | `search`: a real form to an outside search |
+| `field`, `slider` | `params` (`fields`, `controls`): real inputs that need a page script to act on them |
+| `rows` | `list` with an `href` per row |
+| `gallery`, `card` | `gallery` (scrolls sideways; `look: wide` for cards that hold `blocks`), `card` with `action` and `href` |
+| `bubble`, `toast`, `rating`, `stepper`, `progress`, `stats`, `table`, `divider` | `bubbles`, `notice`, `rating`, `stepper`, `progress`, `stats`, `table`, `divider` (shown, not pressed) |
+| chrome `window`, `phone`, `browser` | `screen` with the same `chrome`, around real parts |
+| chrome `dialog` | `dialog`: a button that opens it |
+| `text`, `image`, `canvas` | `text`, `image`, `output` |
+| `statusbar`, `appbar`, `fab`, `lines`; chrome `note`, `handheld`, `plain` | none: keep the picture |
+
 ## Fields
 
 | Field | Meaning |
