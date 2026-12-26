@@ -1,5 +1,5 @@
-"""Terminal figures measure emoji as two cells (spec §24.3 _cell_width); display_width and the box, table and
-diagram text that use it stay as they were."""
+"""Terminal figures and render_table measure emoji as two cells (spec §24.3 _cell_width); display_width and the box
+and diagram text that use it stay as they were."""
 import sys
 from pathlib import Path
 
@@ -35,6 +35,18 @@ def test_cell_width(text, cells):
 def test_display_width_is_unchanged():
     assert [aa.display_width(text) for text in (FRAME, HEART, TECHNOLOGIST, FLAG)] == [1, 1, 4, 2]
     assert aa.generate_box(FRAME, style="ascii") == "+---+\n| " + FRAME + " |\n+---+"
+
+
+def test_render_table_closes_emoji_rows():
+    gear = "\u2699\ufe0f"
+    table = aa.render_table([["render", "描く " + gear + " --out"], [FRAME + " image", "画像"], [THUMB + FAMILY, FLAG]],
+                            headers=["コマンド", "説明"], style="single")
+    lines = table.splitlines()
+    boxed(lines)
+    assert lines[1] == "│ コマンド │     説明      │"
+    assert lines[4] == "│ " + FRAME + " image │ 画像          │"
+    assert aa.render_table([["りんご", "x"]], headers=["名前", "c"]) == "\n".join(
+        ["+--------+---+", "|  名前  | c |", "+--------+---+", "| りんご | x |", "+--------+---+"])
 
 
 def boxed(lines):

@@ -105,7 +105,7 @@ SUPPORTED = {
         "non-empty single-line string tokens, including Unicode",
         "built-in text-art templates",
         "built-in 5-row banner font (A-Z, 0-9, space and common punctuation)",
-        "plain-text tables with display_width-based (CJK-aware) padding",
+        "plain-text tables with terminal-cell (CJK- and emoji-aware) padding",
         "figure text and ANSI measured in terminal cells: CJK wide characters and emoji (pictographs, VS16, ZWJ"
         " sequences, flags) are 2 cells",
         "opt-in terminal width for figure text and ANSI (flow cards in boxes, the axis track stretched to it)",
@@ -922,8 +922,8 @@ def display_width(text: str) -> int:
 
 
 
-# Terminal figures (figure_text and figure_render's text and ansi) measure with _cell_width; display_width stays as it
-# is for generate_box, render_table and render_diagram, whose output must not move (spec §21.4).
+# Terminal figures (figure_text and figure_render's text and ansi) and render_table measure with _cell_width, so an
+# emoji row's right border lines up; display_width stays as it is for generate_box and render_diagram (spec §21.4).
 def _cell_width(text):
     """Terminal cells of authored text as an emoji-capable terminal draws it (spec §24.3): wide and fullwidth
     characters and pictographs (U+1F300-1FAFF, even the ones without default emoji presentation such as 🖼) are 2; a
@@ -1064,9 +1064,9 @@ def _wrap_display(text: str, width: int) -> list[str]:
     return lines
 
 
-def _pad_align(text: str, width: int, align: str) -> str:
-    """Pad text to a display width with left, center, or right alignment."""
-    gap = width - display_width(text)
+def _pad_align(text: str, width: int, align: str, measure=display_width) -> str:
+    """Pad text to width cells (as measure counts them) with left, center, or right alignment."""
+    gap = width - measure(text)
     if align == "right":
         return " " * gap + text
     if align == "center":
@@ -1194,8 +1194,9 @@ def render_table(
     """Render rows (and optional headers) as a bordered plain-text table.
 
     Cells are converted with ``str()`` (``None`` becomes empty) and must be
-    single-line. Short rows are padded with empty cells. Column widths use
-    ``display_width`` so CJK wide characters count as two cells. ``align`` is
+    single-line. Short rows are padded with empty cells. Column widths count
+    terminal cells (``_cell_width``): CJK wide characters and emoji (VS16, ZWJ
+    and skin-tone sequences, flags) are two cells. ``align`` is
     one entry per column (``l``/``r``/``c`` or ``left``/``right``/``center``,
     or a string such as ``"lrc"``); missing columns align left. A table with
     no headers and no rows returns ``""``.
@@ -1232,7 +1233,7 @@ def render_table(
     aligns += ["left"] * (columns - len(aligns))
     for line in lines_in:
         line.extend([""] * (columns - len(line)))
-    widths = [max(display_width(line[i]) for line in lines_in) for i in range(columns)]
+    widths = [max(_cell_width(line[i]) for line in lines_in) for i in range(columns)]
     box, junction = _BOX_STYLES[style], _TABLE_JUNCTIONS[style]
     pad = " " * padding
 
@@ -1240,7 +1241,7 @@ def render_table(
         return left + mid.join(box["h"] * (w + 2 * padding) for w in widths) + right
 
     def text_row(line: list[str], header: bool) -> str:
-        cells = [_pad_align(cell, widths[i], "center" if header else aligns[i]) for i, cell in enumerate(line)]
+        cells = [_pad_align(cell, widths[i], "center" if header else aligns[i], _cell_width) for i, cell in enumerate(line)]
         return box["v"] + box["v"].join(pad + cell + pad for cell in cells) + box["v"]
 
     out = [rule(box["tl"], junction["t"], box["tr"])]
