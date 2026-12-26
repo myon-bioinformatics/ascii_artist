@@ -91,7 +91,7 @@ instead: a real control in native HTML and CSS, from the same TOON, in HTML and 
 | `title` | Required. Not shown; it starts the image label. |
 | `chrome` | `window` (default: a title bar with three decorative dots), `phone` (a narrow rounded screen with a notch), `browser` (dots and an address pill), `dialog` (a raised box with a ✕), `handheld` (a game handheld: a direction pad at the left, two round keys at the right and the parts on its screen; no title), `note` (a yellow sticky note) or `plain` (a dashed frame only). |
 | `window_title` | Optional text in the bar: the window title, the phone's screen title, the browser's address or the dialog's title. Not with `note` or `plain`. |
-| `theme` | Optional `light` or `dark`, fixing the mock's own colours instead of following the page. Not with `note`, whose colours are fixed. |
+| `theme` | Optional `light` or `dark`, fixing the mock's own colours instead of following the page; `auto` is the same as leaving it out. Not with `note`, whose colours are fixed. |
 | `parts` | 1 to 10 parts, drawn top to bottom. |
 
 Each part has a `kind` and the fields of that kind:

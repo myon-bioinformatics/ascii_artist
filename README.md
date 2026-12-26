@@ -372,7 +372,7 @@ table [FILE] [--format csv|tsv] [--no-header] [--style ascii|double|heavy|rounde
 convert [FILE] --from json|mermaid|dot|outline --to json|mermaid|dot|outline|render [--charset ...] [--layout adjacency|layered]
 flow-cards [--format html|fragment|mermaid] [--input-format json|toon] [--theme modern|github-like] [--asset-base PATH] [--no-embed-css]
 flow-patch [--pretty]
-figure [FILE|-] [--input-format json|toon] [--format html|ansi|text|json|toon|markdown] [--color auto|always|never] [--color-depth auto|16|256|truecolor] [--theme dark|light] [--width N|auto] [--css embedded|none] [--variant classic|semantic]
+figure [FILE|-] [--input-format json|toon] [--format html|ansi|text|json|toon|markdown] [--color auto|always|never] [--color-depth auto|16|256|truecolor] [--theme auto|dark|light] [--width N|auto] [--css embedded|none] [--variant classic|semantic]
 ```
 
 `figure --to` is an alias of `--format` (give one of them). `--color`, `--color-depth` and `--theme` apply
@@ -380,6 +380,11 @@ to `--format ansi` only. Without `--color`, ansi keeps its earlier output: SGR a
 `--color auto` follows `NO_COLOR`, `FORCE_COLOR`, `TERM=dumb` and whether stdout is a TTY, then picks
 the depth from `--color-depth`, `COLORTERM` and `TERM`. On Windows the console's escape handling is
 turned on before colour reaches a console.
+
+`--theme` names the terminal's own ground. `auto` (the default) is `dark`, with the same bytes as before, unless
+`COLORFGBG` (set by rxvt, Konsole and others) names a light one. On `light` every tone keeps 4.5:1 on white: a colour
+that is too pale for text there (yellow, green or cyan in the 16 colours, a pastel) becomes the cell's ground under
+black ink, and at 256 colours or truecolor the tones are the darker set of the light [terminal window](docs/terminal-windows.md#themes).
 
 `--width` (`--format ansi` or `text` only) gives the terminal width in cells, 20 to 240; `auto` reads
 `COLUMNS`, then the TTY's width, then 80, kept in that range. Without it nothing changes. With it a flow boxes
@@ -653,8 +658,8 @@ the `tree` kind; see [trees](docs/trees.md).
 Paste-ready numbered instructions in one selectable block (no copy button, no
 script) are the `prompt` kind; see [prompt blocks](docs/prompt-blocks.md).
 
-A terminal window with fixed dark colours (a command, one figure, a log and a
-status line) is the `terminal` kind; see [terminal windows](docs/terminal-windows.md).
+A terminal window that is light or dark with the page around it, or has a fixed `theme` (`dark`, `light`, `green`,
+`amber`, `blue`), with a command, one figure, a log and a status line, is the `terminal` kind; see [terminal windows](docs/terminal-windows.md).
 
 Numbered pseudocode with an input and output line, indents and highlighted lines is
 the `algorithm` kind; see [algorithm frames](docs/algorithm-frames.md).

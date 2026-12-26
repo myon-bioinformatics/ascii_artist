@@ -1505,7 +1505,8 @@ def assert_prompt_block(page):
 
 
 def assert_terminal_window(page):
-    """The terminal stays dark in both themes, fits 320 px and stacks log text under the actor when narrow."""
+    """The terminal follows the page (dark on dark, light on light) or keeps its named theme, every text in it reaches
+    4.5:1, it fits 320 px and stacks log text under the actor when narrow."""
     tree = {"nodes": [{"tag": "Sonnet", "tone": "danger", "label": "main", "children": [{"label": "Haiku"}]}]}
     fragment = (art.figure_html(_figure("advisor-session-terminal.toon"))
                 + art.figure_html(art.make_figure("terminal", title="長い", command="x" * 200, body={"tree": tree},
@@ -1516,6 +1517,9 @@ def assert_terminal_window(page):
     fragment += art.figure_html(art.make_figure("terminal", title="番号", body={"sequence": {
         "actors": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
         "messages": [{"from": "a", "to": "b", "label": t, "tone": t} for t in tones]}}))
+    fragment += "".join(art.figure_html(art.make_figure("terminal", title=theme, theme=theme, body={"sequence": {
+        "actors": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
+        "messages": [{"from": "a", "to": "b", "label": t, "tone": t} for t in tones]}})) for theme in art._TERM_PALETTES)
 
     def check(width):
         badges = page.evaluate("""(() => {
@@ -1527,12 +1531,16 @@ def assert_terminal_window(page):
             const lo = Math.min(lum(s.color), lum(s.backgroundColor));
             return [s.color, s.backgroundColor, Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100]; });
         })()""")
-        assert len(badges) == 6 and all(ratio >= 4.5 for _, _, ratio in badges), (width, badges)
+        assert len(badges) == 36 and all(ratio >= 4.5 for _, _, ratio in badges), (width, badges)
+        rgb = lambda colour: "rgb(" + ", ".join(str(int(colour[i:i + 2], 16)) for i in (1, 3, 5)) + ")"
+        dark = page.evaluate("getComputedStyle(document.documentElement).colorScheme === 'dark'")
+        host = art._TERM_PALETTES["dark" if dark else "light"]
+        wanted = [host] * 3 + list(art._TERM_PALETTES.values())
         colours = page.evaluate("[...document.querySelectorAll('.aa-term')].map(el => {"
                                 " const s = getComputedStyle(el); return [s.backgroundColor, s.color]; })")
-        assert colours == [["rgb(15, 20, 32)", "rgb(214, 219, 230)"]] * 3, (width, colours)
+        assert colours == [[rgb(p["--ui-bg"]), rgb(p["--ui-fg"])] for p in wanted], (width, colours)
         tag = page.evaluate("getComputedStyle(document.querySelector('.aa-term .aa-tree-tag')).color")
-        assert tag == "rgb(240, 122, 122)", (width, tag)
+        assert tag == rgb(host["--aa-danger"]), (width, tag)
         time, text = (page.locator(".aa-term-log li").first.locator(sel).bounding_box() for sel in ("time", "span"))
         if width == 320:
             assert text["y"] >= time["y"] + time["height"] - 1, (width, time, text)
