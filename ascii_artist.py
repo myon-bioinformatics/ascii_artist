@@ -3148,7 +3148,7 @@ _TABS_CSS = """
 .aa-tabs>[aria-current]{font-weight:800;text-decoration:underline 2px;text-underline-offset:.3em}
 .aa-term-bar:has(>.aa-tabs){flex-wrap:wrap}
 .aa-term-bar .aa-tabs{margin-left:auto}
-.aa-term-bar .aa-tabs>[aria-current]{color:#d6dbe6}
+.aa-term-bar .aa-tabs>[aria-current]{color:var(--ui-fg)}
 """
 
 
@@ -4326,45 +4326,60 @@ def _prompt_html(spec):
     return "".join(parts)
 
 
-# A terminal frame: a fixed dark window (title bar, command, one figure, a log,
+# A terminal frame: a window on its own ground (title bar, command, one figure, a log,
 # a status line and a legend). Times are data; nothing ticks, types or blinks.
 _TERM_BODIES = ("diagram", "tree", "sequence", "checklist")
-_TERM_TONES = {"neutral": "#9aa4b5", "accent": "#c3a6f0", "info": "#6cc4e0",
-               "success": "#5fd19b", "warning": "#e6b45c", "danger": "#f07a7a"}
-_TERM_FG, _TERM_BG = "#d6dbe6", "#0f1420"
-# The shared tones are tuned for light pages; inside the dark window each one is
-# swapped for its light twin so the figure keeps its contrast.
+# One set of variables per ground. auto pairs light and dark through light-dark(), so the window follows the
+# color-scheme of the page around it (light where the page sets none); dark and light only pin that scheme.
+_TERM_VARS = ("--ui-bg", "--ui-fg", "--ui-muted", "--ui-border", "--ui-panel", "--ui-accent",
+              "--aa-bar", "--aa-info", "--aa-success", "--aa-warning", "--aa-danger")
+_TERM_PALETTES = {theme: dict(zip(_TERM_VARS, colours.split())) for theme, colours in {
+    "dark": "#0f1420 #d6dbe6 #9aa4b5 #3a4456 #161c2b #c3a6f0 #1b2232 #6cc4e0 #5fd19b #e6b45c #f07a7a",
+    "light": "#faf8f2 #24292f #59606b #d3cdbd #f1ede2 #7443ab #ebe6d9 #1c667f #1c6a49 #7d500c #ab3131",
+    "green": "#06140b #8df5a5 #62b87a #1f5a34 #0a1f12 #c3f59a #0c2716 #7fe3d0 #4fe07a #e2e86a #ff9a86",
+    "amber": "#1a1000 #ffc766 #c79a50 #5e430f #241700 #ffdca8 #2e1e02 #ead58c #c5d86a #ffb000 #ff9470",
+    "blue": "#0b1f5c #e6ecff #aab9ec #3f58ab #11286f #d9bcff #142d7a #7fd8ff #7ee8b0 #ffd966 #ffabab"}.items()}
+_TERM_TONES = {"neutral": "--ui-muted", "accent": "--ui-accent", "info": "--aa-info",
+               "success": "--aa-success", "warning": "--aa-warning", "danger": "--aa-danger"}
+# The shared tones are tuned for light pages; inside the window each one is swapped
+# for the ground's own twin so the figure keeps its contrast.
 _TERM_REMAP = (("#617083", "neutral"), ("#318ca8", "info"), ("#27865e", "success"), ("#b87c2d", "warning"),
                ("#c44747", "danger"), ("#228466", "success"), ("#b17b2b", "warning"), ("#777", "neutral"),
                ("#607ea7", "info"))
 
-_TERM_CSS = """
-.aa-term{--ui-bg:#0f1420;--ui-fg:#d6dbe6;--ui-muted:#9aa4b5;--ui-border:#3a4456;--ui-panel:#161c2b;--ui-accent:#c3a6f0;min-width:0;max-width:100%;margin:1rem 0;overflow:hidden;overflow-wrap:anywhere;border:1px solid #3a4456;border-radius:.7rem;background:#0f1420;color:#d6dbe6;color-scheme:dark}
+_TERM_CSS = "\n.aa-term{" + ";".join(
+    f'{name}:light-dark({_TERM_PALETTES["light"][name]},{_TERM_PALETTES["dark"][name]})' for name in _TERM_VARS) + """;min-width:0;max-width:100%;margin:1rem 0;overflow:hidden;overflow-wrap:anywhere;border:1px solid var(--ui-border);border-radius:.7rem;background:var(--ui-bg);color:var(--ui-fg)}
 .aa-term *{box-sizing:border-box}
-.aa-term-bar{display:flex;align-items:center;gap:.6rem;min-width:0;padding:.35rem .7rem;background:#1b2232;color:#9aa4b5;font-size:.8em;font-weight:700}
+.aa-term-bar{display:flex;align-items:center;gap:.6rem;min-width:0;padding:.35rem .7rem;background:var(--aa-bar);color:var(--ui-muted);font-size:.8em;font-weight:700}
 .aa-term-dots{display:flex;flex:none;gap:.3rem}
-.aa-term-dots i{width:.65rem;height:.65rem;border-radius:50%;background:#f07a7a}
-.aa-term-dots i+i{background:#e6b45c}
-.aa-term-dots i+i+i{background:#5fd19b}
+.aa-term-dots i{width:.65rem;height:.65rem;border-radius:50%;background:var(--aa-danger)}
+.aa-term-dots i+i{background:var(--aa-warning)}
+.aa-term-dots i+i+i{background:var(--aa-success)}
 .aa-term-screen{container-type:inline-size;display:grid;gap:.6rem;min-width:0;padding:.7rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85em;line-height:1.5}
 .aa-term-screen>*{min-width:0;margin:0}
-.aa-term-cmd::before{content:"$ "/"";color:#5fd19b;font-weight:700}
+.aa-term-cmd::before{content:"$ "/"";color:var(--aa-success);font-weight:700}
 .aa-term-figure>figure{margin:0!important}
 .aa-term-figure>figure>figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.aa-term-screen a{color:#6cc4e0}
+.aa-term-screen a{color:var(--aa-info)}
 .aa-term-log{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:.1rem .6rem;padding:0;list-style:none}
 .aa-term-log li{display:grid;grid-column:1/-1;grid-template-columns:subgrid}
-.aa-term-log time{color:#9aa4b5}
+.aa-term-log time{color:var(--ui-muted)}
 .aa-term-log b{color:var(--aa-c)}
-.aa-term-screen .aa-seq-msg b{color:#0f1420}
-.aa-term-status,.aa-term-legend{display:flex;flex-wrap:wrap;gap:.2rem .9rem;padding:.35rem 0 0;border-top:1px solid #3a4456;list-style:none;font-size:.9em}
+.aa-term-screen .aa-seq-msg b{color:var(--ui-bg)}
+.aa-term-status,.aa-term-legend{display:flex;flex-wrap:wrap;gap:.2rem .9rem;padding:.35rem 0 0;border-top:1px solid var(--ui-border);list-style:none;font-size:.9em}
 .aa-term-status b,.aa-term-legend span{color:var(--aa-c)}
 .aa-term-legend span{margin-right:.3em}
-.aa-term-note{color:#9aa4b5;font-size:.9em}
+.aa-term-note{color:var(--ui-muted);font-size:.9em}
 @container (max-width:24rem){.aa-term-log{grid-template-columns:max-content minmax(0,1fr)}.aa-term-log span{grid-column:2}}
-""" + "".join(f'.aa-term-screen [style*="--aa-c:{old}"]{{--aa-c:{_TERM_TONES[new]}!important}}\n'
-              f'.aa-term-screen [style*="color:{old}"]{{color:{_TERM_TONES[new]}!important}}\n'
-              for old, new in _TERM_REMAP)
+""" + "".join(f'.aa-term-screen [style*="--aa-c:{old}"]{{--aa-c:var({_TERM_TONES[new]})!important}}\n'
+              f'.aa-term-screen [style*="color:{old}"]{{color:var({_TERM_TONES[new]})!important}}\n'
+              for old, new in _TERM_REMAP) + (
+    # 🖨️ Paper takes the light set, whatever the theme on screen: the other grounds are screen-only.
+    "@media screen{\n"
+    + "".join(f".aa-term-{theme}{{color-scheme:{'light' if theme == 'light' else 'dark'}"
+              + ("" if theme in ("dark", "light") else ";" + ";".join(map(":".join, colours.items()))) + "}\n"
+              for theme, colours in _TERM_PALETTES.items())
+    + "}\n@media print{.aa-term,.aa-term-screen{color-scheme:light;print-color-adjust:exact}}\n")
 
 
 # Only a window whose body is a checklist carries this rule, so other windows keep their bytes:
@@ -4373,9 +4388,9 @@ _TERM_CHECKLIST_CSS = '.aa-term-screen .ascii-artist-checklist [data-state]>span
 # Only a window with frames carries these rules, so a window without them keeps its bytes.
 _TERM_FRAMES_CSS = """
 .aa-term-frames{display:flex;min-width:0;margin:0;padding:0;list-style:none;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
-.aa-term-frames:focus-visible{outline:2px solid #6cc4e0;outline-offset:1px}
+.aa-term-frames:focus-visible{outline:2px solid var(--aa-info);outline-offset:1px}
 .aa-term-frames>li{flex:0 0 100%;min-width:0;scroll-snap-align:start}
-.aa-term-frames>li>b{display:inline-block;padding:0 .5em;border-radius:.3rem;background:#d6dbe6;color:#0f1420;font-weight:400;font-size:.9em}
+.aa-term-frames>li>b{display:inline-block;padding:0 .5em;border-radius:.3rem;background:var(--ui-fg);color:var(--ui-bg);font-weight:400;font-size:.9em}
 .aa-term-frames>li>pre{margin:.25rem 0 0;overflow-x:auto;font:inherit;white-space:pre}
 """
 
@@ -4424,12 +4439,14 @@ def _terminal_line_html(line):
         return html.escape(line)
     text = html.escape(line["text"])
     text = f"<strong>{text}</strong>" if line.get("strong") else text
-    return f'<span style="color:{_TERM_TONES[line["tone"]]}">{text}</span>' if "tone" in line else text
+    return f'<span style="color:var({_TERM_TONES[line["tone"]]})">{text}</span>' if "tone" in line else text
 
 
 def _validate_terminal(spec):
-    _figure_fields(spec, ("title",), ("command", "body", "frames", "log", "status", "legend", "caption", "tabs"))
+    _figure_fields(spec, ("title",), ("command", "body", "frames", "log", "status", "legend", "caption", "tabs", "theme"))
     result = {"title": _flow_label(spec["title"], length=120)}
+    if not _strip_unset(spec, "theme"):
+        result["theme"] = _axis_choice(spec["theme"], ("auto", *_TERM_PALETTES), "terminal theme")
     if "tabs" in spec:
         result["tabs"] = _validate_tabs(spec["tabs"], "terminal")
     if not _strip_unset(spec, "command"):
@@ -4490,14 +4507,15 @@ def _validate_terminal(spec):
 
 
 def _terminal_html(spec):
-    """A dark window with fixed colours, whatever the page theme; CSS stays in the figure."""
+    """A window on its own ground: theme auto follows the page's color-scheme, any other is fixed; CSS stays in the figure."""
     data = _validate_terminal(spec)
     esc = html.escape
-    tone = lambda name: f' style="--aa-c:{_TERM_TONES[name]}"'
+    tone = lambda name: f' style="--aa-c:var({_TERM_TONES[name]})"'
+    theme = data.get("theme", "auto")
     body = data.get("body", {})
     strip = body.get("diagram")
     tabs = data.get("tabs")
-    parts = ['<figure class="aa-term"><style>' + _TERM_CSS + (_TERM_FRAMES_CSS if "frames" in data else "")
+    parts = ['<figure class="aa-term' + ("" if theme == "auto" else " aa-term-" + theme) + '"><style>' + _TERM_CSS + (_TERM_FRAMES_CSS if "frames" in data else "")
              + (_TERM_CHECKLIST_CSS if "checklist" in body else "")
              + (_strip_css([strip]) if strip else "")
              + (_TABS_CSS if tabs else "")
@@ -4796,7 +4814,7 @@ def _validate_ui_mock(spec):
     if not _strip_unset(spec, "theme"):
         if result["chrome"] == "note":
             raise ValueError("ui-mock theme does not apply to a note")
-        result["theme"] = _axis_choice(spec["theme"], ("light", "dark"), "ui-mock theme")
+        result["theme"] = _axis_choice(spec["theme"], ("auto", "light", "dark"), "ui-mock theme")
     if not _strip_unset(spec, "window_title"):
         if result["chrome"] not in _MOCK_TITLED:
             raise ValueError("ui-mock window_title needs chrome window")
@@ -5241,7 +5259,7 @@ def _mock_pattern_markup(part):
 def _ui_mock_markup(data):
     """The mock without its style element, so a board or frames can share one copy of _MOCK_CSS."""
     esc = html.escape
-    theme = " aa-mock-" + data["theme"] if "theme" in data else ""
+    theme = " aa-mock-" + data["theme"] if data.get("theme", "auto") != "auto" else ""   # auto: the page's own --ui-*
     parts = [f'<figure class="aa-mock aa-mock-{data["chrome"]}{theme}" role="img" aria-label="'
              + esc(_mock_label(data), quote=True) + '">']
     bar, dots = esc(data.get("window_title", "")), '<span class="aa-mock-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
@@ -6752,8 +6770,7 @@ _TEXT_TONE_CODES = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warn
 # Terminal colour levels (spec §24.3): none writes no SGR; attrs only bold; 16 is figure_text's colour (the codes
 # above, neutral uncoloured); 256 and truecolor draw every tone from the theme's hex.
 COLOR_LEVELS = ("none", "attrs", "16", "256", "truecolor")
-_TONE_HEX = {"dark": _TERM_TONES,
-             "light": {tone: re.findall(r"#[0-9a-f]{6}", value)[-1] for tone, value in _BOARD_SOLID.items()}}
+_TONE_HEX = {theme: {tone: _TERM_PALETTES[theme][name] for tone, name in _TERM_TONES.items()} for theme in ("dark", "light")}
 
 
 def _xterm_256(hex_color):
@@ -6780,25 +6797,37 @@ def _hex_16(rgb):
     return 31
 
 
-def _hex_sgr(hex_color, level, background=False):
-    """SGR parameters for a direct #RRGGBB colour at a colour level (16, 256 or truecolor)."""
+def _sgr_16(code, background=False, theme="dark"):
+    """A 16-colour foreground code as SGR parameters. On a light ground only red, blue and magenta read as text
+    (yellow on white is 1.7:1), so any other colour becomes the cell's ground under black ink, which reads anywhere."""
+    if theme == "light" and (background or code not in (31, 34, 35)):
+        return f"{97 if code in (31, 34, 35) else 30};{code + 10}"
+    return str(code + 10 if background else code)
+
+
+def _hex_sgr(hex_color, level, background=False, theme="dark"):
+    """SGR parameters for a direct #RRGGBB colour at a colour level (16, 256 or truecolor). On a light ground a
+    colour under 4.5:1 on white is drawn as the cell's ground, and every coloured ground names its ink (_sgr_16)."""
     rgb = tuple(int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
     if level == "16":
-        code = _hex_16(rgb)
-        return str(code + 10 if background else code)
-    lead = "48" if background else "38"
-    if level == "256":
-        return f"{lead};5;{_xterm_256(hex_color)}"
-    return f"{lead};2;" + ";".join(map(str, rgb))
+        return _sgr_16(_hex_16(rgb), background, theme)
+    index, ink = _xterm_256(hex_color) if level == "256" else None, ""
+    if index is not None:                              # the contrast that counts is the drawn colour's
+        rgb = ((8 + 10 * (index - 232),) * 3 if index >= 232
+               else tuple((0, 95, 135, 175, 215, 255)[(index - 16) // size % 6] for size in (36, 6, 1)))
+    if theme == "light":
+        red, green, blue = (c / 12.92 if c <= .03928 else ((c + .055) / 1.055) ** 2.4 for c in (x / 255 for x in rgb))
+        pale = 1.05 / (.2126 * red + .7152 * green + .0722 * blue + .05) < 4.5
+        background = background or pale
+        ink = ("30;" if pale else "97;") if background else ""
+    lead = ink + ("48" if background else "38")
+    return f"{lead};5;{index}" if index is not None else f"{lead};2;" + ";".join(map(str, rgb))
 
 
 def _tone_sgr(tone, level, theme):
     if level == "16":
-        return str(_TEXT_TONE_CODES[tone]) if _TEXT_TONE_CODES[tone] else ""
-    hex_color = _TONE_HEX[theme][tone]
-    if level == "256":
-        return f"38;5;{_xterm_256(hex_color)}"
-    return "38;2;" + ";".join(str(int(hex_color[i:i + 2], 16)) for i in (1, 3, 5))
+        return _sgr_16(_TEXT_TONE_CODES[tone], theme=theme) if _TEXT_TONE_CODES[tone] else ""
+    return _hex_sgr(_TONE_HEX[theme][tone], level, theme=theme)
 
 
 def _figure_term(kind, data, level, theme="dark", width=None):
@@ -6809,7 +6838,7 @@ def _figure_term(kind, data, level, theme="dark", width=None):
         return f"\x1b[{code}m{value}\x1b[0m" if code else value
 
     def paint(value, hex_color, background=False):
-        return f"\x1b[{_hex_sgr(hex_color, level, background)}m{value}\x1b[0m" if level not in ("none", "attrs") else value
+        return f"\x1b[{_hex_sgr(hex_color, level, background, theme)}m{value}\x1b[0m" if level not in ("none", "attrs") else value
 
     def lines(kind, data, untitled=False, inset=0):
         """untitled: a nested figure titled like the label above it (as HTML hides that repeat) drops the title.
@@ -6875,7 +6904,7 @@ def _check_width(width, auto=False):
 FIGURE_TARGETS = ("html", "ansi", "text")
 _RENDER_COLORS = ("auto", "always", "never")
 _RENDER_COLOR_DEPTHS = ("auto", "16", "256", "truecolor")
-_RENDER_THEMES = ("dark", "light")
+_RENDER_THEMES = ("auto", "dark", "light")
 # Options that later phases fill in (charset, wide ambiguous characters, embedded source). Until
 # then each accepts only its default.
 _RENDER_PENDING = {"charset": "auto", "ambiguous": "narrow", "embed_source": False}
@@ -6901,6 +6930,15 @@ def _term_inputs(env=None, stream=None):
     except (AttributeError, ValueError):            # no isatty, or a closed stream
         tty = False
     return env, stream, tty
+
+
+def _term_theme(theme, env=None, stream=None):
+    """theme="auto": light where COLORFGBG ("text;ground", as rxvt and Konsole set it) ends in a light ground colour
+    (7 or 9 to 15), else dark. A named theme is kept."""
+    if theme != "auto":
+        return theme
+    ground = _term_inputs(env, stream)[0].get("COLORFGBG", "").rpartition(";")[2]
+    return "light" if ground in ("7", "9", "10", "11", "12", "13", "14", "15") else "dark"
 
 
 def _term_width(env=None, stream=None):
@@ -6958,7 +6996,7 @@ def _check_render_options(target, width, color, color_depth, charset, theme, amb
         raise TypeError("env must be a mapping")
     if target == "html" and width is not None:
         raise ValueError("width applies to the text and ansi targets only")
-    if target != "ansi" and (color_depth, theme) != ("auto", "dark"):
+    if target != "ansi" and (color_depth != "auto" or theme == "light"):
         raise ValueError("color_depth and theme apply to the ansi target only")
     if target != "ansi" and width != "auto" and (env, stream) != (None, None):
         raise ValueError("env and stream apply to the ansi target only, or to width='auto'")
@@ -6970,10 +7008,11 @@ def _check_render_options(target, width, color, color_depth, charset, theme, amb
 
 
 def figure_render(spec, target="html", *, width=None, color=None, color_depth="auto", charset="auto",
-                  theme="dark", ambiguous="narrow", embed_source=False, env=None, stream=None):
+                  theme="auto", ambiguous="narrow", embed_source=False, env=None, stream=None):
     """Render a figure to one of FIGURE_TARGETS: html is figure_html; text is figure_text; ansi draws the same
     _FIGURE_ANSI renderers. Without color, ansi is what figure_render always gave: 16-colour SGR (color_depth picks
-    another level), whatever the environment, and a kind with no ansi renderer raises figure_text's error. Only an
+    another level), whatever the environment, and a kind with no ansi renderer raises figure_text's error. theme is the
+    terminal's own ground: "auto" is dark unless COLORFGBG names a light one (_term_theme). Only an
     explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the stream's TTY through _term_env. color="always" skips the
     environment checks and is 16 colours unless color_depth names another level; color="never" is the plain text. Terminal output passes through _term_clean."""
     target, color = _check_render_options(target, width, color, color_depth, charset, theme, ambiguous,
@@ -6991,7 +7030,8 @@ def figure_render(spec, target="html", *, width=None, color=None, color_depth="a
         level = "16" if color_depth == "auto" else color_depth
     else:
         level = _term_env(color, color_depth, env, stream)
-    return _term_clean(_figure_term(figure["kind"], figure["data"], level, theme, width))
+    return _term_clean(_figure_term(figure["kind"], figure["data"], level,
+                                    _term_theme(theme, env, stream), width))
 
 
 def figure_ansi(spec, **options):
@@ -7457,7 +7497,8 @@ def _cli_parser() -> argparse.ArgumentParser:
                         help="ansi only; auto reads NO_COLOR, FORCE_COLOR, TERM and the TTY (default: always, 16 colours)")
     figure.add_argument("--color-depth", choices=_RENDER_COLOR_DEPTHS,
                         help="ansi only (default: 16; auto when --color auto)")
-    figure.add_argument("--theme", choices=_RENDER_THEMES, help="ansi only (default: dark)")
+    figure.add_argument("--theme", choices=_RENDER_THEMES, help="ansi only: the terminal's ground (default: auto, which is dark unless COLORFGBG names a "
+                             "light one); on light, pale colours become a ground under black ink")
     figure.add_argument("--width", type=_cli_width, metavar="N|auto",
                         help="ansi and text only: terminal cells (20-240; auto reads COLUMNS, then the TTY, then 80). "
                              "Default: no width, as before")

@@ -1,4 +1,4 @@
-"""terminal figure: a fixed dark window with a command, one figure, a log and a status line."""
+"""terminal figure: a window on its own ground (theme) with a command, one figure, a log and a status line."""
 import re, unittest
 from pathlib import Path
 
@@ -23,7 +23,7 @@ def body_of(kind):
 
 
 class TerminalTests(unittest.TestCase):
-    def test_fixture_renders_dark_window(self):
+    def test_fixture_renders_window(self):
         fragment = aa.figure_html(fixture_spec())
         self.assertTrue(fragment.startswith('<figure class="aa-term"><style>' + aa._TERM_CSS + aa._STRIP_CSS
                                             + aa._STRIP_EXTRA_CSS + '</style>'))
@@ -34,8 +34,8 @@ class TerminalTests(unittest.TestCase):
         self.assertEqual(fragment.count('role="meter"'), 3)
         self.assertEqual(fragment.count('class="aa-strip-tick"'), 3)
         self.assertIn('<ol class="aa-term-log" aria-label="ログ"><li><time>23:49:02</time>'
-                      '<b style="--aa-c:#6cc4e0">search</b><span>mapped 4 modules</span></li>', fragment)
-        self.assertIn('<ul class="aa-term-status" aria-label="状態"><li>subagents <b style="--aa-c:#6cc4e0">[3/3]</b></li>',
+                      '<b style="--aa-c:var(--aa-info)">search</b><span>mapped 4 modules</span></li>', fragment)
+        self.assertIn('<ul class="aa-term-status" aria-label="状態"><li>subagents <b style="--aa-c:var(--aa-info)">[3/3]</b></li>',
                       fragment)
         self.assertTrue(fragment.endswith('<p class="aa-term-note">投稿の画面を書き起こした説明用の値で、計測値ではない。</p>'
                                           '</div></figure>'))
@@ -43,54 +43,100 @@ class TerminalTests(unittest.TestCase):
         self.assertEqual(fragment.count("<style>"), 1)
         self.assertIsNone(MOTION.search(fragment))
 
-    def test_fixed_colours_meet_contrast(self):
-        self.assertGreaterEqual(contrast(aa._TERM_FG, aa._TERM_BG), 7)
-        for name, colour in aa._TERM_TONES.items():
-            with self.subTest(tone=name):
-                self.assertGreaterEqual(contrast(colour, aa._TERM_BG), 4.5)
-        self.assertIn(".aa-term{--ui-bg:" + aa._TERM_BG + ";--ui-fg:" + aa._TERM_FG + ";", aa._TERM_CSS)
-        self.assertIn("background:" + aa._TERM_BG + ";color:" + aa._TERM_FG + ";", aa._TERM_CSS)
+    def test_every_theme_meets_contrast(self):
+        """WCAG AA in every palette for each pair the CSS makes: a tone or the text on the ground, on the title bar,
+        on a tint of a tone (tree tag 12%, actor and strip node 10%, branch 16%) and the ground as ink on a solid tone."""
+        def mix(top, ground, share):
+            pairs = zip(*(bytes.fromhex(colour[1:]) for colour in (top, ground)))
+            return "#" + "".join(f"{round(a * share + b * (1 - share)):02x}" for a, b in pairs)
+
+        self.assertEqual(set(aa._TERM_PALETTES), {"dark", "light", "green", "amber", "blue"})
+        for theme, colours in aa._TERM_PALETTES.items():
+            self.assertEqual(tuple(colours), aa._TERM_VARS)
+            ground, text, bar = colours["--ui-bg"], colours["--ui-fg"], colours["--aa-bar"]
+            with self.subTest(theme=theme):
+                self.assertGreaterEqual(contrast(text, ground), 7)
+                for name in ("--ui-fg", "--ui-muted"):
+                    self.assertGreaterEqual(contrast(colours[name], bar), 4.5)
+                    self.assertGreaterEqual(contrast(colours[name], colours["--ui-panel"]), 4.5)
+            for tone, name in aa._TERM_TONES.items():
+                with self.subTest(theme=theme, tone=tone):
+                    colour = colours[name]
+                    self.assertGreaterEqual(contrast(colour, ground), 4.5)           # also the ground as ink on it
+                    self.assertGreaterEqual(contrast(colour, mix(colour, ground, .12)), 4.5)
+                    self.assertGreaterEqual(contrast(text, mix(colour, ground, .16)), 4.5)
+
+    def test_the_css_uses_the_palettes_and_nothing_else(self):
+        css = aa._TERM_CSS + aa._TERM_FRAMES_CSS + aa._TERM_CHECKLIST_CSS + aa._TABS_CSS
+        pairs = ";".join(f"{name}:light-dark({aa._TERM_PALETTES['light'][name]},{aa._TERM_PALETTES['dark'][name]})"
+                         for name in aa._TERM_VARS)
+        self.assertEqual(aa._TERM_CSS.count(".aa-term{" + pairs + ";"), 1)
+        self.assertEqual(css.count(".aa-term{"), 1)
+        self.assertIn("background:var(--ui-bg);color:var(--ui-fg)}", aa._TERM_CSS)
+        screen, paper = aa._TERM_CSS.split("@media screen{\n")[1].split("}\n@media print{")
+        self.assertIn(".aa-term-dark{color-scheme:dark}\n.aa-term-light{color-scheme:light}\n", screen)
+        for theme in ("green", "amber", "blue"):
+            self.assertIn(f".aa-term-{theme}{{color-scheme:dark;"
+                          + ";".join(f"{k}:{v}" for k, v in aa._TERM_PALETTES[theme].items()) + "}\n", screen)
+        self.assertEqual(paper, ".aa-term,.aa-term-screen{color-scheme:light;print-color-adjust:exact}}\n")
         for old, new in aa._TERM_REMAP:
-            self.assertIn(f'[style*="--aa-c:{old}"]{{--aa-c:{aa._TERM_TONES[new]}!important}}', aa._TERM_CSS)
-            self.assertIn(f'[style*="color:{old}"]{{color:{aa._TERM_TONES[new]}!important}}', aa._TERM_CSS)
+            self.assertIn(f'[style*="--aa-c:{old}"]{{--aa-c:var({aa._TERM_TONES[new]})!important}}', aa._TERM_CSS)
+            self.assertIn(f'[style*="color:{old}"]{{color:var({aa._TERM_TONES[new]})!important}}', aa._TERM_CSS)
+        # Outside the palettes and the remapped selectors no rule names a colour of its own.
+        rest = re.sub(r'\[style\*="[^"]*"\]', "", css.replace(pairs, "").replace(screen, ""))
+        self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b", rest), [])
+
+    def test_theme_names_the_ground(self):
+        plain = aa.figure_html(term())
+        self.assertTrue(plain.startswith('<figure class="aa-term"><style>'))
+        self.assertNotIn("theme", aa.validate_figure(term(theme=""))["data"])
+        self.assertEqual(aa.figure_html(term(theme="auto")), plain)
+        for theme in aa._TERM_PALETTES:
+            with self.subTest(theme=theme):
+                spec = aa.validate_figure(term(theme=theme))
+                assert_figure_round_trip(spec)
+                self.assertEqual(aa.parse_figure(aa.figure_toon(spec), input_format="toon"), spec)
+                fragment = aa.figure_html(spec)
+                self.assertEqual(fragment, plain.replace('class="aa-term"', f'class="aa-term aa-term-{theme}"'))
+                self.assertIsNone(MOTION.search(fragment))
+                # The reader's own terminal gives the ground, so the text and ANSI twins do not change.
+                self.assertEqual(aa.figure_text(spec, color=True), aa.figure_text(term(), color=True))
+        for outer in (aa.make_figure("frames", title="4", frames=[{"label": "a", "terminal": {"theme": "blue"}},
+                                                              {"label": "b", "terminal": {}}]),
+                      aa.make_figure("bento", title="b", layout="hub", center={"terminal": {"theme": "blue"}},
+                                     cards=[{"id": "a", "label": "A"}, {"id": "b", "label": "B"}])):
+            self.assertIn('<figure class="aa-term aa-term-blue">', aa.figure_html(outer))
 
     def test_sequence_badges_inside_terminal_meet_contrast(self):
-        """Effective colours: the badge fill after the terminal remap, and the badge text the terminal overrides."""
+        """Effective colours in every theme: the badge fill after the remap, and the badge text the terminal overrides."""
         tones = list(aa._TERM_TONES)
         sequence = {"actors": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
                     "messages": [{"from": "a", "to": "b", "label": t, "tone": t} for t in tones]}
         fragment = aa.figure_html(term(body={"sequence": sequence}))
         rule = re.search(r"(?<!screen )\.aa-seq-msg b\{([^}]*)\}", fragment).group(1)
         self.assertIn("background:var(--aa-c)", rule)
-        override = re.search(r"\.aa-term-screen \.aa-seq-msg b\{color:(#[0-9a-f]{6})\}", fragment)
-        badge = override.group(1) if override else re.search(r"color:(#[0-9a-f]{3,6})", rule).group(1)
+        badge = re.search(r"\.aa-term-screen \.aa-seq-msg b\{color:var\((--[\w-]+)\)\}", fragment).group(1)
         remap = dict(aa._TERM_REMAP)
-        ratios = {}
         for number, tone in enumerate(tones, 1):
             shared = aa._BOARD_SOLID[tone]
             fill = re.search(rf'data-seq-message="{number}" style="[^"]*--aa-c:([^;"]+)', fragment)
             self.assertIsNotNone(fill, tone)
             self.assertEqual(fill.group(1), shared)
             if shared.startswith("var("):
-                # A tone written as a page variable takes the value the terminal pins for it.
-                name = shared[4:].split(",")[0].strip()
-                effective = re.search(re.escape(name) + r":(#[0-9a-f]{6})", aa._TERM_CSS).group(1)
+                name = shared[4:].split(",")[0].strip()    # a page variable takes the value the window sets for it
             else:
-                light = aa._TERM_TONES[remap[shared]] if shared in remap else shared
-                remapped = shared in remap and f'[style*="--aa-c:{shared}"]{{--aa-c:{light}!important}}' in fragment
-                effective = light if remapped else shared
-            ratios[tone] = round(contrast(badge, effective), 2)
-        print("badge", badge, ratios)
-        for tone, ratio in ratios.items():
-            with self.subTest(tone=tone):
-                self.assertGreaterEqual(ratio, 4.5)
+                name = aa._TERM_TONES[remap[shared]]
+                self.assertIn(f'[style*="--aa-c:{shared}"]{{--aa-c:var({name})!important}}', fragment)
+            for theme, colours in aa._TERM_PALETTES.items():
+                with self.subTest(theme=theme, tone=tone):
+                    self.assertGreaterEqual(contrast(colours[badge], colours[name]), 4.5)
 
     def test_round_trip_template_and_idempotence(self):
         spec = fixture_spec()
         assert_figure_round_trip(spec)
         template = aa.figure_html(aa.figure_template("terminal"))
         self.assertIn('<code>echo ok</code></p><ol class="aa-term-log"', template)
-        self.assertIn('<b style="--aa-c:#9aa4b5">shell</b>', template)
+        self.assertIn('<b style="--aa-c:var(--ui-muted)">shell</b>', template)
 
     def test_other_bodies_keep_their_title_for_screen_readers(self):
         for kind, marker in (("tree", '<ul role="list"'), ("sequence", 'class="aa-seq"'),
@@ -109,7 +155,7 @@ class TerminalTests(unittest.TestCase):
         legend = [{"key": str(i), "label": f"L{i}", "tone": "danger", "mark": "●"} for i in range(8)]
         fragment = aa.figure_html(term(legend=legend, caption=""))
         self.assertIn('<ul class="aa-term-legend" aria-label="凡例"><li><span aria-hidden="true" '
-                      'style="--aa-c:#f07a7a">●</span>L0</li>', fragment)
+                      'style="--aa-c:var(--aa-danger)">●</span>L0</li>', fragment)
         self.assertTrue(fragment.endswith("</ul></div></figure>"))
         log = [{"time": "00:00", "actor": "a", "text": "t"}] * 40
         status = [{"key": "k", "value": "v"}] * 8
@@ -134,7 +180,7 @@ class TerminalTests(unittest.TestCase):
                                        status=[{"key": bad, "value": bad}],
                                        legend=[{"key": "k", "label": bad, "tone": "info", "mark": "<"}]))
         self.assertNotIn("<img", fragment)
-        self.assertIn('<span aria-hidden="true" style="--aa-c:#6cc4e0">&lt;</span>', fragment)
+        self.assertIn('<span aria-hidden="true" style="--aa-c:var(--aa-info)">&lt;</span>', fragment)
 
     def test_invalid_terminals_are_rejected(self):
         line = {"time": "1", "actor": "a", "text": "t"}
@@ -161,7 +207,9 @@ class TerminalTests(unittest.TestCase):
             "body list": {"body": []},
             "body cards diagram": {"body": {"diagram": {"nodes": [], "edges": []}}},
             "body bad tree": {"body": {"tree": {"nodes": []}}},
-            "top field": {"theme": "light"},
+            "top field": {"tint": "light"},
+            "theme": {"theme": "sepia"},
+            "theme list": {"theme": ["dark"]},
             "blink": {"cursor": "blink"},
         }
         for name, data in cases.items():

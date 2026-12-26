@@ -34,10 +34,12 @@ class TabRowTests(unittest.TestCase):
         self.assertNotIn(aa._TABS_CSS, aa.figure_html(term()))
 
     def test_terminal_tab_colours_meet_contrast(self):
-        bar = re.search(r"\.aa-term-bar\{[^}]*background:(#[0-9a-f]{6});color:(#[0-9a-f]{6})", aa._TERM_CSS)
-        active = re.search(r"\.aa-term-bar \.aa-tabs>\[aria-current\]\{color:(#[0-9a-f]{6})\}", aa._TABS_CSS)
-        self.assertGreaterEqual(contrast(bar.group(2), bar.group(1)), 4.5)
-        self.assertGreaterEqual(contrast(active.group(1), bar.group(1)), 4.5)
+        bar = re.search(r"\.aa-term-bar\{[^}]*background:var\((--[\w-]+)\);color:var\((--[\w-]+)\)", aa._TERM_CSS)
+        active = re.search(r"\.aa-term-bar \.aa-tabs>\[aria-current\]\{color:var\((--[\w-]+)\)\}", aa._TABS_CSS)
+        for theme, colours in aa._TERM_PALETTES.items():
+            with self.subTest(theme=theme):
+                self.assertGreaterEqual(contrast(colours[bar.group(2)], colours[bar.group(1)]), 4.5)
+                self.assertGreaterEqual(contrast(colours[active.group(1)], colours[bar.group(1)]), 4.5)
 
     def test_frames_labels_as_tabs(self):
         fragment = aa.figure_html(frames(tabs=True))

@@ -101,8 +101,8 @@ def test_frame_lines_take_a_tone_and_emphasis_in_html_and_terminal_alike():
         "ふつう", {"text": "⚠️ 注意 <b>", "tone": "warning", "strong": True}, {"text": "情報", "tone": "info"},
         {"text": "太字だけ", "strong": True}, {"text": "そのまま", "strong": False}]}])
     html = aa.figure_html(spec)
-    assert ('<span style="color:#e6b45c"><strong>⚠️ 注意 &lt;b&gt;</strong></span>\n'
-            '<span style="color:#6cc4e0">情報</span>\n<strong>太字だけ</strong>\nそのまま</pre>') in html
+    assert ('<span style="color:var(--aa-warning)"><strong>⚠️ 注意 &lt;b&gt;</strong></span>\n'
+            '<span style="color:var(--aa-info)">情報</span>\n<strong>太字だけ</strong>\nそのまま</pre>') in html
     assert aa.figure_text(spec).splitlines()[2:7] == ["ふつう", "⚠️ 注意 <b>", "情報", "太字だけ", "そのまま"]
     ansi = aa.figure_text(spec, color=True)
     assert "\x1b[33m\x1b[1m⚠️ 注意 <b>\x1b[22m\x1b[0m" in ansi and "\x1b[36m情報\x1b[0m" in ansi

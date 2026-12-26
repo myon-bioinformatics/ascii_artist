@@ -357,6 +357,7 @@ class UiMockPatternTests(unittest.TestCase):
         spec = mock(parts, chrome="phone", theme="dark")
         fragment = aa.figure_html(spec)
         self.assertIn('class="aa-mock aa-mock-phone aa-mock-dark"', fragment)
+        self.assertEqual(aa.figure_html(mock(parts, chrome="phone", theme="auto")), aa.figure_html(mock(parts, chrome="phone")))
         self.assertIn('aria-label="模型／ステータスバー：21:08 📶 🛜 🔋／アプリバー：☰ ◯ Muse 📞 🎁／要観察です（リアクション：❤️）'
                       '／マージする／午後8:24／入力欄：メッセージ／ナビ：💬（選択中）、📄、💡、☑、◯"', fragment)
         for piece in ('<p class="aa-mock-bubble" data-mock-reaction><span class="aa-mock-reaction">❤️</span>要観察です</p>',
@@ -371,7 +372,7 @@ class UiMockPatternTests(unittest.TestCase):
                                 "[ ＋ メッセージ 🎙 ]", "[💬]  📄   💡   ☑   ◯"])
         self.assertIn("\x1b[36m「マージする」\x1b[0m", aa.figure_text(spec, color=True))
         for name, data in {
-                "theme": {"theme": "sepia"}, "note theme": {"chrome": "note", "theme": "dark"},
+                "theme": {"theme": "sepia"}, "note theme auto": {"chrome": "note", "theme": "auto"}, "note theme": {"chrome": "note", "theme": "dark"},
                 "statusbar time": {"parts": [{"kind": "statusbar"}]},
                 "statusbar icons": {"parts": [{"kind": "statusbar", "time": "21:08", "icons": ["a"] * 5}]},
                 "appbar title": {"parts": [{"kind": "appbar"}]},

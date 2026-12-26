@@ -1,5 +1,5 @@
 {
-  "fixture:advisor-session-terminal.toon": "13c49508aadcbf265ab9b942d91b31aabcfa9260517b7a8f4e083eef97f76c62",
+  "fixture:advisor-session-terminal.toon": "fbcf31030ef643e14bc260eca0b081042f685dcbe7d43c442fc1a811e1d1197e",
   "fixture:advisor-setup-prompt.toon": "f26c5b21e5dcd7dfe5faeba07e5c1c624748efaee7e1b7326ed763523deb0b17",
   "fixture:agent-pattern-board.toon": "b12ced4340a38e273730196786639ae2c6893341d9e6d8980067813068835123",
   "fixture:arp-four-party-sequence.toon": "0a478e1886a4339bc8feca539ff4f3ec5a276e197e14bf3f82b123e95ccc4dc6",
@@ -30,7 +30,7 @@
   "fixture:snapshot-transfer.toon": "d1c1afe76fd4289214ddd9ff986c7e3e6eebca65146230b2a8f7b0be33fca960",
   "fixture:strip-extras.toon": "c16e1a937c9e42e9be74d5dc66f4e76f916231b18d163123ab9a635a2544fa7f",
   "fixture:subnet-mask-bits.toon": "040ee7b061276aabfe9401d5dc454c4a59e7cdf2bac1e971fb1812aa693c8026",
-  "fixture:toolchain-hub-bento.toon": "ce1589cce7cab0d2048215dd3c90a592b53c6c1e9e49a2724255a6415c5b895f",
+  "fixture:toolchain-hub-bento.toon": "ffde71d584e83e54985cb475d5d3c70419d92edcfd95f54412fe18e06dc63a5a",
   "template:algorithm": "6d8b7d79025e4b6184f3d4ad8a465a7d4ddee2fb0b4c2c5f933b6b59e80f3199",
   "template:axis": "2bfd22775174d75e07e0b426f50891dece21c0b955a1092accd1f1818deecb33",
   "template:bento": "cc370e374764bc126bef5f9cf8eb60d3618f73d7f253328be8c1b2ff2a52c3f0",
@@ -49,7 +49,7 @@
   "template:prompt": "71c282227a32f75350cc0e2d13973e7e6fbaf857f260f7e7bffc51de78a71a62",
   "template:sequence": "c69fbf1ba615b1c0ef32c2c6abadd2b28aca04e8c896ffe76128fa2ea1d84856",
   "template:set-relation": "fe5628b9cea3d9a386c28a4358dce4d10babc82066571d5e23fd56a75a4b52c3",
-  "template:terminal": "5dc18d1121b52993041b46477372074636872073ac809e5713b28ad61a431096",
+  "template:terminal": "9282dfb4707e1794443259f32c54cee5573c8fe5d85298819ddae95d440f363c",
   "template:text-art": "4f0e7b6dab9835e3fffddb140e423a436e6878dc0fe9417b73848011179afc87",
   "template:tree": "42ba6d87b924900237bd1c910cc2af3021ec858346fe1476ceab766d2cd4400f",
   "template:ui-mock": "3facc46e0230f7cc13b5f6c13e0ffd1284bb092ea93586a9cbc698504fe62c0b"
