@@ -423,30 +423,30 @@ def test_box_mutation_unmutated_passes(tmp_path):
     ("        return padding, 0", "        return padding, padding"),
     ("        return padding[0], padding[1]", "        return padding[1], padding[0]"),
     (
-        "def _pad_align(text: str, width: int, align: str) -> str:\n"
-        '    """Pad text to a display width with left, center, or right alignment."""\n'
-        "    gap = width - display_width(text)\n"
+        "def _pad_align(text: str, width: int, align: str, measure=display_width) -> str:\n"
+        '    """Pad text to width cells (as measure counts them) with left, center, or right alignment."""\n'
+        "    gap = width - measure(text)\n"
         '    if align == "right":\n'
         '        return " " * gap + text\n'
         '    if align == "center":\n'
         "        left = gap // 2",
-        "def _pad_align(text: str, width: int, align: str) -> str:\n"
-        '    """Pad text to a display width with left, center, or right alignment."""\n'
-        "    gap = width - display_width(text)\n"
+        "def _pad_align(text: str, width: int, align: str, measure=display_width) -> str:\n"
+        '    """Pad text to width cells (as measure counts them) with left, center, or right alignment."""\n'
+        "    gap = width - measure(text)\n"
         '    if align == "right":\n'
         '        return " " * gap + text\n'
         '    if align == "center":\n'
         "        left = (gap + 1) // 2",
     ),
     (
-        "def _pad_align(text: str, width: int, align: str) -> str:\n"
-        '    """Pad text to a display width with left, center, or right alignment."""\n'
-        "    gap = width - display_width(text)\n"
+        "def _pad_align(text: str, width: int, align: str, measure=display_width) -> str:\n"
+        '    """Pad text to width cells (as measure counts them) with left, center, or right alignment."""\n'
+        "    gap = width - measure(text)\n"
         '    if align == "right":\n'
         '        return " " * gap + text',
-        "def _pad_align(text: str, width: int, align: str) -> str:\n"
-        '    """Pad text to a display width with left, center, or right alignment."""\n'
-        "    gap = width - display_width(text)\n"
+        "def _pad_align(text: str, width: int, align: str, measure=display_width) -> str:\n"
+        '    """Pad text to width cells (as measure counts them) with left, center, or right alignment."""\n'
+        "    gap = width - measure(text)\n"
         '    if align == "right":\n'
         '        return text + " " * gap',
     ),
