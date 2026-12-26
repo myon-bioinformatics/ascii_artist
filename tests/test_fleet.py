@@ -196,29 +196,17 @@ def test_compatibility_matrix_and_required_report_identities_are_preserved():
 
 def _assert_sentinel_gate(job):
     # 🐺 Err-o-RoadRunner watches each Linux lane's one suite run; 🎭 NagoyAction gates the declared propositions on its observation.
-    deps, facts = ".test-deps/sentinel", "build/sentinel/sentinel-facts.json"
+    # The wiring itself (fetch → exact command → gate) is the parent's fleet_check.sentinel_gate; here: this lane's values.
     junit = "build/test-results/pytest-${{ matrix.python-version }}.xml"
-    suite = f"python -m pytest -q --junitxml={junit}"
-    observed = "        if: ${{ !cancelled() && hashFiles('build/sentinel/sentinel-facts.json') != '' }}"
+    wired = fleet.sentinel_gate(job, f"python -m pytest -q --junitxml={junit}", timeout=300, silence=120, deps=".test-deps/sentinel",
+                                junit=junit, lane="py${{ matrix.python-version }}", runner="python -S")
+    assert "          PYTHONPATH: build/shared\n          FAILURE_EVIDENCE_DIR: build/controlled-failure\n" in wired["run"]
     steps = job.split("\n      - ")
-    run = next(i for i, step in enumerate(steps) if "          " + suite in step.splitlines())
-    folded = lambda step: " ".join(line.strip() for line in step.split("        run: >-\n", 1)[1].splitlines() if line.startswith("          "))
-    assert folded(steps[run]) == (  # default --exit-mode child: the step's exit code is pytest's
-        f"python -S {deps}/erroroadrunner/erroroadrunner.py run --timeout 300 --summary"
-        f" --junit {junit} --report-json build/sentinel/sentinel.json --facts-json {facts}"
-        ' --require "finishes=timed_out == false" --require "not_hung=hung == false"'
-        f' --expect "keeps_talking=longest_silence_seconds < 120" -- {suite}')
-    assert "          PYTHONPATH: build/shared\n          FAILURE_EVIDENCE_DIR: build/controlled-failure\n" in steps[run]
+    run = steps.index(wired["run"])
     # The parent's shared action holds the provider list, the role-report arguments and the artifact settings (its own test pins them).
-    shared = "        uses: myon-bioinformatics/myon-bioinformatics/.github/actions/sentinel@main\n        with:\n"
     assert [i for i, step in enumerate(steps) if "/.github/actions/sentinel" in step] == [run - 1, run + 1]
-    assert steps[run - 1].rstrip("\n") == (  # 🔁 follows main, before the suite
-        f"name: Fetch the sentinel and its gate providers\n{shared}          stage: fetch\n          path: {deps}")
-    # Not junit-*: the collector's expected reports and artifact pattern stay exact. observation: the action's default build/sentinel.
-    assert steps[run + 1].rstrip("\n") == (
-        f"name: Gate and preserve the suite observation\n{observed}\n{shared}          stage: gate\n          path: {deps}\n"
-        "          scope: ${{ github.run_id }}/attempt-${{ github.run_attempt }}/py${{ matrix.python-version }}\n"
-        "          artifact: sentinel-py${{ matrix.python-version }}")
+    assert steps[run - 1] == wired["fetch"] and steps[run + 1] == wired["gate"]  # 🔁 follows main, right around the suite
+    assert "if:" not in wired["fetch"] and "continue-on-error" not in wired["fetch"]
     raw = steps[run + 2]
     assert raw.startswith("name: Preserve raw JUnit\n        if: always()\n") and f"          path: {junit}\n" in raw
 
@@ -244,7 +232,9 @@ def test_suite_runs_under_the_sentinel_and_its_propositions_gate_the_job():
              "          python -m pytest -q --junitxml=build/test-results/pytest-${{ matrix.python-version }}.xml || true\n"),
             ("          FAILURE_EVIDENCE_DIR: build/controlled-failure\n", ""),
             ("actions/sentinel@main\n        with:\n          stage: fetch", "actions/sentinel@v1\n        with:\n          stage: fetch"),
-            ("actions/sentinel@main\n        with:\n          stage: gate", "actions/sentinel@v1\n        with:\n          stage: gate")):
+            ("actions/sentinel@main\n        with:\n          stage: gate", "actions/sentinel@v1\n        with:\n          stage: gate"),
+            ("      - name: Fetch the sentinel and its gate providers\n",
+             "      - name: Fetch the sentinel and its gate providers\n        if: runner.os == 'Linux'\n")):
         mutated = job.replace(old, new)
         assert mutated != job, old
         with pytest.raises((AssertionError, StopIteration)):
