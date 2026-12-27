@@ -2228,6 +2228,152 @@ ui-mock:
       look: muted
 ~~~
 
+Workshop screens from the Portfolio tools, drawn the same way — a music studio
+with tracks rather than a player, a table builder, a unit-aware calculator and
+a PDF form studio:
+
+~~~toon
+ui-mock:
+  title: 音楽工房
+  chrome: browser
+  theme: dark
+  window_title: tools/#music-studio
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: 🎵 音楽工房
+      actions[2]: ▶,⋯
+    - kind: canvas
+      lines[4]: "旋律  ♪ ─ ♩ ─ ♪ ─ ─ ♬","低音  𝄢 ─ ─ ♩ ─ ─ ─ ♩","拍    1   2   3   4","      ├───────┤ ループ"
+      text: 小節を並べて鳴らす
+      tone: info
+    - kind: segments
+      selected: 2
+      items[3]: ピアノ,シンセ,太鼓
+    - kind: slider
+      text: テンポ
+      value: 72
+    - kind: toggle
+      text: ループ再生
+      "on": true
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        止める,neutral,
+        鳴らす,accent,cursor
+        書き出し,neutral,
+    - kind: text
+      text: 音はブラウザの中で作ります
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: 表作成工房
+  chrome: browser
+  theme: light
+  window_title: tools/#table-studio
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: ▦ 表作成工房
+      actions[2]: ⧉,⋯
+    - kind: canvas
+      lines[5]: "┌──────┬──────┬──────┐","│ 品名 │ 数量 │ 金額 │","├──────┼──────┼──────┤","│ りんご│   3  │  450 │","└──────┴──────┴──────┘"
+      text: セルを選んで打つ
+      tone: success
+    - kind: rows
+      items[3]{text,icon,note}:
+        行を足す,＋,下へ
+        列を足す,＋,右へ
+        合計行,Σ,自動
+    - kind: select
+      text: 書き出し
+      items[2]: Markdown,CSV
+    - kind: toggle
+      text: 見出し行を固定
+      "on": true
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        取り消す,neutral,
+        コピー,accent,cursor
+    - kind: text
+      text: 表は原稿にそのまま貼れます
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: 単位付き算出工房
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      leading: ‹
+      title: 🧮 単位付き算出
+      actions[1]: ⋯
+    - kind: field
+      label: 速さ
+      text: "36 km/h"
+      note: 単位ごと書けます
+    - kind: field
+      label: 時間
+      text: "25 min"
+    - kind: divider
+      text: 答え
+    - kind: stats
+      items[2]{label,value}:
+        距離,15 km
+        換算,10 m/s
+    - kind: chip
+      text: 単位の取り違えは警告
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        消す,neutral,
+        計算,accent,cursor
+    - kind: text
+      text: 式は原稿の部品 calculation に置けます
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: PDF工房
+  chrome: browser
+  theme: light
+  window_title: tools/#pdf-studio
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: 📄 PDF工房
+      actions[2]: 🖨,⋯
+    - kind: gallery
+      columns: 2
+      items[4]{title,note,art,tone}:
+        免許状申請,東京都,▤,info
+        許可申請,東京都,▤,success
+        届出書,東京都,▤,warning
+        白紙,自由配置,▭,neutral
+    - kind: toast
+      icon: ℹ
+      text: 様式は東京都教育委員会の原本です
+      tone: info
+    - kind: checklist
+      items[3]{text,checked}:
+        氏名を入れた,true
+        住所を入れた,true
+        押印欄を確認,false
+    - kind: progress
+      text: 記入の進み具合
+      value: 66
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        下書き保存,neutral,
+        印刷,accent,cursor
+    - kind: text
+      text: 他の道府県の様式は別に登録します
+      look: muted
+~~~
+
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
 buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
