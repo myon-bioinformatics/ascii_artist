@@ -48,7 +48,9 @@ and base sizing are retained without copying unrelated web-ui components.
 
 ## Validation and editing contract
 
-- Flow objects accept only `title`, optional `sources_label` (default `Sources`),
+- Flow objects accept only `title` (required; a flow without one is refused with
+  `flow requires a title`), optional `sources_label` (default `入力`, shown above
+  the source cards in the terminal and read as the list's `aria-label`),
   `sources`, and `steps`. Both lists contain 1–8 cards.
 - Cards accept only `title` and optional `note` (default empty). Required titles
   and source labels are nonblank and at most 120 Unicode code points; notes

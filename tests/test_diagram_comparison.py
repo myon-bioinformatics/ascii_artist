@@ -33,7 +33,7 @@ class DiagramComparisonTests(unittest.TestCase):
         })
         self.assertEqual(len(changes["edges"]["added"]), 2)
         self.assertEqual(len(changes["edges"]["removed"]), 2)
-        self.assertTrue(changes["layout_changed"])
+        self.assertFalse(changes["layout_changed"])          # one node replaced another: nothing both hold has moved
         result = aa.compare_diagram_figures(before, after,
                                             before_label="前回のCI", after_label="今回のCI")
         self.assertEqual(result["changes"], changes)
@@ -100,6 +100,30 @@ class DiagramComparisonTests(unittest.TestCase):
             for state in ("added", "removed", "changed"):
                 self.assertFalse(changes[kind][state])
         self.assertFalse(changes["layout_changed"])
+
+    def test_placement_is_about_shared_nodes_and_the_defaults_are_japanese(self):
+        def make(ids, edges, rows=None):
+            return aa.make_figure("diagram", title="t", layout="cards", nodes=[{"id": i, "label": i} for i in ids],
+                                  edges=[{"source": s, "target": t} for s, t in edges], **({"rows": rows} if rows else {}))
+        # automatic rows: a node added between two others pushes the last one down a row
+        grown = aa.compare_diagram_figures(make("ac", ["ac"]), make("abc", ["ab", "bc"]))
+        self.assertFalse(grown["changes"]["layout_changed"])
+        data = grown["figure"]["data"]
+        self.assertEqual(data["title"], "図の比較")
+        self.assertEqual([n["label"] for n in data["nodes"] if n["id"] in ("before", "after")], ["変更前", "変更後"])
+        self.assertEqual(data["caption"], "追加／削除／変更／変更なし：ノード 1/0/0/2、エッジ 2/1/0/0。+ 追加、− 削除、~ 変更。2つの図の見比べのみ。")
+        # shared nodes that swap places, or move to another row, are a placement change
+        for rows in ([["c", "a"]], [["a"], ["c"]]):
+            moved = aa.compare_diagram_figures(make("ac", [], [["a", "c"]]), make("abc", [], rows + [["b"]]))
+            self.assertTrue(moved["changes"]["layout_changed"])
+            self.assertIn("、配置の変更あり。", moved["figure"]["data"]["caption"])
+        # a group that loses a member which is gone, and keeps the rest in order, has not moved
+        group = lambda inner: {"id": "g", "label": "g", "rows": [inner]}   # noqa: E731
+        def grouped(inner):
+            return aa.make_figure("diagram", title="t", layout="cards", edges=[], rows=[["g"]],
+                                  nodes=[group(inner)] + [{"id": i, "label": i} for i in inner])
+        self.assertFalse(aa.diagram_diff(grouped(["a", "b", "c"]), grouped(["a", "c"]))["layout_changed"])
+        self.assertTrue(aa.diagram_diff(grouped(["a", "b", "c"]), grouped(["c", "a"]))["layout_changed"])
 
     def test_limits_and_invalid_snapshots(self):
         before, after = snapshots()

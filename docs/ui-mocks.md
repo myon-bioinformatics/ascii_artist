@@ -108,7 +108,7 @@ Each part has a `kind` and the fields of that kind:
 | `checklist` | `items`: 1 to 6 of `{text, checked}` (☑ or ☐). |
 | `lines` | `count` 1 to 6 grey lines that stand in for text. |
 | `image` | An image placeholder box (nothing is loaded). `broken: true` shows ✕ in a dashed box. Optional `text` under it. Optional `art`: 1 to 4 characters shown instead of 🖼, such as 웃웃웃 for three figures. Or line art from coordinates: `lines` (1 to 16 polylines, each a flat list of x,y pairs for 2 to 16 points) and `dots` (1 to 8 circles as x,y,radius), in any unit with y upward; they are scaled to fit and drawn in the text colour as one inline SVG, so the joints a simulation returns can be pasted as they are. `faces` (1 to 8, also x,y,radius) mark a head: here a plain circle inside `<g class="aa-mock-face">` with unit radius, where a host that owns a face drawing (PySaiyanWeBoo's round face) puts its own. `face_colors` names up to 8 parts of that host's face with a `#RRGGBB` each (PySaiyanWeBoo: `head`, `cheeks`, `eyes`, `mouth`); they reach the host as `--face-<part>` on the group, and the host says which names exist. `face_wear` names 1 to 4 things the faces have on (PySaiyanWeBoo: `glasses`, `sunglasses`, `brows`, `mustache`, `beard`, `hat`, `cap`, `crown`, `ribbon`; a name may carry the host's placement after a hyphen, as `hat-left` or `hat-eyes`); they reach the host as `data-wear`, and a worn item takes a `face_colors` entry too. In a terminal a face is 😃 on the cell of its centre, or the nearest emoji for what it wears (🤓 😎 🥸 🧔 🤠 🤴). One of `art`, line art or `broken`. |
-| `chip` | `text` in a small pill, such as ↺ 戻す. |
+| `chip` | `text` in a small pill, such as ↺ 戻す. Chips written one after another flow in one row and wrap. |
 
 ### Screen patterns
 
@@ -2304,7 +2304,7 @@ title on one line, a bubble is `「text」` (right-aligned for `side: right`, in
 colour, with its reaction after it), an input `[ leading text trailing ]`, buttons `[label]` in their
 tone with `▶` before the one under the cursor, a menu its head with `▾` and then every
 item (`✓` before the selected one), checklist items `☑` or `☐`, lines faint rules, an
-image `[▨]` (`[✕]` when broken) and a chip `(text)`. `phone` and `browser` use the window's box, a `dialog` a
+image `[▨]` (`[✕]` when broken) and a chip `(text)`; chips next to each other share one line (wrapped at the box's width, at least 32 cells), as they share one wrapping row in HTML. `phone` and `browser` use the window's box, a `dialog` a
 double-lined one and a `handheld` a heavy-lined one with no title bar. An image with `art` is `[웃웃웃]`, one with line art is the same drawing in eight rows of braille cells, muted text is
 faint, segments are `[a] | b`, a select `label [value ▾]` and gallery cards `[art] title — note`. The screen patterns are one line each unless they are lists: tabs and a navigation put the
 current one in `[ ]`, radio items are `◉`/`○`, a stepper is `(✓) a ─ [2] b ─ (3) c`, pagination `‹ 1 [2] 3 ›`, a

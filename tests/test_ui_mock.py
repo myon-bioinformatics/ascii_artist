@@ -72,7 +72,7 @@ class UiMockTests(unittest.TestCase):
                       '<ul class="aa-mock-check"><li>☑<span>済んだ</span></li><li>☐<span>まだ</span></li></ul>',
                       '<div class="aa-mock-lines"><i></i><i></i></div>',
                       '<div class="aa-mock-image" data-mock-broken>✕</div><p>崩れた画像</p>',
-                      '<span class="aa-mock-chip">↺ 戻す</span></div></figure>'):
+                      '<div class="aa-mock-chips"><span class="aa-mock-chip">↺ 戻す</span></div></div></figure>'):
             self.assertIn(piece, fragment)
         self.assertIsNone(CONTROLS.search(fragment))
         self.assertIsNone(MOTION.search(fragment))

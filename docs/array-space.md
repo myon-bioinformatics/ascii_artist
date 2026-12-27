@@ -32,7 +32,7 @@ PythDRagoras の既存 SVD / LittleBit による近似は呼出側で評価し�
 既存の Markdown フェンスや figure-template / figure CLI を利用し、
 別の描画エンジン、外部 import、依存、ワークフローを追加しない。
 
-連続値や95種類を超える値には、元の行列と同じ形状の `colors` (#RRGGBB) を明示して渡せる。`items` と同時指定不可。`show_values=True` は正本の数値をセルに表示するだけで、丸めや補間は行わない。色の選択・数学的意味は呼び出し側。`make_figure('panel', title=..., figures=[grid1, grid2], columns=2, formula='A ≈ UΣVᵀ', caption=...)` は既存図の組立。最大8子・1〜4列、panelの入れ子不可。数式はエスケープされたUnicode/プレーンテキストであり、新規数式レンダラーではない。単位行列やSVD近似は通常のgridとして扱う。
+連続値や95種類を超える値には、元の行列と同じ形状の `colors` (#RRGGBB) を明示して渡せる。`items` と同時指定不可。`show_values=True` は正本の数値をセルに表示するだけで、丸めや補間は行わない。色の選択・数学的意味は呼び出し側。`items` も `colors` も無い数値の行列をセルで描くとき（`show_values`・`cell_style: blocks`・`row_labels`・`column_labels` のどれかがあるとき）は、行列の最小値から最大値へ、淡い青（#eff6ff）から濃い青（#1d4ed8）の濃淡で塗る（全部同じ値なら淡い青）。見分けるための既定の塗りで、意味のある色は `items` か `colors` で渡す。`matrix` だけなら数値の文字（`<pre>`）のまま。`make_figure('panel', title=..., figures=[grid1, grid2], columns=2, formula='A ≈ UΣVᵀ', caption=...)` は既存図の組立。最大8子・1〜4列、panelの入れ子不可。数式はエスケープされたUnicode/プレーンテキストであり、新規数式レンダラーではない。単位行列やSVD近似は通常のgridとして扱う。
 
 
 `grid_svg(data, pixel_width=512, pixel_height=512)` は単独のSVGを返す。

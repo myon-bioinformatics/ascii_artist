@@ -158,7 +158,8 @@ page = markdown.markdown_to_html(
 `kind=diagram, layout=cards` の二つのスナップショットを検証し、節点IDと
 辺の (source, target, label) をキーに、added / removed / changed / unchanged
 を機械可読なJSONとして返す。節点の属性（rows以外）や辺のstyle/toneの変更は
-changed、配置の変更はlayout_changedとして分離する。図の題・キャプション・
+changed、配置の変更はlayout_changedとして分離する（両方の図にある節点だけを見る。
+節点の追加・削除で行がずれただけなら配置の変更にしない）。図の題・キャプション・
 接続表示・外観設定の違いはfigure_fields_changedに記録する。
 同名の別IDやラベルの異なる並列辺を混同しない。配列順だけの変更は節点・辺の
 追加削除にならないが、明示的な行配置の順序は比較対象である。
@@ -173,6 +174,9 @@ source = figure_markdown(result["figure"])
 fragment = figure_html(result["figure"])
 changes = result["changes"]
 ~~~
+
+題と左右の見出しを省くと「図の比較」「変更前」「変更後」になる。キャプションは
+「追加／削除／変更／変更なし：ノード …、エッジ …」で、配置が変わったときだけ「配置の変更あり」が入る。
 
 ~~~
 python -S ascii_artist.py figure-diff old.json new.json --to diff

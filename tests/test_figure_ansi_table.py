@@ -57,6 +57,6 @@ def test_text_art_is_each_generators_own_text_and_diagram_diff_is_the_comparison
     after = {"title": "A", "layout": "cards", "nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
              "edges": [{"source": "a", "target": "b"}]}
     diff = aa.make_figure("diagram-diff", before=before, after=after, title="変更点")
-    assert "+ B" in aa.figure_text(diff) and "nodes 1/0/0/1" in aa.figure_text(diff) and "変更点" in aa.figure_html(diff)
+    assert "+ B" in aa.figure_text(diff) and "ノード 1/0/0/1" in aa.figure_text(diff) and "配置" not in aa.figure_text(diff) and "変更点" in aa.figure_html(diff)
     with pytest.raises(ValueError):
         aa.make_figure("diagram-diff", before=before, after={"title": "x", "nodes": [], "edges": []})

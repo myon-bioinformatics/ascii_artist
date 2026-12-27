@@ -105,6 +105,13 @@ class AxisChartTests(unittest.TestCase):
             with self.subTest(spec=repr(spec)[:160]), self.assertRaises(ValueError):
                 validate_axis(spec)
 
+    def test_a_row_with_neither_segments_nor_markers_is_refused_by_name(self):
+        row = {"schema": AXIS_SCHEMA, "title": "t", "min": 0, "max": 1}
+        for empty in ({"label": "r"}, {"label": "r", "segments": [], "markers": []}):
+            with self.assertRaisesRegex(ValueError, "each row needs a segment or a marker"):
+                validate_axis({**row, "rows": [empty]})
+        self.assertTrue(validate_axis({**row, "rows": [{"label": "r", "markers": [{"value": 0}]}]}))
+
     def test_json_parser_is_bounded_and_rejects_duplicates(self):
         for raw in (
             '{"schema":"ascii-artist-axis/1","schema":"again"}',

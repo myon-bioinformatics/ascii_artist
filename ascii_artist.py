@@ -687,15 +687,16 @@ def branch(
     branch_line = (" " * gap).join(branch_labels)
     centers: list[int] = []
     cursor = 0
+    # Positions are terminal columns (display_width: a wide CJK character is 2), so connectors meet wide labels too.
     for label in branch_labels:
-        centers.append(cursor + len(label) // 2)
-        cursor += len(label) + gap
-    total_width = len(branch_line)
-    root_start = max(0, (total_width - len(root)) // 2)
+        centers.append(cursor + display_width(label) // 2)
+        cursor += display_width(label) + gap
+    total_width = display_width(branch_line)
+    root_start = max(0, (total_width - display_width(root)) // 2)
     root_line = " " * root_start + root
 
-    connector = [" "] * max(total_width, root_start + len(root))
-    root_center = root_start + len(root) // 2
+    connector = [" "] * max(total_width, root_start + display_width(root))
+    root_center = root_start + display_width(root) // 2
     left, right = centers[0], centers[-1]
     if left == right:
         # Single-branch case: keep a straight vertical connector.
@@ -725,7 +726,7 @@ def branch(
             join[left] = "└" if charset == "unicode" else "+"
             join[right] = "┘" if charset == "unicode" else "+"
             join[root_center] = "┴" if charset == "unicode" else "+"
-        target_start = max(0, (total_width - len(target)) // 2)
+        target_start = max(0, (total_width - display_width(target)) // 2)
         lines.extend(["".join(join).rstrip(), " " * root_center + chars["down"], " " * target_start + target])
     return "\n".join(lines)
 
@@ -1479,10 +1480,10 @@ def validate_axis(spec):
     for row in rows:
         _axis_fields(row, ("label",), ("segments", "markers"))
         segments, markers = row.get("segments", []), row.get("markers", [])
-        if type(segments) is not list or type(markers) is not list or (
-            not segments and not markers
-        ) or len(segments) > 16 or len(markers) > 32:
+        if type(segments) is not list or type(markers) is not list or len(segments) > 16 or len(markers) > 32:
             raise ValueError("each row needs at most 16 segments and 32 markers")
+        if not segments and not markers:
+            raise ValueError("each row needs a segment or a marker")
         label = _flow_label(row["label"], length=80)
         checked = {"label": label, "segments": [], "markers": []}
         for seg in segments:
@@ -1722,8 +1723,11 @@ def validate_flow(spec):
     """Return a detached canonical source/step card flow; reject unknown fields."""
     if not isinstance(spec, dict) or set(spec) - {"title", "sources_label", "sources", "steps", "connector", "align"}:
         raise ValueError("expected flow object")
-    result = {"title": _flow_label(spec.get("title", ""), length=120),
-              "sources_label": _flow_label(spec.get("sources_label", "Sources"), length=120),
+    if _strip_unset(spec, "title"):
+        raise ValueError("flow requires a title")
+    result = {"title": _flow_label(spec["title"], length=120),
+              # 入力: the reader-visible default, in the language of the other built-in labels (凡例, ログ, 入力 / 出力)
+              "sources_label": _flow_label(spec.get("sources_label", "入力"), length=120),
               "sources": _flow_cards(spec.get("sources"), "sources"),
               "steps": _flow_cards(spec.get("steps"), "steps")}
     for key, choices in (("connector", ("down", "both")), ("align", ("center", "start"))):
@@ -3590,6 +3594,9 @@ def grid_text(spec):
                      for row in rows)
 
 
+_GRID_SHADE = ((0xEF, 0xF6, 0xFF), (0x1D, 0x4E, 0xD8))   # least value, greatest value (RGB)
+
+
 def _grid_svg(data, *, pixel_width=None, pixel_height=None):
     esc = html.escape
     title = data.get("title") or "Grid"
@@ -3645,6 +3652,14 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
         cells.append(f'<text data-grid-column-label="{x}" x="{center}" {placement} '
                      f'font-size="{column_size}" dominant-baseline="central" '
                      f'xml:space="preserve" fill="currentColor">{content}</text>')
+    # Numbers with neither items nor colors: each cell is shaded by where its value lies between the matrix's least
+    # and greatest (light to dark, one hue), so the drawn grid reads as numbers and not as one flat block.
+    shade = None
+    if not items and "colors" not in data:
+        low = min(v for row in data["matrix"] for v in row) / 2           # halved: the span of two finite floats stays finite
+        span = max(v for row in data["matrix"] for v in row) / 2 - low
+        shade = lambda v: "#" + "".join(   # noqa: E731
+            f"{round(a + (b - a) * ((v / 2 - low) / span if span else 0)):02x}" for a, b in zip(*_GRID_SHADE))
     for y, row in enumerate(data["matrix"]):
         top = y + header
         if labels:
@@ -3654,7 +3669,7 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
                          f'fill="currentColor">{esc(labels[y])}</text>')
         for x, value in enumerate(row):
             item = items.get(value, {})
-            color = data["colors"][y][x] if "colors" in data else item.get("color", "#eeeeee")
+            color = data["colors"][y][x] if "colors" in data else shade(value) if shade else item["color"]
             shown = "null" if value is None else str(value)
             label = " · ".join(str(v) for v in (shown, item.get("label"), item.get("note"))
                                if v is not None and v != "")
@@ -4715,7 +4730,8 @@ _MOCK_CSS = """
 .aa-mock-image{display:grid;place-items:center;aspect-ratio:16/9;max-height:7rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.35rem;background:var(--ui-panel,transparent);font-size:1.4em}
 .aa-mock-image[data-mock-broken]{border-style:dashed;font-weight:800}
 .aa-mock-image+p{font-size:.85em}
-.aa-mock-chip{align-self:flex-start;padding:0 .6em;border:1px solid currentColor;border-radius:999px;font-weight:700}
+.aa-mock-chips{display:flex;flex-wrap:wrap;gap:.35rem}
+.aa-mock-chip{padding:0 .6em;border:1px solid currentColor;border-radius:999px;font-weight:700}
 .aa-mock-phone{max-width:min(100%,20rem);border-width:2px;border-radius:1.4rem}
 .aa-mock-phone>.aa-mock-bar{flex-direction:column;gap:.3rem;padding-top:.45rem;background:transparent}
 .aa-mock-notch{width:3.5rem;height:.35rem;border-radius:999px;background:currentColor;opacity:.3}
@@ -4950,6 +4966,9 @@ def _validate_mock_part(raw):
     for key in ("text", "icon", "label", "note", "title", "time", "leading", "avatar", "trailing", "reaction", "action"):
         if not _strip_unset(raw, key):
             part[key] = _flow_label(raw[key], length=120)
+    for key in required:                               # an empty cell is an omitted field, and these are required
+        if key in ("text", "label", "title", "time", "icon") and key not in part:
+            raise ValueError(f"ui-mock {kind} needs {key}")
     for key in ("icon", "leading", "avatar", "trailing", "reaction"):
         if key in part and len(_clusters(part[key])) > 2:
             raise ValueError(f"ui-mock {key} must be 1 or 2 characters")
@@ -5271,8 +5290,10 @@ def _ui_mock_markup(data):
     if data["chrome"] == "handheld":
         parts.append('<div class="aa-mock-pad" aria-hidden="true">✚</div>')
     parts.append('<div class="aa-mock-body">')
-    for part in data["parts"]:
+    for number, part in enumerate(data["parts"]):
         kind = part["kind"]
+        chip_before, chip_after = (0 <= at < len(data["parts"]) and data["parts"][at]["kind"] == "chip"
+                                   for at in (number - 1, number + 1))
         if kind == "text":
             parts.append('<p' + (f' class="aa-mock-{part["look"]}"' if "look" in part else '') + '>' + esc(part["text"]) + '</p>')
         elif kind == "statusbar":
@@ -5321,7 +5342,9 @@ def _ui_mock_markup(data):
                                                          if part.keys() & _MOCK_LINE_ART else '>🖼')
                          + '</div>' + ('<p>' + esc(part["text"]) + '</p>' if "text" in part else ""))
         elif kind == "chip":
-            parts.append('<span class="aa-mock-chip">' + esc(part["text"]) + '</span>')
+            # chips next to each other share one row that wraps
+            parts.append(('' if chip_before else '<div class="aa-mock-chips">') + '<span class="aa-mock-chip">'
+                         + esc(part["text"]) + '</span>' + ('' if chip_after else '</div>'))
         elif kind == "card":
             parts.append('<div class="aa-mock-card"' + _mock_tone_style(part["tone"]) + '><b>'
                          + esc(part["title"]) + '</b>'
@@ -5386,10 +5409,10 @@ _BENTO_CHECKLIST_CSS = """
 """
 
 
-def _bento_int(raw, key, low, high, default):
+def _bento_int(raw, key, low, high, default, owner=""):
     value = default if _strip_unset(raw, key) else raw[key]
     if type(value) is not int or not low <= value <= high:
-        raise ValueError(f"bento {key} must be an integer in {low}..{high}")
+        raise ValueError(f"bento {owner}{key} must be an integer in {low}..{high}")
     return value
 
 
@@ -5403,7 +5426,7 @@ def _validate_bento(spec):
     result |= {"columns": _bento_int(spec, "columns", 1, 6, 4), "narrow": {"columns": 1}}
     if "narrow" in spec:
         _figure_fields(spec["narrow"], ("columns",))
-        result["narrow"] = {"columns": _bento_int(spec["narrow"], "columns", 1, min(2, result["columns"]), 1)}
+        result["narrow"] = {"columns": _bento_int(spec["narrow"], "columns", 1, min(2, result["columns"]), 1, "narrow.")}
     cards, ids = spec["cards"], set()
     if type(cards) is not list or not 1 <= len(cards) <= 16:
         raise ValueError("bento needs 1..16 cards")
@@ -6579,6 +6602,7 @@ def _ui_mock_text(data, literal, styled, dim):
     the cursor); a menu is its head with ▾ and its items (✓ selected); lines are faint rules; an image is [▨]
     ([✕] broken)."""
     rows = []                                          # (text, display width without SGR, right-aligned)
+    chips = {}                                         # a row of chips: its place in rows -> the chips' texts
 
     def add(text, shown=None, right=False):
         rows.append((text, _cell_width(text) if shown is None else shown, right))
@@ -6589,6 +6613,7 @@ def _ui_mock_text(data, literal, styled, dim):
             return ""
         return literal(part[key]) + " " if before else " " + literal(part[key])
 
+    previous = None
     for part in data["parts"]:
         kind = part["kind"]
         if kind == "text":
@@ -6630,8 +6655,11 @@ def _ui_mock_text(data, literal, styled, dim):
             else:
                 add(("[✕]" if part["broken"] else "[" + literal(part.get("art", "▨")) + "]")
                     + spaced(part, "text"))
-        elif kind == "chip":
-            add("(" + literal(part["text"]) + ")")
+        elif kind == "chip":                           # chips next to each other share a row (packed below)
+            if previous != "chip":
+                add("")
+                chips[len(rows) - 1] = []
+            chips[len(rows) - 1].append("(" + literal(part["text"]) + ")")
         elif kind == "card":
             add(styled("▌ " + literal(part["title"]), part["tone"]), 2 + _cell_width(literal(part["title"])))
             if "text" in part:
@@ -6712,9 +6740,15 @@ def _ui_mock_text(data, literal, styled, dim):
         else:
             rule = "── " + literal(part["text"]) + " ──" if "text" in part else "─" * 12
             add(dim(rule), _cell_width(rule))
+        previous = kind
     tl, tr, bl, br, h, v, left, right = _MOCK_TEXT_BOX[data["chrome"]]
     titled = data["chrome"] in _MOCK_TITLED
     bar = literal(data.get("window_title", ""))
+    # A row of chips wraps at the width the other parts give the box, and at 32 cells when they give less.
+    room = max([shown for _, shown, _ in rows] + ([_cell_width(bar)] if titled else []) + [32])
+    for at in sorted(chips, reverse=True):
+        rows[at:at + 1] = [(text, _cell_width(text), False)
+                           for text in _pack([[(chip, _cell_width(chip))] for chip in chips[at]], room, " ")]
     inner = max([shown for _, shown, _ in rows] + ([_cell_width(bar)] if titled else []))
 
     def line(text, shown, right=False):
@@ -7182,9 +7216,15 @@ def _comparison_changes(before, after):
                 (e.get("style", "solid"), e.get("tone", "neutral"))
                 for e in data["edges"]}
 
+    shared = {n["id"] for n in before["nodes"]} & {n["id"] for n in after["nodes"]}
+
     def placements(data):
-        return (data["rows"], {n["id"]: n["rows"] for n in data["nodes"]
-                               if "rows" in n})
+        # Only the nodes both snapshots hold: an added or removed node shifts the rows (automatic ones above all)
+        # without anyone having moved the rest, and it is already counted as added or removed.
+        def kept(rows):
+            return [row for row in ([i for i in raw if i in shared] for raw in rows) if row]
+        return (kept(data["rows"]), {n["id"]: kept(n["rows"]) for n in data["nodes"]
+                                     if "rows" in n and n["id"] in shared})
 
     edge_changes = classify(edges(before), edges(after))
     return {
@@ -7202,14 +7242,16 @@ def diagram_diff(before, after):
     """Compare validated card figures by node ID and (source, target, label).
 
     Node attributes excluding rows and edge style/tone changes are reported
-    separately from placement. Input order alone is not an identity change.
+    separately from placement. layout_changed is about the nodes both snapshots
+    hold: their order within rows, their rows and their groups, with the added
+    and removed nodes left out. Input order alone is not an identity change.
     No file/cache access, workflow interpretation or execution inference.
     """
     return _comparison_changes(_comparison_data(before), _comparison_data(after))
 
 
-def compare_diagram_figures(before, after, *, title="Diagram comparison",
-                            before_label="Before", after_label="After"):
+def compare_diagram_figures(before, after, *, title="図の比較",
+                            before_label="変更前", after_label="変更後"):
     """Return changes, source-to-render ID maps and a regular card figure.
 
     The result is a presentation derivative, not a replacement for either
@@ -7259,10 +7301,10 @@ def compare_diagram_figures(before, after, *, title="Diagram comparison",
     figure = make_figure(
         "diagram", title=title, layout="cards", connections="lines",
         appearance="tinted", rows=[["before", "after"]], nodes=nodes, edges=edges,
-        caption=("Added / removed / changed / unchanged: nodes " + counts("nodes")
-                 + "; edges " + counts("edges")
-                 + ("; placement changed" if changes["layout_changed"] else "")
-                 + ". + added, − removed, ~ changed. Snapshot comparison only."),
+        caption=("追加／削除／変更／変更なし：ノード " + counts("nodes")
+                 + "、エッジ " + counts("edges")
+                 + ("、配置の変更あり" if changes["layout_changed"] else "")
+                 + "。+ 追加、− 削除、~ 変更。2つの図の見比べのみ。"),
     )
     return {"changes": changes, "node_ids": maps, "figure": figure}
 
@@ -7512,9 +7554,8 @@ def _cli_parser() -> argparse.ArgumentParser:
     comparison.add_argument("before", metavar="BEFORE")
     comparison.add_argument("after", metavar="AFTER")
     comparison.add_argument("--to", choices=("diff", "json", "html", "markdown"), default="markdown")
-    comparison.add_argument("--title", default="Diagram comparison")
-    comparison.add_argument("--before-label", default="Before")
-    comparison.add_argument("--after-label", default="After")
+    for name, default in compare_diagram_figures.__kwdefaults__.items():   # the function's own defaults, said once
+        comparison.add_argument("--" + name.replace("_", "-"), default=default)
     scratch = commands.add_parser("figure-template", help="create a valid scratch JSON or TOON figure",
                                   allow_abbrev=False)
     scratch.add_argument("kind", choices=FIGURE_KINDS)

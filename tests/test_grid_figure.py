@@ -1,5 +1,5 @@
 """Grid source, ASCII, SVG and Markdown share one validated matrix."""
-import copy, json, unittest
+import copy, json, re, unittest
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -204,6 +204,22 @@ class GridTests(unittest.TestCase):
         for bad_size in (True, 0, 8193):
             with self.assertRaises(ValueError):
                 aa.grid_svg(data, pixel_width=bad_size)
+
+    def test_numbers_alone_are_shaded_by_value_when_drawn(self):
+        fills = lambda fragment: re.findall(r'data-grid-value="[^"]*" [^>]*fill="(#[0-9a-f]{6})"', fragment)  # noqa: E731
+        shaded = aa.figure_html(aa.make_figure("grid", matrix=[[0, 5], [10, 10]], show_values=True))
+        self.assertEqual(fills(shaded), ["#eff6ff", "#86a2ec", "#1d4ed8", "#1d4ed8"])
+        self.assertIn('fill="#ffffff" text-anchor="middle" dominant-baseline="central">10<', shaded)   # light ink on the dark end
+        for extra in ({"cell_style": "blocks"}, {"row_labels": ["a", "b"]}, {"column_labels": ["a", "b"]}):
+            self.assertEqual(len(set(fills(aa.figure_html(aa.make_figure("grid", matrix=[[0, 5], [10, 10]], **extra))))), 3)
+        self.assertEqual(set(fills(aa.figure_html(aa.make_figure("grid", matrix=[[7, 7]], show_values=True)))), {"#eff6ff"})
+        bare = aa.figure_html(aa.make_figure("grid", matrix=[[0, 5], [10, 10]]))
+        self.assertNotIn("<svg", bare)
+        self.assertIn("<pre", bare)
+        own = aa.figure_html(aa.make_figure("grid", matrix=[[0, 1]], colors=[["#123456", "#abcdef"]], show_values=True))
+        self.assertEqual(fills(own), ["#123456", "#abcdef"])
+        with self.assertRaises(ValueError):
+            aa.make_figure("grid", matrix=[[None, 1]], show_values=True)
 
     def test_cli(self):
         spec = aa.make_figure("grid", matrix=[[0, 1], [2, 3]], items=ITEMS)

@@ -99,3 +99,27 @@ def test_the_fixture_and_a_frame_with_a_mock_draw():
     frames = aa.make_figure("frames", title="コマ", frames=[{"label": "画面", "ui-mock": {"parts": [{"kind": "chip", "text": "x"}]}},
                                                           {"label": "次", "icon-array": {"total": 2, "lit": 1, "icon": "●"}}])
     assert aa.figure_text(frames).startswith("コマ\n① 画面\n   ╭─────╮\n   │     │\n   ├─────┤\n   │ (x) │\n   ╰─────╯\n② 次\n")
+
+
+def test_chips_next_to_each_other_share_a_row_and_wrap():
+    chip = lambda text: {"kind": "chip", "text": text}   # noqa: E731
+    spec = aa.make_figure("ui-mock", title="札", parts=[
+        chip("一"), chip("二"), {"kind": "text", "text": "間"}, chip("三"), *[chip("長" * 7)] * 3])
+    _, rows = boxed(spec)
+    assert [row.rstrip() for row in rows[2:]] == ["(一) (二)", "間", "(三) (" + "長" * 7 + ")", "(" + "長" * 7 + ")", "(" + "長" * 7 + ")"]   # 32 cells, no more
+    body = aa.figure_html(spec).split("</style>")[1]
+    assert body.count('<div class="aa-mock-chips">') == 2
+    assert '<div class="aa-mock-chips"><span class="aa-mock-chip">一</span><span class="aa-mock-chip">二</span></div><p>間</p>' in body
+    assert ".aa-mock-chips{display:flex;flex-wrap:wrap" in aa.figure_html(spec)
+
+
+def test_an_empty_required_text_is_refused_not_drawn():
+    for part in ({"kind": "text", "text": ""}, {"kind": "chip", "text": ""}, {"kind": "card", "title": ""},
+                 {"kind": "statusbar", "time": ""}, {"kind": "fab", "icon": ""}, {"kind": "field", "label": ""}):
+        try:
+            aa.make_figure("ui-mock", title="t", parts=[part])
+        except ValueError as refused:
+            assert str(refused).startswith("ui-mock " + part["kind"] + " needs "), refused
+        else:
+            raise AssertionError(part)
+    assert aa.figure_text(aa.make_figure("ui-mock", title="t", parts=[{"kind": "input", "text": ""}]))

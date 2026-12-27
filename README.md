@@ -676,8 +676,8 @@ in the centre with numbered cards around it.
 The plain-text generators are figures too: the `text-art` kind names one with `art` (`banner`, `box`, `table`, `square`,
 `triangle`, `diamond`, `json-tree`, `branch`) and takes that generator's own arguments (a box's title is `box_title`, since
 `title` is the figure's), so a document can place a banner or a bordered table and get the same text in HTML (one
-preformatted block) and in the terminal. Numbers are bounded (0..80) and the drawing at 200 lines. The `diagram-diff` kind
-takes two card diagrams (`before`, `after`) and draws `compare_diagram_figures`' comparison as one card diagram.
+preformatted block) and in the terminal. Numbers are bounded (0..80) and the drawing at 200 lines. `branch` places its connectors by display width (a wide CJK character is two columns), so wide labels line up. The `diagram-diff` kind
+takes two card diagrams (`before`, `after`) and draws `compare_diagram_figures`' comparison as one card diagram (default title 図の比較, sides 変更前 / 変更後; "配置の変更あり" in the caption only when nodes that both diagrams hold changed places).
 
 ## DAG frontier performance
 
