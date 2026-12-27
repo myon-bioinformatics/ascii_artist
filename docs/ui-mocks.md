@@ -2979,6 +2979,162 @@ ui-mock:
       tone: neutral
 ~~~
 
+The patterns the earlier screens had not used yet — a breadcrumb, an accordion
+and pagination on a help page, an open menu and radio buttons on a dark
+settings screen, and a table of figures — then a game handheld, a sticky note
+and a dark reading screen:
+
+~~~toon
+ui-mock:
+  title: ヘルプの記事ページ
+  chrome: browser
+  theme: light
+  window_title: example.jp/help
+  parts[5]:
+    - kind: breadcrumb
+      items[3]: ホーム,ヘルプ,使い方
+    - kind: text
+      text: 使い方
+      look: heading
+    - kind: accordion
+      items[3]{text,open}:
+        はじめに,true
+        よくある質問,
+        困ったときは,
+    - kind: lines
+      count: 2
+    - kind: pagination
+      count: 5
+      selected: 2
+~~~
+
+~~~toon
+ui-mock:
+  title: 表示設定（ダーク）
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 表示設定
+    - kind: text
+      text: 並び順
+      look: muted
+    - kind: menu
+      items[3]: 新しい順,古い順,名前順
+      selected: 1
+    - kind: divider
+      text: テーマ
+    - kind: radio
+      items[3]: ライト,ダーク,自動
+      selected: 2
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        やめる,neutral,
+        保存,accent,cursor
+    - kind: nav
+      selected: 4
+      items[4]{label,icon}:
+        ホーム,⌂
+        検索,🔍
+        通知,🔔
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: 記事の閲覧数（ダーク）
+  chrome: browser
+  theme: dark
+  window_title: example.jp/stats
+  parts[4]:
+    - kind: text
+      text: 記事の閲覧数
+      look: heading
+    - kind: table
+      rows[4]:
+        - [3]: 記事,閲覧,共有
+        - [3]: 枠と影,"310","12"
+        - [3]: 色の話,"205","8"
+        - [3]: 文字の置き方,"158","5"
+    - kind: pagination
+      count: 9
+      selected: 3
+    - kind: toast
+      icon: ✓
+      tone: success
+      text: 集計を更新しました
+~~~
+
+~~~toon
+ui-mock:
+  title: 携帯ゲーム機の冒険画面
+  chrome: handheld
+  theme: dark
+  parts[5]:
+    - kind: text
+      text: ほしのぼうけん
+      look: heading
+    - kind: canvas
+      lines[4]: ╭─────╮,│ ★   │,│  ▲  │,╰─────╯
+      text: ほしの丘
+    - kind: stats
+      items[2]{label,value}:
+        HP,"42"
+        コイン,"128"
+    - kind: progress
+      text: 次のレベルまで
+      value: 65
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        つづける,accent,cursor
+        やめる,neutral,
+~~~
+
+~~~toon
+ui-mock:
+  title: 買い物メモの付箋
+  chrome: note
+  parts[3]:
+    - kind: text
+      text: 買い物メモ
+      look: heading
+    - kind: checklist
+      items[3]{text,checked}:
+        牛乳,true
+        卵,
+        パン,
+    - kind: text
+      text: 金曜までに
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: 夜の読書画面（ダーク）
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: statusbar
+      time: "23:40"
+      icons[2]: 🛜,🔋
+    - kind: appbar
+      leading: ‹
+      title: よるのほん
+      actions[1]: 🔖
+    - kind: segments
+      items[2]: ライト,ダーク
+      selected: 2
+    - kind: text
+      text: 星あかりの下で、ページをめくる音だけが聞こえた。
+    - kind: slider
+      text: 明るさ
+      value: 30
+    - kind: progress
+      text: 読み進み
+      value: 48
+~~~
+
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
 buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
