@@ -2228,6 +2228,405 @@ ui-mock:
       look: muted
 ~~~
 
+Workshop screens from the Portfolio tools, drawn the same way — a music studio
+with tracks rather than a player, a table builder, a unit-aware calculator and
+a PDF form studio:
+
+~~~toon
+ui-mock:
+  title: 音楽工房
+  chrome: browser
+  theme: dark
+  window_title: tools/#music-studio
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: 🎵 音楽工房
+      actions[2]: ▶,⋯
+    - kind: canvas
+      lines[4]: "旋律  ♪ ─ ♩ ─ ♪ ─ ─ ♬","低音  𝄢 ─ ─ ♩ ─ ─ ─ ♩","拍    1   2   3   4","      ├───────┤ ループ"
+      text: 小節を並べて鳴らす
+      tone: info
+    - kind: segments
+      selected: 2
+      items[3]: ピアノ,シンセ,太鼓
+    - kind: slider
+      text: テンポ
+      value: 72
+    - kind: toggle
+      text: ループ再生
+      "on": true
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        止める,neutral,
+        鳴らす,accent,cursor
+        書き出し,neutral,
+    - kind: text
+      text: 音はブラウザの中で作ります
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: 表作成工房
+  chrome: browser
+  theme: light
+  window_title: tools/#table-studio
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: ▦ 表作成工房
+      actions[2]: ⧉,⋯
+    - kind: canvas
+      lines[5]: "┌──────┬──────┬──────┐","│ 品名 │ 数量 │ 金額 │","├──────┼──────┼──────┤","│ りんご│   3  │  450 │","└──────┴──────┴──────┘"
+      text: セルを選んで打つ
+      tone: success
+    - kind: rows
+      items[3]{text,icon,note}:
+        行を足す,＋,下へ
+        列を足す,＋,右へ
+        合計行,Σ,自動
+    - kind: select
+      text: 書き出し
+      items[2]: Markdown,CSV
+    - kind: toggle
+      text: 見出し行を固定
+      "on": true
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        取り消す,neutral,
+        コピー,accent,cursor
+    - kind: text
+      text: 表は原稿にそのまま貼れます
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: 単位付き算出工房
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      leading: ‹
+      title: 🧮 単位付き算出
+      actions[1]: ⋯
+    - kind: field
+      label: 速さ
+      text: "36 km/h"
+      note: 単位ごと書けます
+    - kind: field
+      label: 時間
+      text: "25 min"
+    - kind: divider
+      text: 答え
+    - kind: stats
+      items[2]{label,value}:
+        距離,15 km
+        換算,10 m/s
+    - kind: chip
+      text: 単位の取り違えは警告
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        消す,neutral,
+        計算,accent,cursor
+    - kind: text
+      text: 式は原稿の部品 calculation に置けます
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: PDF工房
+  chrome: browser
+  theme: light
+  window_title: tools/#pdf-studio
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: 📄 PDF工房
+      actions[2]: 🖨,⋯
+    - kind: gallery
+      columns: 2
+      items[4]{title,note,art,tone}:
+        免許状申請,東京都,▤,info
+        許可申請,東京都,▤,success
+        届出書,東京都,▤,warning
+        白紙,自由配置,▭,neutral
+    - kind: toast
+      icon: ℹ
+      text: 様式は東京都教育委員会の原本です
+      tone: info
+    - kind: checklist
+      items[3]{text,checked}:
+        氏名を入れた,true
+        住所を入れた,true
+        押印欄を確認,false
+    - kind: progress
+      text: 記入の進み具合
+      value: 66
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        下書き保存,neutral,
+        印刷,accent,cursor
+    - kind: text
+      text: 他の道府県の様式は別に登録します
+      look: muted
+~~~
+
+Screens from everyday references, generalized rather than reproduced — a
+circular step sequencer, a parallel-and-skip diagram, a bot list, an avatar
+picker, a sine-and-cosine correspondence and kaomoji characters:
+
+~~~toon
+ui-mock:
+  title: 円形ステップシーケンサー
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 🎛 ステップシーケンサー
+      actions[1]: ⋯
+    - kind: tabs
+      selected: 3
+      items[5]: キック,スネア,ハット,ゴースト,重ね
+    - kind: canvas
+      lines[5]: "        ● 1.0","   ●           ●"," ●       ╱       ●","   ●    ╱    ◉ 2.3","        ● 3.0"
+      text: 円周が1小節、針が現在位置
+      tone: info
+    - kind: stats
+      items[2]{label,value}:
+        テンポ,174 BPM
+        位置,"2.3"
+    - kind: canvas
+      lines[4]: "KICK  ■□□□□□□□□□■□□□□□","SNARE □□□□■□□□□□□□■□□□","HAT   ■□■□■□■□■□■□■□■□","GHOST □□□□□□■□□□□□□□■□"
+      text: 下の格子でも同じ位置を打つ
+      tone: success
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        止める,neutral,
+        鳴らす,accent,cursor
+    - kind: text
+      text: 拍の頭は強く、裏は弱く鳴らします
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: 並列化と計算省略の模式図
+  chrome: browser
+  theme: light
+  window_title: docs/parallel-and-skip
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      title: 両方を組み合わせる
+      actions[1]: ⋯
+    - kind: canvas
+      lines[4]: "直列  ■■■■■■■■■■■■","並列  ■■■■ ■■■■ ■■■■","省略  ■□■□■□□■□■□■","併用  ■■ ■■ ■■"
+      text: 模式図であり、実測性能ではありません
+      tone: info
+    - kind: rows
+      items[3]{text,icon,note}:
+        並列化,▦,処理時間を短縮
+        計算省略,✂,処理総量を削減
+        併用,✓,必要な処理だけ並列
+    - kind: card
+      title: 先に取り除く
+      text: 不要な処理を除いてから、残りを並列化します
+      tone: success
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        戻る,neutral,
+        適用対象を見る,accent,cursor
+    - kind: text
+      text: 灰色の升は、やらない処理です
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: ボット一覧
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ◯
+      title: ボット
+      actions[1]: ＋
+    - kind: input
+      leading: 🔍
+      text: 検索
+    - kind: divider
+      text: プロジェクト向け
+    - kind: rows
+      items[2]{text,icon,note}:
+        調査ボット Season2,🔵,11月23日
+        調査ボット origin,🔵,11月23日
+    - kind: divider
+      text: その他
+    - kind: rows
+      items[2]{text,icon,note}:
+        記録ボット,🟣,11月23日
+        ヘルプボット,🟢,夕方
+    - kind: nav
+      items[3]{label,icon}:
+        一覧,💬
+        検索,🔍
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: アバター選択
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ✕
+      title: アバターを選ぶ
+      actions[1]: ✓
+    - kind: image
+      art: ◉‿◉
+      text: 大きいプレビュー
+    - kind: field
+      label: 名前
+      text: 調査ボット
+    - kind: gallery
+      columns: 3
+      items[6]{title,note,art,tone}:
+        雲,選択中,☁,info
+        雫,,💧,neutral
+        炎,,🔥,warning
+        梟,,🦉,success
+        芽,,🌱,success
+        画面,,🖥,neutral
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        やめる,neutral,
+        決める,accent,cursor
+    - kind: text
+      text: 選択中は注記でも示し、色だけに頼りません
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: サインとコサインの対応図
+  chrome: browser
+  theme: dark
+  window_title: math/sine-cosine
+  parts[6]:
+    - kind: appbar
+      leading: ‹
+      title: サイン・コサイン
+      actions[1]: ⋯
+    - kind: canvas
+      lines[5]: "     ╭───╮     サイン＝高さ","    │  ●─┼─    ╱╲    ╱╲","     ╰───╯    ╱  ╲  ╱  ╲","   円の点     コサイン＝横","              ╲    ╱╲    ╱"
+      text: 円の上の点の高さと横位置が波になります
+      tone: info
+    - kind: stats
+      items[3]{label,value}:
+        サイン,高さ
+        コサイン,横
+        半径,"1"
+    - kind: slider
+      text: 角度
+      value: 30
+    - kind: chip
+      text: 半径を1としたとき
+    - kind: text
+      text: 点が回ると、二つの波が同時に進みます
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: 顔文字キャラクター
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      leading: ‹
+      title: 顔文字キャラクター
+      actions[1]: ⋯
+    - kind: gallery
+      columns: 2
+      items[4]{title,note,art,tone}:
+        眠い,"(ー。ー)zz",😴,info
+        嬉しい,"(♡ω♡)",💗,accent
+        泣く,"(TДT)",🔔,warning
+        ロボット,星つき,🤖,neutral
+    - kind: chip
+      text: "(ー。ー)zz"
+    - kind: chip
+      text: "(♡ω♡)"
+    - kind: chip
+      text: "(TДT)🔔"
+    - kind: text
+      text: 絵と顔文字を並べると、文字だけでも運べます
+      look: muted
+~~~
+
+Flashcards for review, as a study screen and as a card inside a chat:
+
+~~~toon
+ui-mock:
+  title: フラッシュカード学習
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ‹
+      title: 看護ランダム復習 10枚
+      actions[1]: ⇪
+    - kind: stats
+      items[3]{label,value}:
+        不正解,"0"
+        正解,"0"
+        進捗,"1/10"
+    - kind: card
+      title: 質問
+      text: 成人の安静時呼吸数の一般的な目安は？
+      tone: info
+    - kind: text
+      text: タップして反転
+      look: muted
+    - kind: progress
+      text: 10枚中1枚目
+      value: 10
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        × わからない,danger,
+        ✓ わかる,success,cursor
+~~~
+
+~~~toon
+ui-mock:
+  title: チャット内フラッシュカード
+  chrome: phone
+  theme: dark
+  parts[5]:
+    - kind: card
+      title: フラッシュカード
+      text: 低血糖でよくみられる症状を3つ挙げてください。
+      tone: info
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        再開,accent,cursor
+    - kind: text
+      text: 💡 目標は10問中8問以上の正解！
+      look: heading
+    - kind: text
+      text: 間違えた問題は繰り返し復習しましょう
+      look: muted
+    - kind: input
+      leading: ＋
+      text: 次の10問
+      trailing: 🎙
+~~~
+
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
 buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
