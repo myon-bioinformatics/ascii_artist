@@ -42,6 +42,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `to_edges()` / `from_edges()`
 - `to_adjacency()` / `from_adjacency()`
 - `to_mermaid()` / `from_mermaid()`
+- `MERMAID_VERSION` / `MermaidOutput` / `render_mermaid()` — optional full local engine.
 - `to_dot()` / `from_dot()`
 - `to_markdown_outline()` / `from_markdown_outline()`
 - `validate_flow()` / `flow_html()` / `flow_mermaid()` / `flow_document()` / `flow_css()` / `patch_flow()`
@@ -286,7 +287,7 @@ Round-trip categories are explicit:
   layouts, and Markdown outline conversion when original node IDs cannot be
   represented.
 
-Mermaid support is intentionally limited to \`flowchart <direction>\`, explicit
+The native Mermaid-to-Diagram converter is intentionally limited to \`flowchart <direction>\`, explicit
 node declarations emitted by this module, and \`A --> B\` edges. DOT support is
 limited to the quoted \`digraph G\` form emitted by this module. Markdown input
 is an ATX-heading outline subset, not a general Markdown parser.
@@ -294,6 +295,41 @@ is an ATX-heading outline subset, not a general Markdown parser.
 This mirrors the sibling \`markdown\` library's converter philosophy: declare
 the supported subset, centralize the intermediate representation, and test the
 round-trip contract instead of claiming full-format compatibility.
+
+## Full Mermaid (optional, 34 first-party diagram packages)
+
+The strict Python `Diagram` converter above is independent of Mermaid's full
+source grammar. For every built-in diagram type, use the actual MIT-licensed
+[Mermaid 13.0.0 engine](https://mermaid.js.org/config/packages.html) registered by
+[MAKIMONO](https://github.com/myon-bioinformatics/MAKIMONO/blob/b586f3b9c1248b0223d778f88980199dab1c5364/makimonolib/mermaid.py).
+The provider owns parsing, layout, text junctions and SVG. No Python reimplementation or
+automatic package download is added; the original stdlib-only paths work without Node.
+
+Install the exact version in an explicitly chosen local npm directory, then point
+the existing ASCII Artist CLI at that executable:
+
+```bash
+npm install --prefix ./mermaid-local --save-exact mermaid@13.0.0
+ascii_artist mermaid-render diagram.mmd --executable ./mermaid-local/node_modules/.bin/mermaid
+ascii_artist mermaid-render diagram.mmd --executable ./mermaid-local/node_modules/.bin/mermaid --format svg
+```
+
+```python
+from ascii_artist import render_mermaid
+
+result = render_mermaid("flowchart LR\n A[開始] --> B[終了]",
+                        executable="./mermaid-local/node_modules/.bin/mermaid",
+                        charset="unicode", width=80)
+print(result.text)
+print(result.warnings)
+```
+
+The adapter validates the provider version, uses stdin (not a shell), preserves
+provider warnings separately, and fails closed on provider errors. ASCII mode
+selects glyphs, not the language of node labels. SVG is raw upstream output, not
+sanitized HTML. Activate only on trusted local input/executables; no automatic
+plugin registration. This is rendering, not a lossless conversion of arbitrary
+Mermaid into the native Diagram IR.
 
 ## Generator contract
 
@@ -370,6 +406,7 @@ template NAME | templates
 banner TEXT... [--char TOKEN] [--spacing N] [--fallback CHAR]
 table [FILE] [--format csv|tsv] [--no-header] [--style ascii|double|heavy|rounded|single] [--align SPEC]
 convert [FILE] --from json|mermaid|dot|outline --to json|mermaid|dot|outline|render [--charset ...] [--layout adjacency|layered]
+mermaid-render [FILE] --executable PATH [--format ascii|svg] [--charset unicode|ascii] [--width N]
 flow-cards [--format html|fragment|mermaid] [--input-format json|toon] [--theme modern|github-like] [--asset-base PATH] [--no-embed-css]
 flow-patch [--pretty]
 figure [FILE|-] [--input-format json|toon] [--format html|ansi|text|json|toon|markdown] [--color auto|always|never] [--color-depth auto|16|256|truecolor] [--theme auto|dark|light] [--width N|auto] [--css embedded|none] [--variant classic|semantic]
@@ -609,7 +646,7 @@ source = figure_markdown(make_figure("diagram", title="分岐", **to_dict(value)
 既存の `render_diagram(layout="layered")` に委譲する静的テキスト図です。
 同じ表示名の節点も番号で区別し、Markdown側の `ascii-figure` 登録は増やしません。
 循環する関係グラフはDAGに変換せず、ONTO/DRAgoWingなどの既存APIを使用します。
-Mermaidの完全な構文や描画、実行条件、JSエディターは追加しません。
+ネイティブのDiagram IRは限定構文のままです。完全なMermaid描画は下記の任意の正規エンジンを使います。
 
 ## Grouped card diagrams
 

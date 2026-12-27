@@ -41,6 +41,9 @@ __all__ = [
     "from_adjacency",
     "to_mermaid",
     "from_mermaid",
+    "MERMAID_VERSION",
+    "MermaidOutput",
+    "render_mermaid",
     "to_dot",
     "from_dot",
     "to_markdown_outline",
@@ -117,6 +120,7 @@ SUPPORTED = {
         "lossless Diagram <-> dict / JSON serialization",
         "edge-list and adjacency adapters",
         "Mermaid / DOT / Markdown-outline subset conversion",
+        "explicit local Mermaid 13.0.0 provider rendering (all built-in diagrams; ASCII, Unicode and SVG)",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
         "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene / flow / axis / panel / diagram / set-relation / ui-mock / bento figures"
@@ -437,6 +441,79 @@ def to_mermaid(value: Diagram, *, direction: str = "TD") -> str:
     for edge in value.edges:
         lines.append(f"    {aliases[edge.source]} --> {aliases[edge.target]}")
     return "\n".join(lines)
+
+
+# Full Mermaid is an explicit, local optional renderer; the native Diagram IR
+# remains a small, stdlib-only, normalized flowchart adapter. The provider
+# version is the MAKIMONO mermaid/full registration, not a Python port.
+MERMAID_VERSION = "13.0.0"
+
+
+@dataclass(frozen=True)
+class MermaidOutput:
+    """Unmodified provider output and stderr warnings; SVG is not sanitized HTML."""
+
+    text: str
+    warnings: str
+    format: str
+    version: str
+
+
+class _MermaidRenderError(RuntimeError):
+    def __init__(self, message: str, exit_code: int = 2):
+        super().__init__(message)
+        self.exit_code = exit_code
+
+
+def render_mermaid(source: str, *, executable: str = "mermaid",
+                   format: Literal["ascii", "svg"] = "ascii",
+                   charset: Literal["unicode", "ascii"] = "unicode",
+                   width: int | None = None, timeout: float = 30.0) -> MermaidOutput:
+    """Use the installed, pinned Mermaid CLI for its complete diagram catalogue.
+
+    No npm installation, shell, plugin autoload or new Python dependency.
+    Input travels over stdin, not argv or a temporary file. The provider owns
+    parsing, layout, text glyphs and SVG; warnings stay separate from output.
+    """
+    import shutil
+    import subprocess
+
+    if not isinstance(source, str):
+        raise TypeError("Mermaid source must be text")
+    if not source.strip() or "\x00" in source:
+        raise ValueError("Mermaid source must be nonempty text without NUL")
+    if format not in ("ascii", "svg") or charset not in ("unicode", "ascii"):
+        raise ValueError("unsupported Mermaid output format or charset")
+    if width is not None and (type(width) is not int or width <= 0):
+        raise ValueError("Mermaid width must be a positive column count")
+    if format == "svg" and (charset != "unicode" or width is not None):
+        raise ValueError("charset and width apply only to Mermaid ASCII output")
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("Mermaid timeout must be finite and positive")
+    program = shutil.which(executable)
+    if program is None:
+        raise _MermaidRenderError(f"local Mermaid {MERMAID_VERSION} CLI not found: {executable}")
+
+    def invoke(arguments, source_text=None):
+        try:
+            return subprocess.run([program, *arguments], input=source_text,
+                                  capture_output=True, encoding="utf-8", timeout=timeout, check=False)
+        except subprocess.TimeoutExpired as exc:
+            raise _MermaidRenderError("Mermaid renderer timed out") from exc
+
+    version = invoke(["--version"])
+    if version.returncode or version.stdout.strip() != MERMAID_VERSION:
+        raise _MermaidRenderError(f"expected Mermaid {MERMAID_VERSION}; found {version.stdout.strip() or version.stderr.strip() or 'unknown'}")
+    arguments = ["render", "-", "--format", format, "--warnings"]
+    if format == "ascii":
+        arguments += ["--charset", charset, "--color", "never"]
+        if width is not None:
+            arguments += ["--width", str(width)]
+    result = invoke(arguments, source)
+    if result.returncode:
+        raise _MermaidRenderError(result.stderr.strip() or "Mermaid rendering failed",
+                                  result.returncode if result.returncode in (1, 2) else 2)
+    return MermaidOutput(result.stdout, result.stderr, format, MERMAID_VERSION)
 
 
 _MERMAID_NODE_RE = re.compile(r'^\s*([A-Za-z0-9_.-]+)\["((?:\\.|[^"])*)"\]\s*$')
@@ -7512,6 +7589,13 @@ def _cli_parser() -> argparse.ArgumentParser:
                          help="charset for --to render (default: unicode)")
     convert.add_argument("--layout", choices=("adjacency", "layered"),
                          help="layout for --to render (default: adjacency)")
+    full_mermaid = commands.add_parser("mermaid-render", help="render any diagram with the optional pinned Mermaid CLI", allow_abbrev=False)
+    full_mermaid.add_argument("input", nargs="?", default="-", metavar="FILE", help="UTF-8 Mermaid source; - reads stdin")
+    full_mermaid.add_argument("--executable", default="mermaid", help="installed local Mermaid 13.0.0 CLI")
+    full_mermaid.add_argument("--format", choices=("ascii", "svg"), default="ascii")
+    full_mermaid.add_argument("--charset", choices=("unicode", "ascii"), default="unicode")
+    full_mermaid.add_argument("--width", type=int, default=None, help="ASCII columns")
+    full_mermaid.add_argument("--timeout", type=float, default=30.0, help="seconds per provider call")
     preview = commands.add_parser("json-tree", help="preview validated JSON as a text tree", allow_abbrev=False)
     preview.add_argument("input", nargs="?", default="-", metavar="FILE",
                          help="UTF-8 JSON file or - for stdin; cache files are paths")
@@ -7586,6 +7670,12 @@ def main(argv: Iterable[str] | None = None) -> int:
             generate = {"square": generate_square, "triangle": generate_triangle,
                         "diamond": generate_diamond}[args.command]
             text = generate(args.size, args.char)
+        elif args.command == "mermaid-render":
+            result = render_mermaid(_cli_read(args.input), executable=args.executable, format=args.format,
+                                    charset=args.charset, width=args.width, timeout=args.timeout)
+            if result.warnings:
+                sys.stderr.write(result.warnings)
+            text = result.text
         elif args.command == "json-tree":
             text = json_tree(_cli_figure_bytes(args.input), charset=args.charset,
                              validator=validate_figure if args.figure else None, input_format=args.input_format)
@@ -7647,6 +7737,9 @@ def main(argv: Iterable[str] | None = None) -> int:
             text = "\n".join(list_templates())
         else:
             text = _cli_convert(args)
+    except _MermaidRenderError as exc:
+        print(f"ascii_artist.py: error: {exc}", file=sys.stderr)
+        return exc.exit_code
     except OSError as exc:
         print(f"ascii_artist.py: error: {exc.strerror or exc}: {exc.filename}", file=sys.stderr)
         return 1
@@ -7654,7 +7747,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         print(f"ascii_artist.py: error: {exc}", file=sys.stderr)
         return 2
     output = text if not text or text.endswith("\n") else text + "\n"
-    if args.command in ("flow-cards", "flow-patch", "axis-chart", "figure", "figure-template", "json-tree", "figure-diff") and hasattr(sys.stdout, "buffer"):
+    if args.command in ("flow-cards", "flow-patch", "axis-chart", "figure", "figure-template", "json-tree", "figure-diff", "mermaid-render") and hasattr(sys.stdout, "buffer"):
         # Card-flow JSON/HTML is UTF-8 even when redirected Windows stdout is not.
         sys.stdout.buffer.write(output.encode("utf-8"))
     else:
