@@ -324,12 +324,12 @@ $ python ascii_artist.py banner hi
 `render_table(rows, *, headers=None, style="ascii", align=None, padding=1)` renders a bordered table in the `ascii`, `double`, `heavy`, `rounded` or `single` style. Cells go through `str()` (`None` becomes empty) and must be single-line; short rows are padded with empty cells. Column widths count terminal cells (`_cell_width`, like figure text): CJK wide characters and emoji — pictographs, a character with VS16 (⚙️), ZWJ and skin-tone sequences, flags — count as two cells, so an emoji row's right border lines up. `align` gives one `l`/`r`/`c` (or `left`/`right`/`center`) per column, for example `"lr"`; missing columns align left and headers are centered. No headers and no rows returns `""`.
 
 ```text
-$ printf '名前,値段\nりんご,120\n' | python ascii_artist.py table --align lr
-+--------+------+
-|  名前  | 値段 |
-+--------+------+
-| りんご |  120 |
-+--------+------+
+$ printf '名前,値段（円）\nりんご,120\n' | python ascii_artist.py table --align lr
++--------+------------+
+|  名前  | 値段（円） |
++--------+------------+
+| りんご |        120 |
++--------+------------+
 ```
 
 ## Capability stance

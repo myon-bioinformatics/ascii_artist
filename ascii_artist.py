@@ -7464,7 +7464,7 @@ def _cli_parser() -> argparse.ArgumentParser:
     box.add_argument("input", nargs="?", default="-", metavar="FILE",
                      help="UTF-8 text file; - or omitted reads stdin")
     box.add_argument("--padding", type=_cli_padding, default=1,
-                     help="N (horizontal, default: 1) or H,V (horizontal, vertical)")
+                     help="N (horizontal cells, default: 1) or H,V (horizontal cells, vertical rows)")
     box.add_argument("--style", choices=sorted(_BOX_STYLES), default="single",
                      help="border style (default: single)")
     box.add_argument("--align", choices=("left", "center", "right"), default="left",

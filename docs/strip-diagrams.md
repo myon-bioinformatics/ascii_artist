@@ -31,9 +31,9 @@ diagram:
   not part of a strip. `edges` may be omitted.
 - Strip only (any other layout rejects them):
   - node `shape`: `decision` (diamond), `barrier` (dashed wall) or `meter`;
-  - node `value`: integer 0–100, required for `meter` and rejected otherwise;
+  - node `value`: integer 0–100 (%), required for `meter` and rejected otherwise;
   - edge `return` (bool): the target stage may be the same or an earlier one;
-  - edge `limit` (integer 1–99): only on a return edge;
+  - edge `limit` (integer 1–99, in times): only on a return edge;
   - edge `skip` (bool): the target is two or more stages later.
 - An edge without `return` or `skip` must reach the next stage. Forward and
   skip edges keep the canonical DAG check. An empty string (an empty TOON table
@@ -56,7 +56,7 @@ All of these are optional, strip-only, and add their CSS only when used, so a st
 that does not use them renders the same bytes as before. An empty string (an empty
 TOON table cell) means the same as an omitted field.
 
-- Meter nodes: `threshold` (integer 0–100) draws a fixed tick on the bar, and
+- Meter nodes: `threshold` (integer 0–100, in %) draws a fixed tick on the bar, and
   `display` (up to 40 characters) replaces the `NN%` text, for example `0.64 split`.
   The author writes the text; the figure never computes a score or a verdict. Both
   are rejected on other shapes. With `display` the meter gets `aria-valuetext`, and

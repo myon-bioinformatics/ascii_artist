@@ -31,7 +31,7 @@ blocks[3]:
                       output,"$ python ascii_artist.py triangle 3\n*\n**\n***"
                       output,"$ python ascii_artist.py diamond 3\n  *\n ***\n*****\n ***\n  *"
                   - title: 🔲 枠で囲む
-                    note: "ファイル、または標準入力の文字を枠で囲みます。--style は ascii / double / heavy / rounded / single（省略時は single）、--padding は N または H,V（N は従来どおり横方向のみ、省略時は 1）です。--align / --title / --width / --shadow は「🔲 枠のオプション」と「🔲 枠の折り返しと影」を参照。"
+                    note: "ファイル、または標準入力の文字を枠で囲みます。--style は ascii / double / heavy / rounded / single（省略時は single）、--padding は N または H,V（N は従来どおり横方向のみ、省略時は 1 マス）です。--align / --title / --width / --shadow は「🔲 枠のオプション」と「🔲 枠の折り返しと影」を参照。"
                     blocks[2]{type,text}:
                       output,"$ echo hello | python ascii_artist.py box -\n┌───────┐\n│ hello │\n└───────┘"
                       output,"$ echo hi | python ascii_artist.py box --style double --padding 0 -\n╔══╗\n║hi║\n╚══╝"
@@ -48,7 +48,7 @@ blocks[3]:
                   - title: 📊 表
                     note: CSV/TSV を表にします。--style は ascii / double / heavy / rounded / single（省略時は ascii）。全角文字は 2 マスとして幅を揃えます（--align lr で列ごとに左・右寄せ）。
                     blocks[2]{type,text}:
-                      output,"$ printf '名前,値段\\nりんご,120\\n' | python ascii_artist.py table --align lr\n+--------+------+\n|  名前  | 値段 |\n+--------+------+\n| りんご |  120 |\n+--------+------+"
+                      output,"$ printf '名前,値段（円）\\nりんご,120\\n' | python ascii_artist.py table --align lr\n+--------+------------+\n|  名前  | 値段（円） |\n+--------+------------+\n| りんご |        120 |\n+--------+------------+"
                       output,"$ printf 'name,yen\\napple,120\\nkiwi,3\\n' | python ascii_artist.py table --style heavy --align lr\n┏━━━━━━━┳━━━━━┓\n┃ name  ┃ yen ┃\n┣━━━━━━━╋━━━━━┫\n┃ apple ┃ 120 ┃\n┃ kiwi  ┃   3 ┃\n┗━━━━━━━┻━━━━━┛"
                   - title: 🔠 バナー文字
                     note: A-Z・0-9・一部の記号を 5 行の大きな文字で描きます。小文字は大文字で描き、それ以外の文字はエラーです（--fallback で代わりの文字を指定）。
