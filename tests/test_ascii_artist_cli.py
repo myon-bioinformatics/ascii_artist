@@ -178,7 +178,7 @@ def test_public_api_contract():
                  "make_figure", "figure_template", "validate_figure", "FIGURE_INPUT_FORMATS", "parse_figure", "parse_figure_json",
                  "figure_html", "figure_css", "figure_css_once", "FIGURE_CSS_MODES", "FIGURE_VARIANTS", "figure_text", "FIGURE_TARGETS", "COLOR_LEVELS", "figure_render", "figure_ansi", "render_figure", "figure_markdown", "figure_toon", "figure_fence_html", "figure_fence_renderer", "json_tree",
                  "diagram_diff", "compare_diagram_figures", "validate_grid", "grid_from_text",
-                 "grid_text", "grid_html", "grid_svg"}
+                 "grid_text", "grid_html", "grid_svg", "MERMAID_VERSION", "MermaidOutput", "render_mermaid"}
     assert set(aa.__all__) == original | additions
     assert len(aa.__all__) == len(original) + len(additions)
 
