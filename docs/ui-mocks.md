@@ -760,7 +760,7 @@ ui-mock:
       value: 25
     - kind: canvas
       lines[4]: "   ╭──╮     ╭──╮","  ╱    ╲   ╱    ╲","─╱──────╲─╱──────╲─","    ╰──╯     ╰──╯"
-      text: 自然長 x=0 ／ 衝突 t=T
+      text: 自然長 x=0 m ／ 衝突 t=T
       tone: warning
     - kind: stats
       items[4]{label,value}:
@@ -1632,9 +1632,9 @@ ui-mock:
       "on": true
     - kind: rows
       items[3]{text,icon,note}:
-        余白,↔,8の倍数
-        角丸,◜,4の倍数
-        高さ,↕,8の倍数
+        余白,↔,8pxの倍数
+        角丸,◜,4pxの倍数
+        高さ,↕,8pxの倍数
     - kind: buttons
       items[1]{label,tone,mark}:
         適用,accent,cursor
