@@ -141,13 +141,59 @@ def test_junit_provider_rejects_old_string_input():
         xprobe.cases_from_junit("<testsuite/>")
 
 
-def test_junit_provider_stage_rejects_unverified_bytes(tmp_path, monkeypatch):
+@pytest.mark.parametrize("correct_blob", [False, True])
+def test_junit_provider_stage_rejects_unverified_bytes(tmp_path, monkeypatch, correct_blob):
     from types import SimpleNamespace
     from scripts import ci_checks
 
-    provider = SimpleNamespace(public_github_raw_bytes=lambda *args: b"changed",
-                               git_blob_sha=lambda raw: "wrong")
+    provider = SimpleNamespace(remote_file_bytes=lambda *args: b"changed",
+                               git_blob_sha=lambda raw: ci_checks.JUNIT_PROVIDERS[0][3] if correct_blob else "wrong")
     monkeypatch.setattr(ci_checks._cli_args, "load_vendored", lambda *args: provider)
     with pytest.raises(ValueError, match="provider identity mismatch"):
         ci_checks.cmd_fetch_junit_providers(dest=tmp_path / "shared")
     assert not (tmp_path / "shared").exists()
+
+
+@pytest.mark.parametrize("raw_fails", [False, True])
+def test_junit_provider_stage_uses_pinned_transport_fallback(tmp_path, monkeypatch, raw_fails):
+    """Exercise the canonical transport and both identity checks at the staging boundary."""
+    import base64
+    import hashlib
+    from scripts import ci_checks
+
+    gh = ci_checks._cli_args.load_vendored(
+        "ascii_artist_vendor_gh_identity", ci_checks.ROOT / "vendor" / "gh_identity.py")
+    rows = {row[:3]: Path(sys.modules[name].__file__).read_bytes()
+            for row, name in zip(ci_checks.JUNIT_PROVIDERS, ("xprobe", "xml_structure"), strict=True)}
+    for repository, commit, source, blob, digest in ci_checks.JUNIT_PROVIDERS:
+        raw = rows[(repository, commit, source)]
+        assert gh.git_blob_sha(raw) == blob and hashlib.sha256(raw).hexdigest() == digest
+    calls = []
+
+    def public_raw(repository, source, commit, **kwargs):
+        key = (repository, commit, source)
+        calls.append(("raw", key))
+        if raw_fails and repository.endswith("/Ironmate"):
+            raise gh.Error("server_error")
+        return rows[key]
+
+    def contents(method, path, **kwargs):
+        assert method == "GET"
+        key, raw = next((key, raw) for key, raw in rows.items()
+                        if path == f"repos/{key[0]}/contents/{key[2]}?ref={key[1]}")
+        calls.append(("contents", key))
+        return {"type": "file", "size": len(raw), "sha": gh.git_blob_sha(raw),
+                "encoding": "base64", "content": base64.b64encode(raw).decode("ascii")}
+
+    monkeypatch.setattr(gh, "public_github_raw_bytes", public_raw)
+    monkeypatch.setattr(gh, "request", contents)
+    monkeypatch.setattr(gh, "_DEFAULT_REQUEST", contents)
+    monkeypatch.setattr(ci_checks._cli_args, "load_vendored", lambda *args: gh)
+    dest = tmp_path / "shared"
+    assert ci_checks.cmd_fetch_junit_providers(dest=dest) == 0
+    assert {p.name: p.read_bytes() for p in dest.iterdir()} == {
+        Path(key[2]).name: raw for key, raw in rows.items()}
+    expected = [("raw", key) for key in rows]
+    if raw_fails:
+        expected.append(("contents", list(rows)[1]))
+    assert calls == expected
