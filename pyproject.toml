@@ -23,7 +23,7 @@ dev = [
 ]
 
 # Only Pages capture installs browser tools; default sync keeps them out.
-browser = ["playwright>=1.64.0"]
+browser = ["playwright>=1.66.1"]
 
 [project.scripts]
 ascii_artist = "ascii_artist:main"

@@ -255,7 +255,7 @@ def test_locked_baseline_and_pages_venv_sync_are_preserved():
     assert "scripts/ci_checks.py sync-env --no-dev --group pages --group browser --playwright" in block
     assert "playwright" in helper
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert project["dependency-groups"]["browser"] == ["playwright>=1.64.0"]
+    assert project["dependency-groups"]["browser"] == ["playwright>=1.66.1"]
     assert "if: github.ref == 'refs/heads/main'" in fleet.workflow_job(ROOT, "deploy", "pages.yml")
 
 
