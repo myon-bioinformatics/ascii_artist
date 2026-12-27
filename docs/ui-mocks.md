@@ -2627,6 +2627,89 @@ ui-mock:
       trailing: 🎙
 ~~~
 
+Overlapping cards in an app switcher, a share sheet, and an approval card:
+
+~~~toon
+ui-mock:
+  title: アプリ切り替え
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: gallery
+      columns: 3
+      items[3]{title,note,art,tone}:
+        チャット,左のカード,💬,neutral
+        メール,中央のカード,✉,info
+        学習,右のカード,🃏,neutral
+    - kind: appbar
+      leading: ‹
+      title: メール
+      actions[3]: ☆,🗄,🗑
+    - kind: text
+      text: データへのアクセスが許可されました
+      look: heading
+    - kind: text
+      text: 許可していない場合は、アプリを削除してください
+      look: muted
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        アプリを管理する,accent,cursor
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        ↩ 返信,info,
+        ↪ 転送,info,
+~~~
+
+~~~toon
+ui-mock:
+  title: シェア先シート
+  chrome: phone
+  theme: dark
+  parts[4]:
+    - kind: appbar
+      title: シェア先
+      actions[1]: ×
+    - kind: image
+      art: 📱
+    - kind: text
+      text: 画面プレビューを共有します
+      look: muted
+    - kind: gallery
+      columns: 4
+      items[4]{title,note,art,tone}:
+        シェア,,⇪,info
+        メッセージ,,💬,neutral
+        ストーリーズ,,⊕,accent
+        ダイレクト,,➤,neutral
+~~~
+
+~~~toon
+ui-mock:
+  title: 承認カード
+  chrome: phone
+  theme: dark
+  parts[5]:
+    - kind: appbar
+      leading: ☰
+      avatar: ◯
+      title: 承認が必要です
+      actions[1]: ⋯
+    - kind: text
+      text: プルリクエストを更新し、追加した例の内容と例数を反映させたい
+    - kind: rows
+      items[4]{text,icon,note}:
+        操作,,プルリクエストの更新
+        アカウント,,所有者
+        リポジトリ,,図の描画
+        番号,,"315"
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        許可する,accent,cursor
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        許可しない,neutral,
+~~~
+
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
 buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
