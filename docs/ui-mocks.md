@@ -2374,6 +2374,201 @@ ui-mock:
       look: muted
 ~~~
 
+Screens from everyday references, generalized rather than reproduced — a
+circular step sequencer, a parallel-and-skip diagram, a bot list, an avatar
+picker, a sine-and-cosine correspondence and kaomoji characters:
+
+~~~toon
+ui-mock:
+  title: 円形ステップシーケンサー
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 🎛 ステップシーケンサー
+      actions[1]: ⋯
+    - kind: tabs
+      selected: 3
+      items[5]: キック,スネア,ハット,ゴースト,重ね
+    - kind: canvas
+      lines[5]: "        ● 1.0","   ●           ●"," ●       ╱       ●","   ●    ╱    ◉ 2.3","        ● 3.0"
+      text: 円周が1小節、針が現在位置
+      tone: info
+    - kind: stats
+      items[2]{label,value}:
+        テンポ,174 BPM
+        位置,"2.3"
+    - kind: canvas
+      lines[4]: "KICK  ■□□□□□□□□□■□□□□□","SNARE □□□□■□□□□□□□■□□□","HAT   ■□■□■□■□■□■□■□■□","GHOST □□□□□□■□□□□□□□■□"
+      text: 下の格子でも同じ位置を打つ
+      tone: success
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        止める,neutral,
+        鳴らす,accent,cursor
+    - kind: text
+      text: 拍の頭は強く、裏は弱く鳴らします
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: 並列化と計算省略の模式図
+  chrome: browser
+  theme: light
+  window_title: docs/parallel-and-skip
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      title: 両方を組み合わせる
+      actions[1]: ⋯
+    - kind: canvas
+      lines[4]: "直列  ■■■■■■■■■■■■","並列  ■■■■ ■■■■ ■■■■","省略  ■□■□■□□■□■□■","併用  ■■ ■■ ■■"
+      text: 模式図であり、実測性能ではありません
+      tone: info
+    - kind: rows
+      items[3]{text,icon,note}:
+        並列化,▦,処理時間を短縮
+        計算省略,✂,処理総量を削減
+        併用,✓,必要な処理だけ並列
+    - kind: card
+      title: 先に取り除く
+      text: 不要な処理を除いてから、残りを並列化します
+      tone: success
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        戻る,neutral,
+        適用対象を見る,accent,cursor
+    - kind: text
+      text: 灰色の升は、やらない処理です
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: ボット一覧
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ◯
+      title: ボット
+      actions[1]: ＋
+    - kind: input
+      leading: 🔍
+      text: 検索
+    - kind: divider
+      text: プロジェクト向け
+    - kind: rows
+      items[2]{text,icon,note}:
+        調査ボット Season2,🔵,11月23日
+        調査ボット origin,🔵,11月23日
+    - kind: divider
+      text: その他
+    - kind: rows
+      items[2]{text,icon,note}:
+        記録ボット,🟣,11月23日
+        ヘルプボット,🟢,夕方
+    - kind: nav
+      items[3]{label,icon}:
+        一覧,💬
+        検索,🔍
+        設定,⚙
+~~~
+
+~~~toon
+ui-mock:
+  title: アバター選択
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ✕
+      title: アバターを選ぶ
+      actions[1]: ✓
+    - kind: image
+      art: ◉‿◉
+      text: 大きいプレビュー
+    - kind: field
+      label: 名前
+      text: 調査ボット
+    - kind: gallery
+      columns: 3
+      items[6]{title,note,art,tone}:
+        雲,選択中,☁,info
+        雫,,💧,neutral
+        炎,,🔥,warning
+        梟,,🦉,success
+        芽,,🌱,success
+        画面,,🖥,neutral
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        やめる,neutral,
+        決める,accent,cursor
+    - kind: text
+      text: 選択中は注記でも示し、色だけに頼りません
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: サインとコサインの対応図
+  chrome: browser
+  theme: dark
+  window_title: math/sine-cosine
+  parts[6]:
+    - kind: appbar
+      leading: ‹
+      title: サイン・コサイン
+      actions[1]: ⋯
+    - kind: canvas
+      lines[5]: "     ╭───╮     サイン＝高さ","    │  ●─┼─    ╱╲    ╱╲","     ╰───╯    ╱  ╲  ╱  ╲","   円の点     コサイン＝横","              ╲    ╱╲    ╱"
+      text: 円の上の点の高さと横位置が波になります
+      tone: info
+    - kind: stats
+      items[3]{label,value}:
+        サイン,高さ
+        コサイン,横
+        半径,"1"
+    - kind: slider
+      text: 角度
+      value: 30
+    - kind: chip
+      text: 半径を1としたとき
+    - kind: text
+      text: 点が回ると、二つの波が同時に進みます
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: 顔文字キャラクター
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      leading: ‹
+      title: 顔文字キャラクター
+      actions[1]: ⋯
+    - kind: gallery
+      columns: 2
+      items[4]{title,note,art,tone}:
+        眠い,"(ー。ー)zz",😴,info
+        嬉しい,"(♡ω♡)",💗,accent
+        泣く,"(TДT)",🔔,warning
+        ロボット,星つき,🤖,neutral
+    - kind: chip
+      text: "(ー。ー)zz"
+    - kind: chip
+      text: "(♡ω♡)"
+    - kind: chip
+      text: "(TДT)🔔"
+    - kind: text
+      text: 絵と顔文字を並べると、文字だけでも運べます
+      look: muted
+~~~
+
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
 buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
