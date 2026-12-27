@@ -127,6 +127,12 @@ class BentoTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     aa.validate_figure(bento(**data))
 
+    def test_a_narrow_column_count_out_of_range_is_named(self):
+        with self.assertRaisesRegex(ValueError, r"bento narrow\.columns must be an integer in 1\.\.2"):
+            aa.make_figure("bento", title="t", columns=6, narrow={"columns": 3}, cards=[{"id": "a", "label": "A"}])
+        with self.assertRaisesRegex(ValueError, r"bento columns must be an integer in 1\.\.6"):
+            aa.make_figure("bento", title="t", columns=7, cards=[{"id": "a", "label": "A"}])
+
     def test_bento_is_a_frame_body(self):
         self.assertIn("bento", aa._FRAME_BODIES)
         frames = {"schema": aa.FIGURE_SCHEMA, "kind": "frames", "data": {"title": "幅ごと", "frames": [

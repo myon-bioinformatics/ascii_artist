@@ -55,7 +55,7 @@ def test_panel_stacks_its_figures_under_the_title_then_formula_and_caption():
                           figures=[aa.figure_template("checklist"), aa.figure_template("flow")])
     assert aa.figure_text(spec).split("\n") == [
         "P", "", "   Untitled checklist", "", "   Section", "   ○ Item",
-        "", "   Untitled flow", "   Sources", "    • Input", "    ↓", "   1. Step", "", "a + b", "c"]
+        "", "   Untitled flow", "   入力", "    • Input", "    ↓", "   1. Step", "", "a + b", "c"]
     assert plain(aa.figure_text(spec, color=True)) == aa.figure_text(spec)
 
 

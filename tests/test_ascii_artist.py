@@ -451,6 +451,22 @@ class AsciiArtistTests(unittest.TestCase):
         self.assertIn("Minecraft", rendered)
         self.assertIn("┼", rendered)
 
+    def test_branch_places_connectors_by_display_width(self):
+        lines = ascii_artist.branch("入力", ["検証", "変換処理", "保存"], "出力").split("\n")
+        self.assertEqual(lines, [
+            "          入力",
+            "            │",
+            "  ┌─────────┼─────────┐",
+            "  ↓         ↓         ↓",
+            "検証    変換処理    保存",
+            "  └─────────┴─────────┘",
+            "            ↓",
+            "          出力"])
+        column = lambda line, mark: ascii_artist.display_width(line[:line.index(mark)])  # noqa: E731
+        self.assertEqual(column(lines[2], "┌"), column(lines[4], "検") + 2)      # the middle of 検証, in columns
+        self.assertEqual(column(lines[2], "┐"), column(lines[4], "保") + 2)
+        self.assertEqual(ascii_artist.branch("in", ["a", "bb"], "out").split("\n")[2], "┌──┼──┐")   # narrow text as before
+
     def test_tree_renders_nested_mapping(self):
         rendered = ascii_artist.tree(
             "LLM",
