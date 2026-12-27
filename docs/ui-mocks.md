@@ -764,7 +764,7 @@ ui-mock:
       tone: warning
     - kind: stats
       items[4]{label,value}:
-        分離位置,x = 0
+        分離位置,x = 0 m
         単振動周期 T,0.99 s
         分離初速,4.87 m/s
         必要縮み量,1.68 m
@@ -1241,7 +1241,7 @@ ui-mock:
     - kind: rows
       items[3]{text,icon,note}:
         心拍,❤️,68 bpm
-        血圧,◉,"118/76"
+        血圧,◉,118/76 mmHg
         体重,⚖,62.4kg
     - kind: card
       title: 週間サマリー
@@ -1318,7 +1318,7 @@ ui-mock:
         動き,〜,Motion
     - kind: card
       title: Button / Primary
-      text: 角丸12・高さ48・余白16
+      text: 角丸12px・高さ48px・余白16px
       tone: info
     - kind: buttons
       items[2]{label,tone,mark}:
@@ -1395,25 +1395,25 @@ ui-mock:
       title: 文字
       actions[1]: ⋯
     - kind: text
-      text: 見出し Display 32
+      text: 見出し Display 32px
       look: heading
     - kind: text
-      text: 見出し Title 24
+      text: 見出し Title 24px
       look: heading
     - kind: text
-      text: 本文 Body 16。行間は1.6倍で、長文でも読みやすくします。
+      text: 本文 Body 16px。行間は1.6倍で、長文でも読みやすくします。
     - kind: rows
       items[4]{text,icon,note}:
-        Display,Ａ,32 / Bold
-        Title,Ａ,24 / Bold
-        Body,Ａ,16 / Regular
-        Caption,Ａ,12 / Regular
+        Display,Ａ,32px / Bold
+        Title,Ａ,24px / Bold
+        Body,Ａ,16px / Regular
+        Caption,Ａ,12px / Regular
     - kind: slider
-      text: 文字サイズ 16
+      text: 文字サイズ 16px
       value: 50
     - kind: card
       title: 最小サイズ
-      text: 本文は14未満にしません
+      text: 本文は14px未満にしません
       tone: warning
 ~~~
 
@@ -1442,13 +1442,13 @@ ui-mock:
       text: 全幅
       "on": false
     - kind: slider
-      text: 角丸 12
+      text: 角丸 12px
       value: 60
     - kind: rows
       items[3]{text,icon,note}:
-        高さ,↕,"48"
-        左右余白,↔,"16"
-        最小幅,▭,"96"
+        高さ,↕,48px
+        左右余白,↔,16px
+        最小幅,▭,96px
     - kind: toast
       icon: ✓
       text: 仕様を保存しました
@@ -1546,7 +1546,7 @@ ui-mock:
     - kind: checklist
       items[5]{text,checked}:
         コントラスト比,true
-        タップ領域44以上,true
+        タップ領域44px以上,true
         代替テキスト,true
         フォーカス表示,true
         動きの軽減,false
@@ -1669,7 +1669,7 @@ ui-mock:
       items[3]: 線,塗り,両方
     - kind: rows
       items[2]{text,icon,note}:
-        サイズ,▭,24×24
+        サイズ,▭,24×24px
         線幅,─,2px
     - kind: nav
       items[3]{label,icon}:
@@ -2037,7 +2037,7 @@ ui-mock:
       reaction: 👍
     - kind: bubble
       side: right
-      text: 16から20へ変更しました
+      text: 16pxから20pxへ変更しました
     - kind: checklist
       items[4]{text,checked}:
         余白,true

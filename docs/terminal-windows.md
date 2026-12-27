@@ -148,9 +148,9 @@ terminal:
   title: bento.css
   tabs[4]{label,active}:
     Base,
-    ≥480,
-    ≥768,true
-    ≥1024,
+    ≥480 px,
+    ≥768 px,true
+    ≥1024 px,
   command: cat bento.css
 ~~~
 

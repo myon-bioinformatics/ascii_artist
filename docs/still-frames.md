@@ -67,7 +67,7 @@ The original 2–8 frame limit and static rendering remain unchanged.
 labels, with that frame's own label bold, underlined and marked
 `aria-current="true"`, the same look as [terminal tabs](terminal-windows.md#tabs). They
 are plain text, not links or buttons. Use it for stills of one screen at several
-widths or settings, such as Base / ≥480 / ≥768.
+widths or settings, such as Base / ≥480 px / ≥768 px.
 
 ~~~toon
 frames:
@@ -80,7 +80,7 @@ frames:
           - heading: 1列
             items[1]{label,state}:
               カードを縦に積む,done
-    - label: ≥768
+    - label: ≥768 px
       checklist:
         sections[1]:
           - heading: 3列
