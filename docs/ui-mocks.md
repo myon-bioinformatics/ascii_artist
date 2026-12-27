@@ -2569,6 +2569,64 @@ ui-mock:
       look: muted
 ~~~
 
+Flashcards for review, as a study screen and as a card inside a chat:
+
+~~~toon
+ui-mock:
+  title: フラッシュカード学習
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ‹
+      title: 看護ランダム復習 10枚
+      actions[1]: ⇪
+    - kind: stats
+      items[3]{label,value}:
+        不正解,"0"
+        正解,"0"
+        進捗,"1/10"
+    - kind: card
+      title: 質問
+      text: 成人の安静時呼吸数の一般的な目安は？
+      tone: info
+    - kind: text
+      text: タップして反転
+      look: muted
+    - kind: progress
+      text: 10枚中1枚目
+      value: 10
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        × わからない,danger,
+        ✓ わかる,success,cursor
+~~~
+
+~~~toon
+ui-mock:
+  title: チャット内フラッシュカード
+  chrome: phone
+  theme: dark
+  parts[5]:
+    - kind: card
+      title: フラッシュカード
+      text: 低血糖でよくみられる症状を3つ挙げてください。
+      tone: info
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        再開,accent,cursor
+    - kind: text
+      text: 💡 目標は10問中8問以上の正解！
+      look: heading
+    - kind: text
+      text: 間違えた問題は繰り返し復習しましょう
+      look: muted
+    - kind: input
+      leading: ＋
+      text: 次の10問
+      trailing: 🎙
+~~~
+
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
 buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
