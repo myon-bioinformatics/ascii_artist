@@ -53,7 +53,7 @@ def cmd_fetch_junit_providers(*, dest: Path) -> int:
     ghi = _cli_args.load_vendored("ascii_artist_vendor_gh_identity", ROOT / "vendor" / "gh_identity.py")
     verified = {}
     for repository, commit, source, blob, digest in JUNIT_PROVIDERS:
-        raw = ghi.public_github_raw_bytes(repository, source, commit)
+        raw = ghi.remote_file_bytes(repository, source, commit)
         if ghi.git_blob_sha(raw) != blob or hashlib.sha256(raw).hexdigest() != digest:
             raise ValueError(f"provider identity mismatch: {repository}@{commit}:{source}")
         verified[Path(source).name] = raw
