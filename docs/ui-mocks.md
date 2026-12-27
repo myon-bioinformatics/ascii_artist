@@ -2710,6 +2710,275 @@ ui-mock:
         許可しない,neutral,
 ~~~
 
+An activity home with a streak card and video cards, a music player, a mail
+receipt, a vertical video, a task list and its detail, a plugin list, and a
+settings screen:
+
+~~~toon
+ui-mock:
+  title: アクティビティと連続記録
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: アクティビティ
+    - kind: card
+      title: 🔥 開始する
+      text: 今日から開始して連続記録を作りましょう
+      note: 月 火 水 木 金 土 日
+      tone: danger
+    - kind: segments
+      items[3]: 家計,科学と技術,学習
+      selected: 1
+    - kind: gallery
+      columns: 2
+      items[2]{title,note,art,tone}:
+        家計を整える,▶ 0:52 ・ 投稿者,📊,info
+        修理かリースか,▶ 3:12 ・ 投稿者,🚗,neutral
+    - kind: text
+      text: ノートブック
+      look: heading
+    - kind: input
+      leading: ＋
+      text: メッセージ
+      trailing: 🎙
+    - kind: nav
+      items[4]{label,icon}:
+        ホーム,⌂
+        ショッピング,🛍
+        検索,🔍
+        詳細情報,🎓
+      selected: 4
+~~~
+
+~~~toon
+ui-mock:
+  title: 音楽プレイヤーの再生画面
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ⌄
+      title: 再生中
+      actions[2]: 📺,⋯
+    - kind: image
+      art: 🎸
+      text: ジャケット画像
+    - kind: text
+      text: 曲名 ›
+      look: heading
+    - kind: text
+      text: アーティスト名
+      look: muted
+    - kind: chip
+      text: 👍 3.4万
+    - kind: progress
+      text: 2:03 / 3:52
+      value: 53
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        ⏮ 前へ,neutral,
+        ▶ 再生,accent,cursor
+        ⏭ 次へ,neutral,
+~~~
+
+~~~toon
+ui-mock:
+  title: メールの領収書
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: メール
+      actions[3]: ☆,🗄,🗑
+    - kind: text
+      text: ストアからの領収書です
+      look: heading
+    - kind: chip
+      text: 受信トレイ
+    - kind: card
+      title: 購入したアプリ
+      text: 購入先: ストア ・ アイテム: 購入したアプリ
+      tone: info
+    - kind: rows
+      items[1]{text,icon,note}:
+        ストア,✉,12月25日
+    - kind: text
+      text: 領収書の本文がここに入ります
+      look: muted
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        ≪ 全員に返信,info,
+        ↪ 転送,info,
+~~~
+
+~~~toon
+ui-mock:
+  title: 縦動画
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: ショート動画
+      actions[3]: 🔊,🔍,⋯
+    - kind: text
+      text: 古い建物で見かけるレトロなフォントの正体！
+      look: heading
+    - kind: image
+      art: 🔤
+      text: エスカレータ非常停止ボタンの案内板
+    - kind: rows
+      items[4]{text,icon,note}:
+        いいね,♡,1.6K
+        保存,🔖,"270"
+        コメント,💬,"86"
+        シェア,➤,
+    - kind: text
+      text: 投稿者 ・ 古い建物で見かけるレトロなフォントの正体！
+      look: muted
+    - kind: progress
+      value: 5
+    - kind: nav
+      items[4]{label,icon}:
+        ホーム,⌂
+        ショート,▶
+        作成,＋
+        マイページ,◯
+      selected: 2
+~~~
+
+~~~toon
+ui-mock:
+  title: タスク一覧
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      title: タスク
+      actions[1]: M
+    - kind: select
+      items[1]: すべてのチャンネル
+    - kind: divider
+      text: 重要 ・ 37
+    - kind: rows
+      items[5]{text,icon,note}:
+        開いているPRとイシューを片付ける,◌,対応中 ・ 3分前
+        TOONの定義1つから実装とグラフ,◌,対応中 ・ 5分前
+        シミュレーション工房を書き直す,◯,レビュー待ち ・ 1時間前
+        単位付き計算工房を検算する,◯,レビュー待ち ・ 2時間前
+        工房の残りの式を検算する,◯,レビュー待ち ・ 3時間前
+    - kind: input
+      text: タスクを追加…
+      trailing: 🎙
+    - kind: nav
+      items[4]{label,icon}:
+        チャット,💬
+        タスク,☑
+        カード,▦
+        端末,💻
+      selected: 2
+~~~
+
+~~~toon
+ui-mock:
+  title: タスク詳細
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ‹
+      title: 重要
+      actions[1]: ⋯
+    - kind: progress
+      text: 進み具合
+      value: 20
+    - kind: text
+      text: 開いているPRとイシューを片付ける
+      look: heading
+    - kind: text
+      text: 開いているPRとイシューを減らす作業で、見回りは続きます
+      look: muted
+    - kind: chip
+      text: 対応中 ・ 3分前に更新
+    - kind: rows
+      items[3]{text,icon,note}:
+        前の7ステップ,›,
+        クラウドブラウザを使用しました,🌐,
+        完了したステップ,✓,
+    - kind: input
+      leading: ＋
+      text: タスクに返信
+      trailing: 🎙
+~~~
+
+~~~toon
+ui-mock:
+  title: プラグイン一覧
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: appbar
+      leading: ×
+      title: プラグイン
+      actions[1]: "8"
+    - kind: chip
+      text: 8件接続済み
+    - kind: segments
+      items[3]: デザイン,音楽,仕事管理
+    - kind: tabs
+      items[3]: すべて,接続済み,ファイルとドキュメント
+      selected: 1
+    - kind: rows
+      items[4]{text,icon,note}:
+        メール,✉,接続
+        小規模事業,☑,追加
+        チャット,💬,接続
+        マーケティング,📣,追加
+    - kind: text
+      text: まずはここから ›
+      look: muted
+    - kind: input
+      leading: 🔍
+      text: プラグインを検索
+~~~
+
+~~~toon
+ui-mock:
+  title: アカウントと使用量の設定
+  chrome: phone
+  theme: dark
+  parts[8]:
+    - kind: appbar
+      title: 設定
+      actions[1]: 完了
+    - kind: input
+      leading: 🔍
+      text: 設定を検索
+    - kind: divider
+      text: アカウント
+    - kind: rows
+      items[2]{text,icon,note}:
+        アカウント,M,✓
+        アカウントを追加,＋,
+    - kind: chip
+      text: 🎟 招待をプレゼント ・ 残り4件
+    - kind: divider
+      text: 使用量
+    - kind: rows
+      items[3]{text,icon,note}:
+        使用量,◷,›
+        モデル,⚙,標準 ›
+        プラグイン,▦,9件接続済み ›
+    - kind: card
+      title: サブスクリプションを管理
+      text: プランの変更またはキャンセルはWebで行ってください
+      tone: neutral
+~~~
+
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
 buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
