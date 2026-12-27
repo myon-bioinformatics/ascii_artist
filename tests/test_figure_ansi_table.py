@@ -47,6 +47,9 @@ def test_text_art_is_each_generators_own_text_and_diagram_diff_is_the_comparison
         assert aa.figure_text(figure) == "T\n" + expected, art
         import html
         assert "<pre" in aa.figure_html(figure) and html.escape(expected) in aa.figure_html(figure), art
+        fixed = aa.make_figure("text-art", art=art, title="T", font="cell-mono", **args)
+        assert aa.figure_text(fixed) == aa.figure_text(figure), art
+        assert "font-variant-ligatures:none" in aa.figure_html(fixed), art
         assert aa.parse_figure(aa.figure_markdown(figure).split("\n", 1)[1].rsplit("```", 1)[0]) == figure
     assert aa.parse_figure("text-art:\n  art: banner\n  text: OK\n", input_format="toon")["data"] == {"art": "banner", "text": "OK"}
     for bad in (dict(art="square", size=10**5), dict(art="nope"), dict(art="banner"), dict(art="banner", text="A", size=3),
@@ -60,3 +63,23 @@ def test_text_art_is_each_generators_own_text_and_diagram_diff_is_the_comparison
     assert "+ B" in aa.figure_text(diff) and "ノード 1/0/0/1" in aa.figure_text(diff) and "配置" not in aa.figure_text(diff) and "変更点" in aa.figure_html(diff)
     with pytest.raises(ValueError):
         aa.make_figure("diagram-diff", before=before, after={"title": "x", "nodes": [], "edges": []})
+
+
+def test_cell_mono_is_an_optional_font_not_a_new_table_renderer():
+    from html import unescape
+    import re
+
+    source = dict(art="table", style="single", headers=["長い日本語ヘッダー", "測定値（小）"],
+                  rows=[["A", "1"], ["日本語", "2"], ["🖼画像", "3"], ["e\u0301", "🇯🇵"], ["👩‍💻", "<&>"]])
+    normal = aa.make_figure("text-art", **source)
+    fixed = aa.make_figure("text-art", **source, font="cell-mono")
+    assert aa.figure_html(normal) == aa.figure_html(aa.make_figure("text-art", **source, font="mono"))
+    assert aa.figure_text(normal) == aa.figure_text(fixed)
+    rendered = aa.figure_html(fixed)
+    pre = re.search(r"<pre[^>]*>(.*?)</pre>", rendered, re.S).group(1)
+    assert unescape(re.sub("<[^>]+>", "", pre)) == "\n".join(aa._text_art_lines(fixed["data"]))
+    for line, source_line in zip(pre.splitlines(), aa._text_art_lines(fixed["data"])):
+        assert sum(map(int, re.findall(r"width:(\d+)ch", line))) == aa._cell_width(source_line)
+    assert aa.parse_figure(aa.figure_markdown(fixed).split("\n", 1)[1].rsplit("```", 1)[0]) == fixed
+    with pytest.raises(ValueError, match="text-art font"):
+        aa.make_figure("text-art", **source, font="unknown")

@@ -4349,15 +4349,17 @@ def _text_art_lines(data):
     """The generator's own text for already checked fields (the box's title is box_title: title is the figure's)."""
     draw = _TEXT_ART[data["art"]][0]
     args = {("title" if key == "box_title" else key): value for key, value in data.items()
-            if key not in ("art", "title", "caption")}
+            if key not in ("art", "title", "caption", "font")}
     return draw(**args).split("\n")
 
 
 def _validate_text_art(spec):
     art = _axis_choice(spec.get("art") if type(spec) is dict else None, tuple(_TEXT_ART), "text-art art")
     _, required, optional = _TEXT_ART[art]
-    _figure_fields(spec, ("art", *required), ("title", "caption", *optional))
+    _figure_fields(spec, ("art", *required), ("title", "caption", "font", *optional))
     result = {"art": art}
+    if "font" in spec:
+        result["font"] = _axis_choice(spec["font"], ("mono", "cell-mono"), "text-art font")
     for key in ("title", "caption"):
         if key in spec:
             result[key] = _flow_label(spec[key], required=False, length=120 if key == "title" else 200)
@@ -4386,13 +4388,44 @@ def _validate_text_art(spec):
     return result
 
 
+def _cell_text_html(text: str) -> str:
+    """Preserve literal, selectable text on terminal-sized browser cells, independent of fallback glyph advances.
+
+    The caller chooses this font mode explicitly. ASCII runs share a span; each non-ASCII cluster uses the
+    existing terminal cell calculation. Keep newlines as literal text, never insert layout-only characters.
+    """
+    def line_html(line):
+        out = []
+        ascii_run = []
+        def emit(cluster):
+            width = _cell_width(cluster)
+            out.append(f'<span style="display:inline-block;width:{width}ch;text-align:center">{html.escape(cluster)}</span>')
+        for cluster in _cell_clusters(line):
+            if cluster.isascii() and len(cluster) == 1 and 32 <= ord(cluster) <= 126:
+                ascii_run.append(cluster)
+            else:
+                if ascii_run:
+                    emit("".join(ascii_run))
+                    ascii_run.clear()
+                emit(cluster)
+        if ascii_run:
+            emit("".join(ascii_run))
+        return "".join(out)
+    return "\n".join(line_html(line) for line in text.split("\n"))
+
+
 def _text_art_html(spec):
     """The generator's text, literal, in one preformatted block that scrolls sideways within the page."""
     data = _validate_text_art(spec)
     esc = html.escape
+    text = "\n".join(_text_art_lines(data))
+    fixed = data.get("font") == "cell-mono"
+    style = (";font-family:var(--ui-font-mono,monospace);font-kerning:none;font-variant-ligatures:none"
+             if fixed else "")
+    body = _cell_text_html(text) if fixed else esc(text)
     return ('<figure class="aa-text-art" style="min-width:0;max-width:100%;margin:1rem 0">'
             + ('<figcaption style="font-weight:700">' + esc(data["title"]) + '</figcaption>' if data.get("title") else "")
-            + '<pre style="overflow-x:auto;line-height:1.2;margin:.5rem 0">' + esc("\n".join(_text_art_lines(data))) + '</pre>'
+            + '<pre style="overflow-x:auto;line-height:1.2;margin:.5rem 0' + style + '">' + body + '</pre>'
             + ('<p>' + esc(data["caption"]) + '</p>' if data.get("caption") else "") + '</figure>')
 
 
