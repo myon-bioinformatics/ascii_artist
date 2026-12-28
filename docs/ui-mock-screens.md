@@ -224,7 +224,8 @@ ui-mock:
     - kind: chip
       text: 配達料 250円
       on: false
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[2]: 配達,持ち帰り
       selected: 1
     - kind: tabs
@@ -346,7 +347,8 @@ ui-mock:
         - title: 人数と時刻
           wide: true
           parts[4]:
-            - kind: segments
+            - kind: tabs
+              look: segments
               items[4]: 2名,3名,4名,5名〜
               selected: 3
             - kind: cells
@@ -946,7 +948,8 @@ ui-mock:
   chrome: phone
   window_title: クーポン（見本）
   parts[9]:
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 使える 3,使った 5,期限切れ 2
       selected: 1
     - kind: columns
@@ -1502,7 +1505,8 @@ ui-mock:
       title: 支払う
       leading: ‹
       actions[1]: ⚙
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[2]: 見せて払う,読み取って払う
       selected: 1
     - kind: barcode
@@ -1775,7 +1779,8 @@ ui-mock:
     - kind: text
       text: あなたに合うプランを選ぶ
       look: heading
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 2
       items[2]: 月払い,年払い（2か月分お得）
     - kind: columns
@@ -2182,7 +2187,8 @@ ui-mock:
         82,43,公園
         82,84,～ 川 ～
       text: 現在地から 1km
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[2]: 近い順,営業時間が長い順
     - kind: rows
@@ -2474,7 +2480,8 @@ ui-mock:
         - title: 14件中 1〜3件
           wide: true
           parts[5]:
-            - kind: segments
+            - kind: tabs
+              look: segments
               items[3]: 安い順,評価順,駅に近い順
               selected: 1
             - kind: card
@@ -3020,7 +3027,8 @@ ui-mock:
     - kind: text
       look: muted
       text: 太枠の駅で乗り換えできます（主な駅だけ）
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 路線図,時刻表,運賃
 ~~~
 
@@ -3329,7 +3337,8 @@ ui-mock:
     - kind: text
       text: "1,000円"
       look: display
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[4]: 1人,2人,3人,4人
       selected: 2
     - kind: tabs
@@ -3736,7 +3745,8 @@ ui-mock:
       leading: 🔍
       text: みなと駅の近く
       trailing: ◎
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 2
       items[3]: 1階,2階,屋上
     - kind: cells
@@ -4462,7 +4472,8 @@ ui-mock:
   chrome: window
   window_title: ことり歯科（見本）　見本 太郎 さま
   parts[6]:
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 歯の図,歯ぐき,写真
     - kind: columns
       items[2]:
@@ -4646,7 +4657,8 @@ ui-mock:
         21,-4,中指
         29.5,-4,人さし
         42,-7,親指
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 丸,四角,とがり
       selected: 1
     - kind: slider
@@ -5075,7 +5087,8 @@ ui-mock:
         "カット 4,400円",true
         "カラー 6,600円",true
         "トリートメント 2,200円",false
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 2
       items[4]: 16金,17土,18日,19月
     - kind: cells
@@ -5377,7 +5390,8 @@ ui-mock:
       leading: ☰
       title: 歩数
       actions[1]: 📅
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 2
       items[3]: 日,週,月
     - kind: stats
@@ -5516,7 +5530,8 @@ ui-mock:
       leading: ‹
       title: 12月28日（月）
       actions[2]: 📅,🔍
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[4]: 朝,昼,夜,間食
     - kind: rows
@@ -6169,7 +6184,8 @@ ui-mock:
       icon: ⚠
       tone: warning
       text: 注意の高さをこえています。川に近づかないで
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 上流 山手橋,みなと橋,下流 浜橋
       selected: 2
     - kind: text
@@ -6773,7 +6789,8 @@ ui-mock:
   chrome: browser
   window_title: 青葉市 保育園くらべ（見本）
   parts[4]:
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[4]: 0歳,1歳,2歳,3歳から
       selected: 2
     - kind: columns
@@ -7766,7 +7783,8 @@ ui-mock:
   theme: dark
   window_title: 春のサイト改装
   parts[6]:
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: ボード,一覧,バックログ
       selected: 1
     - kind: chip
@@ -7844,7 +7862,8 @@ ui-mock:
   chrome: window
   window_title: 新しい受付画面の工程
   parts[7]:
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 日,週,月
       selected: 2
     - kind: divider
@@ -7887,7 +7906,8 @@ ui-mock:
   theme: light
   window_title: 文具の売上.xlsx
   parts[8]:
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[4]: ファイル,挿入,数式,表示
       selected: 3
     - kind: chip
@@ -8205,7 +8225,8 @@ ui-mock:
             - kind: select
               text: 文字
               items[2]: メイリオ,24 pt
-            - kind: segments
+            - kind: tabs
+              look: segments
               items[3]: 左,中,右
             - kind: slider
               text: 図の濃さ
@@ -8408,7 +8429,8 @@ ui-mock:
     - kind: input
       text: 名前やメールで探す
       leading: ⌕
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[4]: すべて,有効,招待中,停止
       selected: 1
     - kind: table
@@ -8497,7 +8519,8 @@ ui-mock:
     - kind: progress
       text: 使用量 124 GB / 200 GB
       value: 62
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: マイファイル,共有,ゴミ箱
       selected: 1
     - kind: rows
@@ -8643,7 +8666,8 @@ ui-mock:
     - kind: text
       text: "18:32"
       look: display
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 出社,在宅,外出
       selected: 1
     - kind: buttons
@@ -9135,7 +9159,8 @@ ui-mock:
         - title: 2026年度
           wide: true
           parts[3]:
-            - kind: segments
+            - kind: tabs
+              look: segments
               items[2]: ☰ 一覧,▦ アイコン
               selected: 1
             - kind: cells
@@ -9755,7 +9780,8 @@ ui-mock:
   theme: dark
   window_title: monitor.example/注文
   parts[3]:
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[4]: 15分,1時間,6時間,1日
       selected: 2
     - kind: columns
@@ -9922,7 +9948,8 @@ ui-mock:
                 - [2]: "404",その番号がない
         - title: 応答の見本
           parts[3]:
-            - kind: segments
+            - kind: tabs
+              look: segments
               items[2]: "200","404"
             - kind: canvas
               lines[8]:
@@ -11035,7 +11062,8 @@ ui-mock:
     - kind: text
       text: 1月20日（水）5校時 図工のじかん
       look: heading
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[2]: 週,今日
       selected: 1
     - kind: cells
@@ -11290,7 +11318,8 @@ ui-mock:
         r1c9,accent
         八,info
         r1c8,info
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: じゅんばん,ばらばら,あなあき
       selected: 1
 ~~~
@@ -11812,7 +11841,8 @@ ui-mock:
     - kind: toggle
       text: メトロノーム
       on: true
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 右手,左手,両手
       selected: 1
 ~~~
@@ -12059,7 +12089,8 @@ ui-mock:
     - kind: canvas
       tone: neutral
       lines[5]: 数学 ██████████████████▌ 92,英語 ███████████████▌    78,国語 ██████████████      71,理科 ████████████████    80,社会 ██████████████▏     71
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 1 学期,2 学期,3 学期
       selected: 2
     - kind: card
@@ -12346,7 +12377,8 @@ ui-mock:
       text: こもれび
       leading: 🔍
       trailing: ✕
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 国語,英和,類語
       selected: 1
     - kind: text
@@ -12859,7 +12891,8 @@ ui-mock:
   window_title: かばん 14 / 24
   theme: dark
   parts[3]:
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[4]: すべて,道具,装備,素材
       selected: 1
     - kind: columns
@@ -13527,7 +13560,8 @@ ui-mock:
       title: 週間ランキング
       leading: ‹
       actions[1]: ?
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 全体,フレンド,地域
       selected: 1
     - kind: table
@@ -13847,7 +13881,8 @@ ui-mock:
       leading: ‹
       title: マイチケット
       actions[1]: ⤴
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[2]: 1枚目,2枚目
     - kind: image
@@ -14468,7 +14503,8 @@ ui-mock:
     - kind: text
       text: 暖房 · いまの室温 17.5 ℃ · 湿度 38%
       look: muted
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[4]: 自動,冷房,暖房,除湿
       selected: 3
     - kind: cells
@@ -14818,7 +14854,8 @@ ui-mock:
   window_title: 電気の使用量
   theme: dark
   parts[5]:
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 日,週,月
     - kind: text
       text: 8.4 kWh
@@ -15579,7 +15616,8 @@ ui-mock:
     - kind: progress
       text: 集中 3 回目 / 4
       value: 26
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 集中 25 分,小休憩 5 分,長休憩 15 分
       selected: 1
     - kind: checklist
@@ -15796,7 +15834,8 @@ ui-mock:
       text: 1x ●
     - kind: chip
       text: "3"
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 2
       items[4]: 動画,写真,ポートレート,パノラマ
     - kind: buttons
@@ -15973,7 +16012,8 @@ ui-mock:
   chrome: phone
   theme: dark
   parts[5]:
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 標準,関数,換算
       selected: 1
     - kind: text
@@ -16432,7 +16472,8 @@ ui-mock:
       leading: ‹
       title: みどり市の雨雲
       actions[2]: ◎,▦
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[3]: 雨,雷,風
     - kind: canvas
@@ -17064,7 +17105,8 @@ ui-mock:
             - kind: text
               text: Could you tell me the way to the station?
               look: heading
-            - kind: segments
+            - kind: tabs
+              look: segments
               items[3]: くだけた,ふつう,丁寧
               selected: 3
             - kind: chip
@@ -17778,7 +17820,8 @@ ui-mock:
             - kind: slider
               text: 傾き −1.5°
               value: 47
-            - kind: segments
+            - kind: tabs
+              look: segments
               items[3]: 編集前,左右でくらべる,編集後
               selected: 3
         - title: 調整
@@ -18019,7 +18062,8 @@ ui-mock:
     - kind: stats
       items[1]{label,value}:
         いまの残高,¥480
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[4]: "¥1,000","¥3,000","¥5,000","¥10,000"
       selected: 2
     - kind: select
@@ -18560,7 +18604,8 @@ ui-mock:
     - kind: appbar
       title: 本棚
       actions[2]: 🔍,⇅
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[3]: すべて,読みかけ,読了
     - kind: card
@@ -18663,7 +18708,8 @@ ui-mock:
     - kind: slider
       text: "#48　08:12 / 24:05"
       value: 34
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[4]: 1.0×,1.2×,1.5×,2.0×
       selected: 2
     - kind: buttons
@@ -18687,7 +18733,8 @@ ui-mock:
     - kind: appbar
       title: 写真
       actions[2]: 🔍,☑
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 日,月,年
       selected: 1
     - kind: divider
@@ -19120,7 +19167,8 @@ ui-mock:
       leading: ⌄
       title: コメント 128
       actions[1]: ⇅
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[2]: 人気順,新着順
     - kind: toast
@@ -19450,7 +19498,8 @@ ui-mock:
       text: 9901 みかん電機（きょうの動き）
       tone: info
       lines[6]: 1260 |            ╭─╮,1250 |      ╭─╮  ╭╯ ╰╮       ╭──,1240 |  ╭───╯ ╰──╯    ╰─╮  ╭─╯,1230 |──╯                ╰──╯,"     +------+------+------+-----","     9:00   11:30  12:30  15:00"
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[4]: 1日,1週,1か月,1年
       selected: 1
     - kind: text
@@ -19688,7 +19737,8 @@ ui-mock:
     - kind: progress
       text: 目標 100万円のうち 64万円
       value: 64
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[2]: 今回だけ,毎月
     - kind: cells
@@ -20534,7 +20584,8 @@ ui-mock:
     - kind: buttons
       items[1]{label,tone,mark}:
         ↺ 元に戻す,accent,cursor
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[2]: 残りが短い順,消した順
       selected: 1
     - kind: bars
@@ -20738,7 +20789,8 @@ ui-mock:
   chrome: dialog
   window_title: 泊まる期間を選ぶ
   parts[4]:
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[4]: 自分で選ぶ,今週末,1週間,1か月
       selected: 1
     - kind: columns
@@ -20914,7 +20966,8 @@ ui-mock:
                 - "6 － しおりは当日くばります"
                 - "6 ＋ しおりは前の日にくばります"
               text: ＋ 増えた 3行　－ 消えた 2行
-            - kind: segments
+            - kind: tabs
+              look: segments
               items[2]: 1列で見る,左右に並べる
               selected: 1
             - kind: buttons
@@ -20979,7 +21032,8 @@ ui-mock:
             - kind: radio
               items[3]: すべて（12ページ）,いまのページだけ,ページを指定
               selected: 1
-            - kind: segments
+            - kind: tabs
+              look: segments
               items[3]: 1面に1ページ,2ページ,4ページ
               selected: 2
             - kind: toggle
@@ -22493,7 +22547,8 @@ ui-mock:
             鍋のコース 4人,"14,000円",
             飲み物,"3,600円",
             合計,"17,600円",total
-        - kind: segments
+        - kind: tabs
+          look: segments
           items[3]: 3人,4人,5人
           selected: 2
         - kind: stats
@@ -23044,7 +23099,8 @@ ui-mock:
       title: 🚄 替える列車
       close: true
       parts[4]:
-        - kind: segments
+        - kind: tabs
+          look: segments
           items[3]: "10:12","11:12","12:12"
           selected: 2
         - kind: pairs
@@ -23325,7 +23381,8 @@ ui-mock:
       title: 🍽 金曜の人数と時刻
       close: true
       parts[4]:
-        - kind: segments
+        - kind: tabs
+          look: segments
           items[4]: 2名,3名,4名,5名〜
           selected: 3
         - kind: cells
@@ -25254,7 +25311,8 @@ ui-mock:
             待ち,"14"
             急ぎ,"2"
             平均の待ち,38分
-        - kind: segments
+        - kind: tabs
+          look: segments
           items[4]: すべて,請求,不具合,使い方
           selected: 3
         - kind: rows
@@ -25339,7 +25397,8 @@ ui-mock:
       title: 📊 使いやすさ
       close: true
       parts[4]:
-        - kind: segments
+        - kind: tabs
+          look: segments
           items[3]: 全体,開発,窓口
           selected: 1
         - kind: bars
@@ -26596,7 +26655,8 @@ ui-mock:
         - kind: rating
           value: 5
           text: 説明のわかりやすさ
-        - kind: segments
+        - kind: tabs
+          look: segments
           items[3]: 解決した,一部だけ,まだ
           selected: 1
         - kind: chip
@@ -26866,7 +26926,8 @@ ui-mock:
       title: 🛒 買い物の分担
       close: true
       parts[2]:
-        - kind: segments
+        - kind: tabs
+          look: segments
           items[2]: はると,みお
           selected: 1
         - kind: checklist
@@ -27329,7 +27390,8 @@ ui-mock:
       title: 🔎 候補を予算で見る
       close: true
       parts[3]:
-        - kind: segments
+        - kind: tabs
+          look: segments
           items[2]: "3,000円まで","6,000円まで"
           selected: 2
         - kind: rows
@@ -28043,7 +28105,8 @@ ui-mock:
       title: ✍️ お知らせの下書き
       close: true
       parts[5]:
-        - kind: segments
+        - kind: tabs
+          look: segments
           items[3]: ていねい,短く,やわらかく
           selected: 2
         - kind: card
@@ -28764,7 +28827,8 @@ ui-mock:
       title: ⚙️ 話し方の設定
       close: true
       parts[4]:
-        - kind: segments
+        - kind: tabs
+          look: segments
           items[3]: 短く,ふつう,くわしく
           selected: 1
         - kind: toggle

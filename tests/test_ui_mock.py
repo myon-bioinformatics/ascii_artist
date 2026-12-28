@@ -240,7 +240,7 @@ PANELS = [
     {"kind": "text", "text": "検証対象", "look": "heading"},
     {"kind": "image", "art": "웃웃웃"},
     {"kind": "text", "text": "試作", "look": "muted"},
-    {"kind": "segments", "items": ["発光", "カラー"], "selected": 2},
+    {"kind": "tabs", "look": "segments", "items": ["発光", "カラー"], "selected": 2},
     {"kind": "select", "text": "姿勢", "items": ["歩行", "眼鏡"]},
     {"kind": "gallery", "thumb": "handheld", "items": [{"title": "320 px", "note": "検証待ち", "art": "웃", "tone": "accent"},
                                                        {"title": "1280 px"}]},
@@ -451,8 +451,9 @@ class UiMockPatternTests(unittest.TestCase):
         self.assertIn("\x1b[2m試作\x1b[22m", aa.figure_text(mock(PANELS), color=True))
         for name, part in {
                 "look": {"kind": "text", "text": "t", "look": "loud"}, "art 5": {"kind": "image", "art": "abcde"},
-                "1 segment": {"kind": "segments", "items": ["a"]}, "5 segments": {"kind": "segments", "items": ["a"] * 5},
-                "segment selected": {"kind": "segments", "items": ["a", "b"], "selected": 3},
+                "1 segment": {"kind": "tabs", "look": "segments", "items": ["a"]}, "tabs look": {"kind": "tabs", "look": "pills", "items": ["a", "b"]},
+                "the old segments kind": {"kind": "segments", "items": ["a", "b"]},
+                "segment selected": {"kind": "tabs", "look": "segments", "items": ["a", "b"], "selected": 3},
                 "no select": {"kind": "select", "items": []}, "4 selects": {"kind": "select", "items": ["a"] * 4},
                 "select selected": {"kind": "select", "items": ["a"], "selected": 1},
                 "9 cards": {"kind": "gallery", "items": [{"title": "a"}] * 9},

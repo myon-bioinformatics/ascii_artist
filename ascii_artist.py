@@ -4762,7 +4762,7 @@ _MOCK_PART_FIELDS = {
     "lines": (("count",), ()),
     "image": ((), ("text", "broken", "art", "lines", "dots", "faces", "face_colors", "face_wear", "labels")),
     "chip": (("text",), ("tone", "on")),
-    "tabs": (("items",), ("selected",)),
+    "tabs": (("items",), ("selected", "look")),
     "radio": (("items",), ("selected",)),
     "breadcrumb": (("items",), ()),
     "stepper": (("items",), ("selected",)),
@@ -4780,7 +4780,6 @@ _MOCK_PART_FIELDS = {
     "nav": (("items",), ("selected",)),
     "accordion": (("items",), ()),
     "divider": ((), ("text",)),
-    "segments": (("items",), ("selected",)),
     "select": (("items",), ("text",)),
     "gallery": (("items",), ("columns", "thumb")),
     "card": ((), ("title", "text", "note", "action", "tone", "parts", "close")),
@@ -4794,8 +4793,8 @@ _MOCK_PART_FIELDS = {
     "columns": (("items",), ()),
 }
 _MOCK_STRINGS = {"menu": (1, 6), "tabs": (2, 5), "radio": (2, 5), "breadcrumb": (2, 5), "stepper": (2, 5),
-                 "segments": (2, 4), "select": (1, 3)}  # items are strings
-_MOCK_SELECTED_FIRST = ("tabs", "stepper", "pagination", "nav", "segments")   # with no selected, the first one is current
+                 "select": (1, 3)}  # items are strings
+_MOCK_SELECTED_FIRST = ("tabs", "stepper", "pagination", "nav")   # with no selected, the first one is current
 _MOCK_COUNTS = {"lines": (1, 6), "pagination": (2, 9)}
 _MOCK_VALUES = {"slider": 100, "progress": 100, "rating": 5, "quantity": 999}
 _MOCK_NOTE_FG, _MOCK_NOTE_BG = "#3b3000", "#fff3b0"
@@ -5221,6 +5220,8 @@ def _validate_mock_part(raw):
     elif kind in _MOCK_STRINGS:
         least, limit = _MOCK_STRINGS[kind]
         part["items"] = [_flow_label(item, length=120) for item in _mock_items(raw, limit, least)]
+        if kind == "tabs" and not _strip_unset(raw, "look"):   # the same row as a segmented control: pills, not tabs
+            part["look"] = _axis_choice(raw["look"], ("segments",), "ui-mock tabs look")
     elif kind == "checklist":
         part["items"] = []
         for item in _mock_items(raw, 6):
@@ -5451,12 +5452,12 @@ def _mock_words(parts):
         elif kind == "gallery":
             words.append("カード：" + "、".join(item["title"] + ("（" + item["note"] + "）" if item["note"] else "")
                                             for item in part["items"]))
-        elif kind in ("tabs", "radio", "nav", "segments"):
+        elif kind in ("tabs", "radio", "nav"):
             marked = ("、".join((item["label"] or item["icon"])
                                 + ("（選択中）" if number == part.get("selected") else "")
                                 for number, item in enumerate(part["items"], 1)) if kind == "nav"
                       else _mock_marked(part))
-            words.append({"tabs": "タブ", "radio": "選択肢", "nav": "ナビ", "segments": "切り替え"}[kind] + "：" + marked)
+            words.append(("切り替え" if "look" in part else {"tabs": "タブ", "radio": "選択肢", "nav": "ナビ"}[kind]) + "：" + marked)
         elif kind == "breadcrumb":
             words.append("現在地：" + " › ".join(part["items"]))
         elif kind == "stepper":
@@ -5549,8 +5550,8 @@ def _mock_pattern_markup(part):
             + ('<i></i>' if handheld else '') + '</span><b>' + esc(item["title"]) + '</b>'
             + ('<small>' + esc(item["note"]) + '</small>' if item["note"] else '') + '</li>'
             for item in part["items"]) + '</ul>'
-    if kind in ("tabs", "segments"):
-        return f'<div class="aa-mock-{kind}">' + "".join(
+    if kind == "tabs":
+        return f'<div class="aa-mock-{part.get("look", "tabs")}">' + "".join(
             f'<span{chosen(n)}>' + esc(item) + '</span>' for n, item in enumerate(part["items"], 1)) + '</div>'
     if kind == "radio":
         return '<ul class="aa-mock-check">' + "".join(
@@ -7087,14 +7088,14 @@ def _mock_text_rows(parts, literal, styled, dim, least):
                 add(styled(literal(line), part["tone"]), _cell_width(literal(line)))
             if "text" in part:
                 add(literal(part["text"]))
+        elif kind == "tabs" and "look" in part:
+            add(" | ".join("[" + literal(item) + "]" if number == part["selected"] else literal(item)
+                           for number, item in enumerate(part["items"], 1)))
         elif kind in ("tabs", "nav"):
             names = [(" ".join(filter(None, (literal(item["icon"]), literal(item["label"]))))) if kind == "nav"
                      else literal(item) for item in part["items"]]
             add(" ".join("[" + name + "]" if number == part["selected"] else " " + name + " "
                          for number, name in enumerate(names, 1)))
-        elif kind == "segments":
-            add(" | ".join("[" + literal(item) + "]" if number == part["selected"] else literal(item)
-                           for number, item in enumerate(part["items"], 1)))
         elif kind == "select":
             add(spaced(part, "text", before=True)
                 + " ".join("[" + literal(item) + " ▾]" for item in part["items"]))

@@ -65,35 +65,12 @@ A mock only draws. When the reader has to press, choose or fill it in, write the
 [PySaiyanWeBoo](https://github.com/myon-bioinformatics/PySaiyanWeBoo) `blocks` part
 instead: a real control in native HTML and CSS, from the same TOON, in HTML and in a terminal.
 
-| Mock (`kind` or `chrome`) | Real `blocks` part |
-| --- | --- |
-| `tabs`, `segments` | `tabs`; `look: segments` for a segmented row |
-| `select` | `tabs` with `look: select` (a native pull-down that shows the chosen panel) |
-| `radio`, `chip` | `filter` (`one: true` for a single choice): narrows the list under it |
-| `toggle` | `switch`: shows its `blocks` while on, `off` while off |
-| `checklist` | `checklist` |
-| `accordion` | `accordion`; `one: true` keeps one open |
-| `menu` | `menu`: a button that opens a list of links |
-| `nav` | `nav`; `look: sticky` stays at the top |
-| `breadcrumb` | `breadcrumb` |
-| `pagination` | `pager`: 前へ / 次へ links |
-| `buttons` | `links` with `look: buttons` |
-| `input` | `search`: a real form to an outside search |
-| `field`, `slider` | `params` (`fields`, `controls`): real inputs that need a page script to act on them |
-| `rows` | `list` with an `href` per row |
-| `gallery`, `card` | `gallery` (scrolls sideways; `look: wide` for cards that hold `blocks`), `card` with `action` and `href` |
-| `card` with `parts` | `screen` with `close: true` (✕ takes it off the page) or `close: fold` (one line, ↩ brings it back); no script |
-| `bubble`, `toast`, `rating`, `stepper`, `progress`, `stats`, `table`, `divider` | `bubbles`, `notice`, `rating`, `stepper`, `progress`, `stats`, `table`, `divider` (shown, not pressed) |
-| chrome `window`, `phone`, `browser` | `screen` with the same `chrome`, around real parts |
-| chrome `dialog` | `dialog`: a button that opens it |
-| `text`, `image`, `canvas` | `text`, `image`, `output` |
-| `cells` with something to choose, `pairs` with a total | `tally`: choose or count, and the number chosen and the total follow |
-| `quantity` | `tally` with `most`: a count per row, and the total follows |
-| `cells` as a table, `pairs` | `table`, `kv` |
-| `timeline` | `stepper` with `look: timeline` |
-| `bars` | `progress` per bar, or a DRAgoWing graph |
-| `columns` | `gallery` with `look: wide`: cards that hold `blocks`, side by side |
-| `statusbar`, `appbar`, `fab`, `lines`, `barcode`; chrome `note`, `handheld`, `watch`, `tv`, `paper`, `panel`, `plain` | none: keep the picture (`barcode` is drawn so that no reader can read it) |
+Which real part stands for which mock is written in one place, the
+[writing handbook](https://myon-bioinformatics.github.io/tools/#better-than-word?edit=handbook) (the 絵と本物 table,
+checked there against both this file's parts and the real ones): every `kind` and `chrome` once, with what happens
+when it is pressed, or 絵のまま where the picture is all there is. Three that are easy to miss: `tabs` keeps its
+`look: segments`, `quantity` becomes a `tally` that keeps its total, and a `card` with `parts` becomes a `screen`
+whose `close: true` or `close: fold` takes it away with no script.
 
 ## Fields
 
@@ -130,7 +107,7 @@ from 1.
 
 | `kind` | Fields |
 | --- | --- |
-| `tabs` | `items`: 2 to 5 strings. `selected` (default 1) is bold with a bar under it. |
+| `tabs` | `items`: 2 to 5 strings. `selected` (default 1) is bold with a bar under it. `look: segments` draws the same row as a segmented control: the selected one bold in a bordered pill. |
 | `radio` | `items`: 2 to 5 strings. `selected` is ◉, the others ○; with no `selected` none is chosen. |
 | `breadcrumb` | `items`: 2 to 5 strings joined by ›; the last one is bold (the current page). |
 | `stepper` | `items`: 2 to 5 step names in numbered circles. Steps before `selected` (default 1) show ✓; the selected one is bold with a thick ring. |
@@ -148,7 +125,6 @@ from 1.
 | `nav` | `items`: 2 to 5 of `{label, icon}` as a bottom navigation; either field may stand alone, so an icon-only bar is fine. `selected` (default 1) is bold with a bar above it. |
 | `accordion` | `items`: 1 to 5 of `{text, open}`. An open item shows ▾ and two grey lines; a closed one ▸. |
 | `divider` | A rule, with optional `text` in its middle. |
-| `segments` | `items`: 2 to 4 strings as a segmented control. `selected` (default 1) is bold in a bordered pill. |
 | `select` | `items`: 1 to 3 strings, each a closed drop-down showing that value and ▾, after an optional `text` label. |
 | `card` | `title`, with optional `text`, `note`, `action` and `tone`. Or a card that holds parts: `parts`, 1 to 6 parts of its own inside one bordered card (`columns` may stand in it; a card with parts may not, nor in its columns), as a card laid in a conversation, with an optional `title` in its bar and `close: true` drawing ✕ at the right of the bar: the card can be put away. A card with `parts` takes no `text`, `note`, `action` or `tone`. |
 | `fab` | `icon`, with optional `label` and `tone`: a floating action button at the lower right. |
@@ -173,7 +149,8 @@ ui-mock:
     - kind: text
       text: 棒人間の構成プレビュー（標準 SVG による試作）
       look: muted
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 発光,カラー,白黒
     - kind: select
       text: 姿勢
@@ -447,7 +424,8 @@ ui-mock:
       leading: ☰
       title: 12月
       actions[2]: 🔍,＋
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 3
       items[3]: 月,火,水
     - kind: stats
@@ -593,7 +571,8 @@ ui-mock:
       leading: ‹
       title: 通知
       actions[1]: ✓
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[3]: すべて,未読,メンション
     - kind: rows
@@ -631,7 +610,8 @@ ui-mock:
       text: できること
     - kind: text
       text: 画面の構造をTOONで書くと、HTMLと端末の両方に描けます。
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 2
       items[3]: "1","2","3"
     - kind: buttons
@@ -1106,7 +1086,8 @@ ui-mock:
       leading: ◎
       text: 金山
       trailing: ☆
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[3]: 今すぐ,時刻指定,終電
     - kind: card
@@ -1389,7 +1370,8 @@ ui-mock:
       text: 本文との比 7.2:1
       note: WCAG AAA
       tone: success
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[2]: ライト,ダーク
     - kind: buttons
@@ -1446,7 +1428,8 @@ ui-mock:
       leading: ‹
       title: Button
       actions[1]: ⋯
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[3]: 通常,押下,無効
     - kind: buttons
@@ -1489,7 +1472,8 @@ ui-mock:
       leading: ‹
       title: テーマ
       actions[1]: ⋯
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 2
       items[3]: ライト,自動,ダーク
     - kind: card
@@ -1523,7 +1507,8 @@ ui-mock:
       leading: ‹
       title: レイアウト
       actions[1]: ⋯
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[3]: スマホ,タブレット,PC
     - kind: canvas
@@ -1606,7 +1591,8 @@ ui-mock:
     - kind: slider
       text: 時間 240ms
       value: 48
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 2
       items[3]: linear,ease,ease-out
     - kind: rows
@@ -1683,7 +1669,8 @@ ui-mock:
         ☆,star
         ✉,mail
         ▦,grid
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[3]: 線,塗り,両方
     - kind: rows
@@ -1796,7 +1783,8 @@ ui-mock:
       lines[5]: "┌──────────┐","│  Header  │","├──────────┤","│ □□□ □□□ │","│ ──────── │"
       text: 低忠実度
       tone: neutral
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[3]: 低,中,高
     - kind: rows
@@ -1980,7 +1968,8 @@ ui-mock:
       leading: ‹
       title: A/Bテスト
       actions[1]: ⋯
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 2
       items[2]: A案,B案
     - kind: stats
@@ -2025,7 +2014,8 @@ ui-mock:
         購入ボタン,●,42%
         商品画像,▭,31%
         検索,🔍,12%
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[3]: タップ,スクロール,視線
     - kind: slider
@@ -2150,7 +2140,8 @@ ui-mock:
     - kind: toggle
       text: 寸法を表示
       "on": true
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 1
       items[3]: 寸法,色,文字
     - kind: card
@@ -2266,7 +2257,8 @@ ui-mock:
       lines[4]: "旋律  ♪ ─ ♩ ─ ♪ ─ ─ ♬","低音  𝄢 ─ ─ ♩ ─ ─ ─ ♩","拍    1   2   3   4","      ├───────┤ ループ"
       text: 小節を並べて鳴らす
       tone: info
-    - kind: segments
+    - kind: tabs
+      look: segments
       selected: 2
       items[3]: ピアノ,シンセ,太鼓
     - kind: slider
@@ -2747,7 +2739,8 @@ ui-mock:
       text: 今日から開始して連続記録を作りましょう
       note: 月 火 水 木 金 土 日
       tone: danger
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: 家計,科学と技術,学習
       selected: 1
     - kind: gallery
@@ -2946,7 +2939,8 @@ ui-mock:
       actions[1]: "8"
     - kind: chip
       text: 8件接続済み
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[3]: デザイン,音楽,仕事管理
     - kind: tabs
       items[3]: すべて,接続済み,ファイルとドキュメント
@@ -3141,7 +3135,8 @@ ui-mock:
       leading: ‹
       title: よるのほん
       actions[1]: 🔖
-    - kind: segments
+    - kind: tabs
+      look: segments
       items[2]: ライト,ダーク
       selected: 2
     - kind: text
