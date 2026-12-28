@@ -5300,10 +5300,13 @@ def _validate_mock_part(raw):
     elif kind == "sheet":                              # a card laid in the flow (in a chat, say), with a ✕ when it can be put away
         inside = raw["parts"]
         if type(inside) is not list or not 1 <= len(inside) <= 6 or any(
-                type(held) is dict and held.get("kind") in ("columns", "sheet") for held in inside):
-            raise ValueError("a ui-mock sheet has 1..6 parts, none of them columns or a sheet")
+                type(held) is dict and held.get("kind") == "sheet" for held in inside):
+            raise ValueError("a ui-mock sheet has 1..6 parts, none of them a sheet")
         part["close"] = _mock_flag(raw, "close")
         part["parts"] = [_validate_mock_part(held) for held in inside]
+        if any(deep["kind"] == "sheet" for held in part["parts"] if held["kind"] == "columns"
+               for item in held["items"] for deep in item["parts"]):
+            raise ValueError("a ui-mock sheet has 1..6 parts, none of them a sheet")   # not through its columns either
     elif kind in _MOCK_VALUES:
         if type(raw["value"]) is not int or not 0 <= raw["value"] <= _MOCK_VALUES[kind]:
             raise ValueError(f"ui-mock {kind} value must be an integer in 0..{_MOCK_VALUES[kind]}")

@@ -159,7 +159,7 @@ from 1.
 | `bars` | `items`: 1 to 8 of `{label, value, from, note, tone}`: a bar from `from` (default 0) that is `value` long, both whole numbers in a scale of 100, so it is a share, a level or a stretch of a plan. `note` is the real figure at the right (the percentage when left out). |
 | `barcode` | A mark that stands for a code, with 見本 across it; no reader can read it. `look`: `bar` (default) or `qr`. Optional `text` under it. |
 | `columns` | `items`: 2 to 4 of `{title, wide, parts}`, each with 1 to 6 parts of its own (not `columns`): a sidebar and its page, a board of lanes. They wrap when there is no room. |
-| `sheet` | `parts`: 1 to 6 parts of its own (not `columns`, not a `sheet`) inside one bordered card, as a card laid in a conversation. Optional `title` in its bar; `close: true` draws ✕ at the right of the bar: the card can be put away. |
+| `sheet` | `parts`: 1 to 6 parts of its own (`columns` may stand in it; another `sheet` may not, nor in its columns) inside one bordered card, as a card laid in a conversation. Optional `title` in its bar; `close: true` draws ✕ at the right of the bar: the card can be put away. |
 
 A preview with its controls, and a grid of cards to check:
 

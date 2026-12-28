@@ -565,11 +565,15 @@ class UiMockPatternTests(unittest.TestCase):
         text = {"kind": "text", "text": "t"}
         for bad in ({"kind": "sheet"}, {"kind": "sheet", "parts": []}, {"kind": "sheet", "parts": [text] * 7},
                     {"kind": "sheet", "parts": [text], "close": "yes"}, {"kind": "sheet", "parts": [{"kind": "sheet", "parts": [text]}]},
-                    {"kind": "sheet", "parts": [{"kind": "columns", "items": [{"parts": [text]}, {"parts": [text]}]}]}):
+                    {"kind": "sheet", "parts": [{"kind": "columns", "items": [{"parts": [SHEETS[2]]}, {"parts": [text]}]}]}):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 aa.validate_figure(mock([bad]))
         inside = {"kind": "columns", "items": [{"parts": [SHEETS[2]]}, {"parts": [text]}]}       # a column may hold a card
         self.assertIn('<div class="aa-mock-sheet">', aa.figure_html(mock([inside])))
+        lanes = {"kind": "sheet", "title": "前と後", "parts": [{"kind": "columns", "items": [{"title": "いま", "parts": [text]},
+                                                                                        {"title": "新しい", "parts": [text]}]}]}
+        self.assertIn('<div class="aa-mock-sheet-bar"><b>前と後</b></div><div class="aa-mock-columns">', aa.figure_html(mock([lanes])))
+        self.assertIn("▛ 前と後\n▏ いま │ 新しい\n▏ t    │ t", "\n".join(row.strip("│ ") for row in aa.figure_text(mock([lanes])).splitlines()))
 
     def test_invalid_patterns_are_rejected(self):
         cases = {
