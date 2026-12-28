@@ -756,9 +756,10 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
     """Check glyph geometry, solid-colour contrast and exact matrix identity."""
     from unittest import TestCase
 
-    import pysaiyanweboo
-
     from pswlib import page as pagelib
+    from pswlib.forms import stat_tiles
+    from pswlib.parts import card
+    from pswlib.theme import core_css
     from btklib.svg_text import evaluate_svg_text, observe_svg_text
     from playwright.sync_api import expect
 
@@ -766,7 +767,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
     grid = art.validate_figure(sample["figure"])
     rows, labels = grid["data"]["matrix"], grid["data"]["row_labels"]
     counts, total_cells = status_grid_statistics(rows)
-    stats = pysaiyanweboo.stat_tiles(tuple(zip(sample["stat_labels"], counts)))
+    stats = stat_tiles(tuple(zip(sample["stat_labels"], counts)))
     figure = "figure.ascii-artist-grid"
     label_selector = figure + " [data-grid-row-label]"
     column_selector = figure + " [data-grid-column-label]"
@@ -822,12 +823,12 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
         if variant == "long":
             assert [len(label) for label in columns[:2]] == [32, 32]
         data = {**grid["data"], "column_labels": columns}
-        fragment = pysaiyanweboo.card(title=sample["card_title"],
+        fragment = card(title=sample["card_title"],
                                      trusted_html=stats + art.figure_html(art.make_figure("grid", **data)))
         for theme in ("github-like", "modern"):
             document = pagelib.render_document(
                 trusted_html='<main class="ui-page">' + fragment + '</main>',
-                title=sample["title"], theme=theme, css=pysaiyanweboo.core_css(theme=theme))
+                title=sample["title"], theme=theme, css=core_css(theme=theme))
             for width in (320, 1280):
                 page.set_viewport_size({"width": width, "height": 900})
                 page.set_content(document, wait_until="load")
@@ -2151,24 +2152,24 @@ def composition_sample() -> dict:
 
 def composition_fragment(sample: dict) -> str:
     """Assemble fixture input within this CI consumer using canonical providers."""
-    import pysaiyanweboo as ui
-    from pswlib import page as pagelib
+    from pswlib.forms import stat_tiles
+    from pswlib.parts import card, table as render_table
 
     def section(key: str) -> str:
-        return f'<section id="{key}">' + ui.card(
+        return f'<section id="{key}">' + card(
             title=sample["section_titles"][key],
             trusted_html=art.figure_html(sample["figures"][key])) + '</section>'
 
     mutations = sample["mutations"]
-    table = ui.table(mutations["headers"], mutations["rows"], row_headers=True,
-                     caption=mutations["caption"]) + ui.stat_tiles(mutations["stats"])
+    table = render_table(mutations["headers"], mutations["rows"], row_headers=True,
+                     caption=mutations["caption"]) + stat_tiles(mutations["stats"])
     return (
         '<main class="ui-page"><header><h1 class="ui-title">' + html.escape(sample["title"]) + '</h1>'
         '<p>' + html.escape(sample["description"]) + '</p>'
         '<p class="ui-muted">' + html.escape(sample["provenance"]["note"]) + '</p></header>'
         '<div class="ui-grid">' + section("ci") + section("setup") + '</div>'
         + section("inspection")
-        + '<section id="mutations">' + ui.card(title=sample["section_titles"]["mutations"],
+        + '<section id="mutations">' + card(title=sample["section_titles"]["mutations"],
                                               trusted_html=table) + '</section>'
         + section("schedule") + section("responsibility") + section("relations")
         + section("currency") + '</main>'

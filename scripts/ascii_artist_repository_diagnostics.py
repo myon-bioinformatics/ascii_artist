@@ -35,9 +35,9 @@ def build_record(
 
 def page_html() -> str:
     """The shared diagnostics page from PySaiyanWeBoo (bundled CSS and renderer embedded, nothing from a CDN)."""
-    import pysaiyanweboo  # the pinned git dependency in the dev group
+    from pswlib.diagnostics import repository_diagnostics_page
 
-    return pysaiyanweboo.repository_diagnostics_page(REPOSITORY)
+    return repository_diagnostics_page(REPOSITORY)
 
 
 def write_outputs(out_dir: Path, *, probe: bool = True) -> dict[str, Any]:
