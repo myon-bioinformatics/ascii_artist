@@ -4761,13 +4761,14 @@ _MOCK_PART_FIELDS = {
     "checklist": (("items",), ()),
     "lines": (("count",), ()),
     "image": ((), ("text", "broken", "art", "lines", "dots", "faces", "face_colors", "face_wear", "labels")),
-    "chip": (("text",), ()),
+    "chip": (("text",), ("tone", "on")),
     "tabs": (("items",), ("selected",)),
     "radio": (("items",), ("selected",)),
     "breadcrumb": (("items",), ()),
     "stepper": (("items",), ("selected",)),
     "pagination": (("count",), ("selected",)),
     "toggle": (("text",), ("on",)),
+    "quantity": (("text", "value"), ("note",)),
     "slider": (("value",), ("text",)),
     "progress": (("value",), ("text",)),
     "rating": (("value",), ("text",)),
@@ -4796,7 +4797,7 @@ _MOCK_STRINGS = {"menu": (1, 6), "tabs": (2, 5), "radio": (2, 5), "breadcrumb": 
                  "segments": (2, 4), "select": (1, 3)}  # items are strings
 _MOCK_SELECTED_FIRST = ("tabs", "stepper", "pagination", "nav", "segments")   # with no selected, the first one is current
 _MOCK_COUNTS = {"lines": (1, 6), "pagination": (2, 9)}
-_MOCK_VALUES = {"slider": 100, "progress": 100, "rating": 5}
+_MOCK_VALUES = {"slider": 100, "progress": 100, "rating": 5, "quantity": 999}
 _MOCK_NOTE_FG, _MOCK_NOTE_BG = "#3b3000", "#fff3b0"
 
 _MOCK_CSS = """
@@ -4848,6 +4849,14 @@ _MOCK_CSS = """
 .aa-mock-image+p{font-size:.85em}
 .aa-mock-chips{display:flex;flex-wrap:wrap;gap:.35rem}
 .aa-mock-chip{padding:0 .6em;border:1px solid currentColor;border-radius:999px;font-weight:700}
+.aa-mock-chip[style]{border-color:var(--aa-c);box-shadow:inset .35em 0 0 var(--aa-c);padding-left:.8em}
+.aa-mock-chip[data-mock-selected]{border-width:2px;text-decoration:underline}
+.aa-mock-quantity{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.aa-mock-quantity>span{min-width:0}
+.aa-mock-quantity small{margin-left:.5em;opacity:.75}
+.aa-mock-quantity b{display:flex;flex:none;align-items:center;border:1px solid currentColor;border-radius:.45rem}
+.aa-mock-quantity i{padding:0 .55em;font-style:normal}
+.aa-mock-quantity em{min-width:2em;padding:0 .4em;border-inline:1px solid currentColor;font-style:normal;text-align:center}
 .aa-mock-phone{max-width:min(100%,20rem);border-width:2px;border-radius:1.4rem}
 .aa-mock-phone>.aa-mock-bar{flex-direction:column;gap:.3rem;padding-top:.45rem;background:transparent}
 .aa-mock-notch{width:3.5rem;height:.35rem;border-radius:999px;background:currentColor;opacity:.3}
@@ -5289,6 +5298,10 @@ def _validate_mock_part(raw):
         part["value"] = raw["value"]
     elif kind == "toggle":
         part["on"] = _mock_flag(raw, "on")
+    elif kind == "chip":
+        part["on"] = _mock_flag(raw, "on")
+        if not _strip_unset(raw, "tone"):
+            part["tone"] = _mock_tone(raw, kind)
     elif kind == "toast":
         part["tone"] = _mock_tone(raw, kind)
     elif kind == "field":
@@ -5388,7 +5401,10 @@ def _mock_words(parts):
                 [part[key] for key in ("leading", "avatar") if key in part] + [part["title"]]
                 + part.get("actions", [])))
         elif kind in ("text", "bubble", "chip"):
-            words.append(part["text"] + ("（リアクション：" + part["reaction"] + "）" if "reaction" in part else ""))
+            words.append(part["text"] + ("（リアクション：" + part["reaction"] + "）" if "reaction" in part else "")
+                         + ("（選択中）" if kind == "chip" and part["on"] else ""))
+        elif kind == "quantity":
+            words.append(part["text"] + f"：数量 {part['value']}" + ("（" + part["note"] + "）" if "note" in part else ""))
         elif kind == "input":
             words.append("入力欄" + ("：" + part["text"] if "text" in part else ""))
         elif kind == "buttons":
@@ -5523,6 +5539,9 @@ def _mock_pattern_markup(part):
     if kind == "toggle":
         return '<div class="aa-mock-toggle">' + text + ('<b data-mock-on>オン<i></i></b>' if part["on"]
                                                         else '<b><i></i>オフ</b>') + '</div>'
+    if kind == "quantity":                             # − 2 ＋ : the count is the bold number between the two keys
+        return '<div class="aa-mock-quantity"><span>' + esc(part["text"]) + _mock_optional_tag(part, "note", "small") \
+               + f'</span><b><i>−</i><em>{part["value"]}</em><i>＋</i></b></div>'
     if kind in ("slider", "progress"):
         return f'<div class="aa-mock-meter">{text}<div class="aa-mock-track" style="--v:{part["value"]}"><i></i>' \
             + ('<u></u>' if kind == "slider" else '') + f'</div><b>{part["value"]}' \
@@ -5647,7 +5666,9 @@ def _mock_parts_markup(held):
                          + '</div>' + ('<p>' + esc(part["text"]) + '</p>' if "text" in part else ""))
         elif kind == "chip":
             # chips next to each other share one row that wraps
-            parts.append(('' if chip_before else '<div class="aa-mock-chips">') + '<span class="aa-mock-chip">'
+            parts.append(('' if chip_before else '<div class="aa-mock-chips">') + '<span class="aa-mock-chip"'
+                         + (_mock_tone_style(part["tone"]) if "tone" in part else '')
+                         + (' data-mock-selected>✓ ' if part["on"] else '>')
                          + esc(part["text"]) + '</span>' + ('' if chip_after else '</div>'))
         elif kind == "card":
             parts.append('<div class="aa-mock-card"' + _mock_tone_style(part["tone"]) + '><b>'
@@ -7002,7 +7023,7 @@ def _mock_text_rows(parts, literal, styled, dim, least):
             if previous != "chip":
                 add("")
                 chips[len(rows) - 1] = []
-            chips[len(rows) - 1].append("(" + literal(part["text"]) + ")")
+            chips[len(rows) - 1].append(("(✓ " if part["on"] else "(") + literal(part["text"]) + ")")
         elif kind == "card":
             add(styled("▌ " + literal(part["title"]), part["tone"]), 2 + _cell_width(literal(part["title"])))
             if "text" in part:
@@ -7045,6 +7066,8 @@ def _mock_text_rows(parts, literal, styled, dim, least):
                                 for number in range(1, part["count"] + 1)) + " ›")
         elif kind == "toggle":
             add(literal(part["text"]) + (" [オン ●]" if part["on"] else " [○ オフ]"))
+        elif kind == "quantity":
+            add(literal(part["text"]) + spaced(part, "note") + f" [− {part['value']} ＋]")
         elif kind in ("slider", "progress"):
             at = round(part["value"] / 10)
             gauge = "├" + "─" * at + "●" + "─" * (10 - at) + "┤" if kind == "slider" else "[" + "█" * at + "░" * (10 - at) + "]"
