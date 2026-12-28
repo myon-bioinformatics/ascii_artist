@@ -741,6 +741,18 @@ class UiMockPatternTests(unittest.TestCase):
                 self.assertNotIn("<script", ui.page_fence_html(fence))
                 self.assertLessEqual(max(map(aa._cell_width, ui.page_fence_text(fence, width=80).splitlines())), 100)
 
+    def test_the_near_screens_kept_apart_are_all_still_there(self):
+        """🔁 The note that lists near screens kept apart names real screens, each row with a difference and a reason."""
+        source = (ROOT / "docs" / "ui-mock-screens.md").read_text(encoding="utf-8")
+        titles = set(re.findall(r"^  title: (.+)$", source, re.M))
+        note = source.split("## 🔁 近いけれど別々に残した画面", 1)[1]
+        rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in note.splitlines() if line.startswith("| ") and "---" not in line][1:]
+        self.assertGreaterEqual(len(rows), 20)
+        for screen, near, difference, reason in rows:
+            with self.subTest(screen=screen):
+                self.assertEqual([name for name in [screen, *near.split("・")] if name not in titles], [])
+                self.assertTrue(difference and reason)
+
 
 if __name__ == "__main__":
     unittest.main()
