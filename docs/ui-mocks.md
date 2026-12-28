@@ -3164,9 +3164,9 @@ in both themes, and paper dark ink on cream; the window and the plain frame foll
 ## Everyday screens by genre
 
 Screens of the kinds of apps and terminals people meet every day, drawn with the same parts. Every name, shop,
-team and number is made up. Where they use `canvas` art for a number pad, a seat map, a month grid, a chart or a barcode,
-`cells`, `bars`, `barcode`, `timeline` and the `labels` of an `image` now draw it as a part; [ui-mock-screens.md](ui-mock-screens.md)
-shows them in use.
+team and number is made up. A number pad, a seat map, a month, a timetable are `cells`; a chart of levels is `bars`;
+a receipt is `pairs`; a kiosk is `chrome: panel`. `canvas` art remains in 12 places, for what no part draws yet:
+code, a diff, a terminal, log lines, JSON, a waveform, a rain map. [ui-mock-screens.md](ui-mock-screens.md) is the larger catalogue.
 
 ### Shopping and paying (20)
 
@@ -3244,11 +3244,11 @@ ui-mock:
     - kind: toggle
       text: わさび抜き
       on: false
-    - kind: stats
-      items[3]{label,value}:
-        注文済み,8皿
-        合計,"¥1,480"
-        残り時間,62分
+    - kind: pairs
+      items[3]{label,value,look}:
+        注文済み,8皿,
+        残り時間,62分,muted
+        ここまでのお会計,"¥1,480",total
     - kind: buttons
       items[3]{label,tone,mark}:
         🔔 店員を呼ぶ,warning,
@@ -3287,11 +3287,11 @@ ui-mock:
       text: ¥200
       note: ¥300 以上で入力してください
       invalid: true
-    - kind: table
-      rows[3]:
-        - [2]: 内訳,金額
-        - [2]: 販売手数料 10%,－¥30
-        - [2]: 販売利益,¥270
+    - kind: pairs
+      items[3]{label,value,look}:
+        価格（¥300 のとき）,¥300,
+        販売手数料 10%,－¥30,muted
+        販売利益,¥270,total
     - kind: toggle
       text: 値下げの相談を受ける
       on: true
@@ -3305,7 +3305,7 @@ ui-mock:
         出品する,danger,cursor
 ~~~
 
-An auction item page with the current price, a countdown, a price-history sketch, a bid field and the bid history:
+An auction item page with the current price shown large, a countdown, a price-history line, bid-amount keys and the bid history:
 
 ~~~toon
 ui-mock:
@@ -3313,28 +3313,34 @@ ui-mock:
   chrome: browser
   window_title: auction.example.com/item/0042
   theme: light
-  parts[8]:
+  parts[9]:
     - kind: breadcrumb
       items[3]: カメラ,フィルムカメラ,二眼レフ（動作品）
+    - kind: text
+      text: "¥12,500"
+      look: display
     - kind: stats
-      items[4]{label,value}:
-        現在の価格,"¥12,500"
+      items[3]{label,value}:
         入札,14件
         残り,2時間08分
         ウォッチ,37人
-    - kind: canvas
+    - kind: image
+      lines[2]:
+        - [6]: 0,60,0,0,160,0
+        - [16]: 0,8,35,8,35,22,75,22,75,36,115,36,115,52,160,52
+      dots[1]:
+        - [3]: 160,52,3
+      labels[4]{x,y,text}:
+        16,16,"¥3,000"
+        134,60,"¥12,500"
+        14,-8,12/21
+        150,-8,いま
       text: 価格の動き（7日間）
-      tone: info
-      lines[5]:
-        - "¥12k ┤                      ╭──●"
-        - "¥ 9k ┤              ╭───────╯"
-        - "¥ 6k ┤      ╭───────╯"
-        - "¥ 3k ┤──────╯"
-        - "     └──┬──────┬──────┬──────┬──"
-    - kind: field
-      label: 入札額
-      text: "¥13,000"
-      note: ¥500 きざみ。¥13,000 以上で入札できます
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [3]: "¥13,000","¥13,500","¥14,000"
+      chosen[1]: "¥13,000"
     - kind: toggle
       text: 上限まで自動で入札する
       on: true
@@ -3351,7 +3357,7 @@ ui-mock:
     - kind: toast
       icon: ⏰
       tone: warning
-      text: 終了5分前の入札で5分延長されます
+      text: ¥500 きざみ。終了5分前の入札で5分延長されます
 ~~~
 
 A coupon wallet with usable / used segments, ticket-like coupon cards with expiry and a barcode shown at the register:
@@ -3389,12 +3395,8 @@ ui-mock:
       tone: info
     - kind: divider
       text: ✂ ─ ─ レジで見せる ─ ─ ✂
-    - kind: canvas
-      text: 0000 1234 5678
-      lines[3]:
-        - "┃║┃┃║║┃║┃┃┃║║┃║┃║┃┃║║┃┃║┃║║┃┃║┃"
-        - "┃║┃┃║║┃║┃┃┃║║┃║┃║┃┃║║┃┃║┃║║┃┃║┃"
-        - "┃║┃┃║║┃║┃┃┃║║┃║┃║┃┃║║┃┃║┃║║┃┃║┃"
+    - kind: barcode
+      text: 見本 0000 1234 5678
     - kind: progress
       text: 画面を閉じるまで 0:42
       value: 70
@@ -3407,21 +3409,22 @@ ui-mock:
   title: ポイントカード
   chrome: phone
   theme: dark
-  parts[8]:
+  parts[9]:
     - kind: appbar
       leading: ☰
       title: つばめベーカリー
       avatar: 🐦
       actions[1]: 🔔
-    - kind: canvas
-      text: スタンプ 7 / 10
-      tone: accent
-      lines[5]:
-        - "╭────────────────────────────╮"
-        - "│  ●   ●   ●   ●   ●         │"
-        - "│  ●   ●   ○   ○   🎁        │"
-        - "│  会員 No. 0000-0000-0042   │"
-        - "╰────────────────────────────╯"
+    - kind: cells
+      rows[2]:
+        - [5]: 印,印,印,印,印
+        - [5]: 印,印,8,9,10 🎁パン
+      tones[2]{cell,tone}:
+        印,danger
+        10 🎁パン,warning
+    - kind: text
+      text: スタンプ 7 / 10 ・ 会員 No. 0000-0000-0042
+      look: muted
     - kind: progress
       text: あと3個でパン1個プレゼント
       value: 70
@@ -3466,22 +3469,11 @@ ui-mock:
     - kind: segments
       selected: 1
       items[2]: 見せて払う,読み取って払う
-    - kind: canvas
-      text: 0000 0000 0000 0042
-      lines[2]:
-        - "║┃║║┃┃║┃║║┃║┃┃║║┃┃║┃║║┃║┃┃║┃║║┃┃║"
-        - "║┃║║┃┃║┃║║┃║┃┃║║┃┃║┃║║┃║┃┃║┃║║┃┃║"
-    - kind: canvas
-      tone: accent
-      lines[8]:
-        - "█▀▀▀▀▀█ ▄▀█▄ ▀▄ █▀▀▀▀▀█"
-        - "█ ███ █ ▀▄ ▀█▄█ █ ███ █"
-        - "█ ▀▀▀ █ █▄▀ ▄▀▄ █ ▀▀▀ █"
-        - "▀▀▀▀▀▀▀ █ ▀ █ ▀ ▀▀▀▀▀▀▀"
-        - "▀█▄▀█▄▀▄▀██▄ ▀▄█▀ ▄█▀▄▀"
-        - "█▀▀▀▀▀█ ▀▄█ ▀█▄ ▀█▄▀ ▄█"
-        - "█ ███ █ █▀▄▀▄ █▀▄ ▀█▄▀ "
-        - "▀▀▀▀▀▀▀ ▀  ▀▀ ▀ ▀▀  ▀ ▀"
+    - kind: barcode
+      text: 見本 0000 0000 0000 0042
+    - kind: barcode
+      look: qr
+      text: レジで見せる（見本）
     - kind: progress
       text: コードの更新まで 0:48
       value: 80
@@ -3500,7 +3492,7 @@ ui-mock:
       text: 画面を明るくしています
 ~~~
 
-A web shop cart with line items and quantities, a coupon code field, the totals and a proceed-to-checkout button:
+A web shop cart with line items and quantity steppers, a coupon code field, receipt-style totals and a proceed-to-checkout button:
 
 ~~~toon
 ui-mock:
@@ -3508,32 +3500,29 @@ ui-mock:
   chrome: browser
   window_title: shop.example.com/cart
   theme: light
-  parts[9]:
+  parts[8]:
     - kind: stepper
       selected: 1
       items[4]: カート,お届け先,お支払い,完了
     - kind: table
       rows[4]:
         - [4]: 商品,数量,単価,小計
-        - [4]: 🧦 ウールの靴下,"2",¥980,"¥1,960"
-        - [4]: ☕ マグカップ 白,"1","¥1,400","¥1,400"
-        - [4]: 🕯 キャンドル,"1",¥860,¥860
-    - kind: select
-      text: 🧦 ウールの靴下 の数量
-      items[1]: "2"
+        - [4]: 🧦 ウールの靴下,－ 2 ＋,¥980,"¥1,960"
+        - [4]: ☕ マグカップ 白,－ 1 ＋,"¥1,400","¥1,400"
+        - [4]: 🕯 キャンドル,－ 1 ＋,¥860,¥860
     - kind: field
       label: クーポンコード
-      text: FUYU10
-      note: 10% OFF を適用しました
+      text: FUYU300
+      note: 300円引きを適用しました
     - kind: toggle
       text: ギフト包装（＋¥200）
       on: false
-    - kind: table
-      rows[4]:
-        - [2]: 小計,"¥4,220"
-        - [2]: クーポン,－¥422
-        - [2]: 送料,¥0
-        - [2]: 合計（税込）,"¥3,798"
+    - kind: pairs
+      items[4]{label,value,look}:
+        小計,"¥4,220",
+        クーポン FUYU300,－¥300,
+        送料,¥0,muted
+        合計（税込）,"¥3,920",total
     - kind: toast
       icon: 🚚
       tone: success
@@ -3575,11 +3564,11 @@ ui-mock:
     - kind: toggle
       text: "ポイントを使う（1,280pt）"
       on: false
-    - kind: table
-      rows[3]:
-        - [2]: 商品と送料,"¥3,798"
-        - [2]: 手数料,¥0
-        - [2]: お支払い額,"¥3,798"
+    - kind: pairs
+      items[3]{label,value,look}:
+        商品と送料,"¥3,920",
+        手数料,¥0,muted
+        お支払い額,"¥3,920",total
     - kind: buttons
       items[1]{label,tone,mark}:
         🔒 注文を確定する,accent,cursor
@@ -3605,16 +3594,13 @@ ui-mock:
     - kind: stepper
       selected: 3
       items[4]: 受付,発送,配達中,お届け
-    - kind: canvas
-      text: 荷物の動き
-      lines[7]:
-        - "● 12/28 09:12  配達に出発"
-        - "│              みなと営業所"
-        - "● 12/28 06:40  営業所に到着"
-        - "│"
-        - "● 12/27 21:05  中継センターを通過"
-        - "│"
-        - "○ 12/27 15:30  荷物を受付"
+    - kind: timeline
+      items[5]{time,text,note,state}:
+        "12/27 15:30",荷物を受付,,done
+        "12/27 21:05",中継センターを通過,,done
+        "12/28 06:40",営業所に到着,みなと営業所,done
+        "12/28 09:12",配達に出発,あと3件でお伺いします,now
+        "14:00〜16:00",お届けの予定,,todo
     - kind: image
       art: 🗺
       text: 配達員はあと3件でお伺いします
@@ -3726,16 +3712,14 @@ ui-mock:
         収入,"¥248,000"
         支出,"¥176,400"
         残り,"¥71,600"
-    - kind: canvas
-      text: 費目ごとの支出
-      tone: info
-      lines[6]:
-        - "🏠 住まい ██████████████████ 72,000"
-        - "🍚 食費   ███████████        43,800"
-        - "💡 光熱   ████               15,200"
-        - "🚃 交通   ███                11,400"
-        - "🎈 娯楽   █████              19,000"
-        - "📦 ほか   ████               15,000"
+    - kind: bars
+      items[6]{label,value,note,tone}:
+        🏠 住まい,41,"¥72,000",info
+        🍚 食費,25,"¥43,800",warning
+        💡 光熱,9,"¥15,200",info
+        🚃 交通,6,"¥11,400",info
+        🎈 娯楽,11,"¥19,000",danger
+        📦 ほか,9,"¥15,000",info
     - kind: progress
       text: "食費の予算 ¥45,000"
       value: 97
@@ -3809,23 +3793,41 @@ ui-mock:
   chrome: browser
   window_title: sora-hokan.example.com/plans
   theme: light
-  parts[7]:
+  parts[6]:
     - kind: text
       text: あなたに合うプランを選ぶ
       look: heading
     - kind: segments
       selected: 2
       items[2]: 月払い,年払い（2か月分お得）
-    - kind: gallery
-      columns: 3
-      items[3]{title,note,art,tone}:
-        フリー,¥0,🌱,neutral
-        スタンダード,¥400 / 月,⭐,accent
-        ファミリー,¥900 / 月,👪,neutral
-    - kind: toast
-      icon: ⭐
-      tone: accent
-      text: いちばん選ばれています：スタンダード
+    - kind: columns
+      items[3]:
+        - title: 🌱 フリー
+          parts[2]:
+            - kind: text
+              text: ¥0
+              look: display
+            - kind: text
+              text: 5GB ・ 1人
+              look: muted
+        - title: ⭐ スタンダード
+          parts[3]:
+            - kind: text
+              text: ¥400
+              look: display
+            - kind: text
+              text: 月あたり ・ 200GB ・ 1人
+              look: muted
+            - kind: chip
+              text: ⭐ いちばん選ばれています
+        - title: 👪 ファミリー
+          parts[2]:
+            - kind: text
+              text: ¥900
+              look: display
+            - kind: text
+              text: 月あたり ・ 2TB ・ 6人まで
+              look: muted
     - kind: table
       rows[5]:
         - [4]: 機能,フリー,スタンダード,ファミリー
@@ -3844,13 +3846,12 @@ ui-mock:
         スタンダードにする,accent,cursor
 ~~~
 
-An invoice sheet with the issuer and recipient, the line-item table, tax and total, the due date and a paid / unpaid status:
+A paper invoice sheet with the issuer and recipient, the amount shown large, the line-item table, tax and total, the due date and a paid / unpaid status:
 
 ~~~toon
 ui-mock:
   title: 請求書
-  chrome: plain
-  theme: light
+  chrome: paper
   parts[8]:
     - kind: text
       text: 御 請 求 書
@@ -3863,30 +3864,29 @@ ui-mock:
       text: 下記のとおりご請求申し上げます。
       note: 発行 こもれびデザイン室
       tone: neutral
-    - kind: stats
-      items[2]{label,value}:
-        ご請求金額（税込）,"¥132,000"
-        お支払い期限,1/31
+    - kind: text
+      text: "¥132,000"
+      look: display
     - kind: table
       rows[4]:
         - [4]: 品目,数量,単価,金額
         - [4]: パンフレットのデザイン,"1","¥80,000","¥80,000"
         - [4]: 写真の撮影,"2","¥15,000","¥30,000"
         - [4]: 修正の対応,"2","¥5,000","¥10,000"
-    - kind: table
-      rows[3]:
-        - [2]: 小計,"¥120,000"
-        - [2]: 消費税 10%,"¥12,000"
-        - [2]: 合計,"¥132,000"
+    - kind: pairs
+      items[3]{label,value,look}:
+        小計,"¥120,000",
+        消費税 10%,"¥12,000",muted
+        ご請求金額（税込）,"¥132,000",total
+    - kind: pairs
+      items[3]{label,value}:
+        お支払い期限,2027/01/31
+        お振込先,みかん銀行 ひまわり支店
+        口座,普通 0000000
     - kind: toast
       icon: ⏳
       tone: warning
-      text: 未払い ・ 振込先は みかん銀行 ひまわり支店 普通 0000000
-    - kind: buttons
-      items[3]{label,tone,mark}:
-        🖨 印刷,neutral,
-        ⬇ PDF,neutral,
-        💴 支払う,accent,
+      text: 未払い ・ 期限まで 34日
 ~~~
 
 A side-by-side product comparison with thumbnails, a spec table, ratings, a differences-only switch and add-to-cart buttons:
@@ -3969,7 +3969,7 @@ ui-mock:
         🛒 すべてカートへ,accent,
 ~~~
 
-A back-in-stock notification dialog for a sold-out item, with size and colour choices, a mail field and the notification channel:
+A back-in-stock notification dialog for a sold-out item, with a colour-and-size stock grid, a mail field and the notification channel:
 
 ~~~toon
 ui-mock:
@@ -3985,9 +3985,18 @@ ui-mock:
       icon: ✕
       tone: danger
       text: ただいま売り切れです
-    - kind: select
-      text: 色とサイズ
-      items[2]: グリーン,Mサイズ
+    - kind: cells
+      look: grid
+      header: true
+      rows[3]:
+        - [4]: 色＼サイズ,S,M,L
+        - [4]: 🟢 グリーン,○,売切,残2
+        - [4]: 🟤 ブラウン,無,○,○
+      chosen[1]: 売切
+      off[1]: 無
+      tones[2]{cell,tone}:
+        売切,danger
+        残2,warning
     - kind: radio
       selected: 1
       items[2]: ✉ メールで知らせる,🔔 アプリの通知で知らせる
@@ -4031,17 +4040,29 @@ ui-mock:
       text: 🅿 駐車場
     - kind: chip
       text: 📦 店舗受け取り
-    - kind: canvas
+    - kind: image
+      lines[6]:
+        - [4]: 0,25,160,25
+        - [4]: 0,60,160,60
+        - [4]: 45,0,45,80
+        - [4]: 115,0,115,80
+        - [10]: 60,32,105,32,105,53,60,53,60,32
+        - [8]: 0,78,50,72,110,76,160,70
+      dots[5]:
+        - [3]: 30,42,5
+        - [3]: 45,25,3
+        - [3]: 22,60,3
+        - [3]: 115,60,3
+        - [3]: 140,25,3
+      labels[7]{x,y,text}:
+        30,33,◎ 現在地
+        56,18,① 250m
+        22,68,② 480m
+        126,52,③ 620m
+        146,17,④ 900m
+        82,43,公園
+        82,84,～ 川 ～
       text: 現在地から 1km
-      tone: info
-      lines[7]:
-        - "┌───────┬─────────────┬────────┐"
-        - "│  ②    │      ～川～ │        │"
-        - "├───────┘  ┌──────────┴──┐  ③  │"
-        - "│     ①    │   公園      │     │"
-        - "│   ◎      └─────────────┘     │"
-        - "├──────────────┬───────────────┤"
-        - "│   駅 ▣       │           ④   │"
     - kind: segments
       selected: 1
       items[2]: 近い順,営業時間が長い順
@@ -4115,27 +4136,24 @@ ui-mock:
       title: 搭乗券
       actions[1]: ⤴
     - kind: text
-      text: みなと空港 ✈ はるかぜ空港
-      look: heading
+      text: みなと ✈ はるかぜ
+      look: display
     - kind: text
-      text: あおぞら航空 AZ 204 便・1月16日
+      text: あおぞら航空 AZ 204 便・1月16日・山田 太郎 様
       look: muted
-    - kind: stats
-      items[4]{label,value}:
-        搭乗口,"12"
-        座席,"23A"
-        搭乗,"10:05"
-        出発,"10:30"
+    - kind: cells
+      look: grid
+      header: true
+      rows[2]:
+        - [4]: 搭乗口,座席,搭乗,出発
+        - [4]: 12,23A,"10:05","10:30"
+      tones[1]{cell,tone}:
+        r2c1,warning
     - kind: stepper
       selected: 2
       items[3]: チェックイン,保安検査,搭乗
-    - kind: canvas
-      text: 搭乗口でかざしてください
-      lines[4]:
-        - "▌▐█▌ ▌█▐ ▌▌█ ▐▌█▌▐ █▌▌ ▐█▌▐ ▌█"
-        - "▌▐█▌ ▌█▐ ▌▌█ ▐▌█▌▐ █▌▌ ▐█▌▐ ▌█"
-        - "▌▐█▌ ▌█▐ ▌▌█ ▐▌█▌▐ █▌▌ ▐█▌▐ ▌█"
-        - "  AZ204  23A  ZONE 2  000-0000"
+    - kind: barcode
+      text: 搭乗口でかざしてください（見本）
     - kind: toast
       icon: ⚠
       tone: warning
@@ -4146,7 +4164,7 @@ ui-mock:
         座席を変更,neutral,
 ~~~
 
-A ride-hailing screen with pickup and destination, a small route map, vehicle choice and the arriving driver:
+A ride-hailing screen with pickup and destination, a small route map, a large countdown, vehicle choice and the arriving driver:
 
 ~~~toon
 ui-mock:
@@ -4162,28 +4180,35 @@ ui-mock:
       leading: ⚑
       text: みなと市民ホール
       trailing: ＋
-    - kind: canvas
-      text: 到着まで 約4分
-      tone: info
-      lines[6]:
-        - "┌────────┬───────────┬────────┐"
-        - "│  ░░░   │    ░░░░   │  ░░░   │"
-        - "├────◉═══╪═══════╗   │        │"
-        - "│  ░░░   │  🚕   ║   │  ░░░   │"
-        - "├────────┼───────╚═══╪════⚑   │"
-        - "└────────┴───────────┴────────┘"
+    - kind: image
+      lines[5]:
+        - [4]: 0,20,160,20
+        - [4]: 0,60,160,60
+        - [4]: 40,0,40,80
+        - [4]: 110,0,110,80
+        - [8]: 10,60,110,60,110,20,150,20
+      dots[3]:
+        - [3]: 10,60,4
+        - [3]: 70,60,7
+        - [3]: 150,20,4
+      labels[4]{x,y,text}:
+        14,72,乗車地
+        70,46,車
+        75,9,みなと通り
+        140,32,市民ホール
+      text: 太い丸が車・目的地まで 2.4km
+    - kind: text
+      text: あと 4分
+      look: display
     - kind: radio
       selected: 1
       items[3]: "ふつう 1,480円","ワゴン 2,100円","ハイヤー 3,200円"
     - kind: card
       title: 白のセダン・みなと 000 あ 00-00
       text: 運転手 山田さん・★4.9
-      note: 4分で到着
+      note: お迎えに向かっています
       action: 連絡する
       tone: success
-    - kind: progress
-      text: お迎えに向かっています
-      value: 60
     - kind: select
       text: 支払い
       items[1]: カード 末尾0000
@@ -4193,7 +4218,7 @@ ui-mock:
         キャンセル,neutral,
 ~~~
 
-A cinema booking step where seats are picked on a seat map with a legend and a price summary:
+A cinema booking step where seats are picked on a seat map with sold seats struck out and a price summary:
 
 ~~~toon
 ui-mock:
@@ -4210,32 +4235,32 @@ ui-mock:
     - kind: text
       text: "星くずの航海・1月16日 18:40・スクリーン3"
       look: muted
-    - kind: canvas
-      text: □ 空席 ■ 販売済み ◆ 選択中
-      lines[7]:
-        - "        ▁▁▁▁ スクリーン ▁▁▁▁"
-        - "A  □ □ □ ■ ■   □ □ □ □ □"
-        - "B  □ □ ■ ■ ■   ■ □ □ □ □"
-        - "C  □ □ □ □ □   □ □ ■ ■ □"
-        - "D  □ □ □ ◆ ◆   □ □ □ □ □"
-        - "E  ■ ■ □ □ □   □ □ □ ■ ■"
-        - "   1 2 3 4 5   6 7 8 9 10"
-    - kind: chip
-      text: ◆ D-4
-    - kind: chip
-      text: ◆ D-5
-    - kind: table
-      rows[3]:
-        - [3]: 券種,枚数,小計
-        - [3]: 一般,"2","3,800円"
-        - [3]: 合計,"2","3,800円"
+    - kind: divider
+      text: スクリーン
+    - kind: cells
+      rows[5]:
+        - [11]: A1,A2,A3,A4,A5,"",A6,A7,A8,A9,A10
+        - [11]: B1,B2,B3,B4,B5,"",B6,B7,B8,B9,B10
+        - [11]: C1,C2,C3,C4,C5,"",C6,C7,C8,C9,C10
+        - [11]: D1,D2,D3,D4,D5,"",D6,D7,D8,D9,D10
+        - [11]: E1,E2,E3,E4,E5,"",E6,E7,E8,E9,E10
+      chosen[2]: D4,D5
+      off[12]: A4,A5,B3,B4,B5,B6,C8,C9,E1,E2,E9,E10
+    - kind: text
+      text: 太い枠は選んだ席、線で消した席は販売済み
+      look: muted
+    - kind: pairs
+      items[3]{label,value,look}:
+        D4 一般,"1,900円",
+        D5 一般,"1,900円",
+        合計 2枚,"3,800円",total
     - kind: buttons
       items[2]{label,tone,mark}:
         券種へ進む,accent,cursor
         選び直す,neutral,
 ~~~
 
-A salon booking flow choosing the menu, the day and an open time slot for a stylist:
+A salon booking flow choosing the menu, the day and an open time slot for a stylist, with the total:
 
 ~~~toon
 ui-mock:
@@ -4258,22 +4283,26 @@ ui-mock:
     - kind: segments
       selected: 2
       items[4]: 16金,17土,18日,19月
-    - kind: canvas
-      text: ○ 空き × 満席 ● 選択中
-      lines[4]:
-        - "10:00 ×   10:30 ×   11:00 ○   11:30 ○"
-        - "13:00 ○   13:30 ●   14:00 ×   14:30 ×"
-        - "15:00 ○   15:30 ○   16:00 ○   16:30 ×"
-        - "17:00 ×   17:30 ○   18:00 ○   18:30 ○"
+    - kind: cells
+      look: keys
+      rows[4]:
+        - [4]: "10:00","10:30","11:00","11:30"
+        - [4]: "13:00","13:30","14:00","14:30"
+        - [4]: "15:00","15:30","16:00","16:30"
+        - [4]: "17:00","17:30","18:00","18:30"
+      chosen[1]: "13:30"
+      off[6]: "10:00","10:30","14:00","14:30","16:30","17:00"
     - kind: card
       title: 担当 佐藤さん
       text: ショートとカラーが得意です
-      note: 指名料 550円
+      note: 線で消した時間は満席
       action: 変える
-    - kind: stats
-      items[2]{label,value}:
-        所要時間,2時間
-        合計,"11,550円"
+    - kind: pairs
+      items[4]{label,value,look}:
+        カットとカラー,"11,000円",
+        指名料,550円,
+        所要時間,2時間,muted
+        合計,"11,550円",total
     - kind: buttons
       items[1]{label,tone,mark}:
         確認へ進む,accent,cursor
@@ -4286,7 +4315,7 @@ ui-mock:
   title: 病院の診察予約
   chrome: phone
   theme: light
-  parts[8]:
+  parts[9]:
     - kind: appbar
       leading: ‹
       title: 診察の予約
@@ -4294,19 +4323,32 @@ ui-mock:
     - kind: tabs
       selected: 1
       items[4]: 内科,小児科,皮膚科,眼科
-    - kind: canvas
-      text: 2027年1月（○ 空き △ わずか × 満）
-      lines[7]:
-        - " 月   火   水   木   金   土   日"
-        - "                      1×   2×   3×"
-        - " 4○   5○   6△   7×   8○   9△  10×"
-        - "11×  12○  13○  14△  15○ [16○] 17×"
-        - "18○  19○  20×  21○  22○  23△  24×"
-        - "25○  26○  27○  28×  29○  30△  31×"
-        - "                    [ ] 選んだ日"
-    - kind: radio
-      selected: 2
-      items[3]: "9:00","9:30","10:30"
+    - kind: cells
+      header: true
+      rows[6]:
+        - [7]: 月,火,水,木,金,土,日
+        - [7]: "","","","",1,2,3
+        - [7]: 4,5,6,7,8,9,10
+        - [7]: 11,12,13,14,15,16,17
+        - [7]: 18,19,20,21,22,23,24
+        - [7]: 25,26,27,28,29,30,31
+      chosen[1]: "16"
+      off[11]: "1","2","3","7","10","11","17","20","24","28","31"
+      tones[5]{cell,tone}:
+        "6",warning
+        "9",warning
+        "14",warning
+        "23",warning
+        "30",warning
+    - kind: text
+      text: 2027年1月・線で消した日は満員、色の付いた日は残りわずか
+      look: muted
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [4]: "9:00","9:30","10:30","11:00"
+      chosen[1]: "9:30"
+      off[1]: "11:00"
     - kind: field
       label: 診察券番号
       text: "000-0000"
@@ -4324,14 +4366,14 @@ ui-mock:
         戻る,neutral,
 ~~~
 
-A digital patient card with a barcode, the queue number and how many are waiting ahead:
+A digital patient card with a barcode, a large queue number and how many are waiting ahead:
 
 ~~~toon
 ui-mock:
   title: デジタル診察券
   chrome: phone
   theme: light
-  parts[7]:
+  parts[8]:
     - kind: appbar
       leading: ☰
       title: 診察券
@@ -4341,19 +4383,18 @@ ui-mock:
       text: 診察券番号 000-0000・山田 太郎 様
       note: 内科
       tone: info
-    - kind: canvas
-      text: 受付機にかざしてください
-      lines[3]:
-        - "█ ▌▌█ ▐ █▌ ▌▐█ ▌ █▐▌ █ ▌▌▐ █▌"
-        - "█ ▌▌█ ▐ █▌ ▌▐█ ▌ █▐▌ █ ▌▌▐ █▌"
-        - "       0 0 0 - 0 0 0 0"
+    - kind: barcode
+      text: 受付機にかざしてください（見本）
+    - kind: text
+      text: 42番
+      look: display
     - kind: stats
       items[3]{label,value}:
-        受付番号,"42"
-        診察中,"38"
+        診察中,38番
         あと,4人
+        目安,約20分
     - kind: progress
-      text: 順番まで 約20分
+      text: 順番まで
       value: 70
     - kind: rows
       items[3]{text,icon,note}:
@@ -4409,35 +4450,43 @@ ui-mock:
       tone: accent
 ~~~
 
-A parking availability screen with a lot map, free-space counts per floor and nearby lots:
+A parking availability screen with numbered bays struck out when taken, fill bars per floor and nearby lots:
 
 ~~~toon
 ui-mock:
   title: 駐車場の空き状況
   chrome: phone
   theme: dark
-  parts[7]:
+  parts[9]:
     - kind: input
       leading: 🔍
       text: みなと駅の近く
       trailing: ◎
-    - kind: canvas
-      text: 2階（□ 空き ■ 駐車中 ♿ 優先）
-      tone: success
-      lines[5]:
-        - "入口 → ─────────────────────────"
-        - "  ■ ■ □ ■ □ □ ■ ■ ■ □ ♿ ♿"
-        - "  ═══════════ 通路 ═══════════"
-        - "  ■ □ □ ■ ■ ■ □ ■ ■ ■ □ ■"
-        - "─────────────────────── → 出口"
+    - kind: segments
+      selected: 2
+      items[3]: 1階,2階,屋上
+    - kind: cells
+      rows[3]:
+        - [12]: 1,2,3,4,5,6,7,8,9,10,♿11,♿12
+        - [12]: "","","","","","","","","","","",""
+        - [12]: 13,14,15,16,17,18,19,20,21,22,23,24
+      off[15]: "1","2","4","7","8","9","13","16","17","18","20","21","22","24","♿12"
+      tones[2]{cell,tone}:
+        ♿11,info
+        ♿12,info
+    - kind: text
+      text: 2階 A列（入口側）・線で消したマスは駐車中、♿ は優先
+      look: muted
+    - kind: bars
+      items[3]{label,value,note,tone}:
+        1階,97,空き 2,danger
+        2階,73,空き 16,warning
+        屋上,53,空き 30,success
     - kind: stats
       items[3]{label,value}:
         空き,"48"
         満車率,74%
         30分,220円
-    - kind: segments
-      selected: 2
-      items[3]: 1階,2階,屋上
     - kind: rows
       items[3]{text,icon,note}:
         みなと駅前パーキング,Ｐ,空き 48
@@ -4454,20 +4503,21 @@ ui-mock:
         履歴,◷
 ~~~
 
-A charging-station kiosk showing connector choice, charge level, power and elapsed time:
+A charging-station kiosk showing connector choice, a large charge level, power over time and elapsed time:
 
 ~~~toon
 ui-mock:
   title: EV充電スタンド
-  chrome: plain
+  chrome: panel
+  window_title: ⚡ 充電器 3 番（見本）
   theme: dark
   parts[8]:
-    - kind: text
-      text: ⚡ 充電器 3 番
-      look: heading
     - kind: radio
       selected: 1
       items[2]: 急速 50kW,普通 6kW
+    - kind: text
+      text: 64%
+      look: display
     - kind: progress
       text: 充電中
       value: 64
@@ -4477,14 +4527,18 @@ ui-mock:
         経過,18分
         充電量,14.2 kWh
         料金,781円
-    - kind: canvas
+    - kind: image
+      lines[2]:
+        - [6]: 0,60,0,0,180,0
+        - [12]: 0,5,12,40,30,50,120,50,150,49,180,48
+      dots[1]:
+        - [3]: 180,48,3
+      labels[4]{x,y,text}:
+        6,-8,0分
+        90,-8,9分
+        172,-8,18分
+        160,38,48 kW
       text: 出力の推移（kW）
-      lines[5]:
-        - "50┤  ╭──────────╮"
-        - "40┤ ╭╯          ╰──╮"
-        - "30┤╭╯              ╰──●"
-        - "  └┬─────┬─────┬─────┬──"
-        - "   0     6     12    18 分"
     - kind: slider
       text: ここまで充電する
       value: 80
@@ -4497,12 +4551,13 @@ ui-mock:
         ■ 充電を止める,danger,cursor
 ~~~
 
-A station ticket machine with ticket-type tabs, a grid of fare buttons, the count and the amount due:
+A station ticket machine with ticket-type tabs, a grid of fare keys, the count and the amount due:
 
 ~~~toon
 ui-mock:
   title: 駅の券売機
-  chrome: plain
+  chrome: panel
+  window_title: きっぷうりば 2番（見本）
   theme: dark
   parts[8]:
     - kind: text
@@ -4511,26 +4566,25 @@ ui-mock:
     - kind: segments
       selected: 1
       items[4]: きっぷ,回数券,定期券,チャージ
-    - kind: canvas
-      text: 金額にふれてください
-      lines[6]:
-        - "┌──────┐┌──────┐┌──────┐┌──────┐"
-        - "│ 150  ││ 180  ││ 210  ││ 240  │"
-        - "└──────┘└──────┘└──────┘└──────┘"
-        - "┌──────┐┏━━━━━━┓┌──────┐┌──────┐"
-        - "│ 280  │┃ 320  ┃│ 360  ││ 410  │"
-        - "└──────┘┗━━━━━━┛└──────┘└──────┘"
-    - kind: radio
-      selected: 2
-      items[3]: 1枚,2枚,3枚
+    - kind: cells
+      look: keys
+      rows[2]:
+        - [4]: 150,180,210,240
+        - [4]: 280,320,360,410
+      chosen[1]: "320"
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [4]: 1枚,2枚,3枚,4枚
+      chosen[1]: 2枚
     - kind: toggle
       text: こども
       on: false
-    - kind: stats
-      items[3]{label,value}:
-        お買い上げ,640円
-        投入,"1,000円"
-        おつり,360円
+    - kind: pairs
+      items[3]{label,value,look}:
+        320円 × 2枚,640円,
+        投入,"1,000円",
+        おつり,360円,total
     - kind: select
       text: 🌐
       items[1]: 日本語
@@ -4541,35 +4595,38 @@ ui-mock:
         発券,success,cursor
 ~~~
 
-An ATM withdrawal screen with the transaction steps, an amount field and an on-screen number pad:
+An ATM withdrawal screen with the transaction steps, a large amount display and an on-screen number pad:
 
 ~~~toon
 ui-mock:
   title: ATMの引き出し
-  chrome: window
-  window_title: みかん銀行 ATM
+  chrome: panel
+  window_title: みかん銀行 ATM（見本）
   theme: light
-  parts[7]:
+  parts[8]:
     - kind: stepper
       selected: 3
       items[4]: カード,暗証番号,金額,受け取り
     - kind: text
       text: お引き出しの金額を入力してください
       look: heading
-    - kind: field
-      label: 金額
+    - kind: text
       text: "30,000 円"
-      note: 1回 50万円まで・手数料 0円
-    - kind: canvas
-      lines[8]:
-        - "┌─────┬─────┬─────┬────────┐"
-        - "│  7  │  8  │  9  │  万    │"
-        - "├─────┼─────┼─────┼────────┤"
-        - "│  4  │  5  │  6  │  千    │"
-        - "├─────┼─────┼─────┼────────┤"
-        - "│  1  │  2  │  3  │  円    │"
-        - "├─────┼─────┴─────┼────────┤"
-        - "│  0  │   訂正    │  確認  │"
+      look: display
+    - kind: text
+      text: 1回 50万円まで・手数料 0円
+      look: muted
+    - kind: cells
+      look: keys
+      rows[4]:
+        - [4]: 7,8,9,万
+        - [4]: 4,5,6,千
+        - [4]: 1,2,3,円
+        - [4]: 0,00,訂正,確認
+      chosen[1]: 確認
+      tones[2]{cell,tone}:
+        訂正,warning
+        確認,success
     - kind: chip
       text: 1万円
     - kind: chip
@@ -4585,8 +4642,8 @@ A self-checkout screen with the scanned items, the running total and the payment
 ~~~toon
 ui-mock:
   title: セルフレジ
-  chrome: window
-  window_title: セルフレジ 4 番
+  chrome: panel
+  window_title: セルフレジ 4 番（見本）
   theme: light
   parts[8]:
     - kind: stepper
@@ -4603,11 +4660,11 @@ ui-mock:
         - [3]: 牛乳 1L,"2",476円
         - [3]: りんご,"3",384円
         - [3]: レジ袋 大,"1",5円
-    - kind: stats
-      items[3]{label,value}:
-        点数,"7"
-        値引き,−30円
-        合計,"1,033円"
+    - kind: pairs
+      items[3]{label,value,look}:
+        小計 7点,"1,063円",
+        値引き,−30円,
+        合計,"1,033円",total
     - kind: rows
       items[2]{text,icon,note}:
         バーコードのない商品,🍎,さがす
@@ -4669,14 +4726,14 @@ ui-mock:
         次へ,accent,cursor
 ~~~
 
-A library account screen with borrowed books and due dates, reservations and a renewal notice:
+A library account screen with borrowed books and bars for the loan period used, reservations and a renewal notice:
 
 ~~~toon
 ui-mock:
   title: 図書館の貸出状況
   chrome: phone
   theme: light
-  parts[8]:
+  parts[7]:
     - kind: appbar
       leading: ☰
       title: みなと市立図書館
@@ -4689,14 +4746,11 @@ ui-mock:
         貸出中,3 / 10
         予約,"2"
         延滞,"0"
-    - kind: rows
-      items[3]{text,icon,note}:
-        星をめぐる旅,📕,あと2日
-        はじめての天体観測,📗,あと9日
-        海辺の料理帖,📘,あと9日
-    - kind: progress
-      text: 星をめぐる旅・返却期限 1/18
-      value: 86
+    - kind: bars
+      items[3]{label,value,note,tone}:
+        📕 星をめぐる旅,86,1/18 まで・あと2日,danger
+        📗 はじめての天体観測,36,1/25 まで・あと9日,success
+        📘 海辺の料理帖,36,1/25 まで・あと9日,success
     - kind: card
       title: 予約の本が届きました
       text: 月夜の図鑑・中央館カウンター
@@ -4716,7 +4770,7 @@ ui-mock:
         設定,⚙
 ~~~
 
-A disaster alert screen with a warning banner, the affected area, shelters and a notification switch:
+A disaster alert screen with a warning banner, the affected area, the rain outlook, shelters and a notification switch:
 
 ~~~toon
 ui-mock:
@@ -4737,16 +4791,18 @@ ui-mock:
       note: これは訓練用の見本です
       tone: warning
     - kind: canvas
-      text: 1時間の雨量（░ 弱い ▒ 強い ▓ 非常に強い）
+      text: いまの雨（░ 弱い ▒ 強い ▓ 非常に強い）
       lines[5]:
         - "┌──────────────────────────┐"
         - "│ ░░░▒▒▒▓▓▓▒▒░░            │"
         - "│  ░░▒▒▓▓▓◉▓▒▒░░   みなと市 │"
         - "│    ░░▒▒▒▒▒░░░            │"
         - "└──────────────────────────┘"
-    - kind: segments
-      selected: 1
-      items[3]: いま,1時間後,3時間後
+    - kind: bars
+      items[3]{label,value,note,tone}:
+        いま,53,42 mm,warning
+        1時間後,69,55 mm,danger
+        3時間後,15,12 mm,info
     - kind: rows
       items[3]{text,icon,note}:
         みどり小学校,🏫,400m・開設
@@ -4761,41 +4817,57 @@ ui-mock:
         家族に知らせる,neutral,
 ~~~
 
-A parcel locker kiosk where a code is entered and the opened box is highlighted on the locker grid:
+A parcel locker kiosk where a code is entered on a keypad and the opened box is highlighted on the locker grid:
 
 ~~~toon
 ui-mock:
   title: 宅配ロッカーの受け取り
-  chrome: plain
+  chrome: panel
+  window_title: 📦 みどり町ロッカー（見本）
   theme: light
-  parts[7]:
-    - kind: text
-      text: 📦 お荷物の受け取り
-      look: heading
+  parts[6]:
     - kind: stepper
       selected: 2
       items[3]: 番号入力,とびらが開く,受け取り
-    - kind: field
-      label: 受け取り番号（6けた）
-      text: ● ● ● ● ● ●
-      note: 通知メールに書かれた番号です
-    - kind: canvas
-      text: 光っている 07 番のとびらが開きました
-      tone: success
-      lines[7]:
-        - "┌────┬────┬────────┬────┬────┐"
-        - "│ 01 │ 04 │        │ 09 │ 12 │"
-        - "├────┼────┤  画面  ├────┼────┤"
-        - "│ 02 │ 05 │        │ 10 │ 13 │"
-        - "├────┼────┼────────┼────┴────┤"
-        - "│ 03 │ 06 │▓▓ 07 ▓▓│   11    │"
-        - "└────┴────┴────────┴─────────┘"
+    - kind: columns
+      items[2]:
+        - title: とびら
+          wide: true
+          parts[2]:
+            - kind: cells
+              look: grid
+              rows[3]:
+                - [5]: 01,04,07,10,13
+                - [5]: 02,05,08,11,14
+                - [5]: 03,06,09,12,15
+              chosen[1]: "07"
+              tones[2]{cell,tone}:
+                "07",success
+                "11",info
+            - kind: text
+              text: 太い枠の 07 番が開きました。11 番にも荷物があります
+              look: muted
+        - title: 受け取り番号（6けた）
+          parts[2]:
+            - kind: text
+              text: ●●●●●●
+              look: display
+            - kind: cells
+              look: keys
+              rows[4]:
+                - [3]: 1,2,3
+                - [3]: 4,5,6
+                - [3]: 7,8,9
+                - [3]: 消す,0,決定
     - kind: toast
       icon: ✓
       tone: success
       text: 荷物を取り出して、とびらを閉めてください
     - kind: text
       text: 保管期限 1月19日 まで・残り 1 個
+      look: muted
+    - kind: text
+      text: 番号は通知メールに書かれています
       look: muted
     - kind: buttons
       items[2]{label,tone,mark}:
@@ -4821,21 +4893,14 @@ ui-mock:
     - kind: image
       art: 🎪
       text: 星空フェスティバル 2027
-    - kind: table
-      rows[4]:
-        - [2]: 項目,内容
-        - [2]: 日時,"2/11 開場 16:00 開演 17:00"
-        - [2]: 会場,みなと市民ホール
-        - [2]: 座席,1階 C列 14番
-    - kind: canvas
-      text: 入場口でこの画面を見せてください
-      lines[6]:
-        - "█▀▀▀█ ▄▀█▄ ▀ █▀▀▀█"
-        - "█ ▪ █ █▄▀ ▄█ █ ▪ █"
-        - "▀▀▀▀▀ ▀▄█▄▀▄ ▀▀▀▀▀"
-        - "▄█▀▄▀▄ ▀▄ ██▄▀ ▄█▀"
-        - "█▀▀▀█ ▄▀ ▀▄█ ▀▄▀▄█"
-        - "▀▀▀▀▀ ▀ ▀▀ ▀▀▀ ▀ ▀"
+    - kind: pairs
+      items[3]{label,value,look}:
+        日時,"2/11 開場 16:00 開演 17:00",
+        会場,みなと市民ホール,
+        座席,1階 C列 14番,total
+    - kind: barcode
+      look: qr
+      text: 入場口でこの画面を見せてください（見本）
     - kind: toast
       icon: ℹ
       tone: info
@@ -4878,15 +4943,14 @@ ui-mock:
         "免責補償 1,100円",true
         "チャイルドシート 550円",false
         "ETCカード 330円",true
-    - kind: table
-      rows[4]:
-        - [2]: 内訳,金額
-        - [2]: コンパクト 2日,"14,300円"
-        - [2]: オプション,"1,430円"
-        - [2]: 合計,"15,730円"
+    - kind: pairs
+      items[3]{label,value,look}:
+        コンパクト 2日,"14,300円",
+        オプション,"1,430円",
+        合計,"15,730円",total
 ~~~
 
-A confirmation dialog for a bulky-waste pickup request listing the items, the fee and the collection day:
+A confirmation dialog for a bulky-waste pickup request listing the items, the fee total and the collection day:
 
 ~~~toon
 ui-mock:
@@ -4901,11 +4965,11 @@ ui-mock:
         - [3]: いす,"2",400円
         - [3]: 本棚（高さ180cmまで）,"1",800円
         - [3]: 電子レンジ,"1",400円
-    - kind: stats
-      items[3]{label,value}:
-        収集日,1/21 水
-        受付番号,"0000"
-        合計,"1,600円"
+    - kind: pairs
+      items[3]{label,value,look}:
+        収集日,1/21 水,
+        受付番号,"0000",
+        合計 4点,"1,600円",total
     - kind: field
       label: 出す場所
       text: 玄関先（道路に面した所）
@@ -4923,31 +4987,34 @@ ui-mock:
         この内容で申し込む,accent,cursor
 ~~~
 
-A bus-stop arrival board listing the next buses and how many stops away the nearest one is:
+A bus-stop arrival board with a large countdown, the next buses and how many stops away the nearest one is:
 
 ~~~toon
 ui-mock:
   title: バスの接近表示
-  chrome: plain
+  chrome: tv
   theme: dark
-  parts[6]:
+  parts[7]:
     - kind: text
       text: 🚏 みどり町二丁目・のりば 2
       look: heading
+    - kind: text
+      text: まもなく
+      look: display
     - kind: table
       rows[4]:
         - [4]: 系統,行き先,時刻,あと
         - [4]: "12",みなと駅,"10:24",まもなく
         - [4]: "21",市民ホール,"10:31",約7分
         - [4]: "12",みなと駅,"10:44",約20分
-    - kind: canvas
-      text: 12 系統 みなと駅ゆき
-      tone: info
-      lines[4]:
-        - "    3つ前      2つ前      1つ前     ここ"
-        - "──────○──────────○────────🚌○─────────◉──▶"
-        - "   海岸通り   みどり小前   みどり町    二丁目"
-        - "                          1丁目"
+    - kind: cells
+      rows[3]:
+        - [4]: 3つ前,2つ前,1つ前,ここ
+        - [4]: 海岸通り,みどり小前,みどり町1丁目,二丁目
+        - [4]: "","",🚌,📍
+      chosen[1]: r3c3
+      tones[1]{cell,tone}:
+        r3c3,info
     - kind: toast
       icon: 🚌
       tone: success
@@ -4979,16 +5046,44 @@ ui-mock:
       text: 👤 自分の担当
     - kind: chip
       text: 🏷 不具合
-    - kind: canvas
-      text: 列ごとのカード（進行中は上限3）
-      lines[7]:
-        - "┌ 未着手 4 ──┐┌ 進行中 2/3 ┐┌ 完了 5 ───┐"
-        - "│▣ 検索の絞込││▣ 通知の文面││☑ 画面の余白│"
-        - "│  🏷 改善   ││  👤 佐      ││☑ 初期設定  │"
-        - "│▣ 印刷の崩れ││▣ 保存の遅さ││☑ 色の統一  │"
-        - "│  🏷 不具合 ││  👤 田 ⚠   ││            │"
-        - "│▣ 月次の集計││            ││            │"
-        - "└────────────┘└────────────┘└────────────┘"
+    - kind: columns
+      items[3]:
+        - title: 未着手 4
+          parts[3]:
+            - kind: card
+              title: 検索の絞込
+              note: 🏷 改善
+            - kind: card
+              title: 印刷の崩れ
+              note: 🏷 不具合
+              tone: danger
+            - kind: card
+              title: 月次の集計
+              note: 🏷 改善
+        - title: 進行中 2 / 3
+          parts[3]:
+            - kind: card
+              title: 通知の文面
+              note: 👤 佐藤
+              tone: info
+            - kind: card
+              title: 保存の遅さ
+              text: ⚠ 3日動いていません
+              note: 👤 田中
+              tone: warning
+            - kind: text
+              text: あと1枚まで
+              look: muted
+        - title: 完了 5
+          parts[2]:
+            - kind: checklist
+              items[3]{text,checked}:
+                画面の余白,true
+                初期設定,true
+                色の統一,true
+            - kind: text
+              text: ほか2枚
+              look: muted
     - kind: toast
       icon: ⚠
       tone: warning
@@ -4999,7 +5094,7 @@ ui-mock:
       tone: accent
 ~~~
 
-An issue ticket with its labels, the discussion, a task list and the comment box:
+An issue ticket with the discussion, a task list and the comment box beside a details sidebar:
 
 ~~~toon
 ui-mock:
@@ -5007,34 +5102,45 @@ ui-mock:
   chrome: browser
   window_title: tracker.example.com/issues/128
   theme: light
-  parts[9]:
+  parts[3]:
     - kind: breadcrumb
       items[3]: 開発,課題,"#128"
     - kind: text
       text: 印刷すると表の右端が切れる
       look: heading
-    - kind: chip
-      text: 🟢 オープン
-    - kind: chip
-      text: 🏷 不具合
-    - kind: chip
-      text: 👤 田中
-    - kind: bubble
-      text: A4縦で5列目が欠けます。横向きなら入ります。
-      side: left
-      reaction: 👀
-    - kind: checklist
-      items[3]{text,checked}:
-        再現する手順を書く,true
-        列幅の計算を直す,false
-        印刷の確認を足す,false
-    - kind: input
-      leading: 💬
-      text: コメントを書く
-    - kind: buttons
-      items[2]{label,tone,mark}:
-        コメントする,accent,cursor
-        閉じる,neutral,
+    - kind: columns
+      items[2]:
+        - wide: true
+          parts[4]:
+            - kind: bubble
+              text: A4縦で5列目が欠けます。横向きなら入ります。
+              side: left
+              reaction: 👀
+            - kind: checklist
+              items[3]{text,checked}:
+                再現する手順を書く,true
+                列幅の計算を直す,false
+                印刷の確認を足す,false
+            - kind: input
+              leading: 💬
+              text: コメントを書く
+            - kind: buttons
+              items[2]{label,tone,mark}:
+                コメントする,accent,cursor
+                閉じる,neutral,
+        - title: 詳細
+          parts[4]:
+            - kind: chip
+              text: 🟢 オープン
+            - kind: chip
+              text: 🏷 不具合
+            - kind: chip
+              text: 👤 田中
+            - kind: pairs
+              items[3]{label,value}:
+                優先度,高
+                期限,12/25
+                関連,"#131"
 ~~~
 
 A code review with the changed lines, a line comment and the verdict choice:
@@ -5097,13 +5203,12 @@ ui-mock:
     - kind: stepper
       selected: 3
       items[4]: 取得,ビルド,テスト,配備
-    - kind: table
-      rows[5]:
-        - [3]: ジョブ,時間,結果
-        - [3]: lint,18秒,✅
-        - [3]: build,1分40秒,✅
-        - [3]: test (3.13),2分02秒,❌
-        - [3]: deploy,—,⏸
+    - kind: timeline
+      items[4]{time,text,note,state}:
+        18秒,lint,✅ 合格,done
+        1分40秒,build,✅ 合格,done
+        2分02秒,test (3.13),❌ 2件が失敗,now
+        —,deploy,⏸ 待ち,todo
     - kind: accordion
       items[2]{text,open}:
         test (3.13) のログ,true
@@ -5121,7 +5226,7 @@ ui-mock:
         全部やり直す,neutral,
 ~~~
 
-An editor with file tabs, numbered code, a problem notice and the status line:
+An editor with a file tree, file tabs, numbered code, a problem notice and the status line:
 
 ~~~toon
 ui-mock:
@@ -5129,29 +5234,38 @@ ui-mock:
   chrome: window
   window_title: print_layout.py — 帳票
   theme: dark
-  parts[6]:
-    - kind: tabs
-      selected: 1
-      items[3]: print_layout.py,test_layout.py,README.md
-    - kind: breadcrumb
-      items[3]: 帳票,layout,fit
-    - kind: canvas
-      lines[8]:
-        - " 10 │ def fit(cols, page):"
-        - " 11 │     total = sum(cols)"
-        - " 12 │     if total <= page:"
-        - " 13 │         return cols"
-        - " 14 │     ratio = page / total"
-        - " 15 │     return [c * ratio for c in cols]"
-        - " 16 │"
-        - " 17 │ def render(table):▌"
-    - kind: menu
-      selected: 2
-      items[4]: render,render_page,render_row,reversed
-    - kind: toast
-      icon: ⚠
-      tone: warning
-      text: 17行目 関数の本体がありません
+  parts[2]:
+    - kind: columns
+      items[2]:
+        - title: 📁 帳票
+          parts[1]:
+            - kind: menu
+              selected: 2
+              items[5]: layout/,print_layout.py,test_layout.py,README.md,pyproject.toml
+        - wide: true
+          parts[5]:
+            - kind: tabs
+              selected: 1
+              items[3]: print_layout.py,test_layout.py,README.md
+            - kind: breadcrumb
+              items[3]: 帳票,layout,fit
+            - kind: canvas
+              lines[8]:
+                - " 10 │ def fit(cols, page):"
+                - " 11 │     total = sum(cols)"
+                - " 12 │     if total <= page:"
+                - " 13 │         return cols"
+                - " 14 │     ratio = page / total"
+                - " 15 │     return [c * ratio for c in cols]"
+                - " 16 │"
+                - " 17 │ def render(table):▌"
+            - kind: menu
+              selected: 2
+              items[4]: render,render_page,render_row,reversed
+            - kind: toast
+              icon: ⚠
+              tone: warning
+              text: 17行目 関数の本体がありません
     - kind: text
       text: ⎇ fix/print-width · UTF-8 · 行17 列19 · ⚠1
       look: muted
@@ -5275,7 +5389,7 @@ ui-mock:
         設定,⚙
 ~~~
 
-A request builder with the method, the address, parameters and the returned JSON:
+A request builder with the method, the address and parameters beside the returned JSON:
 
 ~~~toon
 ui-mock:
@@ -5283,42 +5397,50 @@ ui-mock:
   chrome: browser
   window_title: api.example.com/console
   theme: light
-  parts[8]:
-    - kind: select
-      text: メソッド
-      items[2]: GET,v2
-    - kind: field
-      label: パス
-      text: /orders?status=open&limit=2
-    - kind: tabs
-      selected: 1
-      items[3]: パラメータ,ヘッダー,本文
-    - kind: table
-      rows[3]:
-        - [2]: 名前,値
-        - [2]: status,open
-        - [2]: limit,"2"
-    - kind: buttons
-      items[2]{label,tone,mark}:
-        ▶ 送る,accent,cursor
-        curl を写す,neutral,
-    - kind: chip
-      text: 🟢 200 OK
-    - kind: chip
-      text: ⏱ 84ms
-    - kind: canvas
-      text: 応答の本文
-      lines[7]:
-        - "{"
-        - "  \"total\": 2,"
-        - "  \"orders\": ["
-        - "    {\"id\": 1001, \"status\": \"open\"},"
-        - "    {\"id\": 1002, \"status\": \"open\"}"
-        - "  ]"
-        - "}"
+  parts[1]:
+    - kind: columns
+      items[2]:
+        - title: 要求
+          wide: true
+          parts[5]:
+            - kind: select
+              text: メソッド
+              items[2]: GET,v2
+            - kind: field
+              label: パス
+              text: /orders?status=open&limit=2
+            - kind: tabs
+              selected: 1
+              items[3]: パラメータ,ヘッダー,本文
+            - kind: table
+              rows[3]:
+                - [2]: 名前,値
+                - [2]: status,open
+                - [2]: limit,"2"
+            - kind: buttons
+              items[2]{label,tone,mark}:
+                送る,accent,cursor
+                curl を写す,neutral,
+        - title: 応答
+          wide: true
+          parts[3]:
+            - kind: chip
+              text: 🟢 200 OK
+            - kind: chip
+              text: ⏱ 84ms
+            - kind: canvas
+              text: 応答の本文
+              lines[7]:
+                - "{"
+                - "  \"total\": 2,"
+                - "  \"orders\": ["
+                - "    {\"id\": 1001, \"status\": \"open\"},"
+                - "    {\"id\": 1002, \"status\": \"open\"}"
+                - "  ]"
+                - "}"
 ~~~
 
-A table browser with the path, a query line, the rows and the pages:
+A table browser with the path, a list of tables, a query line, the rows and the pages:
 
 ~~~toon
 ui-mock:
@@ -5326,29 +5448,38 @@ ui-mock:
   chrome: window
   window_title: 帳票DB — orders
   theme: light
-  parts[7]:
+  parts[3]:
     - kind: breadcrumb
       items[3]: 帳票DB,public,orders
-    - kind: tabs
-      selected: 1
-      items[3]: データ,列の定義,索引
-    - kind: input
-      leading: ⌕
-      text: "WHERE status = 'open'"
-      trailing: ▶
-    - kind: table
-      rows[5]:
-        - [4]: id 🔑,customer,total,status
-        - [4]: "1001",みかん商店,"12,800",open
-        - [4]: "1002",あおば文具,"3,300",open
-        - [4]: "1005",こだま印刷,"48,000",open
-        - [4]: "1009",ひなた堂,"960",open
-    - kind: text
-      text: 4行 / 全 1,204行 · 12ms
-      look: muted
-    - kind: pagination
-      count: 6
-      selected: 1
+    - kind: columns
+      items[2]:
+        - title: 🗄 テーブル
+          parts[1]:
+            - kind: menu
+              selected: 2
+              items[4]: customers,orders,order_items,payments
+        - wide: true
+          parts[5]:
+            - kind: tabs
+              selected: 1
+              items[3]: データ,列の定義,索引
+            - kind: input
+              leading: ⌕
+              text: "WHERE status = 'open'"
+              trailing: ▶
+            - kind: table
+              rows[5]:
+                - [4]: id 🔑,customer,total,status
+                - [4]: "1001",みかん商店,"12,800",open
+                - [4]: "1002",あおば文具,"3,300",open
+                - [4]: "1005",こだま印刷,"48,000",open
+                - [4]: "1009",ひなた堂,"960",open
+            - kind: text
+              text: 4行 / 全 1,204行 · 12ms
+              look: muted
+            - kind: pagination
+              count: 6
+              selected: 1
     - kind: buttons
       items[2]{label,tone,mark}:
         ＋ 行を足す,neutral,
@@ -5408,14 +5539,19 @@ ui-mock:
     - kind: select
       text: 役割
       items[1]: 編集者
-    - kind: table
+    - kind: cells
+      look: grid
+      header: true
       rows[4]:
         - [4]: 対象,見る,書く,消す
         - [4]: 帳票,✅,✅,—
-        - [4]: 顧客,✅,—,—
+        - [4]: 顧客,✅,✅,—
         - [4]: 請求,—,—,—
+      chosen[1]: r3c3
+      tones[1]{cell,tone}:
+        ✅,success
     - kind: divider
-      text: 個別に足す
+      text: 個別に足す（太い枠）
     - kind: toggle
       text: 顧客を書き換える
       on: true
@@ -5436,7 +5572,7 @@ ui-mock:
         保存する,accent,cursor
 ~~~
 
-A time clock on the phone with the big clock, the punch buttons and today's record:
+A time clock on the phone with the big clock, the punch buttons and today's record as a timeline:
 
 ~~~toon
 ui-mock:
@@ -5457,7 +5593,7 @@ ui-mock:
       look: muted
     - kind: text
       text: "18:32"
-      look: heading
+      look: display
     - kind: segments
       selected: 1
       items[3]: 出社,在宅,外出
@@ -5466,12 +5602,12 @@ ui-mock:
         出勤,neutral,
         休憩,neutral,
         退勤,accent,cursor
-    - kind: table
-      rows[4]:
-        - [2]: 区分,時刻
-        - [2]: 出勤,"09:01"
-        - [2]: 休憩,"12:00–13:00"
-        - [2]: 退勤,—
+    - kind: timeline
+      items[4]{time,text,note,state}:
+        "09:01",出勤,出社,done
+        "12:00",休憩に入る,,done
+        "13:00",休憩から戻る,いま仕事中,now
+        —,退勤,まだ押していません,todo
     - kind: stats
       items[3]{label,value}:
         今日,"8:31"
@@ -5536,7 +5672,7 @@ ui-mock:
   chrome: browser
   window_title: keihi.example.com/approvals
   theme: light
-  parts[7]:
+  parts[8]:
     - kind: tabs
       selected: 1
       items[3]: 承認待ち 3,差し戻し 1,済み
@@ -5553,9 +5689,15 @@ ui-mock:
       action: 開く
       tone: warning
     - kind: checklist
-      items[2]{text,checked}:
+      items[3]{text,checked}:
         "鈴木 · 4,540円",true
         "佐藤 · 18,000円",false
+        "伊藤 · 3,300円",true
+    - kind: pairs
+      items[3]{label,value,look}:
+        鈴木 交通費ほか,"4,540円",
+        伊藤 書籍,"3,300円",
+        選んだ 2件の合計,"7,840円",total
     - kind: field
       label: コメント
       text: ""
@@ -5597,11 +5739,12 @@ ui-mock:
     - kind: tabs
       selected: 1
       items[3]: 活動,案件,連絡先
-    - kind: rows
-      items[3]{text,icon,note}:
-        見積書を送った,✉,12/24
-        訪問して要件を聞いた,👣,12/18
-        問い合わせを受けた,☎,12/10
+    - kind: timeline
+      items[4]{time,text,note,state}:
+        12/10,問い合わせを受けた,☎ 電話,done
+        12/18,訪問して要件を聞いた,👣 山田店長,done
+        12/24,見積書を送った,✉ 返事待ち,now
+        1/8,次回の打ち合わせ,契約の条件,todo
     - kind: input
       leading: ✎
       text: メモを足す
@@ -5637,9 +5780,12 @@ ui-mock:
         - [4]: A-204,トナー 黒,"2",5 ⚠
         - [4]: B-017,封筒 長3,"0",10 ✕
         - [4]: C-330,付箋,"64","30"
-    - kind: progress
-      text: 棚の使用率
-      value: 72
+    - kind: bars
+      items[4]{label,value,note,tone}:
+        コピー用紙 A4,40,発注点の 40%,warning
+        トナー 黒,40,発注点の 40%,warning
+        封筒 長3,0,切れ,danger
+        付箋,100,発注点の 2倍,success
     - kind: toast
       icon: ⚠
       tone: warning
@@ -5654,7 +5800,7 @@ ui-mock:
       selected: 1
 ~~~
 
-A meeting window with the participant tiles, a chat line and the call controls:
+A meeting window with the participant tiles, a chat panel and the call controls:
 
 ~~~toon
 ui-mock:
@@ -5662,34 +5808,42 @@ ui-mock:
   chrome: window
   window_title: 週次の定例 · 00:24:10
   theme: dark
-  parts[7]:
+  parts[4]:
     - kind: chip
       text: 🔴 録画中
     - kind: chip
       text: 👥 4人
-    - kind: gallery
-      columns: 2
-      items[4]{title,note,art,tone}:
-        田中,🎙 話し中,웃,success
-        鈴木,🔇,웃,neutral
-        佐藤,🖥 画面を共有,▤,info
-        高橋,✋ 挙手,웃,warning
-    - kind: bubble
-      text: 資料の3枚目をもう一度見せてください
-      side: left
-      reaction: 👍
-    - kind: input
-      leading: 💬
-      text: 全員にメッセージ
-    - kind: buttons
-      items[3]{label,tone,mark}:
-        🎙 ミュート,neutral,
-        📷 カメラ,neutral,
-        🖥 共有,neutral,
-    - kind: buttons
-      items[2]{label,tone,mark}:
-        ✋ 挙手,neutral,
-        退出,danger,cursor
+    - kind: columns
+      items[2]:
+        - wide: true
+          parts[1]:
+            - kind: gallery
+              columns: 2
+              items[4]{title,note,art,tone}:
+                田中,🎙 話し中,웃,success
+                鈴木,🔇,웃,neutral
+                佐藤,🖥 画面を共有,▤,info
+                高橋,✋ 挙手,웃,warning
+        - title: 💬 チャット
+          parts[3]:
+            - kind: bubble
+              text: 資料の3枚目をもう一度見せてください
+              side: left
+              reaction: 👍
+            - kind: bubble
+              text: 共有し直します
+              side: right
+              tone: info
+            - kind: input
+              leading: 💬
+              text: 全員にメッセージ
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [5]: 🎙 ミュート,📷 カメラ,🖥 共有,✋ 挙手,📞 退出
+      chosen[1]: 🎙 ミュート
+      tones[1]{cell,tone}:
+        📞 退出,danger
 ~~~
 
 A scheduling poll with candidate slots, everyone's answers and your own choice:
@@ -5707,13 +5861,20 @@ ui-mock:
     - kind: text
       text: 1時間 · オンライン · 回答 3 / 4人
       look: muted
-    - kind: table
+    - kind: cells
+      look: grid
+      header: true
       rows[5]:
         - [4]: 候補,田中,鈴木,佐藤
-        - [4]: "1/6 (水) 10:00",○,△,○
-        - [4]: "1/7 (木) 14:00",○,○,○
-        - [4]: "1/8 (金) 16:00",×,○,△
-        - [4]: "1/12 (火) 10:00",△,×,○
+        - [4]: "1/6(水)10:00",○,△,○
+        - [4]: "1/7(木)14:00",○,○,○
+        - [4]: "1/8(金)16:00",×,○,△
+        - [4]: "1/12(火)10:00",△,×,○
+      chosen[1]: "1/7(木)14:00"
+      tones[3]{cell,tone}:
+        ○,success
+        △,warning
+        ×,danger
     - kind: toast
       icon: ★
       tone: success
@@ -5721,9 +5882,16 @@ ui-mock:
     - kind: field
       label: 名前
       text: 高橋
-    - kind: segments
-      selected: 1
-      items[3]: ○ 行ける,△ たぶん,× 無理
+    - kind: cells
+      look: keys
+      header: true
+      rows[2]:
+        - [4]: 1/6,1/7,1/8,1/12
+        - [4]: △,○,×,○
+      tones[3]{cell,tone}:
+        ○,success
+        △,warning
+        ×,danger
     - kind: field
       label: ひとこと
       text: 金曜は15時以降なら可
@@ -5740,7 +5908,7 @@ ui-mock:
   chrome: window
   window_title: 12月の経費.sheet
   theme: light
-  parts[6]:
+  parts[7]:
     - kind: chip
       text: 𝐁
     - kind: chip
@@ -5751,16 +5919,20 @@ ui-mock:
       leading: fx
       text: "=SUM(C2:C4)"
       trailing: ✓
-    - kind: canvas
-      text: C5 を選択中
-      lines[7]:
-        - "   │ A     │ B      │ C      │"
-        - "───┼───────┼────────┼────────┤"
-        - " 1 │ 日付  │ 科目   │ 金額   │"
-        - " 2 │ 12/24 │ 交通費 │  1,480 │"
-        - " 3 │ 12/25 │ 会議費 │  2,200 │"
-        - " 4 │ 12/26 │ 消耗品 │    860 │"
-        - " 5 │       │ 合計   │▐ 4,540▌│"
+    - kind: cells
+      look: grid
+      header: true
+      rows[6]:
+        - [4]: "",A,B,C
+        - [4]: 1,日付,科目,金額
+        - [4]: 2,12/24,交通費,"1,480"
+        - [4]: 3,12/25,会議費,"2,200"
+        - [4]: 4,12/26,消耗品,860
+        - [4]: 5,"",合計,"4,540"
+      chosen[1]: r6c4
+    - kind: text
+      text: C5 を選択中 · 合計 4,540
+      look: muted
     - kind: tabs
       selected: 1
       items[3]: 12月,11月,＋
@@ -5774,29 +5946,38 @@ ui-mock:
   chrome: browser
   window_title: wiki.example.com/dev/release
   theme: light
-  parts[9]:
+  parts[5]:
     - kind: input
       leading: 🔍
       text: Wikiを探す
     - kind: breadcrumb
       items[3]: 開発,手順,リリースの手順
-    - kind: text
-      text: リリースの手順
-      look: heading
-    - kind: text
-      text: 最終更新 12/22 田中 · 版 14 · 👁 86
-      look: muted
-    - kind: toast
-      icon: ℹ
-      tone: info
-      text: 毎週木曜の15時に行います
-    - kind: lines
-      count: 3
-    - kind: accordion
-      items[3]{text,open}:
-        1. 前日の準備,true
-        2. 当日の流れ,false
-        3. うまくいかないとき,false
+    - kind: columns
+      items[2]:
+        - title: 📂 手順
+          parts[1]:
+            - kind: menu
+              selected: 2
+              items[4]: ビルドの手順,リリースの手順,障害対応の手順,配備の仕組み
+        - wide: true
+          parts[5]:
+            - kind: text
+              text: リリースの手順
+              look: heading
+            - kind: text
+              text: 最終更新 12/22 田中 · 版 14 · 👁 86
+              look: muted
+            - kind: toast
+              icon: ℹ
+              tone: info
+              text: 毎週木曜の15時に行います
+            - kind: lines
+              count: 3
+            - kind: accordion
+              items[3]{text,open}:
+                1. 前日の準備,true
+                2. 当日の流れ,false
+                3. うまくいかないとき,false
     - kind: rows
       items[2]{text,icon,note}:
         配備の仕組み,📄,関連
@@ -5850,7 +6031,7 @@ ui-mock:
       look: muted
 ~~~
 
-A project schedule with task bars on a week scale, today's line and overall progress:
+A project schedule with task bars on a five-week scale and overall progress:
 
 ~~~toon
 ui-mock:
@@ -5858,23 +6039,23 @@ ui-mock:
   chrome: window
   window_title: 帳票の入れ替え — 工程
   theme: light
-  parts[7]:
+  parts[8]:
     - kind: segments
       selected: 2
       items[3]: 日,週,月
     - kind: select
       text: 表示
       items[2]: 全員,遅れを強調
-    - kind: canvas
-      text: ┆ は今日、◆ は節目
-      lines[7]:
-        - "         12/7  12/14 12/21 12/28 1/4"
-        - "要件     ████▌         ┆"
-        - "設計        ▐██████    ┆"
-        - "実装              ▐████┆▒▒▒▒"
-        - "試験                   ┆  ▒▒▒▒▒"
-        - "移行                   ┆       ▒▒◆"
-        - "         ──────────────┆──────────"
+    - kind: bars
+      items[5]{label,from,value,note,tone}:
+        要件,0,13,12/7–12/11 済み,success
+        設計,13,31,12/11–12/21 済み,success
+        実装,44,34,12/21–1/1 進行中,accent
+        試験,72,22,12/30–1/6,neutral
+        移行,91,9,1/5–1/8 ◆,neutral
+    - kind: text
+      text: 左端が 12/7、右端が 1/8。今日 12/28 は実装の帯の途中です
+      look: muted
     - kind: progress
       text: 全体の進み
       value: 55
@@ -5895,7 +6076,7 @@ ui-mock:
 
 ### Media, learning and community (22)
 
-A news front page in a browser: category tabs, a lead story card, a headline list and paging:
+A news front page in a browser: category tabs, a lead story and headlines beside a ranking sidebar, and paging:
 
 ~~~toon
 ui-mock:
@@ -5903,7 +6084,7 @@ ui-mock:
   chrome: browser
   window_title: news.example.com/top
   theme: light
-  parts[8]:
+  parts[5]:
     - kind: tabs
       selected: 1
       items[5]: 主要,国内,経済,スポーツ,科学
@@ -5911,31 +6092,38 @@ ui-mock:
       icon: ⚡
       tone: danger
       text: 速報　みかん市で初雪を観測
-    - kind: card
-      title: 新しい市立図書館が来春オープン
-      text: 蔵書は30万冊、屋上に読書テラスを設置
-      note: 12分前・くらし
-      action: 続きを読む
-      tone: info
-    - kind: rows
-      items[4]{text,icon,note}:
-        商店街で冬の灯りまつり始まる,🏮,1時間前
-        路線バスが新ダイヤへ,🚌,2時間前
-        地元チームが3連勝,⚽,3時間前
-        流星群は今夜が見ごろ,🌠,5時間前
-    - kind: divider
-      text: ランキング
-    - kind: table
-      rows[4]:
-        - [3]: 順位,見出し,閲覧
-        - [3]: "1",流星群は今夜が見ごろ,"8,204"
-        - [3]: "2",図書館が来春オープン,"6,518"
-        - [3]: "3",バスが新ダイヤへ,"3,977"
-    - kind: chip
-      text: "# 冬のイベント"
+    - kind: columns
+      items[2]:
+        - title: 主要
+          wide: true
+          parts[2]:
+            - kind: card
+              title: 新しい市立図書館が来春オープン
+              text: 蔵書は30万冊、屋上に読書テラスを設置
+              note: 12分前・くらし
+              action: 続きを読む
+              tone: info
+            - kind: rows
+              items[4]{text,icon,note}:
+                商店街で冬の灯りまつり始まる,🏮,1時間前
+                路線バスが新ダイヤへ,🚌,2時間前
+                地元チームが3連勝,⚽,3時間前
+                流星群は今夜が見ごろ,🌠,5時間前
+        - title: ランキング
+          parts[2]:
+            - kind: pairs
+              items[3]{label,value}:
+                1 流星群は今夜が見ごろ,"8,204"
+                2 図書館が来春オープン,"6,518"
+                3 バスが新ダイヤへ,"3,977"
+            - kind: chip
+              text: "# 冬のイベント"
     - kind: pagination
       count: 5
       selected: 1
+    - kind: text
+      text: 12月28日（月）9:40 更新
+      look: muted
 ~~~
 
 An e-book library: a continue-reading progress bar, shelf segments and a cover grid:
@@ -6090,16 +6278,19 @@ ui-mock:
       leading: ⚡
       title: 写真
       actions[3]: ◐,⏱,⚙
-    - kind: canvas
-      text: 3分割の構図ガイドとピント枠
+    - kind: image
       lines[7]:
-        - "┌────────────┬────────────┬────────────┐"
-        - "│            │     ☁      │            │"
-        - "├────────────┼──┌─────┐───┼────────────┤"
-        - "│            │  │  🌷 │   │            │"
-        - "├────────────┼──└─────┘───┼────────────┤"
-        - "│  ▁▂▃▅▃▂▁   │            │   ▁▃▂▁     │"
-        - "└────────────┴────────────┴────────────┘"
+        - [10]: 0,0,120,0,120,90,0,90,0,0
+        - [4]: 40,0,40,90
+        - [4]: 80,0,80,90
+        - [4]: 0,30,120,30
+        - [4]: 0,60,120,60
+        - [10]: 48,34,72,34,72,56,48,56,48,34
+        - [12]: 0,18,22,26,40,16,66,24,92,14,120,22
+      labels[2]{x,y,text}:
+        60,45,🌷
+        60,76,☁
+      text: 3分割の構図ガイドとピント枠
     - kind: chip
       text: "0.5"
     - kind: chip
@@ -6238,7 +6429,7 @@ ui-mock:
         回答する,accent,cursor
 ~~~
 
-A quick poll in a dialog: one question with radio options, the running result bars and a vote button:
+A quick poll in a dialog: one question with radio options, the running result as bars and a vote button:
 
 ~~~toon
 ui-mock:
@@ -6246,7 +6437,7 @@ ui-mock:
   chrome: dialog
   window_title: みんなの投票
   theme: light
-  parts[8]:
+  parts[7]:
     - kind: text
       text: 忘年会の料理、どれがいい？
       look: heading
@@ -6258,12 +6449,12 @@ ui-mock:
       items[4]: 🍲 鍋,🍣 すし,🍕 ピザ,🥗 おまかせ
     - kind: divider
       text: 途中経過
-    - kind: progress
-      text: 🍲 鍋
-      value: 45
-    - kind: progress
-      text: 🍣 すし
-      value: 30
+    - kind: bars
+      items[4]{label,value,note,tone}:
+        🍲 鍋,45,38票,success
+        🍣 すし,30,25票,accent
+        🍕 ピザ,17,14票,
+        🥗 おまかせ,8,7票,
     - kind: toggle
       text: 名前を出さずに投票
       on: true
@@ -6273,14 +6464,14 @@ ui-mock:
         投票する,accent,cursor
 ~~~
 
-A language lesson exercise: lesson progress, hearts, a sentence to build from word chips and a check button:
+A language lesson exercise: lesson progress, hearts, a sentence to build from a bank of word keys and a check button:
 
 ~~~toon
 ui-mock:
   title: 語学学習のレッスン
   chrome: phone
   theme: light
-  parts[10]:
+  parts[8]:
     - kind: appbar
       leading: ✕
       title: レッスン 3
@@ -6298,13 +6489,14 @@ ui-mock:
     - kind: field
       label: あなたの答え
       text: I drink coffee
-      note: 単語をタップして並べます
-    - kind: chip
-      text: every
-    - kind: chip
-      text: morning
-    - kind: chip
-      text: tea
+      note: 単語をタップして並べます。線で消えた札は使った札
+    - kind: cells
+      look: keys
+      rows[2]:
+        - [4]: I,drink,coffee,every
+        - [4]: morning,tea,night,eat
+      off[3]: I,drink,coffee
+      chosen[1]: every
     - kind: toast
       icon: 🔥
       tone: warning
@@ -6315,7 +6507,7 @@ ui-mock:
         答え合わせ,success,cursor
 ~~~
 
-A four-choice quiz on a handheld: the question number and score, a timer bar, the question and lettered answers:
+A four-choice quiz on a handheld: the question number and score, a timer bar, the question and four large lettered answer keys:
 
 ~~~toon
 ui-mock:
@@ -6334,20 +6526,24 @@ ui-mock:
     - kind: text
       text: 1日がいちばん長い惑星はどれ？
       look: heading
-    - kind: menu
-      selected: 2
-      items[4]: Ⓐ 地球,Ⓑ 金星,Ⓒ 火星,Ⓓ 木星
+    - kind: cells
+      look: keys
+      rows[2]:
+        - [2]: Ⓐ 地球,Ⓑ 金星
+        - [2]: Ⓒ 火星,Ⓓ 木星
+      chosen[1]: Ⓑ 金星
+      off[1]: Ⓓ 木星
     - kind: toast
       icon: 💡
       tone: info
-      text: ヒント：太陽に近いほうから2番目
+      text: ヒント：太陽に近いほうから2番目（木星は消しました）
     - kind: buttons
       items[2]{label,tone,mark}:
         Ⓑ もどる,neutral,
         Ⓐ けってい,accent,cursor
 ~~~
 
-A weekly school timetable: a period-by-weekday grid, a day switch and today's next class:
+A weekly school timetable: a period-by-weekday grid with today's column tinted, a day switch and today's next class:
 
 ~~~toon
 ui-mock:
@@ -6355,7 +6551,7 @@ ui-mock:
   chrome: phone
   window_title: 時間割
   theme: light
-  parts[7]:
+  parts[8]:
     - kind: appbar
       leading: ☰
       title: 2年B組　後期
@@ -6363,17 +6559,28 @@ ui-mock:
     - kind: segments
       selected: 1
       items[2]: 週,今日
-    - kind: canvas
-      text: ■ は今日（水）の列
-      lines[8]:
-        - "    │ 月 │ 火 │■水│ 木 │ 金 │"
-        - "────┼────┼────┼────┼────┼────┤"
-        - " 1  │国語│数学│英語│理科│社会│"
-        - " 2  │数学│体育│国語│英語│数学│"
-        - " 3  │理科│英語│数学│音楽│国語│"
-        - " 4  │社会│国語│美術│数学│体育│"
-        - "──── 昼休み ────────────────"
-        - " 5  │英語│理科│美術│国語│総合│"
+    - kind: cells
+      look: grid
+      header: true
+      rows[6]:
+        - [6]: 限,月,火,水,木,金
+        - [6]: 1,国語,数学,英語,理科,社会
+        - [6]: 2,数学,体育,国語,英語,数学
+        - [6]: 3,理科,英語,数学,音楽,国語
+        - [6]: 4,社会,国語,美術,自習,体育
+        - [6]: 5,英語,理科,美術,国語,総合
+      chosen[1]: r4c4
+      tones[7]{cell,tone}:
+        r1c4,info
+        r2c4,info
+        r3c4,info
+        r4c4,info
+        r5c4,info
+        r6c4,info
+        自習,warning
+    - kind: text
+      text: 色の列は今日（水）、太い枠はつぎの授業。昼休みは4時間目のあと
+      look: muted
     - kind: card
       title: つぎは 3時間目　数学
       text: 10:50〜11:40・2年B組教室
@@ -6397,12 +6604,12 @@ ui-mock:
         設定,⚙
 ~~~
 
-A printed-style report card: term summary tiles, a subject table with grades, attendance and a teacher's comment:
+A printed report card on paper: term summary tiles, a subject table with grades, grade bars, and a teacher's comment:
 
 ~~~toon
 ui-mock:
   title: 成績表
-  chrome: plain
+  chrome: paper
   parts[8]:
     - kind: text
       text: 通知表　2学期
@@ -6423,14 +6630,13 @@ ui-mock:
         - [4]: 英語,"4","78",↑
         - [4]: 理科,"3","65",↓
         - [4]: 社会,"4","80",→
-    - kind: canvas
-      text: 教科ごとの評定（5段階）
-      lines[5]:
-        - "国語 ████████░░ 4"
-        - "数学 ██████████ 5"
-        - "英語 ████████░░ 4"
-        - "理科 ██████░░░░ 3"
-        - "社会 ████████░░ 4"
+    - kind: bars
+      items[5]{label,value,note,tone}:
+        国語,80,"4",
+        数学,100,"5",success
+        英語,80,"4",
+        理科,60,"3",warning
+        社会,80,"4",
     - kind: divider
       text: 所見
     - kind: text
@@ -6441,7 +6647,7 @@ ui-mock:
         担任 確認,true
 ~~~
 
-An online course lesson page: the video, course progress, a chapter accordion and next-lesson buttons:
+An online course lesson page: the video and course progress beside a chapter sidebar, and next-lesson buttons:
 
 ~~~toon
 ui-mock:
@@ -6449,39 +6655,48 @@ ui-mock:
   chrome: browser
   window_title: learn.example.com/photo/2-3
   theme: light
-  parts[9]:
+  parts[4]:
     - kind: breadcrumb
       items[3]: 講座一覧,はじめての写真,2-3 光の向き
-    - kind: image
-      art: ▶
-      text: 2-3 光の向き（8:40）
-    - kind: slider
-      text: "03:12 / 08:40・字幕 オン・1.0倍"
-      value: 37
-    - kind: progress
-      text: 講座の進み具合　7 / 18 レッスン
-      value: 39
-    - kind: tabs
-      selected: 1
-      items[4]: 目次,ノート,質問,資料
-    - kind: accordion
-      items[3]{text,open}:
-        1章　カメラの持ち方 ✓,false
-        2章　光を見る（3/5）,true
-        3章　構図,false
-    - kind: checklist
-      items[3]{text,checked}:
-        2-1 明るさ,true
-        2-2 影,true
-        2-3 光の向き,false
-    - kind: toast
-      icon: 🏅
-      tone: success
-      text: 2章を終えると修了バッジがもらえます
+    - kind: columns
+      items[2]:
+        - title: 2-3 光の向き（8:40）
+          wide: true
+          parts[4]:
+            - kind: image
+              art: ▶
+            - kind: slider
+              text: "03:12 / 08:40・字幕 オン・1.0倍"
+              value: 37
+            - kind: progress
+              text: 講座の進み具合　7 / 18 レッスン
+              value: 39
+            - kind: toast
+              icon: 🏅
+              tone: success
+              text: 2章を終えると修了バッジがもらえます
+        - title: はじめての写真
+          parts[3]:
+            - kind: tabs
+              selected: 1
+              items[3]: 目次,ノート,質問
+            - kind: accordion
+              items[3]{text,open}:
+                1章　カメラの持ち方 ✓,false
+                2章　光を見る（3/5）,true
+                3章　構図,false
+            - kind: checklist
+              items[3]{text,checked}:
+                2-1 明るさ,true
+                2-2 影,true
+                2-3 光の向き,false
     - kind: buttons
       items[2]{label,tone,mark}:
         ‹ 前へ,neutral,
         完了して次へ ›,accent,cursor
+    - kind: text
+      text: 資料（見本）は目次の下からひらけます
+      look: muted
 ~~~
 
 A dictionary entry: the search box, headword with reading, numbered senses, examples and related words:
@@ -6607,7 +6822,7 @@ ui-mock:
         ✕,neutral,
 ~~~
 
-An AI chat in a window: a suggestion row, the conversation with a structured answer, a model picker and the prompt box:
+An AI chat in a window: a history sidebar beside the conversation with a structured answer, a model picker and the prompt box:
 
 ~~~toon
 ui-mock:
@@ -6615,29 +6830,44 @@ ui-mock:
   chrome: window
   window_title: あおぞらAI ― 新しいチャット
   theme: light
-  parts[10]:
+  parts[5]:
     - kind: select
       text: モデル
       items[2]: 標準,じっくり考える
-    - kind: bubble
-      text: 3泊4日の北国旅行、持ち物を表にして
-      side: right
-    - kind: bubble
-      text: 冬の北国向けに、重ね着を中心にまとめました。
-      side: left
-      reaction: 👍
-    - kind: table
-      rows[4]:
-        - [3]: 分類,持ち物,数
-        - [3]: 服,厚手の上着,"1"
-        - [3]: 服,あたたかい肌着,"3"
-        - [3]: 小物,手ぶくろ・帽子,各1
-    - kind: chip
-      text: ⧉ コピー
-    - kind: chip
-      text: ↻ 作りなおす
-    - kind: chip
-      text: 👎
+    - kind: columns
+      items[2]:
+        - title: 履歴
+          parts[2]:
+            - kind: buttons
+              items[1]{label,tone,mark}:
+                ＋ 新しいチャット,neutral,
+            - kind: rows
+              items[3]{text,icon,note}:
+                北国旅行の持ち物,💬,いま
+                作りおきの献立,💬,昨日
+                読書感想文の書き出し,💬,12/25
+        - title: 北国旅行の持ち物
+          wide: true
+          parts[6]:
+            - kind: bubble
+              text: 3泊4日の北国旅行、持ち物を表にして
+              side: right
+            - kind: bubble
+              text: 冬の北国向けに、重ね着を中心にまとめました。
+              side: left
+              reaction: 👍
+            - kind: table
+              rows[4]:
+                - [3]: 分類,持ち物,数
+                - [3]: 服,厚手の上着,"1"
+                - [3]: 服,あたたかい肌着,"3"
+                - [3]: 小物,手ぶくろ・帽子,各1
+            - kind: chip
+              text: ⧉ コピー
+            - kind: chip
+              text: ↻ 作りなおす
+            - kind: chip
+              text: 👎
     - kind: toast
       icon: ℹ
       tone: neutral
@@ -6651,7 +6881,7 @@ ui-mock:
       look: muted
 ~~~
 
-An image generator: the prompt field, style and size pickers, a detail slider and a grid of four results:
+An image generator: the prompt field, style pickers and a detail slider beside a grid of four results:
 
 ~~~toon
 ui-mock:
@@ -6659,41 +6889,48 @@ ui-mock:
   chrome: window
   window_title: おえかきAI
   theme: dark
-  parts[9]:
-    - kind: field
-      label: どんな絵を作りますか
-      text: 雪の森を歩く白いきつね、水彩、朝の光
-      note: 入れたくないもの　文字、枠
-    - kind: select
-      text: 画風・大きさ
-      items[3]: 水彩,正方形,4枚
-    - kind: slider
-      text: 細かさ
-      value: 72
-    - kind: buttons
-      items[2]{label,tone,mark}:
-        🎲 おまかせ,neutral,
-        ✨ 生成する,accent,cursor
-    - kind: progress
-      text: 生成中　3 / 4 枚
-      value: 75
-    - kind: gallery
-      columns: 4
-      items[4]{title,note,art,tone}:
-        案1,完了,🦊,success
-        案2,完了,🌲,success
-        案3,完了,❄,success
-        案4,生成中,…,neutral
-    - kind: chip
-      text: ⬇ 保存
-    - kind: chip
-      text: ⤢ 高画質にする
+  parts[2]:
+    - kind: columns
+      items[2]:
+        - title: 指示
+          parts[4]:
+            - kind: field
+              label: どんな絵を作りますか
+              text: 雪の森を歩く白いきつね、水彩、朝の光
+              note: 入れたくないもの　文字、枠
+            - kind: select
+              text: 画風・大きさ
+              items[3]: 水彩,正方形,4枚
+            - kind: slider
+              text: 細かさ
+              value: 72
+            - kind: buttons
+              items[2]{label,tone,mark}:
+                🎲 おまかせ,neutral,
+                ✨ 生成する,accent,cursor
+        - title: 今回の4枚
+          wide: true
+          parts[4]:
+            - kind: progress
+              text: 生成中　3 / 4 枚
+              value: 75
+            - kind: gallery
+              columns: 2
+              items[4]{title,note,art,tone}:
+                案1,完了,🦊,success
+                案2,完了,🌲,success
+                案3,完了,❄,success
+                案4,生成中,…,neutral
+            - kind: chip
+              text: ⬇ 保存
+            - kind: chip
+              text: ⤢ 高画質にする
     - kind: text
       text: 今月の残り 46 回・生成した絵はAI生成と表示されます
       look: muted
 ~~~
 
-A video editor: a preview, transport buttons, and a multi-track timeline with a playhead:
+A video editor: a clip bin beside the preview and transport buttons, and the tracks as bars on one shared time scale:
 
 ~~~toon
 ui-mock:
@@ -6701,36 +6938,46 @@ ui-mock:
   chrome: window
   window_title: 旅のまとめ.proj ― 動画編集
   theme: dark
-  parts[8]:
+  parts[7]:
     - kind: tabs
       selected: 2
       items[4]: 素材,編集,文字,書き出し
-    - kind: image
-      art: 🎬
-      text: プレビュー　00:07 / 00:24
-    - kind: buttons
-      items[3]{label,tone,mark}:
-        ⏮,neutral,
-        ▶,accent,cursor
-        ✂ 分割,neutral,
-    - kind: canvas
-      text: ▼ は再生ヘッド（7秒）
-      lines[7]:
-        - "     0s    5s ▼  10s   15s   20s   24s"
-        - "     ├─────┼──│──┼─────┼─────┼─────┤"
-        - "文字 │     ░░░│░░                 ░░░│"
-        - "映像 │▓▓▓▓▓▓▓▓│▓▓▒▒▒▒▒▒▒▒▒▒▓▓▓▓▓▓▓▓▓│"
-        - "写真 │        │      ▒▒▒▒▒           │"
-        - "BGM  │≈≈≈≈≈≈≈≈│≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈│"
-        - "声   │   ∿∿∿∿∿│∿        ∿∿∿∿∿∿      │"
+    - kind: columns
+      items[2]:
+        - title: 素材
+          parts[1]:
+            - kind: rows
+              items[3]{text,icon,note}:
+                出発.mp4,🎞,0:09
+                海辺.mp4,🎞,0:10
+                夕食.jpg,🖼,0:05
+        - title: プレビュー
+          wide: true
+          parts[2]:
+            - kind: image
+              art: 🎬
+              text: 00:07 / 00:24
+            - kind: buttons
+              items[3]{label,tone,mark}:
+                ⏮,neutral,
+                ▶,accent,cursor
+                ✂ 分割,neutral,
+    - kind: bars
+      items[8]{label,from,value,note,tone}:
+        文字 題名,12,21,3〜8秒,info
+        文字 おわり,88,12,21〜24秒,info
+        映像 出発,0,38,0〜9秒,accent
+        映像 海辺,38,41,9〜19秒,accent
+        映像 夕食,79,21,19〜24秒,accent
+        BGM 冬の朝,0,100,0〜24秒,success
+        声 語り1,12,25,3〜9秒,warning
+        声 語り2,54,25,13〜19秒,warning
+    - kind: text
+      text: 左端が0秒、右端が24秒。再生ヘッドは 7秒（出発の途中）
+      look: muted
     - kind: slider
       text: 拡大
       value: 40
-    - kind: rows
-      items[3]{text,icon,note}:
-        出発.mp4,🎞,0:09
-        海辺.mp4,🎞,0:10
-        夕食.jpg,🖼,0:05
     - kind: toggle
       text: クリップを吸着
       on: true
@@ -6782,7 +7029,7 @@ ui-mock:
       trailing: ➤
 ~~~
 
-An event announcement page: a hero banner, date/place/fee facts, a countdown, the programme and a sign-up button:
+An event announcement page: a hero banner, a large countdown, date/place facts, the programme as a timeline and a sign-up button:
 
 ~~~toon
 ui-mock:
@@ -6790,7 +7037,7 @@ ui-mock:
   chrome: browser
   window_title: event.example.com/winter-market
   theme: light
-  parts[9]:
+  parts[10]:
     - kind: image
       art: 🎪
       text: みかん町　冬の手づくり市
@@ -6798,22 +7045,24 @@ ui-mock:
       text: 参加無料
     - kind: chip
       text: 雨天決行
+    - kind: text
+      text: あと19日
+      look: display
     - kind: rows
       items[3]{text,icon,note}:
         "1月16日（土）10:00〜16:00",📅,
         みかん町 中央広場,📍,駅から徒歩8分
         出店 42・ワークショップ 5,🛍,
     - kind: stats
-      items[3]{label,value}:
-        開催まで,19日
+      items[2]{label,value}:
         参加予定,"312"
         残り席,"24"
-    - kind: table
-      rows[4]:
-        - [3]: 時間,内容,場所
-        - [3]: "10:00",開場・朝市,広場
-        - [3]: "13:00",リース作り教室,テントA
-        - [3]: "15:00",弾き語りライブ,ステージ
+    - kind: timeline
+      items[4]{time,text,note}:
+        "10:00",開場・朝市,広場
+        "13:00",リース作り教室,テントA・材料費 800円
+        "15:00",弾き語りライブ,ステージ
+        "16:00",閉場,
     - kind: accordion
       items[2]{text,open}:
         持ち物・注意,false
@@ -6829,20 +7078,20 @@ ui-mock:
 
 ### Device, system and state screens (22)
 
-A phone lock screen with a large clock, stacked notifications and a passcode pad drawn as a canvas:
+A phone lock screen with a very large clock, stacked notifications and a passcode keypad of large keys:
 
 ~~~toon
 ui-mock:
   title: ロック画面
   chrome: phone
   theme: dark
-  parts[7]:
+  parts[8]:
     - kind: statusbar
       time: "7:42"
       icons[3]: 📶,🛜,🔋
     - kind: text
       text: "7:42"
-      look: heading
+      look: display
     - kind: text
       text: 12月28日 月曜日 ☁ 6℃
       look: muted
@@ -6854,14 +7103,18 @@ ui-mock:
       icon: 📅
       tone: neutral
       text: "10:00 定例の打ち合わせ"
-    - kind: canvas
-      text: パスコードを入力
-      lines[5]:
-        - "    ● ● ○ ○ ○ ○"
-        - "  ( 1 ) ( 2 ) ( 3 )"
-        - "  ( 4 ) ( 5 ) ( 6 )"
-        - "  ( 7 ) ( 8 ) ( 9 )"
-        - "  緊急  ( 0 )  ⌫"
+    - kind: text
+      text: パスコードを入力　● ● ○ ○ ○ ○
+      look: muted
+    - kind: cells
+      look: keys
+      rows[4]:
+        - [3]: 1,2,3
+        - [3]: 4,5,6
+        - [3]: 7,8,9
+        - [3]: 緊急,0,⌫
+      tones[1]{cell,tone}:
+        緊急,danger
     - kind: buttons
       items[2]{label,tone,mark}:
         🔦,neutral,
@@ -6904,7 +7157,7 @@ ui-mock:
         ,🎵
 ~~~
 
-A calculator with a result display, a mode switch and a keypad drawn as a canvas:
+A calculator with a very large result, a mode switch and a keypad of large keys with tinted operators:
 
 ~~~toon
 ui-mock:
@@ -6920,27 +7173,35 @@ ui-mock:
       look: muted
     - kind: text
       text: "1,408"
-      look: heading
-    - kind: canvas
-      tone: neutral
-      lines[5]:
-        - "[ AC ] [ ± ] [ % ] [ ÷ ]"
-        - "[ 7  ] [ 8 ] [ 9 ] [ × ]"
-        - "[ 4  ] [ 5 ] [ 6 ] [ − ]"
-        - "[ 1  ] [ 2 ] [ 3 ] [ ＋ ]"
-        - "[ 0      ] [ . ] [ ＝ ]"
+      look: display
+    - kind: cells
+      look: keys
+      rows[5]:
+        - [4]: AC,±,"%",÷
+        - [4]: 7,8,9,×
+        - [4]: 4,5,6,−
+        - [4]: 1,2,3,＋
+        - [4]: 0,"00",".",＝
+      chosen[1]: ＝
+      tones[6]{cell,tone}:
+        AC,danger
+        ÷,warning
+        ×,warning
+        −,warning
+        ＋,warning
+        ＝,accent
     - kind: chip
       text: 🕘 履歴 3件
 ~~~
 
-A clock app whose tabs switch between alarms, world clock and timer, with a switch per alarm:
+A clock app whose tabs switch between alarms, world clock and timer, with a switch per alarm and a very large timer countdown:
 
 ~~~toon
 ui-mock:
   title: 時計とアラーム
   chrome: phone
   theme: dark
-  parts[8]:
+  parts[9]:
     - kind: appbar
       title: アラーム
       actions[2]: ＋,⋯
@@ -6957,14 +7218,12 @@ ui-mock:
       icon: ⏰
       tone: info
       text: 次のアラームまで 10時間48分
-    - kind: canvas
-      text: タイマー 残り 03:12
-      lines[5]:
-        - "    ╭───────╮"
-        - "   ╱  03:12  ╲"
-        - "   │  ◔ 64%  │"
-        - "   ╲         ╱"
-        - "    ╰───────╯"
+    - kind: text
+      text: "03:12"
+      look: display
+    - kind: progress
+      text: ⏳ タイマー（5分のうち残り 64%）
+      value: 64
     - kind: buttons
       items[2]{label,tone,mark}:
         ⏸ 一時停止,accent,cursor
@@ -6978,7 +7237,7 @@ ui-mock:
         計測,⏱
 ~~~
 
-A desktop file manager with a breadcrumb, a view switch, a file table and a status line:
+A desktop file manager with a breadcrumb, a sidebar of places beside the file table, a view switch and a status line:
 
 ~~~toon
 ui-mock:
@@ -6986,29 +7245,45 @@ ui-mock:
   chrome: window
   window_title: 書類 — ファイル
   theme: light
-  parts[7]:
+  parts[5]:
     - kind: breadcrumb
       items[3]: ホーム,書類,2026年度
-    - kind: segments
-      selected: 1
-      items[2]: ☰ 一覧,▦ アイコン
     - kind: input
       leading: 🔍
       text: このフォルダを検索
       trailing: ⇅
-    - kind: table
-      rows[5]:
-        - [4]: 名前,種類,サイズ,更新日
-        - [4]: 📁 見積,フォルダ,4項目,12/20
-        - [4]: 📁 議事録,フォルダ,12項目,12/24
-        - [4]: 📄 計画書.pdf,PDF,1.2MB,12/18
-        - [4]: 📊 集計.csv,CSV,48KB,12/27
-    - kind: menu
-      selected: 2
-      items[5]: 開く,名前を変更,コピー,移動,ごみ箱へ
+    - kind: columns
+      items[2]:
+        - title: 場所
+          parts[2]:
+            - kind: menu
+              selected: 2
+              items[5]: 🏠 ホーム,📄 書類,🖼 写真,⬇ 受け取り,🗑 ごみ箱
+            - kind: bars
+              items[1]{label,value,note,tone}:
+                💾 本体,54,空き 118GB,info
+        - title: 2026年度
+          wide: true
+          parts[3]:
+            - kind: segments
+              selected: 1
+              items[2]: ☰ 一覧,▦ アイコン
+            - kind: cells
+              look: grid
+              header: true
+              rows[5]:
+                - [4]: 名前,種類,サイズ,更新日
+                - [4]: 📁 見積,フォルダ,4項目,12/20
+                - [4]: 📁 議事録,フォルダ,12項目,12/24
+                - [4]: 📄 計画書.pdf,PDF,1.2MB,12/18
+                - [4]: 📊 集計.csv,CSV,48KB,12/27
+              chosen[1]: 📄 計画書.pdf
+            - kind: menu
+              selected: 2
+              items[5]: 開く,名前を変更,コピー,移動,ごみ箱へ
     - kind: divider
     - kind: text
-      text: 4項目 ・ 空き 118GB
+      text: 4項目のうち 1項目を選択 ・ 空き 118GB
       look: muted
 ~~~
 
@@ -7050,14 +7325,14 @@ ui-mock:
       selected: 1
 ~~~
 
-An app store detail page with the icon, a get button, rating tiles, screenshots and collapsible details:
+An app store detail page with the icon, a get button, a very large score beside the bars of each star count, screenshots and collapsible details:
 
 ~~~toon
 ui-mock:
   title: アプリストアの詳細
   chrome: phone
   theme: light
-  parts[8]:
+  parts[7]:
     - kind: appbar
       leading: ‹
       title: アプリ
@@ -7073,9 +7348,26 @@ ui-mock:
         評価,"4.6"
         年齢,4+
         サイズ,24MB
-    - kind: rating
-      value: 5
-      text: 1,280件の評価
+    - kind: columns
+      items[2]:
+        - parts[3]:
+            - kind: text
+              text: "4.6"
+              look: display
+            - kind: rating
+              value: 5
+            - kind: text
+              text: "1,280件の評価"
+              look: muted
+        - wide: true
+          parts[1]:
+            - kind: bars
+              items[5]{label,value,note,tone}:
+                ★5,72,922件,success
+                ★4,19,243件,success
+                ★3,5,64件,warning
+                ★2,2,26件,danger
+                ★1,2,25件,danger
     - kind: gallery
       columns: 3
       items[3]{title,note,art,tone}:
@@ -7087,8 +7379,6 @@ ui-mock:
         新機能 2.4,true
         プライバシー,false
         情報,false
-    - kind: lines
-      count: 2
     - kind: nav
       selected: 3
       items[4]{label,icon}:
@@ -7140,7 +7430,7 @@ ui-mock:
       text: コピーしました（30秒で消去）
 ~~~
 
-A two-step verification dialog with a stepper, six code boxes drawn as a canvas and a resend hint:
+A two-step verification dialog with a stepper, six code boxes as a row of cells and a resend hint:
 
 ~~~toon
 ui-mock:
@@ -7148,18 +7438,20 @@ ui-mock:
   chrome: dialog
   window_title: 本人確認
   theme: light
-  parts[7]:
+  parts[8]:
     - kind: stepper
       selected: 2
       items[3]: パスワード,確認コード,完了
     - kind: text
       text: 認証アプリに表示された6桁のコードを入力してください。
-    - kind: canvas
-      text: 残り 0:24 で切り替わります
-      lines[3]:
-        - "┌───┐┌───┐┌───┐ ┌───┐┌───┐┌───┐"
-        - "│ 4 ││ 8 ││ 1 │ │ ▏ ││   ││   │"
-        - "└───┘└───┘└───┘ └───┘└───┘└───┘"
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [6]: 4,8,1,▏,・,・
+      chosen[1]: r1c4
+    - kind: progress
+      text: "残り 0:24 で次のコードに切り替わります"
+      value: 80
     - kind: checklist
       items[1]{text,checked}:
         この端末を30日間信頼する,false
@@ -7212,7 +7504,7 @@ ui-mock:
       text: 📄 プライバシーポリシー
 ~~~
 
-A 404 page with a large number, a search box, a way home and suggested pages:
+A 404 page with a very large number, a search box, a way home and suggested pages:
 
 ~~~toon
 ui-mock:
@@ -7220,15 +7512,12 @@ ui-mock:
   chrome: browser
   window_title: www.example.com/old-page
   theme: light
-  parts[6]:
-    - kind: canvas
-      tone: warning
-      lines[5]:
-        - " ╻ ╻  ┏━┓  ╻ ╻"
-        - " ┃ ┃  ┃ ┃  ┃ ┃"
-        - " ┗━┫  ┃ ┃  ┗━┫"
-        - "   ┃  ┃ ┃    ┃"
-        - "   ╹  ┗━┛    ╹   🧭 ?"
+  parts[7]:
+    - kind: text
+      text: "404"
+      look: display
+    - kind: image
+      art: 🧭
     - kind: text
       text: ページが見つかりません
       look: heading
@@ -7284,7 +7573,7 @@ ui-mock:
         自分,◯
 ~~~
 
-A loading skeleton where grey placeholders hold the layout of an avatar, text and cards:
+A loading skeleton where grey placeholders hold the layout of an avatar beside its text, an image and cards:
 
 ~~~toon
 ui-mock:
@@ -7296,18 +7585,32 @@ ui-mock:
       leading: ☰
       title: ホーム
       actions[1]: 🔔
-    - kind: canvas
-      lines[3]:
-        - "(░░)  ░░░░░░░░░░░░"
-        - "      ░░░░░░░"
-        - "┌░░░░░░░░░░░░░░░░░░░░┐"
+    - kind: columns
+      items[2]:
+        - parts[1]:
+            - kind: image
+              art: ░░
+        - wide: true
+          parts[1]:
+            - kind: lines
+              count: 2
     - kind: image
-      art: ░░
+      art: ░░░░
     - kind: lines
       count: 3
+    - kind: columns
+      items[2]:
+        - parts[2]:
+            - kind: image
+              art: ░░
+            - kind: lines
+              count: 1
+        - parts[2]:
+            - kind: image
+              art: ░░
+            - kind: lines
+              count: 1
     - kind: divider
-    - kind: lines
-      count: 2
     - kind: progress
       text: 読み込み中…
       value: 40
@@ -7394,29 +7697,34 @@ ui-mock:
         今すぐ再起動,accent,cursor
 ~~~
 
-A permission request dialog that says why the app asks, with the three usual choices:
+A permission request dialog that says why the app asks, with a small map of the two accuracies and the three usual choices:
 
 ~~~toon
 ui-mock:
   title: 権限の要求
   chrome: dialog
   theme: light
-  parts[6]:
-    - kind: image
-      art: 📍
+  parts[5]:
     - kind: text
       text: 「おさんぽ地図」に位置情報の使用を許可しますか？
       look: heading
     - kind: text
       text: 現在地の周りの道と、歩いた距離を表示するために使います。
       look: muted
-    - kind: canvas
-      text: おおよその位置 / 正確な位置
-      lines[4]:
-        - "   · · ╭───╮ · ·"
-        - "   · · │ ◎ │ · ·"
-        - "   · · ╰───╯ · ·"
-        - "   ──────┼──────"
+    - kind: image
+      lines[5]:
+        - [4]: 0,30,160,30
+        - [4]: 0,70,160,70
+        - [4]: 50,0,50,90
+        - [4]: 120,0,120,90
+        - [10]: 62,40,108,40,108,62,62,62,62,40
+      dots[2]:
+        - [3]: 85,51,4
+        - [3]: 85,51,34
+      labels[2]{x,y,text}:
+        85,80,おおよそ
+        85,22,正確 📍
+      text: 大きい円がおおよその位置、点が正確な位置
     - kind: radio
       selected: 2
       items[3]: 1度だけ許可,アプリの使用中は許可,許可しない
@@ -7425,29 +7733,25 @@ ui-mock:
       on: false
 ~~~
 
-A small watch face with the time, activity rings drawn as a canvas and glanceable tiles:
+A small watch face with a very large time, activity levels as bars and glanceable tiles:
 
 ~~~toon
 ui-mock:
   title: スマートウォッチ
-  chrome: plain
+  chrome: watch
   theme: dark
   parts[6]:
     - kind: text
       text: "10:09"
-      look: heading
+      look: display
     - kind: text
       text: 月 28 ・ ☁ 6℃
       look: muted
-    - kind: canvas
-      tone: success
-      text: ムーブ・運動・立つ
-      lines[5]:
-        - "  ╭━━━━━━╮"
-        - "  ┃╭────╮┃"
-        - "  ┃│ ◔◔ │┃"
-        - "  ┃╰────╯┃"
-        - "  ╰━━━━━━╯"
+    - kind: bars
+      items[3]{label,value,note,tone}:
+        🔥 ムーブ,82,410kcal,danger
+        🏃 運動,60,18分,success
+        🧍 立つ,75,9時間,info
     - kind: stats
       items[3]{label,value}:
         ♥ 心拍,"72"
@@ -7507,35 +7811,49 @@ ui-mock:
         履歴,🕘
 ~~~
 
-A car navigation screen with a route map drawn as a canvas, the next turn and arrival tiles:
+A wide car navigation screen with a route map beside the next turn and the arrival figures:
 
 ~~~toon
 ui-mock:
   title: 車載ナビ
-  chrome: window
-  window_title: ナビ
+  chrome: tv
   theme: dark
-  parts[6]:
-    - kind: card
-      title: ↱ 300m 先 右折
-      text: みどり通り 方面
-      note: その先 ↑ 2.4km 直進
-      tone: info
-    - kind: canvas
-      text: 北が上 ・ 縮尺 200m
-      lines[7]:
-        - "   │      ║        │  ⛽"
-        - "───┼──────╫────────┼────"
-        - "   │      ║  P     │"
-        - "   │   ╔══╝        │  🏁"
-        - "───┼───╫───────────┼──╫─"
-        - "   │   ▲           ╚══╝"
-        - "   │  自車"
-    - kind: stats
-      items[3]{label,value}:
-        到着,"15:42"
-        残り,18分
-        距離,7.6km
+  parts[4]:
+    - kind: columns
+      items[2]:
+        - title: 北が上 ・ 縮尺 200m
+          wide: true
+          parts[1]:
+            - kind: image
+              lines[6]:
+                - [4]: 0,25,200,25
+                - [4]: 0,75,200,75
+                - [4]: 40,0,40,100
+                - [4]: 110,0,110,100
+                - [4]: 170,0,170,100
+                - [10]: 40,8,40,25,110,25,110,75,170,75
+              dots[2]:
+                - [3]: 40,8,5
+                - [3]: 170,75,4
+              labels[5]{x,y,text}:
+                56,8,▲ 自車
+                75,33,みどり通り
+                184,84,🏁 目的地
+                185,33,⛽
+                125,50,🚧
+              text: 太い折れ線が案内の道
+        - title: 次の案内
+          parts[3]:
+            - kind: text
+              text: ↱ 300m
+              look: display
+            - kind: text
+              text: みどり通り方面へ右折 ・ その先 ↑ 2.4km 直進
+            - kind: pairs
+              items[3]{label,value,look}:
+                到着,"15:42",total
+                残り,18分,
+                距離,7.6km,
     - kind: toast
       icon: 🚧
       tone: warning
@@ -7554,13 +7872,12 @@ ui-mock:
         車両,🚗
 ~~~
 
-A TV home screen with a featured banner, rows of content tiles and input sources:
+A TV home screen in a wide set, with a featured banner, rows of content tiles and input sources:
 
 ~~~toon
 ui-mock:
   title: テレビのホーム
-  chrome: window
-  window_title: ホーム
+  chrome: tv
   theme: dark
   parts[6]:
     - kind: tabs
@@ -7593,7 +7910,7 @@ ui-mock:
       look: muted
 ~~~
 
-A print dialog with a printer pull-down, copies, page range, layout options and a page preview:
+A print dialog with the settings in one column and the page preview beside them, and the sheets to be used as name–value lines:
 
 ~~~toon
 ui-mock:
@@ -7601,34 +7918,50 @@ ui-mock:
   chrome: dialog
   window_title: 印刷
   theme: light
-  parts[9]:
-    - kind: select
-      text: プリンター
-      items[1]: 2階 複合機（準備完了）
-    - kind: field
-      label: 部数
-      text: "2"
-    - kind: radio
-      selected: 2
-      items[3]: すべて,ページ指定,選択した部分
-    - kind: field
-      label: ページ
-      text: 1-3, 5
-      note: 全 8ページ
-    - kind: segments
-      selected: 1
-      items[2]: ▯ 縦,▭ 横
-    - kind: select
-      items[3]: A4,白黒,両面（長辺）
-    - kind: canvas
-      text: 1 / 4 枚
-      lines[6]:
-        - "┌────────────┐"
-        - "│ ━━━━━━     │"
-        - "│ ────────── │"
-        - "│ ───────    │"
-        - "│ ▦▦▦  ───── │"
-        - "└────────────┘"
+  parts[4]:
+    - kind: columns
+      items[2]:
+        - title: 設定
+          wide: true
+          parts[6]:
+            - kind: select
+              text: プリンター
+              items[1]: 2階 複合機（準備完了）
+            - kind: cells
+              look: keys
+              rows[1]:
+                - [4]: 部数,－,2,＋
+              chosen[1]: r1c3
+            - kind: radio
+              selected: 2
+              items[3]: すべて,ページ指定,選択した部分
+            - kind: field
+              label: ページ
+              text: "1-3, 5"
+              note: 全 8ページ
+            - kind: segments
+              selected: 1
+              items[2]: ▯ 縦,▭ 横
+            - kind: select
+              items[3]: A4,白黒,両面（長辺）
+        - title: 仕上がり
+          parts[2]:
+            - kind: canvas
+              lines[6]:
+                - "┌────────────┐"
+                - "│ ━━━━━━     │"
+                - "│ ────────── │"
+                - "│ ───────    │"
+                - "│ ▦▦▦  ───── │"
+                - "└────────────┘"
+            - kind: pagination
+              count: 4
+              selected: 1
+    - kind: pairs
+      items[3]{label,value,look}:
+        印刷するページ,4ページ,
+        1部の紙（両面）,2枚,
+        使う紙 2部,4枚,total
     - kind: toggle
       text: PDFとして保存
       on: false
@@ -7638,7 +7971,7 @@ ui-mock:
         🖨 印刷,accent,cursor
 ~~~
 
-A storage usage screen with a total bar, a stacked breakdown drawn as a canvas and clean-up suggestions:
+A storage usage screen with a total bar, the breakdown as bars laid end to end and clean-up suggestions:
 
 ~~~toon
 ui-mock:
@@ -7652,17 +7985,13 @@ ui-mock:
     - kind: progress
       text: 98GB / 128GB 使用中
       value: 77
-    - kind: canvas
-      text: ▓ 写真 ▒ アプリ ░ 書類 · 空き
-      lines[1]:
-        - "▓▓▓▓▓▓▓▓▓▓▓▓▒▒▒▒▒▒▒▒░░░░░░░·······"
-    - kind: table
-      rows[5]:
-        - [3]: 種類,容量,割合
-        - [3]: 🖼 写真と動画,46GB,36%
-        - [3]: ▦ アプリ,30GB,23%
-        - [3]: 📄 書類,14GB,11%
-        - [3]: ⚙ システム,8GB,6%
+    - kind: bars
+      items[5]{label,from,value,note,tone}:
+        🖼 写真と動画,0,36,46GB,accent
+        ▦ アプリ,36,23,30GB,info
+        📄 書類,59,11,14GB,success
+        ⚙ システム,70,7,8GB,neutral
+        空き,77,23,30GB,
     - kind: toast
       icon: 💡
       tone: info
@@ -7672,6 +8001,10 @@ ui-mock:
         ごみ箱を空にする（3.2GB）,true
         重複した写真（5.1GB）,true
         使っていないアプリ（3.7GB）,false
+    - kind: pairs
+      items[2]{label,value,look}:
+        選んだ 2件で空く量,8.3GB,total
+        整理したあとの空き,38.3GB,muted
     - kind: buttons
       items[1]{label,tone,mark}:
         🧹 選んだものを整理,accent,cursor
@@ -7682,7 +8015,7 @@ ui-mock:
 
 ### Records, daily life and money (22)
 
-A step counter with number tiles, a weekly bar chart and a day/week/month switch:
+A step counter with number tiles, a bar per day of the week and a day/week/month switch:
 
 ~~~toon
 ui-mock:
@@ -7705,15 +8038,14 @@ ui-mock:
         今日,"6,214"
         距離,4.1km
         階段,"8"
-    - kind: canvas
-      text: 今週の歩数（千歩）
-      lines[6]:
-        - "10|          ██"
-        - " 8|  ██      ██  ██"
-        - " 6|  ██  ██  ██  ██      ██"
-        - " 4|  ██  ██  ██  ██  ██  ██"
-        - " 2|  ██  ██  ██  ██  ██  ██  ░░"
-        - "  +---------------------------"
+    - kind: bars
+      items[6]{label,value,note,tone}:
+        月,81,"8,120",
+        火,65,"6,480",
+        水,100,"10,032",success
+        木,84,"8,406",
+        金,50,"4,950",warning
+        土（今日）,62,"6,214",accent
     - kind: rows
       items[3]{text,icon,note}:
         朝の散歩,🚶,"2,104歩"
@@ -7728,14 +8060,14 @@ ui-mock:
         設定,⚙
 ~~~
 
-A sleep log with a night's stage chart, a table of recent nights and an alarm switch:
+A sleep log with the night's stages as stretches of bars, a table of recent nights and an alarm switch:
 
 ~~~toon
 ui-mock:
   title: 睡眠の記録
   chrome: phone
   theme: dark
-  parts[6]:
+  parts[7]:
     - kind: appbar
       leading: ‹
       title: 昨夜の睡眠
@@ -7745,14 +8077,18 @@ ui-mock:
         就寝,"23:40"
         起床,"06:35"
         時間,6時間55分
-    - kind: canvas
-      text: 眠りの深さ
-      lines[5]:
-        - "覚醒 ▁▁                    ▁    ▁▁"
-        - "浅い   ▂▂▂    ▂▂▂▂   ▂▂▂▂ ▂▂▂▂"
-        - "深い      ▄▄▄▄    ▄▄▄"
-        - "     +----+----+----+----+----+--"
-        - "     0時  1    2    3    4    5"
+    - kind: text
+      text: 眠りの深さ（左が就寝、右が起床）
+      look: muted
+    - kind: bars
+      items[7]{label,from,value,note,tone}:
+        浅い,0,14,"23:40",info
+        深い,14,22,"00:40",accent
+        浅い,36,16,"02:10",info
+        夢を見る,52,12,"03:15",success
+        深い,64,10,"04:05",accent
+        浅い,74,20,"04:45",info
+        目が覚めた,94,6,"06:10",warning
     - kind: table
       rows[4]:
         - [3]: 日付,就寝,時間
@@ -7770,7 +8106,7 @@ ui-mock:
         設定,⚙
 ~~~
 
-A meditation timer with a calm picture, a length slider, a sound choice and a start button:
+A meditation timer with a calm picture, a very large remaining time, a length slider, a sound choice and a start button:
 
 ~~~toon
 ui-mock:
@@ -7787,7 +8123,7 @@ ui-mock:
       text: 息を吸って、ゆっくり吐く
     - kind: text
       text: "10:00"
-      look: heading
+      look: display
     - kind: slider
       text: 長さ（分）
       value: 10
@@ -7842,7 +8178,7 @@ ui-mock:
         みかん,🍊,間食
 ~~~
 
-A habit tracker with a week grid of marks, today's checklist and a streak count:
+A habit tracker with a week grid of tinted cells, today's checklist and a streak count:
 
 ~~~toon
 ui-mock:
@@ -7854,14 +8190,18 @@ ui-mock:
       leading: ☰
       title: 今日の習慣
       actions[1]: ＋
-    - kind: canvas
-      text: 今週のしるし
-      lines[5]:
-        - "          月 火 水 木 金 土 日"
-        - "ストレッチ ● ● ● ○ ● ● ·"
-        - "読書      ● ○ ● ● ● ○ ·"
-        - "水を飲む  ● ● ● ● ● ● ·"
-        - "片づけ    ○ ● ○ ● ○ ● ·"
+    - kind: cells
+      look: grid
+      header: true
+      rows[5]:
+        - [8]: 今週,月,火,水,木,金,土,日
+        - [8]: ストレッチ,●,●,●,○,●,●,""
+        - [8]: 読書,●,○,●,●,●,○,""
+        - [8]: 水を飲む,●,●,●,●,●,●,""
+        - [8]: 片づけ,○,●,○,●,○,●,""
+      chosen[3]: r2c7,r4c7,r5c7
+      tones[1]{cell,tone}:
+        ●,success
     - kind: checklist
       items[4]{text,checked}:
         ストレッチ 5分,true
@@ -7883,22 +8223,21 @@ ui-mock:
         設定,⚙
 ~~~
 
-A diary page on a sticky note with the date, a mood row, the handwriting and a photo:
+A diary page on a sticky note with the date, a row of mood keys with one chosen, the handwriting and a photo:
 
 ~~~toon
 ui-mock:
   title: 日記の入力
   chrome: note
-  parts[8]:
+  parts[6]:
     - kind: text
       text: 12月28日（月）くもり
       look: heading
-    - kind: chip
-      text: 😄 よい
-    - kind: chip
-      text: 😐 ふつう
-    - kind: chip
-      text: 🙁 いまいち
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [4]: 😄 よい,😐 ふつう,🙁 いまいち,😴 ねむい
+      chosen[1]: 😄 よい
     - kind: text
       text: 大掃除の一日目。窓をふいたら部屋が明るくなった。
     - kind: lines
@@ -7911,7 +8250,7 @@ ui-mock:
       look: muted
 ~~~
 
-A pet care screen with the pet's card, today's care checklist and who did what:
+A pet care screen with the pet's card, today's care checklist and a timeline of who did what and what comes next:
 
 ~~~toon
 ui-mock:
@@ -7937,11 +8276,13 @@ ui-mock:
         水の交換,true
         夕方の散歩,false
         ブラッシング,false
-    - kind: rows
-      items[3]{text,icon,note}:
-        朝ごはんをあげた,母,"07:05"
-        朝の散歩 25分,父,"07:40"
-        水を替えた,は,"12:10"
+    - kind: timeline
+      items[5]{time,text,note,state}:
+        "07:05",朝ごはんをあげた,母,done
+        "07:40",朝の散歩 25分,父,done
+        "12:10",水を替えた,はると,done
+        "17:00",夕方の散歩,はると,now
+        "20:00",ブラッシング,まだ決まっていない,todo
     - kind: toast
       icon: 🦴
       tone: success
@@ -7955,7 +8296,7 @@ ui-mock:
         家族,웃
 ~~~
 
-A plant care board with one card per plant, soil moisture and a reminder switch:
+A plant care board with one card per plant, a soil moisture bar per pot and a reminder switch:
 
 ~~~toon
 ui-mock:
@@ -7977,9 +8318,12 @@ ui-mock:
         サボテン,あと12日,🌵,success
         バジル,あと1日,🌿,info
         シクラメン,きょう水やり,🌸,warning
-    - kind: progress
-      text: モンステラの土の水分
-      value: 22
+    - kind: bars
+      items[4]{label,value,note,tone}:
+        🪴 モンステラ,22,かわき気味,danger
+        🌸 シクラメン,28,かわき気味,warning
+        🌿 バジル,46,あと1日,info
+        🌵 サボテン,70,あと12日,success
     - kind: toggle
       text: 朝8時に知らせる
       on: true
@@ -7993,7 +8337,7 @@ ui-mock:
       tone: accent
 ~~~
 
-A stock board of made-up tickers with tabs, a price table, an intraday line and index tiles:
+A stock board of made-up tickers with tabs, a price grid tinted by rise and fall, an intraday line and index tiles:
 
 ~~~toon
 ui-mock:
@@ -8010,23 +8354,30 @@ ui-mock:
         みかん平均,"28,410"
         前日比,+0.42%
         出来高,12.6億株
-    - kind: table
+    - kind: cells
+      look: grid
+      header: true
       rows[5]:
         - [4]: 銘柄,現在値,前日比,出来高
         - [4]: 9901 みかん電機,"1,248",▲ 12,82万
         - [4]: 9902 あおぞら食品,"3,015",▼ 40,31万
         - [4]: 9903 こもれび運輸,"862",▲ 3,120万
         - [4]: 9904 ひだまり薬局,"2,430",— 0,18万
+      chosen[1]: 9901 みかん電機
+      tones[3]{cell,tone}:
+        ▲ 12,success
+        ▲ 3,success
+        ▼ 40,danger
     - kind: canvas
       text: 9901 みかん電機（きょうの動き）
       tone: info
       lines[6]:
-        - "1260|            ╭─╮"
-        - "1250|      ╭─╮  ╭╯ ╰╮      ╭──"
-        - "1240|  ╭───╯ ╰──╯    ╰─╮  ╭╯"
-        - "1230|──╯                ╰──╯"
-        - "    +------+------+------+-----"
-        - "    9:00   11:30  12:30  15:00"
+        - "1260 |            ╭─╮"
+        - "1250 |      ╭─╮  ╭╯ ╰╮       ╭──"
+        - "1240 |  ╭───╯ ╰──╯    ╰─╮  ╭─╯"
+        - "1230 |──╯                ╰──╯"
+        - "     +------+------+------+-----"
+        - "     9:00   11:30  12:30  15:00"
     - kind: segments
       selected: 1
       items[4]: 1日,1週,1か月,1年
@@ -8035,7 +8386,7 @@ ui-mock:
       look: muted
 ~~~
 
-A currency converter with an amount field, a currency pair choice, a rate table and a keypad:
+A currency converter with an amount field, a currency pair choice, a very large result, a rate table and a keypad of keys:
 
 ~~~toon
 ui-mock:
@@ -8054,30 +8405,30 @@ ui-mock:
       label: 金額（円）
       text: "10,000"
       note: 1ドル = 150.00円（見本のレート）
-    - kind: card
-      title: 66.67 ドル
-      text: 10,000円を換算した結果
-      note: "12/28 09:00 の見本"
-      action: ⇅ 入れ替え
-      tone: accent
+    - kind: text
+      text: 66.67 ドル
+      look: display
     - kind: table
       rows[4]:
         - [3]: 通貨,1単位,前日比
         - [3]: ドル,150.00円,"+0.20"
         - [3]: ユーロ,165.00円,"-0.35"
         - [3]: ポンド,190.00円,"+0.10"
-    - kind: canvas
-      lines[4]:
-        - "[ 7 ] [ 8 ] [ 9 ] [ ⌫ ]"
-        - "[ 4 ] [ 5 ] [ 6 ] [ C ]"
-        - "[ 1 ] [ 2 ] [ 3 ] [ . ]"
-        - "[ 0 ] [ 00] [    換算   ]"
+    - kind: cells
+      look: keys
+      rows[4]:
+        - [4]: 7,8,9,⌫
+        - [4]: 4,5,6,C
+        - [4]: 1,2,3,⇅
+        - [4]: 0,"00",.,換算
+      tones[1]{cell,tone}:
+        換算,accent
     - kind: text
       text: レートは架空の見本です
       look: muted
 ~~~
 
-A policy list on a member site with a breadcrumb, one fold per policy, a payment table and pages:
+A policy list on a member site with a breadcrumb, one fold per policy, name-value lines for the open policy and pages:
 
 ~~~toon
 ui-mock:
@@ -8096,12 +8447,13 @@ ui-mock:
         自動車のほけん ・ 契約中,true
         火災のほけん ・ 契約中,false
         旅行のほけん ・ 満了,false
-    - kind: table
-      rows[4]:
-        - [3]: 項目,内容,期限
-        - [3]: 証券番号,A-000-0000,—
-        - [3]: 保険期間,1年,2027/03/31
-        - [3]: 次の払込,口座振替,2027/01/27
+    - kind: pairs
+      items[5]{label,value,look}:
+        証券番号,A-000-0000,
+        保険期間,2027/03/31 まで（1年）,
+        払込の方法,口座振替・月払い,muted
+        次の払込日,2027/01/27,
+        次の払込額,"4,980円",total
     - kind: toast
       icon: 🔔
       tone: warning
@@ -8158,7 +8510,7 @@ ui-mock:
         次へ ›,accent,cursor
 ~~~
 
-A donation dialog with preset amounts, a once/monthly switch, a name field and an anonymity toggle:
+A donation dialog with preset amount keys, a once/monthly switch, a name field, an anonymity toggle and the total:
 
 ~~~toon
 ui-mock:
@@ -8173,9 +8525,11 @@ ui-mock:
     - kind: segments
       selected: 1
       items[2]: 今回だけ,毎月
-    - kind: radio
-      selected: 2
-      items[4]: "1,000円","3,000円","5,000円",金額を書く
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [4]: "1,000円","3,000円","5,000円",金額を書く
+      chosen[1]: "3,000円"
     - kind: field
       label: お名前（芳名帳にのせる名前）
       text: 山田 はな
@@ -8186,9 +8540,10 @@ ui-mock:
     - kind: checklist
       items[1]{text,checked}:
         受領証をメールで受け取る,true
-    - kind: text
-      text: 3,000円で絵本が2冊ふえます
-      look: muted
+    - kind: pairs
+      items[2]{label,value,look}:
+        絵本が2冊ふえます,今回だけ,muted
+        寄付する金額,"3,000円",total
     - kind: buttons
       items[2]{label,tone,mark}:
         やめる,neutral,
@@ -8318,7 +8673,7 @@ ui-mock:
         🖨 印刷,neutral,
 ~~~
 
-A family locator with a small map, arrival history, an arrival notice switch and a call button:
+A family locator with a small line-drawn map, a timeline of the day's arrivals, an arrival notice switch and a call button:
 
 ~~~toon
 ui-mock:
@@ -8331,22 +8686,30 @@ ui-mock:
       title: はるとのいま
       avatar: は
       actions[1]: ⚙
-    - kind: canvas
+    - kind: image
+      lines[5]:
+        - [4]: 0,60,160,60
+        - [4]: 0,24,160,24
+        - [4]: 48,0,48,80
+        - [4]: 120,0,120,80
+        - [8]: 20,60,48,60,48,24,104,24
+      dots[3]:
+        - [3]: 20,60,4
+        - [3]: 104,24,7
+        - [3]: 120,24,4
+      labels[5]{x,y,text}:
+        20,71,学校
+        92,70,公園
+        20,10,いえ
+        134,12,塾
+        100,38,はると
       text: いまの場所 ・ 2分前
-      tone: info
-      lines[7]:
-        - "┌──────────┬───────────────┐"
-        - "│ 🏫 学校   │      🌳 公園   │"
-        - "│    ·     │               │"
-        - "├────·─────┼───────┬───────┤"
-        - "│     · · · · ●   │ 📚 塾 │"
-        - "│ 🏠 いえ   │       │       │"
-        - "└──────────┴───────┴───────┘"
-    - kind: rows
-      items[3]{text,icon,note}:
-        学校を出ました,🏫,"15:32"
-        学校に着きました,🏫,"08:05"
-        いえを出ました,🏠,"07:48"
+    - kind: timeline
+      items[4]{time,text,note,state}:
+        "07:48",いえを出ました,,done
+        "08:05",学校に着きました,,done
+        "15:32",学校を出ました,塾へ向かっています,now
+        "16:00",塾に着く予定,,todo
     - kind: toggle
       text: 塾に着いたら知らせる
       on: true
@@ -8363,7 +8726,7 @@ ui-mock:
       text: 塾の近くにいます
 ~~~
 
-A rain radar with a cloud map, a time scrubber, a layer switch and a rain notice:
+A rain radar with a cloud map, a row of time slots with one chosen, a layer switch and a rain notice:
 
 ~~~toon
 ui-mock:
@@ -8390,9 +8753,13 @@ ui-mock:
         - "    ░░▒▒░░  ───┬───"
         - "      ░░       │ 駅"
         - "弱 ░ ▒ ▓ █ 強"
-    - kind: slider
-      text: "15:00 ← 15:40 → 16:00"
-      value: 66
+    - kind: cells
+      rows[1]:
+        - [7]: "15:00","15:10","15:20","15:30","15:40","15:50","16:00"
+      chosen[1]: "15:40"
+      tones[2]{cell,tone}:
+        "15:50",warning
+        "16:00",warning
     - kind: buttons
       items[3]{label,tone,mark}:
         ⏮,neutral,
@@ -8406,39 +8773,62 @@ ui-mock:
       text: 15:50 ごろから 30分ほど強い雨
 ~~~
 
-A live score screen of made-up teams with a scoreboard, an inning table and play-by-play bubbles:
+A live score screen of made-up teams with a very large score, an inning grid, a line-drawn diamond beside the count and play-by-play bubbles:
 
 ~~~toon
 ui-mock:
   title: 試合速報（架空のチーム）
   chrome: phone
   theme: dark
-  parts[7]:
+  parts[8]:
     - kind: appbar
       leading: ‹
       title: 7回ウラ 進行中
       actions[2]: 🔔,↻
-    - kind: stats
-      items[3]{label,value}:
-        みかんスターズ,"3"
-        7回ウラ,2アウト
-        あおぞらウェーブ,"4"
+    - kind: text
+      text: 3 － 4
+      look: display
+    - kind: text
+      text: みかんスターズ － あおぞらウェーブ（7回ウラ 2アウト）
+      look: muted
     - kind: tabs
       selected: 1
       items[3]: 速報,スコア,成績
-    - kind: table
+    - kind: cells
+      look: grid
+      header: true
       rows[3]:
-        - [4]: チーム,1〜3,4〜6,"7"
-        - [4]: みかん,0 1 0,2 0 0,"0"
-        - [4]: あおぞら,1 0 0,0 2 0,"1"
-    - kind: canvas
-      text: 走者 一・三塁
-      lines[5]:
-        - "        ◇ 二"
-        - "      ╱   ╲       B ●●○"
-        - " 三 ◆       ◆ 一  S ●○"
-        - "      ╲   ╱       O ●●"
-        - "        ◇ 本"
+        - [9]: チーム,1,2,3,4,5,6,7,計
+        - [9]: みかん,0,1,0,2,0,0,0,3
+        - [9]: あおぞら,1,0,0,0,2,0,1,4
+      chosen[1]: r3c8
+    - kind: columns
+      items[2]:
+        - title: 走者 一・三塁
+          wide: true
+          parts[1]:
+            - kind: image
+              lines[1]:
+                - [10]: 40,0,80,40,40,80,0,40,40,0
+              dots[2]:
+                - [3]: 80,40,6
+                - [3]: 0,40,6
+              labels[4]{x,y,text}:
+                40,-10,本
+                96,40,一
+                40,90,二
+                -16,40,三
+        - title: カウント
+          parts[1]:
+            - kind: cells
+              rows[3]:
+                - [4]: B,●,●,○
+                - [4]: S,●,○,""
+                - [4]: O,●,●,""
+              tones[3]{cell,tone}:
+                r1c2,success
+                r1c3,success
+                r2c2,warning
     - kind: bubble
       text: 4番 木下、レフト前へ！ 三塁走者がかえって勝ち越し
       side: left
@@ -8482,7 +8872,7 @@ ui-mock:
       look: muted
 ~~~
 
-A fishing log with a catch photo, totals, a table of catches and a spot pull-down:
+A fishing log with a catch photo, totals, a table of catches, a spot pull-down and a line-drawn tide curve:
 
 ~~~toon
 ui-mock:
@@ -8512,13 +8902,20 @@ ui-mock:
         - [4]: "06:05",アジ,19cm,サビキ
         - [4]: "06:30",イワシ,14cm,サビキ
         - [4]: "07:10",カサゴ,18cm,ぶっこみ
-    - kind: canvas
-      text: 潮の動き（● いま）
-      lines[4]:
-        - "満 ╭──╮              ╭──╮"
-        - "  ╱    ╲     ●     ╱    ╲"
-        - "干       ╲________╱"
-        - "  3時    9時     15時    21時"
+    - kind: image
+      lines[2]:
+        - [4]: 0,0,180,0
+        - [26]: 0,30,15,45,30,50,45,45,60,30,75,15,90,10,105,15,120,30,135,45,150,50,165,45,180,30
+      dots[1]:
+        - [3]: 75,15,5
+      labels[6]{x,y,text}:
+        30,60,満ち
+        150,60,満ち
+        114,4,引き
+        62,4,いま
+        30,-8,3時
+        150,-8,15時
+      text: 潮の動き（● がいま 7時半）
     - kind: fab
       icon: ＋
       label: 釣れた
