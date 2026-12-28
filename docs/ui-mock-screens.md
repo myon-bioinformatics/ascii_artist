@@ -1,6 +1,6 @@
 # 📱 UIモックの画面集
 
-街やアプリでよく見る画面の型を TOON だけで書いた、絵 224枚と動く版 33枚です。店・人・町・作品の名前はどれも架空で、券・明細・役所や病院の画面は見本です。使えるものとしては作っていません。
+街やアプリでよく見る画面の型を TOON だけで書いた、絵 260枚と動く版 33枚です。店・人・町・作品の名前はどれも架空で、券・明細・役所や病院の画面は見本です。使えるものとしては作っていません。
 
 - ✏️ **使い方:** 近い画面のフェンスを写して、文字と数を書き換えます。部品と枠の書き方は [ui-mocks.md](ui-mocks.md) の表にあります。
 - 👆 **動く版:** 見出しが 👆 の画面は `blocks` で書いてあり、押す・選ぶ・数えるがその場で働きます。JavaScript は使いません。絵を動く版に替えるときは、[動く部品の表](ui-mocks.md#when-a-part-must-work)を見てください。
@@ -8,25 +8,25 @@
 
 | ジャンル | 🖼 絵 | 👆 動く版 |
 | --- | --- | --- |
-| [🍱 食べる・買う](#-食べる買う) | 19 | 3 |
-| [🚃 移動・旅・荷物](#-移動旅荷物) | 20 | 3 |
+| [🍱 食べる・買う](#-食べる買う) | 20 | 3 |
+| [🚃 移動・旅・荷物](#-移動旅荷物) | 22 | 3 |
 | [🏥 医療・美容・からだ・ペット](#-医療美容からだペット) | 17 | 3 |
 | [🏛 役所・防災・地域の暮らし](#-役所防災地域の暮らし) | 19 | 3 |
-| [💼 仕事・業務](#-仕事業務) | 20 | 3 |
-| [💻 開発・運用](#-開発運用) | 21 | 3 |
-| [🎒 学ぶ・調べる](#-学ぶ調べる) | 19 | 3 |
-| [🎮 ゲーム・スポーツ・娯楽](#-ゲームスポーツ娯楽) | 23 | 3 |
-| [🔌 家電・機械・車](#-家電機械車) | 20 | 3 |
-| [👥 人・お金・住まい・読みもの・写真](#-人お金住まい読みもの写真) | 24 | 3 |
-| [🫙 どのアプリにもある画面](#-どのアプリにもある画面) | 22 | 3 |
+| [💼 仕事・業務](#-仕事業務) | 28 | 3 |
+| [💻 開発・運用](#-開発運用) | 23 | 3 |
+| [🎒 学ぶ・調べる](#-学ぶ調べる) | 21 | 3 |
+| [🎮 ゲーム・スポーツ・娯楽](#-ゲームスポーツ娯楽) | 27 | 3 |
+| [🔌 家電・機械・車](#-家電機械車) | 22 | 3 |
+| [👥 人・お金・住まい・読みもの・写真](#-人お金住まい読みもの写真) | 34 | 3 |
+| [🫙 どのアプリにもある画面](#-どのアプリにもある画面) | 27 | 3 |
 
 ## 🍱 食べる・買う
 
 - 👆 食券を組み合わせる盤面・スニーカーの色と在庫・鍋の買い出しリスト
-- 🖼 出前のメニュー・出前の到着待ち・飲食店の席予約・食券の券売機・テーブルの注文端末・スーパーのチラシ・商品の詳細（色とサイズ）・買い物かご・注文の履歴・フリマに出品する（値下げと手数料）・オークションの値上がりと入札・クーポンの一覧・紙のポイントカード・レシート・スーパーのセルフレジ・定期便の管理・返品の受付・フードコートの呼び出し画面・お店の口コミ
+- 🖼 出前のメニュー・出前の到着待ち・飲食店の席予約・食券の券売機・テーブルの注文端末・スーパーのチラシ・商品の詳細（色とサイズ）・買い物かご・注文の履歴・フリマに出品する（値下げと手数料）・オークションの値上がりと入札・クーポンの一覧・紙のポイントカード・レシート・スーパーのセルフレジ・定期便の管理・返品の受付・フードコートの呼び出し画面・お店の口コミ・QR コード決済
 
-::::details 🍱 食べる・買う（絵 19・動く版 3）
-:::samples 🍱 食べる・買う（絵 19・動く版 3）
+::::details 🍱 食べる・買う（絵 20・動く版 3）
+:::samples 🍱 食べる・買う（絵 20・動く版 3）
 ### 👆 食券を組み合わせる盤面
 
 品のボタンを押すと、枚数と合計がその場で変わる。↺ で最初に戻る
@@ -1252,16 +1252,61 @@ ui-mock:
         写真を見る 64枚,neutral,
         口コミを書く,accent,
 ~~~
+
+---
+
+### 📱 QR コード決済
+
+見せる・読み取るの切り替え、コード、残高とポイント。コードは絵で、読み取れません
+
+~~~toon
+ui-mock:
+  title: QR コード決済
+  chrome: phone
+  theme: light
+  window_title: 支払い（見本）
+  parts[7]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: 支払う
+      leading: ‹
+      actions[1]: ⚙
+    - kind: segments
+      items[2]: 見せる,読み取る
+      selected: 1
+    - kind: canvas
+      text: "4:52 後に更新"
+      tone: neutral
+      lines[6]: █▀▀▀█ ▄▀▄ █▀▀▀█,█ ▄ █ ▀▄▀ █ ▄ █,█▄▄▄█ ▄▀▄ █▄▄▄█,▄▀▄▀▄ ▀▄▀ ▄▀▄▀▄,█▀▀▀█ ▄▀▄ ▀▄▀▄▀,█▄▄▄█ ▀▄▀ ▄▀▄▀▄
+    - kind: stats
+      items[2]{label,value}:
+        残高,"¥12,480"
+        ポイント,"326"
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        チャージ,neutral,""
+        送る,neutral,""
+        履歴,neutral,""
+    - kind: nav
+      items[4]{label,icon}:
+        ホーム,⌂
+        支払う,▣
+        クーポン,✂
+        アカウント,◯
+      selected: 2
+~~~
 :::
 ::::
 
 ## 🚃 移動・旅・荷物
 
 - 👆 車内の指定席えらび・旅のしおり（晴れと雨）・荷造りのチェック
-- 🖼 宿の検索結果・宿の料金カレンダー・航空券の検索結果・機内の座席選び・搭乗券・旅程表・カーシェアの空き時間・駐車場の満空表示・駅の発車案内・運行情報・車内の停車駅案内・バス停の接近表示・路線図・タクシー配車・カーナビ・荷物の追跡・宅配ロッカー・不在連絡票・きっぷ売り場・乗車券
+- 🖼 宿の検索結果・宿の料金カレンダー・航空券の検索結果・機内の座席選び・搭乗券・旅程表・カーシェアの空き時間・駐車場の満空表示・駅の発車案内・運行情報・車内の停車駅案内・バス停の接近表示・路線図・タクシー配車・カーナビ・荷物の追跡・宅配ロッカー・不在連絡票・きっぷ売り場・乗車券・シェアサイクルを借りる・EV 充電スポット
 
-::::details 🚃 移動・旅・荷物（絵 20・動く版 3）
-:::samples 🚃 移動・旅・荷物（絵 20・動く版 3）
+::::details 🚃 移動・旅・荷物（絵 22・動く版 3）
+:::samples 🚃 移動・旅・荷物（絵 22・動く版 3）
 ### 👆 車内の指定席えらび
 
 席を押すと、選んだ席の数と運賃・料金の合計が変わる
@@ -2364,6 +2409,91 @@ ui-mock:
     - kind: text
       look: muted
       text: 当日限り有効　3月12日 みなと駅 券売機3 発行
+~~~
+
+---
+
+### 🚲 シェアサイクルを借りる
+
+近くのポート、料金の選択、電池の残りで選ぶ車体、開錠コード
+
+~~~toon
+ui-mock:
+  title: シェアサイクルを借りる
+  chrome: phone
+  parts[7]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: 自転車を借りる
+      leading: ‹
+    - kind: card
+      text: 電動 3 台　ふつう 5 台
+      note: ここから 120 m
+      title: ポート：みなと広場前
+      tone: info
+    - kind: radio
+      items[2]: 30 分 ¥130,"1 日パス ¥1,500"
+      selected: 1
+    - kind: rows
+      items[2]{text,icon,note}:
+        電動 A-204,🔋,残り 82%
+        電動 A-117,🔋,残り 35%
+    - kind: field
+      text: 4 桁の数字が届きます
+      label: 開錠コード
+      invalid: false
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        予約して開錠,accent,cursor
+~~~
+
+---
+
+### 🔌 EV 充電スポット
+
+条件のチップ、空きと出力つきのスポット、いまの電池残量
+
+~~~toon
+ui-mock:
+  title: EV 充電スポット
+  chrome: phone
+  parts[9]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: 近くの充電器
+      leading: ☰
+      actions[1]: ⌕
+    - kind: chip
+      text: 急速
+    - kind: chip
+      text: 24 時間
+    - kind: chip
+      text: 空きあり
+    - kind: card
+      text: 急速 50kW ×2　空き 1
+      note: 450 m
+      title: 市役所 西駐車場
+      action: 経路
+      tone: success
+    - kind: card
+      text: 普通 6kW ×8　空き 0
+      note: 1.2 km
+      title: ショッピングモール P2
+      action: 空いたら通知
+      tone: neutral
+    - kind: progress
+      text: いまの電池残量
+      value: 64
+    - kind: nav
+      items[3]{label,icon}:
+        地図,⌖
+        お気に入り,☆
+        履歴,◷
+      selected: 1
 ~~~
 :::
 ::::
@@ -4425,10 +4555,10 @@ ui-mock:
 ## 💼 仕事・業務
 
 - 👆 見積書の数量・展示会準備のかんばん・稟議の経過と資料
-- 🖼 打刻・シフト表・経費精算・稟議の回覧・請求書（紙の様式）・給与明細・在庫と発注点・倉庫の棚の位置・問い合わせ票・タスクのかんばん・工程表・表計算・会議室の入口の表示・組織図・工場のライン監視・名刺・メールソフトの3列表示・スライド編集・議事録・電子署名の依頼
+- 🖼 打刻・シフト表・経費精算・稟議の回覧・請求書（紙の様式）・給与明細・在庫と発注点・倉庫の棚の位置・問い合わせ票・タスクのかんばん・工程表・表計算・会議室の入口の表示・組織図・工場のライン監視・名刺・メールソフトの3列表示・スライド編集・議事録・電子署名の依頼・顧客の一覧・レジ（POS）・メンバーと権限・メモ帳・ファイルマネージャ・クラウドストレージ・パスワードの管理・AI チャットの入力欄
 
-::::details 💼 仕事・業務（絵 20・動く版 3）
-:::samples 💼 仕事・業務（絵 20・動く版 3）
+::::details 💼 仕事・業務（絵 28・動く版 3）
+:::samples 💼 仕事・業務（絵 28・動く版 3）
 ### 👆 見積書の数量
 
 作業の数を選ぶと、件数と税別の合計がその場で変わる
@@ -5464,16 +5594,318 @@ ui-mock:
         断る,neutral,
         署名へ進む,accent,
 ~~~
+
+---
+
+### 🤝 顧客の一覧
+
+検索、段階ごとの件数、会社・担当・次の予定の表
+
+~~~toon
+ui-mock:
+  title: 顧客の一覧
+  chrome: browser
+  window_title: crm.example/customers
+  parts[7]:
+    - kind: input
+      text: 会社名や担当者で探す
+      leading: ⌕
+    - kind: chip
+      text: 商談中 8
+    - kind: chip
+      text: 契約済み 21
+    - kind: chip
+      text: 今週フォロー 3
+    - kind: table
+      rows[4]:
+        - [4]: 会社,担当,段階,次の予定
+        - [4]: みなと商事,さとう,見積もり,12/29 電話
+        - [4]: あおい工房,たなか,提案,1/6 訪問
+        - [4]: はくちょう社,やまだ,契約,−
+    - kind: pagination
+      count: 4
+      selected: 1
+    - kind: fab
+      icon: ＋
+      label: 顧客を追加
+      tone: accent
+~~~
+
+---
+
+### 🧮 レジ（POS）
+
+品のボタン、明細、合計とお釣り、会計
+
+~~~toon
+ui-mock:
+  title: レジ（POS）
+  chrome: window
+  window_title: レジ 1・担当 みょん
+  parts[4]:
+    - kind: gallery
+      columns: 4
+      thumb: image
+      items[6]{title,note,art,tone}:
+        コーヒー,¥380,☕,neutral
+        紅茶,¥360,🍵,neutral
+        サンド,¥520,🥪,neutral
+        ケーキ,¥480,🍰,neutral
+        クッキー,¥200,🍪,neutral
+        水,¥120,💧,neutral
+    - kind: table
+      rows[3]:
+        - [3]: 商品,数,金額
+        - [3]: コーヒー,"2",¥760
+        - [3]: ケーキ,"1",¥480
+    - kind: stats
+      items[4]{label,value}:
+        点数,"3"
+        合計,"¥1,240"
+        お預かり,"¥2,000"
+        お釣り,¥760
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        取消,danger,""
+        保留,neutral,""
+        会計,accent,cursor
+~~~
+
+---
+
+### 👥 メンバーと権限
+
+役割と最終ログインの表、招待する人の役割、2 段階認証を必須にする切り替え
+
+~~~toon
+ui-mock:
+  title: メンバーと権限
+  chrome: browser
+  window_title: app.example/settings/members
+  parts[6]:
+    - kind: breadcrumb
+      items[2]: 設定,メンバー
+    - kind: input
+      text: 名前やメールで探す
+      leading: ⌕
+    - kind: table
+      rows[4]:
+        - [3]: 名前,役割,最終ログイン
+        - [3]: みょん,管理者,今日
+        - [3]: さとう,編集,昨日
+        - [3]: たなか,閲覧,3 日前
+    - kind: select
+      text: 新しいメンバーの役割
+      items[1]: 編集
+    - kind: toggle
+      text: 2 段階認証を全員に必須にする
+      on: true
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        招待リンクを作る,accent,""
+~~~
+
+---
+
+### 🗒 メモ帳
+
+タグのチップと、色で分けたメモのカード
+
+~~~toon
+ui-mock:
+  title: メモ帳
+  chrome: phone
+  theme: light
+  parts[10]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: メモ
+      actions[2]: ⌕,⋯
+    - kind: chip
+      text: すべて
+    - kind: chip
+      text: 買い物
+    - kind: chip
+      text: 仕事
+    - kind: chip
+      text: 読書
+    - kind: card
+      text: 餅、みかん、そば、ねぎ
+      note: "今日 8:12"
+      title: 年末の買い出し
+      tone: warning
+    - kind: card
+      text: 海辺の図書館／パンの科学
+      note: 昨日
+      title: 読みたい本
+      tone: info
+    - kind: card
+      text: 公開は 1/20。文言は来週決める。
+      note: 12/25
+      title: 打ち合わせの要点
+      tone: neutral
+    - kind: fab
+      icon: ✎
+      label: 新規
+      tone: accent
+~~~
+
+---
+
+### 📁 ファイルマネージャ
+
+パンくず、名前・種類・サイズ・更新日の表、下に操作
+
+~~~toon
+ui-mock:
+  title: ファイルマネージャ
+  chrome: window
+  window_title: 書類
+  parts[5]:
+    - kind: breadcrumb
+      items[3]: ホーム,書類,"2026"
+    - kind: table
+      rows[5]:
+        - [4]: 名前,種類,サイズ,更新日
+        - [4]: 📁 請求書,フォルダ,−,12/28
+        - [4]: 📄 企画書.md,文書,12 KB,12/27
+        - [4]: 🖼 図.png,画像,340 KB,12/20
+        - [4]: 📊 集計.csv,表,58 KB,12/11
+    - kind: chip
+      text: 4 項目
+    - kind: chip
+      text: 空き 128 GB
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        新しいフォルダ,neutral,""
+        名前を変更,neutral,""
+        削除,danger,""
+~~~
+
+---
+
+### ☁ クラウドストレージ
+
+使用量の棒、マイファイル・共有・ゴミ箱、同期の知らせ
+
+~~~toon
+ui-mock:
+  title: クラウドストレージ
+  chrome: browser
+  window_title: drive.example
+  parts[5]:
+    - kind: progress
+      text: 使用量 124 GB / 200 GB
+      value: 62
+    - kind: segments
+      items[3]: マイファイル,共有,ゴミ箱
+      selected: 1
+    - kind: rows
+      items[4]{text,icon,note}:
+        写真 2026,📁,"2,140 枚"
+        仕事,📁,86 個
+        確定申告.pdf,📄,共有中
+        旅のしおり.md,📄,昨日
+    - kind: toast
+      text: 3 個のファイルを同期しました
+      icon: ☁
+      tone: success
+    - kind: fab
+      icon: ⇧
+      label: アップロード
+      tone: accent
+~~~
+
+---
+
+### 🔑 パスワードの管理
+
+使い回しの注意、強さつきの一覧、新しいパスワードを作る枠
+
+~~~toon
+ui-mock:
+  title: パスワードの管理
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: パスワード
+      actions[2]: ⌕,＋
+    - kind: toast
+      text: 使い回しのパスワードが 2 件あります
+      icon: ⚠
+      tone: warning
+    - kind: rows
+      items[4]{text,icon,note}:
+        メール,✉,強い
+        ネット銀行,🏦,強い
+        通販サイト,🛒,使い回し
+        動画,▶,使い回し
+    - kind: card
+      text: Kt7#mQ2!vL9p
+      note: 12 文字・記号あり
+      title: パスワードを作る
+      action: コピー
+      tone: success
+    - kind: slider
+      text: 長さ 12
+      value: 60
+~~~
+
+---
+
+### 🤖 AI チャットの入力欄
+
+依頼と答え、答えの中の表、次の操作のチップ、入力欄
+
+~~~toon
+ui-mock:
+  title: AI チャットの入力欄
+  chrome: window
+  window_title: アシスタント
+  parts[8]:
+    - kind: bubble
+      text: この表を月ごとに集計して
+      side: left
+    - kind: bubble
+      text: "3 か月分をまとめました。12 月がいちばん多く、合計は 4,536 円です。"
+      side: right
+      tone: info
+    - kind: table
+      rows[4]:
+        - [3]: 月,件数,合計
+        - [3]: 10 月,"4","¥1,200"
+        - [3]: 11 月,"6","¥2,980"
+        - [3]: 12 月,"9","¥4,536"
+    - kind: chip
+      text: グラフにする
+    - kind: chip
+      text: CSV で出す
+    - kind: chip
+      text: もっと短く
+    - kind: input
+      text: 質問や依頼を書く
+      leading: ＋
+      trailing: ➤
+    - kind: text
+      text: AI の答えは確かめてから使ってください
+      look: muted
+~~~
 :::
 ::::
 
 ## 💻 開発・運用
 
 - 👆 応答の番号の早見・障害の知らせの書き分け・公開の前・最中・あとの点検
-- 🖼 コードエディター・差分のレビュー・分割したターミナル・ログの監視・CIの経過と失敗・CIの待ち行列・監視盤・稼働状況のページ・APIの説明書・APIを試す画面・データベースの表とクエリ・表の関係図・環境ごとの版・機能の切り替え・予定実行の一覧・ノートブック・デバッガー・性能の内訳・端末の資源・ブラウザの開発者ツール・夜の呼び出し
+- 🖼 コードエディター・差分のレビュー・分割したターミナル・ログの監視・CIの経過と失敗・CIの待ち行列・監視盤・稼働状況のページ・APIの説明書・APIを試す画面・データベースの表とクエリ・表の関係図・環境ごとの版・機能の切り替え・予定実行の一覧・ノートブック・デバッガー・性能の内訳・端末の資源・ブラウザの開発者ツール・夜の呼び出し・課題の一覧・API キーの管理
 
-::::details 💻 開発・運用（絵 21・動く版 3）
-:::samples 💻 開発・運用（絵 21・動く版 3）
+::::details 💻 開発・運用（絵 23・動く版 3）
+:::samples 💻 開発・運用（絵 23・動く版 3）
 ### 👆 応答の番号の早見
 
 札を選ぶと、当てはまる番号と次にすることだけが残る
@@ -6657,16 +7089,92 @@ ui-mock:
     - kind: chip
       text: 📖 手順書
 ~~~
+
+---
+
+### 🐞 課題の一覧
+
+未完了と完了のタブ、検索、ラベルごとの件数、課題の行、ページ送り
+
+~~~toon
+ui-mock:
+  title: 課題の一覧
+  chrome: browser
+  window_title: code.example/issues
+  parts[8]:
+    - kind: tabs
+      items[2]: 未完了 12,完了 87
+      selected: 1
+    - kind: input
+      text: "is:open label:bug"
+      leading: ⌕
+    - kind: chip
+      text: 不具合 5
+    - kind: chip
+      text: 改善 6
+    - kind: chip
+      text: 質問 1
+    - kind: rows
+      items[4]{text,icon,note}:
+        "#482 保存ボタンが二重に反応する",🐞,2 時間前
+        "#479 スマホで表がはみ出す",🐞,昨日
+        "#471 ダークテーマの追加",✨,3 日前
+        "#466 README の手順が古い",📄,先週
+    - kind: pagination
+      count: 5
+      selected: 1
+    - kind: fab
+      icon: ＋
+      label: 新しい課題
+      tone: accent
+~~~
+
+---
+
+### 🗝 API キーの管理
+
+1 度だけ表示の注意、キーの表、名前と権限を選んで作る
+
+~~~toon
+ui-mock:
+  title: API キーの管理
+  chrome: browser
+  window_title: app.example/settings/keys
+  parts[6]:
+    - kind: text
+      text: API キー
+      look: heading
+    - kind: toast
+      text: キーは作成時に 1 度だけ表示されます
+      icon: 🔑
+      tone: warning
+    - kind: table
+      rows[3]:
+        - [4]: 名前,末尾,作成日,最終利用
+        - [4]: 本番,…9f3a,2026/10/01,今日
+        - [4]: 検証,…1c07,2026/12/20,未使用
+    - kind: field
+      text: 夜間バッチ
+      label: 新しいキーの名前
+      invalid: false
+    - kind: radio
+      items[2]: 読み取りのみ,読み書き
+      selected: 2
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        作成する,accent,""
+        選んだキーを失効,danger,""
+~~~
 :::
 ::::
 
 ## 🎒 学ぶ・調べる
 
 - 👆 発表の自己採点・答えを隠すまぎらわしい英単語・元素を仲間で絞る
-- 🖼 学校の時間割・授業参観のお便り・座席表で出欠をとる・漢字の書き取り・かけ算の筆算ドリル・九九の表・模擬試験の解答画面・英文の並べ替え・発音の練習・動画講座の受講画面・タイピング練習・日本地図のクイズ・元素の周期表・昆虫図鑑の1ページ・電子辞書・楽譜とピアノの鍵盤・ブロックでプログラミング・研究ノート・論文の検索結果
+- 🖼 学校の時間割・授業参観のお便り・座席表で出欠をとる・漢字の書き取り・かけ算の筆算ドリル・九九の表・模擬試験の解答画面・英文の並べ替え・発音の練習・動画講座の受講画面・タイピング練習・日本地図のクイズ・元素の周期表・昆虫図鑑の1ページ・電子辞書・楽譜とピアノの鍵盤・ブロックでプログラミング・研究ノート・論文の検索結果・クイズの結果・成績のふりかえり
 
-::::details 🎒 学ぶ・調べる（絵 19・動く版 3）
-:::samples 🎒 学ぶ・調べる（絵 19・動く版 3）
+::::details 🎒 学ぶ・調べる（絵 21・動く版 3）
+:::samples 🎒 学ぶ・調べる（絵 21・動く版 3）
 ### 👆 発表の自己採点
 
 答えを選ぶと、選んだ数と12点満点の合計が変わる
@@ -7759,16 +8267,83 @@ ui-mock:
       count: 7
       selected: 1
 ~~~
+
+---
+
+### 🏁 クイズの結果
+
+正解数、まちがえた問題と正解、時間と順位、復習へ
+
+~~~toon
+ui-mock:
+  title: クイズの結果
+  chrome: dialog
+  window_title: 結果
+  parts[6]:
+    - kind: text
+      text: 8 / 10 問 正解
+      look: heading
+    - kind: rating
+      text: あと少し！
+      value: 4
+    - kind: progress
+      text: 正答率
+      value: 80
+    - kind: table
+      rows[3]:
+        - [3]: 問題,あなた,正解
+        - [3]: Q3 首都,×,キャンベラ
+        - [3]: Q7 元素記号,×,Na
+    - kind: stats
+      items[2]{label,value}:
+        時間,2 分 14 秒
+        順位,34 / 210
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        まちがいを復習,accent,cursor
+        もう一度,neutral,""
+        共有,neutral,""
+~~~
+
+---
+
+### 📈 成績のふりかえり
+
+平均と伸びた科目、科目ごとの棒、学期の切り替え、先生のひとこと
+
+~~~toon
+ui-mock:
+  title: 成績のふりかえり
+  chrome: browser
+  window_title: school.example/report
+  parts[4]:
+    - kind: stats
+      items[3]{label,value}:
+        平均,"78.4"
+        最高,数学 92
+        のびた科目,英語 +11
+    - kind: canvas
+      tone: neutral
+      lines[5]: 数学 ██████████████████▌ 92,英語 ███████████████▌    78,国語 ██████████████      71,理科 ████████████████    80,社会 ██████████████▏     71
+    - kind: segments
+      items[3]: 1 学期,2 学期,3 学期
+      selected: 2
+    - kind: card
+      text: 英語の長文が安定してきました。次は語彙を。
+      note: 12/24
+      title: 先生から
+      tone: success
+~~~
 :::
 ::::
 
 ## 🎮 ゲーム・スポーツ・娯楽
 
 - 👆 冒険の荷づくり・ひまつぶしの遊びえらび・灯台の夜の分かれ道
-- 🖼 野球の得点板・ボウリングの得点表・サッカーの試合速報・勝ち上がり表・総当たりの星取表・選手の成績カード・ゴルフの残り距離・対戦の画面・持ち物と装備・冒険の地図と小地図・最高点の名前入れ・操作ボタンの割り当て・物語の会話の場面・白黒の石の盤面・新聞の詰将棋・数独・忘年会のビンゴカード・5文字の言葉当て・カラオケの採点・ライブの入場券・テレビ番組表・録画の重なり・遊園地の待ち時間
+- 🖼 野球の得点板・ボウリングの得点表・サッカーの試合速報・勝ち上がり表・総当たりの星取表・選手の成績カード・ゴルフの残り距離・対戦の画面・持ち物と装備・冒険の地図と小地図・最高点の名前入れ・操作ボタンの割り当て・物語の会話の場面・白黒の石の盤面・新聞の詰将棋・数独・忘年会のビンゴカード・5文字の言葉当て・カラオケの採点・ライブの入場券・テレビ番組表・録画の重なり・遊園地の待ち時間・ランキング・実績とバッジ・キャラクターのステータス・対戦の待ち合わせ
 
-::::details 🎮 ゲーム・スポーツ・娯楽（絵 23・動く版 3）
-:::samples 🎮 ゲーム・スポーツ・娯楽（絵 23・動く版 3）
+::::details 🎮 ゲーム・スポーツ・娯楽（絵 27・動く版 3）
+:::samples 🎮 ゲーム・スポーツ・娯楽（絵 27・動く版 3）
 ### 👆 冒険の荷づくり
 
 持っていく数を選ぶと、かばんの重さの合計が変わる。6,000 g までに収める
@@ -8886,16 +9461,163 @@ ui-mock:
               text: 3時間40分
               look: display
 ~~~
+
+---
+
+### 🏆 ランキング
+
+全体・フレンド・地域の切り替え、順位の表、自分の順位と次までの差
+
+~~~toon
+ui-mock:
+  title: ランキング
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: 週間ランキング
+      leading: ‹
+      actions[1]: ?
+    - kind: segments
+      items[3]: 全体,フレンド,地域
+      selected: 1
+    - kind: table
+      rows[5]:
+        - [3]: 順位,名前,スコア
+        - [3]: 🥇 1,はな,"98,400"
+        - [3]: 🥈 2,たなか,"91,250"
+        - [3]: 🥉 3,みょん,"88,900"
+        - [3]: "4",さとう,"80,010"
+    - kind: card
+      text: "2 位まであと 2,350"
+      note: 上位 4%
+      title: あなたは 3 位
+      action: 挑戦する
+      tone: accent
+    - kind: text
+      text: 集計は日曜 24 時に締め切ります
+      look: muted
+~~~
+
+---
+
+### 🏅 実績とバッジ
+
+達成の割合、取ったバッジとこれからのバッジ
+
+~~~toon
+ui-mock:
+  title: 実績とバッジ
+  chrome: phone
+  parts[5]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: 実績
+      leading: ‹
+    - kind: progress
+      text: 達成 29 / 50
+      value: 58
+    - kind: gallery
+      columns: 3
+      thumb: image
+      items[6]{title,note,art,tone}:
+        はじめの一歩,達成,👟,success
+        7 日連続,達成,🔥,success
+        早起き,達成,🌅,success
+        100 km,あと 12 km,🏃,warning
+        夜ふかし,未達成,🌙,neutral
+        ？？？,ひみつ,❔,neutral
+    - kind: toast
+      text: 「7 日連続」を達成しました
+      icon: 🏅
+      tone: success
+~~~
+
+---
+
+### 🧙 キャラクターのステータス
+
+体力・魔力・経験値の棒、能力の数値、状態の印
+
+~~~toon
+ui-mock:
+  title: キャラクターのステータス
+  chrome: handheld
+  parts[8]:
+    - kind: text
+      text: みょん　Lv. 24　旅人
+      look: heading
+    - kind: progress
+      text: 体力 216 / 300
+      value: 72
+    - kind: progress
+      text: 魔力 48 / 120
+      value: 40
+    - kind: progress
+      text: 経験値　次のレベルまで 150
+      value: 85
+    - kind: table
+      rows[2]:
+        - [4]: ちから,まもり,すばやさ,うん
+        - [4]: "38","31","44","27"
+    - kind: chip
+      text: 毒
+    - kind: chip
+      text: 攻撃↑
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        装備,neutral,""
+        とくぎ,neutral,""
+        もどる,neutral,""
+~~~
+
+---
+
+### 🤼 対戦の待ち合わせ
+
+集まった人数、参加者の準備の様子、ルールの選択
+
+~~~toon
+ui-mock:
+  title: 対戦の待ち合わせ
+  chrome: dialog
+  window_title: マッチング
+  parts[5]:
+    - kind: progress
+      text: 対戦相手を探しています… 3 / 4 人
+      value: 75
+    - kind: rows
+      items[4]{text,icon,note}:
+        みょん,🙂,準備 OK
+        はな,😀,準備 OK
+        たなか,🙂,接続中
+        —,"",さがしています
+    - kind: select
+      text: ルール
+      items[2]: ふつう,10 分
+    - kind: toggle
+      text: ボイスチャット
+      on: false
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        やめる,danger,""
+        準備 OK,accent,cursor
+~~~
 :::
 ::::
 
 ## 🔌 家電・機械・車
 
 - 👆 同時に使う家電の電力・部屋ごとのつけっぱなし・警告灯の意味
-- 🖼 エアコンのリモコン・テレビのリモコン・電子レンジ・洗濯機・給湯器のリモコン・冷蔵庫の中身・家の機器の一覧・電気の使用量・掃除ロボットの地図・卓上の電卓・世界時計・腕時計の文字盤・エレベーター・飲み物の自動販売機・ATMの取引選択（見本）・コインロッカー・給油機・車のメーター・デジタルカメラの撮影画面・監視カメラの4画面
+- 🖼 エアコンのリモコン・テレビのリモコン・電子レンジ・洗濯機・給湯器のリモコン・冷蔵庫の中身・家の機器の一覧・電気の使用量・掃除ロボットの地図・卓上の電卓・世界時計・腕時計の文字盤・エレベーター・飲み物の自動販売機・ATMの取引選択（見本）・コインロッカー・給油機・車のメーター・デジタルカメラの撮影画面・監視カメラの4画面・アラーム・ポモドーロタイマー
 
-::::details 🔌 家電・機械・車（絵 20・動く版 3）
-:::samples 🔌 家電・機械・車（絵 20・動く版 3）
+::::details 🔌 家電・機械・車（絵 22・動く版 3）
+:::samples 🔌 家電・機械・車（絵 22・動く版 3）
 ### 👆 同時に使う家電の電力
 
 使う家電を選ぶと、点数と合計のワット数が変わる
@@ -10229,16 +10951,92 @@ ui-mock:
       text: 保存先 2 TB のうち 1.5 TB · 古い順に上書き
       value: 75
 ~~~
+
+---
+
+### ⏰ アラーム
+
+時刻ごとの切り替え、次に鳴るまでの時間、下に時計の機能
+
+~~~toon
+ui-mock:
+  title: アラーム
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: statusbar
+      time: "22:40"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: アラーム
+      actions[1]: ＋
+    - kind: toggle
+      text: "6:30　平日"
+      on: true
+    - kind: toggle
+      text: "7:15　土曜"
+      on: false
+    - kind: toggle
+      text: "9:00　日曜・燃えるごみ"
+      on: true
+    - kind: toast
+      text: 次のアラームまで 7 時間 50 分
+      icon: ⏰
+      tone: info
+    - kind: nav
+      items[4]{label,icon}:
+        世界時計,◴
+        アラーム,⏰
+        ストップウォッチ,◷
+        タイマー,⧖
+      selected: 2
+~~~
+
+---
+
+### 🍅 ポモドーロタイマー
+
+残り時間、何回目か、集中と休憩の切り替え、今日やること
+
+~~~toon
+ui-mock:
+  title: ポモドーロタイマー
+  chrome: plain
+  parts[6]:
+    - kind: text
+      text: "18:24"
+      look: heading
+    - kind: progress
+      text: 集中 3 回目 / 4
+      value: 26
+    - kind: segments
+      items[3]: 集中 25 分,小休憩 5 分,長休憩 15 分
+      selected: 1
+    - kind: checklist
+      items[3]{text,checked}:
+        メールの返信,true
+        企画書の下書き,false
+        経費の申請,false
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        一時停止,neutral,""
+        スキップ,neutral,""
+        リセット,danger,""
+    - kind: stats
+      items[2]{label,value}:
+        今日の集中,1 時間 15 分
+        連続,6 日
+~~~
 :::
 ::::
 
 ## 👥 人・お金・住まい・読みもの・写真
 
 - 👆 貯金のますを塗る・ちがう所だけくらべる・内見で見る所
-- 🖼 掲示板のスレッド・イベントの募集ページ・出欠の調整表・ビデオ会議と字幕・腕時計の着信・留守番電話・翻訳・投票の結果・満足度の調査・家計簿の月まとめ（費目の棒）・割り勘・塗りつぶし貯金シート・不動産の検索結果・間取り図・物件の比較・初期費用の見積書・新聞の一面・ポッドキャスト・漫画の読み方向・写真の月別一覧・写真の編集・年賀状の宛名・家系図・寄せ書き
+- 🖼 掲示板のスレッド・イベントの募集ページ・出欠の調整表・ビデオ会議と字幕・腕時計の着信・留守番電話・翻訳・投票の結果・満足度の調査・家計簿の月まとめ（費目の棒）・割り勘・塗りつぶし貯金シート・不動産の検索結果・間取り図・物件の比較・初期費用の見積書・新聞の一面・ポッドキャスト・漫画の読み方向・写真の月別一覧・写真の編集・年賀状の宛名・家系図・寄せ書き・株価ウォッチ・送金する・電子マネーのチャージ・ストーリーの閲覧・メッセージの一覧・連絡先の詳細・短文投稿のタイムライン・動画配信のホーム・ライブ配信・家事の分担表
 
-::::details 👥 人・お金・住まい・読みもの・写真（絵 24・動く版 3）
-:::samples 👥 人・お金・住まい・読みもの・写真（絵 24・動く版 3）
+::::details 👥 人・お金・住まい・読みもの・写真（絵 34・動く版 3）
+:::samples 👥 人・お金・住まい・読みもの・写真（絵 34・動く版 3）
 ### 👆 貯金のますを塗る
 
 入れた額のますを押すと色がつき、塗った数とたまった金額が出る（1ます ＝ 数字 × 100 円）
@@ -11528,16 +12326,414 @@ ui-mock:
         ✎ ことばを書く,accent,cursor
         🎁 色紙にする,neutral,
 ~~~
+
+---
+
+### 💹 株価ウォッチ
+
+期間の切り替え、値動きの線、銘柄の表。銘柄も数字も架空です
+
+~~~toon
+ui-mock:
+  title: 株価ウォッチ
+  chrome: phone
+  theme: dark
+  window_title: 株価（見本）
+  parts[6]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: ウォッチリスト
+      leading: ☰
+      actions[2]: ⌕,＋
+    - kind: segments
+      items[4]: 1 日,1 週,1 月,1 年
+      selected: 2
+    - kind: canvas
+      text: 総合指数 +1.2%
+      tone: success
+      lines[4]: "        ╭─╮      ╭──","   ╭─╮ ╭╯ ╰╮  ╭──╯",╭──╯ ╰─╯    ╰──╯,┴────┴────┴────┴────┴
+    - kind: table
+      rows[4]:
+        - [3]: 銘柄,現在値,前日比
+        - [3]: みなと電機,"2,415",+1.8%
+        - [3]: あおい食品,"1,092",−0.4%
+        - [3]: なごや鉄道,"3,300",+0.2%
+    - kind: toast
+      text: 表示は 20 分遅れの見本です
+      icon: ℹ
+      tone: neutral
+~~~
+
+---
+
+### 💸 送金する
+
+相手、金額とよく使う額、ひとこと、手数料と残高
+
+~~~toon
+ui-mock:
+  title: 送金する
+  chrome: phone
+  window_title: 送金（見本）
+  parts[10]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: 送る
+      leading: ‹
+    - kind: rows
+      items[1]{text,icon,note}:
+        さとう はな,◯,最近
+    - kind: field
+      text: "¥3,000"
+      label: 金額
+      invalid: false
+    - kind: chip
+      text: "¥1,000"
+    - kind: chip
+      text: "¥3,000"
+    - kind: chip
+      text: "¥5,000"
+    - kind: field
+      text: ランチ代です 🍜
+      label: メッセージ
+      invalid: false
+    - kind: stats
+      items[2]{label,value}:
+        手数料,¥0
+        送金後の残高,"¥9,480"
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        やめる,neutral,""
+        送る,accent,cursor
+~~~
+
+---
+
+### 👛 電子マネーのチャージ
+
+いまの残高、額の選択、支払い元、自動チャージの切り替え
+
+~~~toon
+ui-mock:
+  title: 電子マネーのチャージ
+  chrome: dialog
+  window_title: チャージ（見本）
+  parts[6]:
+    - kind: stats
+      items[1]{label,value}:
+        いまの残高,¥480
+    - kind: segments
+      items[4]: "¥1,000","¥3,000","¥5,000","¥10,000"
+      selected: 2
+    - kind: select
+      text: 支払い元
+      items[1]: 銀行口座 ****1234
+    - kind: toggle
+      text: "残高が ¥1,000 を下回ったら自動でチャージ"
+      on: false
+    - kind: stats
+      items[1]{label,value}:
+        チャージ後,"¥3,480"
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        やめる,neutral,""
+        チャージする,accent,cursor
+~~~
+
+---
+
+### 🌅 ストーリーの閲覧
+
+上の進みの棒、写真とひとこと、絵文字の反応と返信
+
+~~~toon
+ui-mock:
+  title: ストーリーの閲覧
+  chrome: phone
+  theme: dark
+  parts[8]:
+    - kind: progress
+      value: 40
+    - kind: appbar
+      title: はな
+      leading: ✕
+      avatar: ◯
+      actions[1]: ⋯
+    - kind: image
+      text: 朝の散歩、霜が降りてた
+      broken: false
+      art: 🌅
+    - kind: chip
+      text: ❤
+    - kind: chip
+      text: 😂
+    - kind: chip
+      text: 😮
+    - kind: chip
+      text: 👏
+    - kind: input
+      text: 返信する
+      trailing: ➤
+~~~
+
+---
+
+### ✉ メッセージの一覧
+
+検索、相手ごとの行と最後の時刻、未読の知らせ
+
+~~~toon
+ui-mock:
+  title: メッセージの一覧
+  chrome: phone
+  parts[6]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: メッセージ
+      actions[1]: ✎
+    - kind: input
+      text: 検索
+      leading: ⌕
+    - kind: rows
+      items[5]{text,icon,note}:
+        家族,👪,いま
+        たなか,◯,5 分
+        読書会,📚,1 時間
+        さとう,◯,昨日
+        自転車部,🚲,月曜
+    - kind: toast
+      text: 未読が 3 件あります
+      icon: ●
+      tone: info
+    - kind: nav
+      items[4]{label,icon}:
+        連絡先,☺
+        トーク,💬
+        通話,☎
+        設定,⚙
+      selected: 2
+~~~
+
+---
+
+### 📇 連絡先の詳細
+
+通話・メッセージ・メールのボタン、番号や誕生日の行、切り替え
+
+~~~toon
+ui-mock:
+  title: 連絡先の詳細
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: 連絡先
+      leading: ‹
+      actions[1]: ✎
+    - kind: image
+      text: さとう はな
+      broken: false
+      art: 🙂
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        ☎ 通話,accent,""
+        💬 メッセージ,neutral,""
+        ✉ メール,neutral,""
+    - kind: rows
+      items[3]{text,icon,note}:
+        携帯,☎,090-0000-0000
+        メール,✉,hana@example.com
+        誕生日,🎂,4 月 12 日
+    - kind: toggle
+      text: お気に入り
+      on: true
+    - kind: toggle
+      text: この人からの通知を止める
+      on: false
+~~~
+
+---
+
+### 🐤 短文投稿のタイムライン
+
+おすすめとフォロー中、投稿のカードと反応の数、書くボタン
+
+~~~toon
+ui-mock:
+  title: 短文投稿のタイムライン
+  chrome: phone
+  parts[7]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: ホーム
+      leading: ◯
+      actions[1]: ✦
+    - kind: tabs
+      items[2]: おすすめ,フォロー中
+      selected: 1
+    - kind: card
+      text: 冬の朝は自転車のブレーキが冷たい。
+      note: 💬 4　⟲ 12　❤ 98
+      title: はな @hana
+      tone: neutral
+    - kind: card
+      text: 今夜 21 時ごろ、東の空に木星が見えます。
+      note: 💬 9　⟲ 140　❤ 512
+      title: 天文部 @tenmon
+      tone: info
+    - kind: fab
+      icon: ✎
+      tone: accent
+    - kind: nav
+      items[4]{label,icon}:
+        "",⌂
+        "",⌕
+        "",🔔
+        "",✉
+      selected: 1
+~~~
+
+---
+
+### 🎬 動画配信のホーム
+
+大きなおすすめ、再生とマイリスト、続きから見る並び
+
+~~~toon
+ui-mock:
+  title: 動画配信のホーム
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      title: ホーム
+      actions[2]: ⌕,◯
+    - kind: image
+      text: 港町の探偵　新シーズン配信中
+      broken: false
+      art: 🎬
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        ▶ 再生,accent,""
+        ＋ マイリスト,neutral,""
+    - kind: divider
+      text: 続きから見る
+    - kind: gallery
+      columns: 3
+      thumb: image
+      items[3]{title,note,art,tone}:
+        星の記録,残り 12 分,🌌,neutral
+        台所の旅,第 4 話,🍳,neutral
+        森の音,残り 40 分,🌲,neutral
+    - kind: nav
+      items[4]{label,icon}:
+        ホーム,⌂
+        さがす,⌕
+        ダウンロード,⇩
+        マイページ,◯
+      selected: 1
+~~~
+
+---
+
+### 🔴 ライブ配信
+
+視聴者数、映像、流れるコメントと入力欄
+
+~~~toon
+ui-mock:
+  title: ライブ配信
+  chrome: phone
+  theme: dark
+  parts[9]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: toast
+      text: "LIVE　視聴者 1,284 人"
+      icon: ●
+      tone: danger
+    - kind: image
+      text: 夜の作業配信：キーボードを組む
+      broken: false
+      art: 🎥
+    - kind: bubble
+      text: はんだ付け上手ですね！
+      side: left
+    - kind: bubble
+      text: そのスイッチは何軸ですか？
+      reaction: 👍
+      side: left
+    - kind: bubble
+      text: 茶軸です。静かで打ちやすいですよ
+      side: right
+      tone: accent
+    - kind: input
+      text: コメントする
+      leading: ☺
+      trailing: 🎁
+    - kind: chip
+      text: ❤ 3.2 千
+    - kind: chip
+      text: ⇪ 共有
+~~~
+
+---
+
+### 🧽 家事の分担表
+
+曜日ごとの当番の表、今週のチェック、回数の合計
+
+~~~toon
+ui-mock:
+  title: 家事の分担表
+  chrome: window
+  window_title: わが家の当番
+  parts[4]:
+    - kind: table
+      rows[4]:
+        - [4]: 家事,月,水,金
+        - [4]: ごみ出し,みょん,はな,みょん
+        - [4]: 洗濯,はな,みょん,はな
+        - [4]: 風呂掃除,みょん,みょん,はな
+    - kind: checklist
+      items[3]{text,checked}:
+        燃えるごみ（月）,true
+        洗濯（月）,true
+        風呂掃除（月）,false
+    - kind: stats
+      items[2]{label,value}:
+        みょん,5 回
+        はな,4 回
+    - kind: toast
+      text: 今週は「風呂掃除」が 1 件残っています
+      icon: 🧽
+      tone: warning
+~~~
 :::
 ::::
 
 ## 🫙 どのアプリにもある画面
 
 - 👆 ブラウザーの近道さがし・クッキーを切ると何が変わる・同じ一覧の4つの状態
-- 🖼 空の本棚・検索結果なし・ページが見つからない・通信できない・読み込み中の骨組み・工事中のお知らせ・マイクの使用許可・クッキーの選択・確認コードの入力（見本）・腕時計の更新中・アップロードの進み具合・ごみ箱と元に戻す・完全に削除する確認・書きかけの続き・入力エラーのまとめ・絞り込みの引き出し・期間の選択・キーボードの近道・通知の届け方・版の比較・印刷の設定・満足度のひと押し
+- 🖼 空の本棚・検索結果なし・ページが見つからない・通信できない・読み込み中の骨組み・工事中のお知らせ・マイクの使用許可・クッキーの選択・確認コードの入力（見本）・腕時計の更新中・アップロードの進み具合・ごみ箱と元に戻す・完全に削除する確認・書きかけの続き・入力エラーのまとめ・絞り込みの引き出し・期間の選択・キーボードの近道・通知の届け方・版の比較・印刷の設定・満足度のひと押し・よくある質問・ランディングページ・お問い合わせフォーム・会員登録の完了・利用規約の同意
 
-::::details 🫙 どのアプリにもある画面（絵 22・動く版 3）
-:::samples 🫙 どのアプリにもある画面（絵 22・動く版 3）
+::::details 🫙 どのアプリにもある画面（絵 27・動く版 3）
+:::samples 🫙 どのアプリにもある画面（絵 27・動く版 3）
 ### 👆 ブラウザーの近道さがし
 
 札を1つ押すと、その用途のキーだけが残り、件数も変わる
@@ -12654,6 +13850,207 @@ ui-mock:
     - kind: text
       text: 名前や顔は記録しません
       look: muted
+~~~
+
+---
+
+### ❓ よくある質問
+
+検索、分類のタブ、開いた質問と閉じた質問、相談への案内
+
+~~~toon
+ui-mock:
+  title: よくある質問
+  chrome: browser
+  window_title: example.com/faq
+  parts[6]:
+    - kind: text
+      text: よくある質問
+      look: heading
+    - kind: input
+      text: キーワードで探す
+      leading: ⌕
+    - kind: tabs
+      items[3]: はじめに,料金,トラブル
+      selected: 1
+    - kind: accordion
+      items[4]{text,open}:
+        アカウントの作り方は？,true
+        パスワードを忘れたときは？,false
+        データは書き出せますか？,false
+        退会するには？,false
+    - kind: card
+      text: 平日 10–17 時にチャットで相談できます。
+      title: 解決しないときは
+      action: 相談する
+      tone: info
+    - kind: rating
+      text: この答えは役に立ちましたか？
+      value: 0
+~~~
+
+---
+
+### 🚀 ランディングページ
+
+上のメニュー、ひとことの見出し、試すボタン、数字と 3 つの特長
+
+~~~toon
+ui-mock:
+  title: ランディングページ
+  chrome: browser
+  window_title: example.com
+  parts[8]:
+    - kind: nav
+      items[4]{label,icon}:
+        製品,""
+        料金,""
+        導入事例,""
+        ログイン,""
+      selected: 1
+    - kind: text
+      text: メモが、そのまま資料になる。
+      look: heading
+    - kind: text
+      text: 書いた順に整理され、チームにすぐ共有できます。
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        無料で試す,accent,cursor
+        デモを見る,neutral,""
+    - kind: image
+      text: 画面のイメージ
+      broken: false
+      art: 🖥
+    - kind: stats
+      items[3]{label,value}:
+        利用チーム,"12,000+"
+        満足度,"4.7"
+        稼働率,99.9%
+    - kind: gallery
+      columns: 3
+      thumb: image
+      items[3]{title,note,art,tone}:
+        速い,0.2 秒で検索,⚡,neutral
+        安全,2 段階認証,🔒,neutral
+        つながる,30 の連携,🔗,neutral
+    - kind: text
+      text: © 2026 Example Inc.　利用規約・プライバシー
+      look: muted
+~~~
+
+---
+
+### 📮 お問い合わせフォーム
+
+種類・名前・メール・内容、まちがいの示し方、同意のチェック
+
+~~~toon
+ui-mock:
+  title: お問い合わせフォーム
+  chrome: browser
+  window_title: example.com/contact
+  parts[8]:
+    - kind: text
+      text: お問い合わせ
+      look: heading
+    - kind: select
+      text: 種類
+      items[1]: 不具合の報告
+    - kind: field
+      text: みょん
+      label: お名前
+      invalid: false
+    - kind: field
+      text: myon@example
+      label: メール
+      note: メールアドレスの形で入力してください
+      invalid: true
+    - kind: field
+      text: 保存ボタンを押しても反応しません。
+      label: 内容
+      note: 500 字まで
+      invalid: false
+    - kind: checklist
+      items[1]{text,checked}:
+        個人情報の取り扱いに同意する,true
+    - kind: toast
+      text: 入力に 1 か所、直すところがあります
+      icon: ⚠
+      tone: danger
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        内容を確認する,accent,""
+~~~
+
+---
+
+### 🎉 会員登録の完了
+
+完了の知らせ、進みの段、次にやることのチェック
+
+~~~toon
+ui-mock:
+  title: 会員登録の完了
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: statusbar
+      time: "9:41"
+      icons[3]: 📶,🛜,🔋
+    - kind: image
+      text: 登録が完了しました
+      broken: false
+      art: 🎉
+    - kind: text
+      text: 確認のメールを myon@example.com に送りました。
+    - kind: stepper
+      items[4]: 入力,確認,メール,完了
+      selected: 4
+    - kind: checklist
+      items[3]{text,checked}:
+        プロフィールを書く,false
+        通知を設定する,false
+        最初のメモを作る,false
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        はじめる,accent,cursor
+        あとで,neutral,""
+~~~
+
+---
+
+### 📜 利用規約の同意
+
+変わったところを開いて読み、2 つのチェックで同意する
+
+~~~toon
+ui-mock:
+  title: 利用規約の同意
+  chrome: dialog
+  window_title: ご確認ください
+  parts[6]:
+    - kind: text
+      text: 利用規約が新しくなりました
+      look: heading
+    - kind: text
+      text: 2027 年 1 月 1 日から適用されます
+      look: muted
+    - kind: accordion
+      items[2]{text,open}:
+        変わったところ（3 点）,true
+        規約の全文,false
+    - kind: checklist
+      items[2]{text,checked}:
+        利用規約に同意する,false
+        プライバシーの方針を読んだ,false
+    - kind: toast
+      text: 同意しない場合、一部の機能が使えなくなります
+      icon: ℹ
+      tone: neutral
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        あとで,neutral,""
+        同意して続ける,accent,""
 ~~~
 :::
 ::::
