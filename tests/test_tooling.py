@@ -432,6 +432,7 @@ def test_capture_server_start_failure_cannot_reuse_complete_receipt(tmp_path, mo
 
 def test_minimal_diagnostics_reuses_renderers_and_preserves_source_data():
     import pysaiyanweboo as ui
+    from pswlib import page as pagelib
 
     sample = capture_pages.composition_sample()
     mutations = sample["mutations"]
@@ -464,9 +465,9 @@ def test_minimal_diagnostics_reuses_renderers_and_preserves_source_data():
     assert ui.stat_tiles(mutations["stats"]) in fragment
     for theme in ("github-like", "modern"):
         document = capture_pages.composition_document(sample, theme)
-        assert document == ui.render_document(
+        assert document == pagelib.render_document(
             title=sample["title"], theme=theme, trusted_html=fragment,
-            css=ui.core_css(theme=theme) + ui.page_fragment_css(fragment))
+            css=ui.core_css(theme=theme) + pagelib.page_fragment_css(fragment))
         assert '<script' not in document and '<link ' not in document
         assert sample["provenance"]["note"] in document
     assert json.dumps(sample, ensure_ascii=False) == original

@@ -40,13 +40,14 @@ def write_sample(site: Path) -> str:
     PySaiyanWeBoo's page shell, so the page is self-contained and styled like the other repositories'."""
     output = sample_output()
     import pysaiyanweboo  # the pinned git dependency in the dev group
+    from pswlib import page as pagelib
 
     body = (
         '<main class="ui-page"><img src="./icon.png" width="80" height="80" alt="ascii_artist icon">'
         '<h1 class="ui-title">ASCII output evidence</h1>'
         f'<section class="ui-panel"><pre class="ui-output">{html.escape(output)}</pre></section></main>'
     )
-    page = pysaiyanweboo.render_document(trusted_html=body, title="ASCII output evidence", css=pysaiyanweboo.core_css(),
+    page = pagelib.render_document(trusted_html=body, title="ASCII output evidence", css=pysaiyanweboo.core_css(),
                                          favicon="./favicon.png", touch_icon="./icon.png")
     (site / "ascii-output.html").write_text(page, encoding="utf-8")
     return output
@@ -437,8 +438,9 @@ def axis_sample(direction: str) -> dict:
 
 def axis_document(spec: dict, theme: str) -> str:
     import pysaiyanweboo
+    from pswlib import page as pagelib
 
-    return pysaiyanweboo.render_document(
+    return pagelib.render_document(
         trusted_html='<main class="ui-page">' + art.figure_html(art.make_figure("axis", **spec)) + '</main>',
         title=spec["title"], theme=theme, css=pysaiyanweboo.core_css(theme=theme))
 
@@ -755,6 +757,8 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
     from unittest import TestCase
 
     import pysaiyanweboo
+
+    from pswlib import page as pagelib
     from btklib.svg_text import evaluate_svg_text, observe_svg_text
     from playwright.sync_api import expect
 
@@ -821,7 +825,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
         fragment = pysaiyanweboo.card(title=sample["card_title"],
                                      trusted_html=stats + art.figure_html(art.make_figure("grid", **data)))
         for theme in ("github-like", "modern"):
-            document = pysaiyanweboo.render_document(
+            document = pagelib.render_document(
                 trusted_html='<main class="ui-page">' + fragment + '</main>',
                 title=sample["title"], theme=theme, css=pysaiyanweboo.core_css(theme=theme))
             for width in (320, 1280):
@@ -1224,6 +1228,7 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
 def assert_cell_label_panel(page, platform_adapter) -> None:
     """Observe native cell labels through the existing browser capture lane."""
     import pysaiyanweboo as ui
+    from pswlib import page as pagelib
 
     palette = [{"value": 0, "char": "M", "label": "MISS", "color": "#697589"},
                {"value": 1, "char": "H", "label": "HIT", "color": "#32834a"}]
@@ -1236,7 +1241,7 @@ def assert_cell_label_panel(page, platform_adapter) -> None:
     for theme in ("github-like", "modern"):
         for width in (320, 1280):
             page.set_viewport_size({"width": width, "height": 900})
-            page.set_content(ui.render_document(title="キャッシュ状態", theme=theme,
+            page.set_content(pagelib.render_document(title="キャッシュ状態", theme=theme,
                 trusted_html='<main class="ui-page">' + panel + '</main>',
                 css=ui.core_css(theme=theme)))
             page.evaluate("document.fonts.ready")
@@ -1291,6 +1296,7 @@ def assert_grid_glyph(page):
 def assert_missing_grid_panel(page, platform_adapter) -> None:
     """Exercise the same panel/grid path in memory; no new screenshot or page."""
     import pysaiyanweboo as ui
+    from pswlib import page as pagelib
 
     palette = [{"value": 0, "char": "0", "color": "#334155"},
                {"value": None, "char": "?", "color": "#334155", "label": "未観測"}]
@@ -1303,7 +1309,7 @@ def assert_missing_grid_panel(page, platform_adapter) -> None:
     for theme in ("github-like", "modern"):
         for width in (320, 1280):
             page.set_viewport_size({"width": width, "height": 900})
-            page.set_content(ui.render_document(title="欠測と観測値", theme=theme,
+            page.set_content(pagelib.render_document(title="欠測と観測値", theme=theme,
                 trusted_html='<main class="ui-page">' + panel + '</main>',
                 css=ui.core_css(theme=theme)))
             page.evaluate("document.fonts.ready")
@@ -1892,6 +1898,7 @@ def assert_live_screens(page, results: Path) -> None:
     """👆 Every ``blocks`` screen of docs/ui-mock-screens.md works with no script: all of its controls answer, and no state is
     wider than a phone."""
     import pysaiyanweboo as ui
+    from pswlib import page as pagelib
 
     shots, problems, errors = results / "live-screens", [], []
     shots.mkdir(parents=True, exist_ok=True)
@@ -1899,11 +1906,11 @@ def assert_live_screens(page, results: Path) -> None:
     fences = re.findall(r"^\*\*(👆 [^\n]+)\*\*$.*?^~~~toon\nblocks(\[.*?)^~~~$", (ROOT / "docs/ui-mock-screens.md").read_text(encoding="utf-8"), re.M | re.S)
     wide = "() => document.documentElement.scrollWidth - innerWidth"
     for number, (name, fence) in enumerate(fences, 1):
-        fragment = ui.page_fence_html(fence)
+        fragment = pagelib.page_fence_html(fence)
         for theme, width in (("github-like", 1280), ("modern", 320)):
             page.set_viewport_size({"width": width, "height": 900})
-            page.set_content(ui.render_document(trusted_html=f'<main class="ui-page">{fragment}</main>', title=name, theme=theme,
-                                                css=ui.core_css(theme=theme) + ui.page_fragment_css(fragment)))
+            page.set_content(pagelib.render_document(trusted_html=f'<main class="ui-page">{fragment}</main>', title=name, theme=theme,
+                                                css=ui.core_css(theme=theme) + pagelib.page_fragment_css(fragment)))
             for state in ("as written", "opened", "pressed"):
                 if state == "opened":
                     page.evaluate("() => document.querySelectorAll('details').forEach(row => { row.name = ''; row.open = true; })")
@@ -2145,6 +2152,7 @@ def composition_sample() -> dict:
 def composition_fragment(sample: dict) -> str:
     """Assemble fixture input within this CI consumer using canonical providers."""
     import pysaiyanweboo as ui
+    from pswlib import page as pagelib
 
     def section(key: str) -> str:
         return f'<section id="{key}">' + ui.card(
@@ -2169,10 +2177,11 @@ def composition_fragment(sample: dict) -> str:
 
 def composition_document(sample: dict, theme: str) -> str:
     import pysaiyanweboo as ui
+    from pswlib import page as pagelib
 
     body = composition_fragment(sample)
-    return ui.render_document(title=sample["title"], theme=theme, trusted_html=body,
-                              css=ui.core_css(theme=theme) + ui.page_fragment_css(body))
+    return pagelib.render_document(title=sample["title"], theme=theme, trusted_html=body,
+                              css=ui.core_css(theme=theme) + pagelib.page_fragment_css(body))
 
 
 def capture_minimal_diagnostics(page, results: Path, platform_adapter) -> None:
