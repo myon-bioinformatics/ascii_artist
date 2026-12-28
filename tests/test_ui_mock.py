@@ -575,6 +575,29 @@ class UiMockPatternTests(unittest.TestCase):
         self.assertIn('<div class="aa-mock-sheet-bar"><b>前と後</b></div><div class="aa-mock-columns">', aa.figure_html(mock([lanes])))
         self.assertIn("▛ 前と後\n▏ いま │ 新しい\n▏ t    │ t", "\n".join(row.strip("│ ") for row in aa.figure_text(mock([lanes])).splitlines()))
 
+    def test_close_gives_the_mock_one_working_control_that_takes_it_off_the_page(self):
+        """✕ By choice only: a checkbox beside the picture, hidden with it by CSS :has(); the picture keeps its one label."""
+        parts = [{"kind": "text", "text": "本文"}]
+        plain = aa.validate_figure(mock(parts))
+        self.assertNotIn("close", plain["data"])                                   # left out: the mock is a picture, as before
+        self.assertEqual(aa.validate_figure(mock(parts, close=False)), plain)
+        for chrome in aa._MOCK_CHROMES:
+            with self.subTest(chrome=chrome):
+                fragment = aa.figure_html(mock(parts, chrome=chrome, close=True))
+                self.assertIn(f'<figure class="aa-mock aa-mock-{chrome}" role="group" aria-label="模型">', fragment)
+                self.assertIn('<label class="aa-mock-close"><input type="checkbox" autocomplete="off" aria-label="模型 を閉じる">'
+                              '<span aria-hidden="true">✕</span></label><div class="aa-mock-shot" role="img" aria-label="模型／', fragment)
+                self.assertTrue(fragment.endswith("</div></figure>"))
+                self.assertEqual(len(re.findall(r"<(button|input|select|textarea)\b", fragment)), 1)   # that one, and no other
+                self.assertEqual(fragment.count("✕"), 1)                              # a dialog's drawn ✕ gives way to the real one
+                self.assertIsNone(MOTION.search(fragment))
+                self.assertIn(".aa-mock:has(>.aa-mock-close>input:checked){display:none}", fragment)
+                rows = aa.figure_text(mock(parts, chrome=chrome, close=True)).splitlines()
+                self.assertEqual(rows[0], "模型 ✕")
+        for bad in ("yes", 1, None):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                aa.validate_figure(mock(parts, close=bad))
+
     def test_invalid_patterns_are_rejected(self):
         cases = {
             "1 tab": {"kind": "tabs", "items": ["a"]}, "6 tabs": {"kind": "tabs", "items": ["a"] * 6},
