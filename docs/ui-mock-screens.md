@@ -2,8 +2,8 @@
 
 街やアプリでよく見る画面の型を TOON だけで書いた、絵 260枚と動く版 33枚です。店・人・町・作品の名前はどれも架空で、券・明細・役所や病院の画面は見本です。使えるものとしては作っていません。
 
-- ✏️ **使い方:** 近い画面のフェンスを写して、文字と数を書き換えます。部品と枠の書き方は [ui-mocks.md](ui-mocks.md) の表にあります。
-- 👆 **動く版:** 見出しが 👆 の画面は `blocks` で書いてあり、押す・選ぶ・数えるがその場で働きます。JavaScript は使いません。絵を動く版に替えるときは、[動く部品の表](ui-mocks.md#when-a-part-must-work)を見てください。
+- ✏️ **使い方:** 近い画面のフェンスを写して、文字と数を書き換えます。部品と枠の書き方は [ui-mocks.md](https://github.com/myon-bioinformatics/ascii_artist/blob/main/docs/ui-mocks.md) の表にあります。
+- 👆 **動く版:** 見出しが 👆 の画面は `blocks` で書いてあり、押す・選ぶ・数えるがその場で働きます。JavaScript は使いません。絵を動く版に替えるときは、[動く部品の表](https://github.com/myon-bioinformatics/ascii_artist/blob/main/docs/ui-mocks.md#when-a-part-must-work)を見てください。
 - ↔️ `::::details` と `:::samples` は、[markdown](https://github.com/myon-bioinformatics/markdown) で描くと、開いて横に送るカードの並びになります。図の次のカードに、その書き方が出ます。
 
 | ジャンル | 🖼 絵 | 👆 動く版 |
