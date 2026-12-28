@@ -265,13 +265,17 @@ SHAPES = [
 COUNTS = [{"kind": "chip", "text": "すべて", "on": True}, {"kind": "chip", "text": "LIVE", "tone": "danger"},
           {"kind": "chip", "text": "ふつう"}, {"kind": "quantity", "text": "靴下", "value": 2, "note": "¥980"},
           {"kind": "quantity", "text": "大人", "value": 0}]   # 🏷 a chosen and a toned chip, − 2 ＋
+SHEETS = [{"kind": "bubble", "text": "2枚ください", "side": "right"},
+          {"kind": "sheet", "title": "枚数", "close": True, "parts": [{"kind": "quantity", "text": "一般", "value": 2},
+                                                                     {"kind": "chip", "text": "決定", "on": True}]},
+          {"kind": "sheet", "parts": [{"kind": "text", "text": "枠だけ"}]}]   # 🗂 a card in the flow, with and without its bar
 
 
 class UiMockPatternTests(unittest.TestCase):
     """The parts that draw a common screen pattern, and the phone, browser and dialog chromes."""
 
     def test_every_part_kind_is_covered_by_a_test_list(self):
-        self.assertEqual({part["kind"] for part in EVERY_PART + PATTERNS + MORE_PATTERNS + PANELS + SHAPES + COUNTS},
+        self.assertEqual({part["kind"] for part in EVERY_PART + PATTERNS + MORE_PATTERNS + PANELS + SHAPES + COUNTS + SHEETS},
                          set(aa._MOCK_PART_FIELDS))
 
     def test_patterns_draw_their_state_without_a_real_control(self):
@@ -545,6 +549,31 @@ class UiMockPatternTests(unittest.TestCase):
                     {"kind": "quantity", "text": "a", "value": True}):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 aa.validate_figure(mock([bad]))
+
+    def test_a_sheet_is_a_card_in_the_flow_and_shows_that_it_can_be_put_away(self):
+        """🗂 The card's edge says where it ends; ✕ is drawn, not a control (the working one is a blocks screen with close)."""
+        fragment = aa.figure_html(mock(SHEETS, chrome="phone"))
+        self.assertIn('aria-label="模型／2枚ください／カード：枚数（閉じられる）／一般：数量 2／決定（選択中）／カード／枠だけ"', fragment)
+        for piece in ('<div class="aa-mock-sheet"><div class="aa-mock-sheet-bar"><b>枚数</b><span>✕</span></div><div class="aa-mock-quantity">',
+                      '<div class="aa-mock-sheet"><p>枠だけ</p></div>'):
+            self.assertIn(piece, fragment)
+        self.assertIsNone(CONTROLS.search(fragment))
+        rows = aa.figure_text(mock(SHEETS, chrome="phone")).splitlines()
+        self.assertEqual({aa._cell_width(row) for row in rows[1:]}, {aa._cell_width(rows[1])})
+        drawn = "\n".join(row.strip("│ ") for row in rows)
+        self.assertIn("▛ 枚数 ✕\n▏ 一般 [− 2 ＋]\n▏ (✓ 決定)\n▛\n▏ 枠だけ", drawn)
+        text = {"kind": "text", "text": "t"}
+        for bad in ({"kind": "sheet"}, {"kind": "sheet", "parts": []}, {"kind": "sheet", "parts": [text] * 7},
+                    {"kind": "sheet", "parts": [text], "close": "yes"}, {"kind": "sheet", "parts": [{"kind": "sheet", "parts": [text]}]},
+                    {"kind": "sheet", "parts": [{"kind": "columns", "items": [{"parts": [SHEETS[2]]}, {"parts": [text]}]}]}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                aa.validate_figure(mock([bad]))
+        inside = {"kind": "columns", "items": [{"parts": [SHEETS[2]]}, {"parts": [text]}]}       # a column may hold a card
+        self.assertIn('<div class="aa-mock-sheet">', aa.figure_html(mock([inside])))
+        lanes = {"kind": "sheet", "title": "前と後", "parts": [{"kind": "columns", "items": [{"title": "いま", "parts": [text]},
+                                                                                        {"title": "新しい", "parts": [text]}]}]}
+        self.assertIn('<div class="aa-mock-sheet-bar"><b>前と後</b></div><div class="aa-mock-columns">', aa.figure_html(mock([lanes])))
+        self.assertIn("▛ 前と後\n▏ いま │ 新しい\n▏ t    │ t", "\n".join(row.strip("│ ") for row in aa.figure_text(mock([lanes])).splitlines()))
 
     def test_invalid_patterns_are_rejected(self):
         cases = {
