@@ -1843,13 +1843,14 @@ def assert_ui_mock(page):
 
 
 def assert_mock_screens(page, results: Path) -> None:
-    """🖼 Every screen of docs/ui-mock-screens.md stays inside its own frame at phone and desktop widths in both themes: nothing
+    """🖼 Every mock of docs/ui-mock-screens.md and docs/ui-mocks.md stays inside its own frame at phone and desktop widths in both themes: nothing
     is cut off, sticks out or lies over the part before it. One picture per genre is kept beside the capture evidence."""
     genres, name = {}, ""
-    for heading, fence in re.findall(r"^## (.+)$|^~~~toon\n(.*?)^~~~$", (ROOT / "docs/ui-mock-screens.md").read_text(encoding="utf-8"), re.M | re.S):
+    documents = "\n".join((ROOT / "docs" / file).read_text(encoding="utf-8") for file in ("ui-mock-screens.md", "ui-mocks.md"))
+    for heading, fence in re.findall(r"^## (.+)$|^~~~toon\n(ui-mock:\n.*?|blocks.*?)^~~~$", documents, re.M | re.S):
         if heading:
             name = heading
-        else:
+        elif fence.startswith("ui-mock:"):
             genres.setdefault(name, []).append(art.figure_html(art.parse_figure(fence.encode(), input_format="toon"), css="none"))
     body = "".join(f'<section data-genre="{number}"><h2>{html.escape(name)}</h2><div>{"".join(drawn)}</div></section>'
                    for number, (name, drawn) in enumerate(genres.items(), 1))
@@ -1884,7 +1885,43 @@ def assert_mock_screens(page, results: Path) -> None:
     for theme, width, title, what in problems:
         seen.setdefault((title, what), []).append(f"{theme} {width}")
     (shots / "problems.txt").write_text("".join(f"{title} | {what} | {', '.join(where)}\n" for (title, what), where in seen.items()), encoding="utf-8")
-    assert not seen, f"{len(seen)} problems in the mock screens: {list(seen)[:8]}"
+    assert not seen, f"{len(seen)} problems in the mock screens: " + "\n".join(map(str, list(seen)[:60]))
+
+
+def assert_live_screens(page, results: Path) -> None:
+    """👆 Every ``blocks`` screen of docs/ui-mock-screens.md works with no script: all of its controls answer, and no state is
+    wider than a phone."""
+    import pysaiyanweboo as ui
+
+    shots, problems, errors = results / "live-screens", [], []
+    shots.mkdir(parents=True, exist_ok=True)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    fences = re.findall(r"^### (👆 .+)$.*?^~~~toon\nblocks(\[.*?)^~~~$", (ROOT / "docs/ui-mock-screens.md").read_text(encoding="utf-8"), re.M | re.S)
+    wide = "() => document.documentElement.scrollWidth - innerWidth"
+    for number, (name, fence) in enumerate(fences, 1):
+        fragment = ui.page_fence_html(fence)
+        for theme, width in (("github-like", 1280), ("modern", 320)):
+            page.set_viewport_size({"width": width, "height": 900})
+            page.set_content(ui.render_document(trusted_html=f'<main class="ui-page">{fragment}</main>', title=name, theme=theme,
+                                                css=ui.core_css(theme=theme) + ui.page_fragment_css(fragment)))
+            for state in ("as written", "opened", "pressed"):
+                if state == "opened":
+                    page.evaluate("() => document.querySelectorAll('details').forEach(row => { row.name = ''; row.open = true; })")
+                if state == "pressed":
+                    for control in page.locator("main input:enabled, main select:enabled").all():
+                        if not control.is_visible() and not control.evaluate("input => input.labels?.length && input.labels[0].checkVisibility()"):
+                            continue
+                        if control.evaluate("control => control.localName") == "select":
+                            control.select_option(index=control.locator("option").count() - 1)
+                        elif not control.is_checked():
+                            control.evaluate("input => (input.labels?.[0] ?? input).click()")
+                            if not control.is_checked():
+                                problems.append((name, width, "a control does not answer"))
+                if page.evaluate(wide) > 0:
+                    problems.append((name, width, f"wider than the page when {state}"))
+                page.screenshot(path=shots / f"{number:02}-{width}-{state.replace(' ', '-')}.png", full_page=True, animations="disabled")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    assert len(fences) > 30 and not problems and not errors, f"{len(problems)} problems in {len(fences)} live screens: {problems[:40]} {errors[:4]}"
 
 
 def assert_bento_grid(page):
@@ -2343,6 +2380,7 @@ def capture(site: Path, results: Path, expected_sha: str, lane: str | None = Non
                     assert_card_board_groups(page)
                     assert_ui_mock(page)
                     assert_mock_screens(page, results)
+                    assert_live_screens(page, results)
                     assert_bento_grid(page)
                     assert_bento_hub(page)
                     assert_bento_hosts(page)

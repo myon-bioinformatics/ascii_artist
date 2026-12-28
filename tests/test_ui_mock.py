@@ -604,10 +604,13 @@ class UiMockPatternTests(unittest.TestCase):
         self.assertIn('画像（線画）：道（&lt;駅&gt;、2）', fragment)
         self.assertRegex(fragment, r'<text x="1" y="-1" font-size="[\d.]+">&lt;駅&gt;</text>')
         self.assertIn("<駅>", aa.figure_text(spec))
+        edge = mock([{"kind": "image", "text": "道", "lines": [[0, 0, 10, 0]], "labels": [{"x": 10, "y": 0, "text": "とても長い名前の駅"}]}])
+        x, _, width, _ = map(float, re.search(r'viewBox="([^"]+)"', aa.figure_html(edge))[1].split())
+        self.assertGreater(x + width, 11.5)   # the drawing widens for a name at its edge
 
     def test_every_documented_mock_is_drawn_straight_and_named_once(self):
-        titles = []
         for name in ("ui-mocks.md", "ui-mock-screens.md"):
+            titles = []
             source = (ROOT / "docs" / name).read_text(encoding="utf-8")
             for fence in re.findall(r"^~~~toon\n(ui-mock:\n.*?)^~~~$", source, re.M | re.S):
                 spec = aa.parse_figure(fence.encode(), input_format="toon")
@@ -618,7 +621,22 @@ class UiMockPatternTests(unittest.TestCase):
                     self.assertEqual(len(widths), 1)
                     self.assertLessEqual(max(widths), 100)
                 titles.append(title)
-        self.assertEqual(sorted(titles), sorted(set(titles)))
+            self.assertEqual(sorted(titles), sorted(set(titles)))
+
+    def test_every_documented_working_screen_is_drawn_on_the_page_and_in_a_terminal(self):
+        try:
+            import pysaiyanweboo as ui   # its blocks are the working parts; the library itself does not need it
+        except ImportError:
+            self.skipTest("pysaiyanweboo is not installed")
+        source = (ROOT / "docs" / "ui-mock-screens.md").read_text(encoding="utf-8")
+        fences = re.findall(r"^~~~toon\nblocks(\[.*?)^~~~$", source, re.M | re.S)
+        self.assertEqual(len(fences), source.count("\n### 👆 "))
+        ids = [name for fence in fences for name in re.findall(r"^\s*id: (\S+)", fence, re.M)]
+        self.assertEqual(sorted(ids), sorted(set(ids)))   # they can stand on one page
+        for fence in fences:
+            with self.subTest(screen=fence[:80]):
+                self.assertNotIn("<script", ui.page_fence_html(fence))
+                self.assertLessEqual(max(map(aa._cell_width, ui.page_fence_text(fence, width=80).splitlines())), 100)
 
 
 if __name__ == "__main__":

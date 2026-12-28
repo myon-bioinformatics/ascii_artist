@@ -3164,8 +3164,9 @@ in both themes, and paper dark ink on cream; the window and the plain frame foll
 ## Everyday screens by genre
 
 Screens of the kinds of apps and terminals people meet every day, drawn with the same parts. Every name, shop,
-team and number is made up. What no part draws yet (a number pad, a seat map, a month grid, a chart, a map,
-a barcode) is `canvas` art; these are the candidates for a part of their own.
+team and number is made up. Where they use `canvas` art for a number pad, a seat map, a month grid, a chart or a barcode,
+`cells`, `bars`, `barcode`, `timeline` and the `labels` of an `image` now draw it as a part; [ui-mock-screens.md](ui-mock-screens.md)
+shows them in use.
 
 ### Shopping and paying (20)
 

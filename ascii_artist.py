@@ -5061,8 +5061,13 @@ def _mock_line_svg(part):
     left, bottom, width, height = _mock_line_box(part)
     n = lambda value: f"{value + 0.0:.3f}".rstrip("0").rstrip(".").replace("-0", "0", 1 if abs(value) < .0005 else 0) or "0"   # noqa: E731
     pad = max(width, height) * .06
-    size = max(width / 280, height / 112) * 12          # about 12 px once the drawing is scaled into its box
-    return (f'<svg viewBox="{n(left - pad)} {n(-bottom - height - pad)} {n(width + 2 * pad)} {n(height + 2 * pad)}" '
+    x0, x1, y0, y1 = left - pad, left + width + pad, -bottom - height - pad, -bottom + pad
+    size = max((x1 - x0) / 280, (y1 - y0) / 112) * 12   # about 12 px once the drawing is scaled into its box
+    for item in part.get("labels", ()):                 # a name at the edge widens the drawing instead of being cut
+        half = _cell_width(item["text"]) * size * .29
+        x0, x1 = min(x0, item["x"] - half), max(x1, item["x"] + half)
+        y0, y1 = min(y0, -item["y"] - size * .7), max(y1, -item["y"] + size * .7)
+    return (f'<svg viewBox="{n(x0)} {n(y0)} {n(x1 - x0)} {n(y1 - y0)}" '
             'aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" '
             'stroke-linejoin="round">' + "".join(
                 '<polyline vector-effect="non-scaling-stroke" points="'
