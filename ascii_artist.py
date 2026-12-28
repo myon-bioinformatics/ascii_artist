@@ -4748,8 +4748,8 @@ def _algorithm_html(spec):
 # A small screen mock: a window, a sticky note or a bare frame holding up to ten
 # drawn parts. Nothing is a real control: buttons and fields are spans, the whole
 # mock is one image whose label reads the visible text in order. Nothing blinks.
-_MOCK_CHROMES = ("window", "note", "plain", "phone", "browser", "dialog", "handheld")
-_MOCK_TITLED = ("window", "phone", "browser", "dialog")           # chromes with a bar that can show window_title
+_MOCK_CHROMES = ("window", "note", "plain", "phone", "browser", "dialog", "handheld", "watch", "tv", "paper", "panel")
+_MOCK_TITLED = ("window", "phone", "browser", "dialog", "panel")  # chromes with a bar that can show window_title
 _MOCK_PART_FIELDS = {
     "text": (("text",), ("look",)),
     "statusbar": (("time",), ("icons",)),
@@ -4760,7 +4760,7 @@ _MOCK_PART_FIELDS = {
     "menu": (("items",), ("selected",)),
     "checklist": (("items",), ()),
     "lines": (("count",), ()),
-    "image": ((), ("text", "broken", "art", "lines", "dots", "faces", "face_colors", "face_wear")),
+    "image": ((), ("text", "broken", "art", "lines", "dots", "faces", "face_colors", "face_wear", "labels")),
     "chip": (("text",), ()),
     "tabs": (("items",), ("selected",)),
     "radio": (("items",), ("selected",)),
@@ -4785,6 +4785,12 @@ _MOCK_PART_FIELDS = {
     "card": (("title",), ("text", "note", "action", "tone")),
     "fab": (("icon",), ("label", "tone")),
     "canvas": (("lines",), ("text", "tone")),
+    "cells": (("rows",), ("header", "chosen", "off", "tones", "look")),
+    "pairs": (("items",), ()),
+    "timeline": (("items",), ()),
+    "bars": (("items",), ()),
+    "barcode": ((), ("text", "look")),
+    "columns": (("items",), ()),
 }
 _MOCK_STRINGS = {"menu": (1, 6), "tabs": (2, 5), "radio": (2, 5), "breadcrumb": (2, 5), "stepper": (2, 5),
                  "segments": (2, 4), "select": (1, 3)}  # items are strings
@@ -4929,6 +4935,57 @@ _MOCK_CSS = """
 .aa-mock-canvas{padding:.65rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.8rem;background:var(--ui-panel,transparent)}
 .aa-mock-canvas pre{margin:0;overflow:hidden;color:var(--aa-c);font:700 1em/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
 .aa-mock-canvas small{display:block;margin-top:.35rem;opacity:.75}
+.aa-mock-display{font-size:2em;font-weight:800;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums}
+.aa-mock-cells{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:.2rem;font-size:.85em;line-height:1.3;text-align:center}
+.aa-mock-cells>*{display:grid;place-items:center;min-width:0;min-height:1.9em;padding:.1rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.3rem;font-style:normal}
+.aa-mock-cells>i{border-color:transparent}
+.aa-mock-cells>b{border-color:transparent;font-weight:700}
+.aa-mock-cells>[data-mock-chosen]{border:3px solid currentColor;font-weight:800}
+.aa-mock-cells>[data-mock-off]{border-style:dashed;text-decoration:line-through}
+.aa-mock-cells[data-mock-look=keys]{gap:.4rem;font-size:1.05em}
+.aa-mock-cells[data-mock-look=keys]>*{min-height:2.4em;border-width:2px;border-radius:.5rem;font-weight:700}
+.aa-mock-cells[data-mock-look=grid]{gap:0;border:1px solid var(--ui-border,#c9ced6)}
+.aa-mock-cells[data-mock-look=grid]>*{border-color:var(--ui-border,#c9ced6);border-radius:0}
+.aa-mock-cells[data-mock-look=grid]>b{background:var(--ui-panel,transparent)}
+.aa-mock-cells[data-mock-look=grid]>[data-mock-chosen]{border-color:currentColor}
+.aa-mock-cells>[data-mock-tone]{background:color-mix(in srgb,var(--aa-c) 28%,transparent)}
+.aa-mock-image svg text{fill:currentColor;stroke:var(--ui-bg,Canvas);stroke-width:.25em;paint-order:stroke;text-anchor:middle;dominant-baseline:central;font-weight:700}
+.aa-mock-pairs,.aa-mock-time,.aa-mock-bars{margin:0;padding:0;list-style:none}
+.aa-mock-pairs li{display:flex;align-items:baseline;gap:.4rem;padding:.1rem 0}
+.aa-mock-pairs li>i{flex:1;min-width:.5rem;border-bottom:1px dotted currentColor;opacity:.5}
+.aa-mock-pairs span,.aa-mock-pairs b{min-width:0}
+.aa-mock-pairs b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.aa-mock-pairs [data-mock-look=muted]{font-size:.85em;opacity:.8}
+.aa-mock-pairs [data-mock-look=strike] b{text-decoration:line-through}
+.aa-mock-pairs [data-mock-look=total]{margin-top:.2rem;padding-top:.3rem;border-top:2px solid currentColor;font-size:1.15em;font-weight:800}
+.aa-mock-pairs [data-mock-look=total] b{font-weight:800}
+.aa-mock-time li{position:relative;display:flex;flex-wrap:wrap;gap:0 .5rem;padding:0 0 .55rem 1.9rem}
+.aa-mock-time li>b{position:absolute;left:0;top:0;display:grid;place-items:center;width:1.4em;height:1.4em;border:1px solid currentColor;border-radius:50%;font-size:.9em;line-height:1}
+.aa-mock-time li+li::before{content:"";position:absolute;left:.62rem;bottom:calc(100% - .05rem);height:.5rem;border-left:2px solid currentColor;opacity:.5}
+.aa-mock-time li>span{flex:1 1 60%;min-width:0}
+.aa-mock-time small{flex:1 1 100%;min-width:0;opacity:.8}
+.aa-mock-time time,.aa-mock-time em{flex:none;max-width:100%;font-style:normal;font-variant-numeric:tabular-nums}
+.aa-mock-time [data-mock-now]{font-weight:800}
+.aa-mock-time [data-mock-now]>b{border-width:3px}
+.aa-mock-bars li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr) minmax(0,4fr);align-items:center;gap:.5rem;padding:.1rem 0}
+.aa-mock-bars small{font-variant-numeric:tabular-nums;text-align:right}
+.aa-mock-bars i{display:block;height:.8rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.2rem;background:linear-gradient(var(--aa-c),var(--aa-c)) no-repeat calc(var(--f)*1%/(1 - var(--v)/100.001)) 0/calc(var(--v)*1%) 100%}
+.aa-mock-code{display:grid;justify-items:center;gap:.25rem;font-size:.85em;text-align:center}
+.aa-mock-code>i{display:grid;place-items:center;width:min(100%,14rem);height:3.2rem;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 5px,currentColor 5px 9px,transparent 9px 11px,currentColor 11px 12px,transparent 12px 16px);font-style:normal}
+.aa-mock-code>i>b{padding:0 .5em;background:var(--ui-bg,Canvas);color:var(--ui-fg,CanvasText)}
+.aa-mock-code[data-mock-look=qr]>i{width:6rem;height:6rem;border:.5rem double currentColor;background:conic-gradient(currentColor 25%,transparent 0 50%,currentColor 0 75%,transparent 0) 0 0/1rem 1rem}
+.aa-mock-columns{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-start}
+.aa-mock-columns>div{display:flex;flex:1 1 7rem;flex-direction:column;gap:.45rem;min-width:0;padding:.4rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.45rem}
+.aa-mock-columns>div[data-mock-wide]{flex:3 1 12rem}
+.aa-mock-columns>div>*{min-width:0;max-width:100%;margin:0}
+.aa-mock-columns>div>h6{font-size:1em;font-weight:800}
+.aa-mock:is(.aa-mock-window,.aa-mock-browser,.aa-mock-plain):has(.aa-mock-columns){max-width:min(100%,44rem)}
+.aa-mock-watch{max-width:min(100%,14rem);border-width:4px;border-radius:2.4rem}
+.aa-mock-watch>.aa-mock-body{padding:1rem .9rem;text-align:center}
+.aa-mock-tv{max-width:min(100%,44rem);border:8px solid #4a4a52;border-bottom-width:16px;border-radius:.5rem}
+.aa-mock-paper{--ui-fg:#22211d;--ui-border:#8a8574;--ui-panel:#f3efe2;--ui-bg:#fffdf6;max-width:min(100%,20rem);border-width:4px 1px;border-style:dashed solid;border-color:#8a8574;border-radius:0;background:#fffdf6;color:#22211d}
+.aa-mock-panel{max-width:min(100%,24rem);border:6px double var(--ui-fg,currentColor);border-radius:.9rem}
+.aa-mock-panel>.aa-mock-bar{justify-content:center;font-weight:800}
 """
 
 
@@ -4938,8 +4995,8 @@ def _validate_ui_mock(spec):
               "chrome": "window" if _strip_unset(spec, "chrome") else _axis_choice(
                   spec["chrome"], _MOCK_CHROMES, "ui-mock chrome")}
     if not _strip_unset(spec, "theme"):
-        if result["chrome"] == "note":
-            raise ValueError("ui-mock theme does not apply to a note")
+        if result["chrome"] in ("note", "paper"):
+            raise ValueError("ui-mock theme does not apply to a note or a paper")
         result["theme"] = _axis_choice(spec["theme"], ("auto", "light", "dark"), "ui-mock theme")
     if not _strip_unset(spec, "window_title"):
         if result["chrome"] not in _MOCK_TITLED:
@@ -4970,6 +5027,21 @@ def _mock_tone(raw, kind):
     return "neutral" if _strip_unset(raw, "tone") else _axis_choice(raw["tone"], tuple(_BOARD_SOLID), f"ui-mock {kind} tone")
 
 
+def _mock_places(part, name):
+    """The (row, column) places from 0 that a name means: every cell that says it, or the one at ``r2c3`` (row 2, column 3)."""
+    found = {(y, x) for y, row in enumerate(part["rows"]) for x, cell in enumerate(row) if cell and cell == name}
+    if not found and (at := re.fullmatch(r"r([1-9]\d?)c([1-9]\d?)", name)):
+        y, x = int(at[1]) - 1, int(at[2]) - 1
+        found = {(y, x)} if y < len(part["rows"]) and x < len(part["rows"][0]) and part["rows"][y][x] else set()
+    if not found:
+        raise ValueError(f"ui-mock cells has no cell {name}")
+    return found
+
+
+def _mock_marks(part, key):
+    return {place for name in part[key] for place in _mock_places(part, name)}
+
+
 _MOCK_LINE_ART = frozenset({"lines", "dots", "faces"})
 
 
@@ -4978,6 +5050,8 @@ def _mock_line_box(part):
     rounds = part.get("dots", []) + part.get("faces", [])
     xs = [v for line in part.get("lines", ()) for v in line[::2]] + [v for x, _, r in rounds for v in (x - r, x + r)]
     ys = [v for line in part.get("lines", ()) for v in line[1::2]] + [v for _, y, r in rounds for v in (y - r, y + r)]
+    xs += [item["x"] for item in part.get("labels", ())]
+    ys += [item["y"] for item in part.get("labels", ())]
     return min(xs), min(ys), (max(xs) - min(xs)) or 1.0, (max(ys) - min(ys)) or 1.0
 
 
@@ -4987,7 +5061,13 @@ def _mock_line_svg(part):
     left, bottom, width, height = _mock_line_box(part)
     n = lambda value: f"{value + 0.0:.3f}".rstrip("0").rstrip(".").replace("-0", "0", 1 if abs(value) < .0005 else 0) or "0"   # noqa: E731
     pad = max(width, height) * .06
-    return (f'<svg viewBox="{n(left - pad)} {n(-bottom - height - pad)} {n(width + 2 * pad)} {n(height + 2 * pad)}" '
+    x0, x1, y0, y1 = left - pad, left + width + pad, -bottom - height - pad, -bottom + pad
+    size = max((x1 - x0) / 280, (y1 - y0) / 112) * 12   # about 12 px once the drawing is scaled into its box
+    for item in part.get("labels", ()):                 # a name at the edge widens the drawing instead of being cut
+        half = _cell_width(item["text"]) * size * .29
+        x0, x1 = min(x0, item["x"] - half), max(x1, item["x"] + half)
+        y0, y1 = min(y0, -item["y"] - size * .7), max(y1, -item["y"] + size * .7)
+    return (f'<svg viewBox="{n(x0)} {n(y0)} {n(x1 - x0)} {n(y1 - y0)}" '
             'aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" '
             'stroke-linejoin="round">' + "".join(
                 '<polyline vector-effect="non-scaling-stroke" points="'
@@ -4998,7 +5078,9 @@ def _mock_line_svg(part):
                       + (' data-wear="' + " ".join(part["face_wear"]) + '"' if "face_wear" in part else '')
                       + (' style="' + ";".join(f"--face-{name}:{color}" for name, color in part["face_colors"].items()) + '"'
                          if "face_colors" in part else '')
-                      + '><circle vector-effect="non-scaling-stroke" r="1"/></g>' for x, y, r in part.get("faces", ())) + '</svg>')
+                      + '><circle vector-effect="non-scaling-stroke" r="1"/></g>' for x, y, r in part.get("faces", ()))
+            + "".join(f'<text x="{n(item["x"])}" y="{n(-item["y"])}" font-size="{n(size)}">{html.escape(item["text"])}</text>'
+                      for item in part.get("labels", ())) + '</svg>')
 
 
 def _mock_line_braille(part, columns=32, rows=8):
@@ -5032,6 +5114,12 @@ def _mock_line_braille(part, columns=32, rows=8):
         cells = [chr(0x2800 + sum(bit for dx, dy, bit in bits if (col * 2 + dx, row * 4 + dy) in lit)) for col in range(used)]
         for _, col in sorted(head for head in heads if head[0] == row):
             cells[col:col + 2] = [head, ""]
+        for item in sorted(part.get("labels", ()), key=lambda item: -item["x"]):   # over the dots, centred on its point
+            if min(rows - 1, max(0, (tall - round((item["y"] - bottom) * scale)) // 4)) == row:
+                wide_text = _cell_width(item["text"])
+                col = max(0, round((item["x"] - left) * scale / 2 - wide_text / 2))
+                cells += ["\u2800"] * (col - len(cells))
+                cells[col:col + wide_text] = [item["text"]] + [""] * (wide_text - 1)
         drawn.append("".join(cells).rstrip("\u2800") or "\u2800")
     return drawn
 
@@ -5064,8 +5152,15 @@ def _mock_optional_label(raw, key):
 
 
 # Item parts whose entries are small records: required fields, optional fields, fewest and most entries.
-_MOCK_ITEM_PARTS = {"rows": (("text",), ("icon", "note"), 1, 5), "nav": ((), ("label", "icon"), 2, 5),
-                    "stats": (("label", "value"), (), 1, 4), "accordion": (("text",), ("open",), 1, 5)}
+_MOCK_ITEM_PARTS = {"rows": (("text",), ("icon", "note"), 1, 8), "nav": ((), ("label", "icon"), 2, 5),
+                    "stats": (("label", "value"), (), 1, 4), "accordion": (("text",), ("open",), 1, 5),
+                    "pairs": (("label", "value"), ("look",), 1, 8), "timeline": (("text",), ("time", "note", "state"), 1, 8),
+                    "bars": (("label",), ("value", "from", "note", "tone"), 1, 8)}
+
+
+def _mock_cell(value):
+    """A cell's text: at most 12 characters; a whole number (a day, a key) is written as it is; empty is a gap."""
+    return _flow_label(str(value) if type(value) is int else value, required=False, length=12).strip()
 
 
 def _validate_mock_part(raw):
@@ -5143,10 +5238,51 @@ def _validate_mock_part(raw):
                     or any(type(name) is not str or re.fullmatch(r"[a-z][a-z-]{0,15}", name) is None for name in wear):
                 raise ValueError("ui-mock image face_wear names 1..4 different things its faces wear")
             part["face_wear"] = list(wear)
+        if not _strip_unset(raw, "labels"):
+            if not part.keys() & _MOCK_LINE_ART:
+                raise ValueError("ui-mock image labels are written on line art")
+            part["labels"] = []
+            for item in _mock_items(raw, 16, 1, "labels"):
+                _figure_fields(item, ("x", "y", "text"), ())
+                part["labels"].append({"x": _axis_number(item["x"], "ui-mock image labels"), "y": _axis_number(item["y"], "ui-mock image labels"),
+                                       "text": _flow_label(str(item["text"]) if type(item["text"]) is int else item["text"], length=12)})
+                if max(abs(part["labels"][-1]["x"]), abs(part["labels"][-1]["y"])) > 1e6:
+                    raise ValueError("ui-mock image labels are within ±1e6")
         if "art" in part and part.keys() & _MOCK_LINE_ART or part["broken"] and len(part) > 2 + ("text" in part):
             raise ValueError("ui-mock image shows one of art, line art (lines, dots, faces) or broken")
     elif kind == "text" and not _strip_unset(raw, "look"):
-        part["look"] = _axis_choice(raw["look"], ("muted", "heading"), "ui-mock text look")
+        part["look"] = _axis_choice(raw["look"], ("muted", "heading", "display"), "ui-mock text look")
+    elif kind == "barcode":
+        part["look"] = "bar" if _strip_unset(raw, "look") else _axis_choice(raw["look"], ("bar", "qr"), "ui-mock barcode look")
+    elif kind == "cells":
+        rows = _mock_items(raw, 10, 1, "rows")
+        if any(type(row) is not list or not 1 <= len(row) <= 12 or len(row) != len(rows[0]) for row in rows):
+            raise ValueError("ui-mock cells rows need the same 1..12 cells each")
+        part["rows"] = [[_mock_cell(cell) for cell in row] for row in rows]
+        part["header"] = _mock_flag(raw, "header")
+        for key in ("chosen", "off"):
+            part[key] = [] if _strip_unset(raw, key) or raw[key] == [] else [_mock_cell(cell) for cell in _mock_items(raw, 120, 1, key)]
+            for name in part[key]:
+                _mock_places(part, name)
+        if _mock_marks(part, "chosen") & _mock_marks(part, "off"):
+            raise ValueError("a ui-mock cell is chosen or off, not both")
+        part["tones"] = []
+        for item in () if _strip_unset(raw, "tones") or raw["tones"] == [] else _mock_items(raw, 24, 1, "tones"):
+            _figure_fields(item, ("cell", "tone"), ())
+            part["tones"].append({"cell": _mock_cell(item["cell"]), "tone": _mock_tone(item, kind)})
+            _mock_places(part, part["tones"][-1]["cell"])
+        if not _strip_unset(raw, "look"):
+            part["look"] = _axis_choice(raw["look"], ("keys", "grid"), "ui-mock cells look")
+    elif kind == "columns":
+        part["items"] = []
+        for item in _mock_items(raw, 4, 2):
+            _figure_fields(item, ("parts",), ("title", "wide"))
+            inside = item["parts"]
+            if type(inside) is not list or not 1 <= len(inside) <= 6 or any(
+                    type(held) is dict and held.get("kind") == "columns" for held in inside):
+                raise ValueError("a ui-mock column has 1..6 parts, none of them columns")
+            part["items"].append({"title": _mock_optional_label(item, "title"), "wide": _mock_flag(item, "wide"),
+                                  "parts": [_validate_mock_part(held) for held in inside]})
     elif kind in _MOCK_VALUES:
         if type(raw["value"]) is not int or not 0 <= raw["value"] <= _MOCK_VALUES[kind]:
             raise ValueError(f"ui-mock {kind} value must be an integer in 0..{_MOCK_VALUES[kind]}")
@@ -5173,6 +5309,19 @@ def _validate_mock_part(raw):
                 entry["note"] = _mock_optional_label(item, "note")
             if "open" in more:
                 entry["open"] = _mock_flag(item, "open")
+            if "time" in more:
+                entry["time"] = _mock_optional_label(item, "time")
+                entry["state"] = "" if _strip_unset(item, "state") else _axis_choice(
+                    item["state"], ("done", "now", "todo"), "ui-mock timeline state")
+            if kind == "pairs":
+                entry["look"] = "" if _strip_unset(item, "look") else _axis_choice(
+                    item["look"], ("total", "muted", "strike"), "ui-mock pairs look")
+            if kind == "bars":
+                for key in ("from", "value"):
+                    entry[key] = 0 if _strip_unset(item, key) else item[key]
+                    if type(entry[key]) is not int or not 0 <= entry[key] <= 100 or entry["from"] + entry.get("value", 0) > 100:
+                        raise ValueError("ui-mock bars from and value are integers in 0..100 that stay within 100 together")
+                entry["tone"] = _mock_tone(item, kind)
             part["items"].append(entry)
     elif kind == "gallery":
         part["columns"] = 2 if _strip_unset(raw, "columns") else raw["columns"]
@@ -5194,9 +5343,9 @@ def _validate_mock_part(raw):
                 raise ValueError("ui-mock canvas lines must be 1..8 strings of at most 48 characters")
             part["lines"] = [_flow_label(line, length=48) for line in lines]
     elif kind == "table":
-        rows = _mock_items(raw, 6, 2, "rows")
-        if any(type(row) is not list or not 2 <= len(row) <= 4 or len(row) != len(rows[0]) for row in rows):
-            raise ValueError("ui-mock table rows need the same 2..4 cells each")
+        rows = _mock_items(raw, 8, 2, "rows")
+        if any(type(row) is not list or not 2 <= len(row) <= 5 or len(row) != len(rows[0]) for row in rows):
+            raise ValueError("ui-mock table rows need the same 2..5 cells each")
         part["rows"] = [[_flow_label(cell, required=False, length=120) for cell in row] for row in rows]
     if "selected" in optional:
         total = part["count"] if kind == "pagination" else len(part["items"])
@@ -5208,6 +5357,9 @@ def _validate_mock_part(raw):
         elif kind in _MOCK_SELECTED_FIRST:
             part["selected"] = 1
     return part
+
+
+_MOCK_STATES = {"": "•", "done": "✓", "now": "◉", "todo": "○"}   # a timeline's marks: never colour alone
 
 
 def _mock_stars(part):
@@ -5222,8 +5374,12 @@ def _mock_marked(part, key=None, mark="（選択中）"):
 
 def _mock_label(data):
     """The image label: the title, then every visible text of the mock in reading order."""
-    words = [data["title"]] + ([data["window_title"]] if "window_title" in data else [])
-    for part in data["parts"]:
+    return "／".join([data["title"]] + ([data["window_title"]] if "window_title" in data else []) + _mock_words(data["parts"]))
+
+
+def _mock_words(parts):
+    words = []
+    for part in parts:
         kind = part["kind"]
         if kind == "statusbar":
             words.append("ステータスバー：" + " ".join([part["time"]] + part.get("icons", [])))
@@ -5245,7 +5401,8 @@ def _mock_label(data):
             words.append("、".join(("済：" if item["checked"] else "未：") + item["text"] for item in part["items"]))
         elif kind == "image":
             words.append("画像" + ("（表示が壊れている）" if part["broken"] else "（線画）" if part.keys() & _MOCK_LINE_ART else "")
-                         + ("：" + part["text"] if "text" in part else ""))
+                         + ("：" + part["text"] if "text" in part else "")
+                         + ("（" + "、".join(item["text"] for item in part["labels"]) + "）" if "labels" in part else ""))
         elif kind == "select":
             words.append(part.get("text", "選択") + "：" + "、".join(part["items"]))
         elif kind == "gallery":
@@ -5297,9 +5454,28 @@ def _mock_label(data):
             words.append("ボタン：" + part["icon"] + (" " + part["label"] if "label" in part else ""))
         elif kind == "canvas":
             words.append("キャンバス：" + (part.get("text") or "／".join(part["lines"])))
+        elif kind == "cells":
+            chosen, off = _mock_marks(part, "chosen"), _mock_marks(part, "off")
+            words.append("ます目：" + "；".join("、".join(
+                cell + ("（選択中）" if (y, x) in chosen else "（不可）" if (y, x) in off else "") for x, cell in enumerate(row) if cell)
+                for y, row in enumerate(part["rows"]) if any(row)))
+        elif kind == "pairs":
+            words.append("明細：" + "、".join(item["label"] + " " + item["value"] + ("（取り消し線）" if item["look"] == "strike" else "")
+                                           for item in part["items"]))
+        elif kind == "timeline":
+            words.append("経過：" + "、".join(" ".join(filter(None, (item["time"], item["text"])))
+                                           + {"": "", "done": "（済）", "now": "（いま）", "todo": "（これから）"}[item["state"]]
+                                           + ("（" + item["note"] + "）" if item["note"] else "") for item in part["items"]))
+        elif kind == "bars":
+            words.append("棒：" + "、".join(item["label"] + " " + (item["note"] or f"{item['value']}%") for item in part["items"]))
+        elif kind == "barcode":
+            words.append(("QRコード" if part["look"] == "qr" else "バーコード") + "の見本" + ("：" + part["text"] if "text" in part else ""))
+        elif kind == "columns":
+            for item in part["items"]:
+                words += ["列：" + item["title"] if item["title"] else "列"] + _mock_words(item["parts"])
         elif kind == "divider" and "text" in part:
             words.append(part["text"])
-    return "／".join(words)
+    return words
 
 
 def _mock_tone_style(tone):
@@ -5382,27 +5558,45 @@ def _mock_pattern_markup(part):
             ('<li data-mock-open><b>▾</b><span>' + esc(item["text"])
              + '</span><div class="aa-mock-lines"><i></i><i></i></div></li>' if item["open"]
              else '<li><b>▸</b><span>' + esc(item["text"]) + '</span></li>') for item in part["items"]) + '</ul>'
+    if kind == "cells":
+        look = f' data-mock-look="{part["look"]}"' if "look" in part else ''
+        chosen, off = _mock_marks(part, "chosen"), _mock_marks(part, "off")
+        tones = {place: item["tone"] for item in part["tones"] for place in _mock_places(part, item["cell"])}
+        drawn = []
+        for y, row in enumerate(part["rows"]):
+            for x, cell in enumerate(row):
+                tag = "b" if part["header"] and not y else "span"
+                drawn.append('<i></i>' if not cell else f'<{tag}' + (' data-mock-chosen' if (y, x) in chosen else ' data-mock-off' if (y, x) in off else '')
+                             + (' data-mock-tone' + _mock_tone_style(tones[y, x]) if (y, x) in tones else '') + f'>{esc(cell)}</{tag}>')
+        return f'<div class="aa-mock-cells"{look} style="--n:{len(part["rows"][0])}">' + "".join(drawn) + '</div>'
+    if kind == "pairs":
+        return '<ul class="aa-mock-pairs">' + "".join(
+            '<li' + (f' data-mock-look="{item["look"]}"' if item["look"] else '') + '><span>' + esc(item["label"])
+            + '</span><i></i><b>' + esc(item["value"]) + '</b></li>' for item in part["items"]) + '</ul>'
+    if kind == "timeline":
+        return '<ol class="aa-mock-time">' + "".join(
+            ('<li data-mock-now><b>' if item["state"] == "now" else '<li><b>') + _MOCK_STATES[item["state"]] + '</b><span>'
+            + esc(item["text"]) + '</span>' + ('<em>' + esc(item["time"]) + '</em>' if item["time"] else '')
+            + ('<small>' + esc(item["note"]) + '</small>' if item["note"] else '') + '</li>' for item in part["items"]) + '</ol>'
+    if kind == "bars":
+        return '<ul class="aa-mock-bars">' + "".join(
+            '<li><span>' + esc(item["label"]) + f'</span><i style="--aa-c:{_BOARD_SOLID[item["tone"]]};--f:{item["from"]};--v:{item["value"]}"></i><small>'
+            + esc(item["note"] or f'{item["value"]}%') + '</small></li>' for item in part["items"]) + '</ul>'
+    if kind == "barcode":                               # stripes and squares that no reader can read, with 見本 across them
+        return f'<div class="aa-mock-code" data-mock-look="{part["look"]}"><i><b>見本</b></i>{text}</div>'
+    if kind == "columns":
+        return '<div class="aa-mock-columns">' + "".join(
+            '<div' + (' data-mock-wide' if item["wide"] else '') + '>' + (f'<h6>{esc(item["title"])}</h6>' if item["title"] else '')
+            + _mock_parts_markup(item["parts"]) + '</div>' for item in part["items"]) + '</div>'
     return '<div class="aa-mock-rule"><i></i>' + (text + '<i></i>' if text else '') + '</div>'
 
 
-def _ui_mock_markup(data):
-    """The mock without its style element, so a board or frames can share one copy of _MOCK_CSS."""
-    esc = html.escape
-    theme = " aa-mock-" + data["theme"] if data.get("theme", "auto") != "auto" else ""   # auto: the page's own --ui-*
-    parts = [f'<figure class="aa-mock aa-mock-{data["chrome"]}{theme}" role="img" aria-label="'
-             + esc(_mock_label(data), quote=True) + '">']
-    bar, dots = esc(data.get("window_title", "")), '<span class="aa-mock-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
-    if data["chrome"] in _MOCK_TITLED:
-        parts.append('<div class="aa-mock-bar">' + {
-            "window": dots + bar, "browser": dots + '<span class="aa-mock-url">' + bar + '</span>',
-            "phone": '<i class="aa-mock-notch" aria-hidden="true"></i>' + bar,
-            "dialog": '<span>' + bar + '</span><b aria-hidden="true">✕</b>'}[data["chrome"]] + '</div>')
-    if data["chrome"] == "handheld":
-        parts.append('<div class="aa-mock-pad" aria-hidden="true">✚</div>')
-    parts.append('<div class="aa-mock-body">')
-    for number, part in enumerate(data["parts"]):
+def _mock_parts_markup(held):
+    """The drawn parts of a mock's body, or of one of its columns."""
+    esc, parts = html.escape, []
+    for number, part in enumerate(held):
         kind = part["kind"]
-        chip_before, chip_after = (0 <= at < len(data["parts"]) and data["parts"][at]["kind"] == "chip"
+        chip_before, chip_after = (0 <= at < len(held) and held[at]["kind"] == "chip"
                                    for at in (number - 1, number + 1))
         if kind == "text":
             parts.append('<p' + (f' class="aa-mock-{part["look"]}"' if "look" in part else '') + '>' + esc(part["text"]) + '</p>')
@@ -5469,6 +5663,24 @@ def _ui_mock_markup(data):
                          + _mock_optional_tag(part, "text", "small") + '</div>')
         else:
             parts.append(_mock_pattern_markup(part))
+    return "".join(parts)
+
+
+def _ui_mock_markup(data):
+    """The mock without its style element, so a board or frames can share one copy of _MOCK_CSS."""
+    esc = html.escape
+    theme = " aa-mock-" + data["theme"] if data.get("theme", "auto") != "auto" else ""   # auto: the page's own --ui-*
+    parts = [f'<figure class="aa-mock aa-mock-{data["chrome"]}{theme}" role="img" aria-label="'
+             + esc(_mock_label(data), quote=True) + '">']
+    bar, dots = esc(data.get("window_title", "")), '<span class="aa-mock-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+    if data["chrome"] in _MOCK_TITLED:
+        parts.append('<div class="aa-mock-bar">' + {
+            "window": dots + bar, "browser": dots + '<span class="aa-mock-url">' + bar + '</span>',
+            "phone": '<i class="aa-mock-notch" aria-hidden="true"></i>' + bar,
+            "dialog": '<span>' + bar + '</span><b aria-hidden="true">✕</b>', "panel": bar}[data["chrome"]] + '</div>')
+    if data["chrome"] == "handheld":
+        parts.append('<div class="aa-mock-pad" aria-hidden="true">✚</div>')
+    parts.append('<div class="aa-mock-body">' + _mock_parts_markup(data["parts"]))
     parts.append('</div>' + ('<div class="aa-mock-keys" aria-hidden="true"><i></i><i></i></div>'
                              if data["chrome"] == "handheld" else '') + '</figure>')
     return "".join(parts)
@@ -6703,7 +6915,8 @@ def _set_relation_text(data, literal, styled):
 
 # Box corners and sides per chrome: window is rounded with its title bar, note square, plain dashed (as the HTML).
 _MOCK_TEXT_BOX = {"window": "╭╮╰╯─│├┤", "note": "┌┐└┘─│├┤", "plain": "┌┐└┘╌╎├┤", "phone": "╭╮╰╯─│├┤",
-                  "browser": "╭╮╰╯─│├┤", "dialog": "╔╗╚╝═║╠╣", "handheld": "╭╮╰╯━┃├┤"}
+                  "browser": "╭╮╰╯─│├┤", "dialog": "╔╗╚╝═║╠╣", "handheld": "╭╮╰╯━┃├┤", "watch": "╭╮╰╯─│├┤",
+                  "tv": "┏┓┗┛━┃┣┫", "paper": "┌┐└┘┄┆├┤", "panel": "┏┓┗┛━┃┣┫"}
 
 
 def _ui_mock_text(data, literal, styled, dim):
@@ -6711,6 +6924,26 @@ def _ui_mock_text(data, literal, styled, dim):
     rule, then each part on its own lines. A right bubble is right-aligned; buttons are [label] in their tone (▶ marks
     the cursor); a menu is its head with ▾ and its items (✓ selected); lines are faint rules; an image is [▨]
     ([✕] broken)."""
+    titled = data["chrome"] in _MOCK_TITLED
+    bar = literal(data.get("window_title", "")) if titled else ""
+    rows = _mock_text_rows(data["parts"], literal, styled, dim, max(32, _cell_width(bar)))
+    tl, tr, bl, br, h, v, left, right = _MOCK_TEXT_BOX[data["chrome"]]
+    inner = max([shown for _, shown, _ in rows] + [_cell_width(bar)])
+
+    def line(text, shown, right=False):
+        gap = " " * (inner - shown)
+        return v + " " + (gap + text if right else text + gap) + " " + v
+
+    lines = [literal(data["title"]), tl + h * (inner + 2) + tr]
+    if titled:
+        lines += [line(bar, _cell_width(bar)), left + h * (inner + 2) + right]
+    lines += [line(text, shown, right) for text, shown, right in rows]
+    return lines + [bl + h * (inner + 2) + br]
+
+
+def _mock_text_rows(parts, literal, styled, dim, least):
+    """The parts as rows of text. A row of chips wraps at the width the other parts give, and at ``least`` cells when they
+    give less. Columns stand side by side when they fit 96 cells together, else one after another."""
     rows = []                                          # (text, display width without SGR, right-aligned)
     chips = {}                                         # a row of chips: its place in rows -> the chips' texts
 
@@ -6724,7 +6957,7 @@ def _ui_mock_text(data, literal, styled, dim):
         return literal(part[key]) + " " if before else " " + literal(part[key])
 
     previous = None
-    for part in data["parts"]:
+    for part in parts:
         kind = part["kind"]
         if kind == "text":
             add(dim(literal(part["text"])) if part.get("look") == "muted" else literal(part["text"]),
@@ -6847,29 +7080,77 @@ def _ui_mock_text(data, literal, styled, dim):
                 add(("▾ " if item["open"] else "▸ ") + literal(item["text"]))
                 if item["open"]:
                     add("  " + dim("─" * 10), 12)
+        elif kind == "cells":
+            shown = [[literal(cell) for cell in row] for row in part["rows"]]
+            width = max(_cell_width(cell) for row in shown for cell in row)
+            chosen, off = _mock_marks(part, "chosen"), _mock_marks(part, "off")
+            tones = {place: item["tone"] for item in part["tones"] for place in _mock_places(part, item["cell"])}
+            for y, row in enumerate(shown):
+                line = ""
+                for x, cell in enumerate(row):
+                    before, after = "[]" if (y, x) in chosen else "× " if (y, x) in off else "  "
+                    line += before + (styled(cell, tones[y, x]) if (y, x) in tones else cell) + after + " " * (width - _cell_width(cell))
+                add(line, len(row) * (width + 2))
+        elif kind == "pairs":
+            labels = [literal(item["label"]) for item in part["items"]]
+            values = [("~{}~" if item["look"] == "strike" else "{}").format(literal(item["value"])) for item in part["items"]]
+            width = max(_cell_width(a) + _cell_width(b) for a, b in zip(labels, values)) + 4
+            for item, label, value in zip(part["items"], labels, values):
+                if item["look"] == "total":
+                    add(dim("─" * width), width)
+                dots = "·" * (width - _cell_width(label) - _cell_width(value) - 2)
+                add(label + " " + dim(dots) + " " + value, width)
+        elif kind == "timeline":
+            times = [literal(item["time"]) for item in part["items"]]
+            width = max(map(_cell_width, times))
+            for item, time in zip(part["items"], times):
+                add(_MOCK_STATES[item["state"]] + " " + (time + " " * (width - _cell_width(time) + 1) if width else "") + literal(item["text"]))
+                if item["note"]:
+                    add("│ " + " " * (width + 1 if width else 0) + literal(item["note"]))
+        elif kind == "bars":
+            labels = [literal(item["label"]) for item in part["items"]]
+            width = max(map(_cell_width, labels))
+            for item, label in zip(part["items"], labels):
+                start, end = round(item["from"] / 5), round((item["from"] + item["value"]) / 5)
+                end = max(end, start + (item["value"] > 0))
+                start, end = min(start, 20 - (end - start)), min(end, 20)
+                front, note = label + " " * (width - _cell_width(label)) + " ▕" + "░" * start, literal(item["note"]) or f"{item['value']}%"
+                rest = "░" * (20 - end) + "▏ " + note
+                add(front + styled("█" * (end - start), item["tone"]) + rest, _cell_width(front) + end - start + _cell_width(rest))
+        elif kind == "barcode":
+            for drawn in (("▛▜▚▞▛▜", "▙▟見本", "▛▜▞▚▚▞") if part["look"] == "qr" else ("┃│║┃ 見本 ║│┃║",)):
+                add(drawn)
+            if "text" in part:
+                add(literal(part["text"]))
+        elif kind == "columns":
+            held = []
+            for item in part["items"]:
+                title = literal(item["title"])
+                inside = _mock_text_rows(item["parts"], literal, styled, dim, 16)
+                held.append(([(title, _cell_width(title), False)] if title else []) + inside)
+            widths = [max(shown for _, shown, _ in column) for column in held]
+            if sum(widths) + 3 * (len(held) - 1) > 96:
+                for number, column in enumerate(held):
+                    if number:
+                        add(dim("─" * 12), 12)
+                    rows.extend(column)
+            else:
+                for at in range(max(map(len, held))):
+                    line = []
+                    for column, width in zip(held, widths):
+                        text, shown, right = column[at] if at < len(column) else ("", 0, False)
+                        gap = " " * (width - shown)
+                        line.append(gap + text if right else text + gap)
+                    add(" │ ".join(line), sum(widths) + 3 * (len(held) - 1))
         else:
             rule = "── " + literal(part["text"]) + " ──" if "text" in part else "─" * 12
             add(dim(rule), _cell_width(rule))
         previous = kind
-    tl, tr, bl, br, h, v, left, right = _MOCK_TEXT_BOX[data["chrome"]]
-    titled = data["chrome"] in _MOCK_TITLED
-    bar = literal(data.get("window_title", ""))
-    # A row of chips wraps at the width the other parts give the box, and at 32 cells when they give less.
-    room = max([shown for _, shown, _ in rows] + ([_cell_width(bar)] if titled else []) + [32])
+    room = max([shown for _, shown, _ in rows] + [least])
     for at in sorted(chips, reverse=True):
         rows[at:at + 1] = [(text, _cell_width(text), False)
                            for text in _pack([[(chip, _cell_width(chip))] for chip in chips[at]], room, " ")]
-    inner = max([shown for _, shown, _ in rows] + ([_cell_width(bar)] if titled else []))
-
-    def line(text, shown, right=False):
-        gap = " " * (inner - shown)
-        return v + " " + (gap + text if right else text + gap) + " " + v
-
-    lines = [literal(data["title"]), tl + h * (inner + 2) + tr]
-    if titled:
-        lines += [line(bar, _cell_width(bar)), left + h * (inner + 2) + right]
-    lines += [line(text, shown, right) for text, shown, right in rows]
-    return lines + [bl + h * (inner + 2) + br]
+    return rows
 
 
 def _bento_text(data, literal, styled, inner):

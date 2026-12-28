@@ -22,8 +22,9 @@ TREE = "tree:\n  title: Plan\n  nodes[1]:\n    - label: Root\n"
 
 
 def docs_toon_examples():
+    """The figures; a ``blocks`` fence is a working screen of PySaiyanWeBoo, checked in test_ui_mock.py."""
     return [(path.name, body) for path in sorted((ROOT / "docs").glob("*.md"))
-            for body in FENCE.findall(path.read_text(encoding="utf-8"))]
+            for body in FENCE.findall(path.read_text(encoding="utf-8")) if not body.startswith("blocks[")]
 
 
 def test_every_docs_toon_example_parses_and_renders():
