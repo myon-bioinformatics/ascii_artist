@@ -760,6 +760,7 @@ class UiMockPatternTests(unittest.TestCase):
     def test_every_documented_working_screen_is_drawn_on_the_page_and_in_a_terminal(self):
         try:
             import pysaiyanweboo as ui   # its blocks are the working parts; the library itself does not need it
+            from pswlib import page as pagelib
         except ImportError:
             self.skipTest("pysaiyanweboo is not installed")
         source = (ROOT / "docs" / "ui-mock-screens.md").read_text(encoding="utf-8")
@@ -769,8 +770,8 @@ class UiMockPatternTests(unittest.TestCase):
         self.assertEqual(sorted(ids), sorted(set(ids)))   # they can stand on one page
         for fence in fences:
             with self.subTest(screen=fence[:80]):
-                self.assertNotIn("<script", ui.page_fence_html(fence))
-                self.assertLessEqual(max(map(aa._cell_width, ui.page_fence_text(fence, width=80).splitlines())), 100)
+                self.assertNotIn("<script", pagelib.page_fence_html(fence))
+                self.assertLessEqual(max(map(aa._cell_width, pagelib.page_fence_text(fence, width=80).splitlines())), 100)
 
     def test_the_near_screens_kept_apart_are_all_still_there(self):
         """🔁 The note that lists near screens kept apart names real screens, each row with a difference and a reason."""
