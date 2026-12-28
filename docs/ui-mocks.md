@@ -3259,7 +3259,7 @@ A flea-market listing form with photo slots, title and price fields, condition a
 
 ~~~toon
 ui-mock:
-  title: フリマの出品フォーム
+  title: フリマの出品フォーム（別案）
   chrome: phone
   theme: light
   parts[9]:
@@ -3308,7 +3308,7 @@ An auction item page with the current price, a countdown, a price-history sketch
 
 ~~~toon
 ui-mock:
-  title: オークションの入札
+  title: オークションの入札（別案）
   chrome: browser
   window_title: auction.example.com/item/0042
   theme: light
@@ -3403,7 +3403,7 @@ A stamp-style loyalty card with a stamp grid, progress to the next reward, the p
 
 ~~~toon
 ui-mock:
-  title: ポイントカード
+  title: ポイントカード（別案）
   chrome: phone
   theme: dark
   parts[8]:
@@ -3712,7 +3712,7 @@ A household-budget month summary with income / expense tiles, a category bar cha
 
 ~~~toon
 ui-mock:
-  title: 家計簿の月まとめ
+  title: 家計簿の月まとめ（別案）
   chrome: phone
   theme: light
   parts[8]:
@@ -3847,7 +3847,7 @@ An invoice sheet with the issuer and recipient, the line-item table, tax and tot
 
 ~~~toon
 ui-mock:
-  title: 請求書
+  title: 請求書（別案）
   chrome: plain
   theme: light
   parts[8]:
@@ -4583,7 +4583,7 @@ A self-checkout screen with the scanned items, the running total and the payment
 
 ~~~toon
 ui-mock:
-  title: セルフレジ
+  title: セルフレジ（別案）
   chrome: window
   window_title: セルフレジ 4 番
   theme: light
@@ -5085,7 +5085,7 @@ A pipeline run with its stages, the job table and the failed job's log folded op
 
 ~~~toon
 ui-mock:
-  title: CIの実行結果
+  title: CIの実行結果（別案）
   chrome: browser
   window_title: ci.example.com/runs/3051
   theme: dark
@@ -5160,7 +5160,7 @@ A shell session with a command, its output and the waiting prompt:
 
 ~~~toon
 ui-mock:
-  title: ターミナル
+  title: ターミナル（別案）
   chrome: window
   window_title: "~/work/report — zsh"
   theme: dark
@@ -5657,7 +5657,7 @@ A meeting window with the participant tiles, a chat line and the call controls:
 
 ~~~toon
 ui-mock:
-  title: ビデオ会議
+  title: ビデオ会議（別案）
   chrome: window
   window_title: 週次の定例 · 00:24:10
   theme: dark
@@ -5853,7 +5853,7 @@ A project schedule with task bars on a week scale, today's line and overall prog
 
 ~~~toon
 ui-mock:
-  title: ガントチャート
+  title: ガントチャート（別案）
   chrome: window
   window_title: 帳票の入れ替え — 工程
   theme: light
@@ -6081,7 +6081,7 @@ A camera viewfinder: a framing grid with a focus box, zoom chips, mode segments 
 
 ~~~toon
 ui-mock:
-  title: カメラの撮影画面
+  title: カメラの撮影画面（別案）
   chrome: phone
   theme: dark
   parts[8]:
@@ -6907,7 +6907,7 @@ A calculator with a result display, a mode switch and a keypad drawn as a canvas
 
 ~~~toon
 ui-mock:
-  title: 電卓
+  title: 電卓（別案）
   chrome: phone
   theme: dark
   parts[5]:
