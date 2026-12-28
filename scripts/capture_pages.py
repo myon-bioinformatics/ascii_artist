@@ -1713,7 +1713,7 @@ def assert_ui_mock(page):
                 + art.figure_html(art.make_figure("ui-mock", title="型4", chrome="handheld", parts=[
                     {"kind": "text", "text": long * 2, "look": "heading"}, {"kind": "image", "art": "웃웃웃웃"},
                     {"kind": "image", "text": long, "lines": [[0, 0, 900, 1], [0, 0, 1, 2]], "dots": [[450, 30, 30]]},
-                    {"kind": "text", "text": long * 2, "look": "muted"}, {"kind": "segments", "items": [long] * 4, "selected": 4},
+                    {"kind": "text", "text": long * 2, "look": "muted"}, {"kind": "tabs", "look": "segments", "items": [long] * 4, "selected": 4},
                     {"kind": "select", "text": long, "items": [long] * 3},
                     {"kind": "gallery", "columns": 3, "thumb": "handheld",
                      "items": [{"title": long, "note": long * 2, "art": "웃웃웃웃", "tone": "accent"}] * 6}]))
@@ -1762,7 +1762,7 @@ def assert_ui_mock(page):
                     {"kind": "nav", "selected": 2, "items": [{"label": "ホーム", "icon": "⌂"}, {"label": "地図", "icon": "⌖"}]}]))
                 + art.figure_html(art.make_figure("ui-mock", title="予定", chrome="phone", theme="light", parts=[
                     {"kind": "appbar", "leading": "☰", "title": long, "actions": ["🔍", "＋"]},
-                    {"kind": "segments", "selected": 4, "items": ["日", "月", "火", "水"]},
+                    {"kind": "tabs", "look": "segments", "selected": 4, "items": ["日", "月", "火", "水"]},
                     {"kind": "stats", "items": [{"label": "日", "value": "21"}, {"label": "月", "value": "22"}, {"label": "水", "value": "24"}]},
                     {"kind": "rows", "items": [{"text": long, "icon": "◷", "note": long}, {"text": long, "icon": "✎", "note": long}]},
                     {"kind": "fab", "icon": "＋", "label": "予定", "tone": "accent"},
