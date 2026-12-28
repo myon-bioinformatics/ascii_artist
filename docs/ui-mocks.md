@@ -1,18 +1,22 @@
 # UI mocks
 
 `ui-mock` is a typed figure kind (`ascii-artist-figure/1`) that draws a small
-screen mock: a window with a title bar, a phone, a browser, a dialog, a sticky note or
-a bare frame, holding up to ten drawn parts (text, a status bar, an app bar, speech bubbles, an input field,
+screen mock: a window with a title bar, a phone, a browser, a dialog, a sticky note, a watch, a television,
+a sheet of paper, a machine's panel or a bare frame, holding up to ten drawn parts (text, a status bar, an app bar, speech bubbles, an input field,
 buttons, a drop-down menu, a checklist, grey placeholder lines, an image box, a chip,
 and the [screen patterns](#screen-patterns): tabs, radio buttons, a breadcrumb, a
 stepper, pagination, a switch, a slider, a progress bar, a rating, a toast, a labelled
-field, list rows, a table, number tiles, a bottom navigation, an accordion, a divider, a card, a floating action button and a canvas). Nothing in it is a real
+field, list rows, a table, number tiles, a bottom navigation, an accordion, a divider, a card, a floating action button, a canvas, cells, priced lines, a timeline, bars, a sample barcode and columns). Nothing in it is a real
 control: buttons and fields are `<span>`/`<div>`, never `<button>` or `<input>`, so a
 screen reader never announces a control that cannot be used. The whole mock is one
 image (`role="img"`) whose label is the title followed by every visible text in
 reading order. The title is not shown on screen. Nothing blinks or types, and there
 is no script, animation or transition. Like every kind in `FIGURE_KINDS`, it works as
 an `ascii-figure` envelope and as a `toon` fence named `ui-mock`.
+
+**Looking for a screen to start from?** [ui-mock-screens.md](ui-mock-screens.md) holds more than 200 everyday screens in 11
+genres (food, travel, health, public services, work, development, study, games, appliances, people and money, and the
+states every app has), each one a TOON fence to copy.
 
 ~~~toon
 ui-mock:
@@ -82,23 +86,28 @@ instead: a real control in native HTML and CSS, from the same TOON, in HTML and 
 | chrome `window`, `phone`, `browser` | `screen` with the same `chrome`, around real parts |
 | chrome `dialog` | `dialog`: a button that opens it |
 | `text`, `image`, `canvas` | `text`, `image`, `output` |
-| `statusbar`, `appbar`, `fab`, `lines`; chrome `note`, `handheld`, `plain` | none: keep the picture |
+| `cells` with something to choose, `pairs` with a total | `tally`: choose or count, and the number chosen and the total follow |
+| `cells` as a table, `pairs` | `table`, `kv` |
+| `timeline` | `stepper` with `look: timeline` |
+| `bars` | `progress` per bar, or a DRAgoWing graph |
+| `columns` | `gallery` with `look: wide`: cards that hold `blocks`, side by side |
+| `statusbar`, `appbar`, `fab`, `lines`, `barcode`; chrome `note`, `handheld`, `watch`, `tv`, `paper`, `panel`, `plain` | none: keep the picture (`barcode` is drawn so that no reader can read it) |
 
 ## Fields
 
 | Field | Meaning |
 | --- | --- |
 | `title` | Required. Not shown; it starts the image label. |
-| `chrome` | `window` (default: a title bar with three decorative dots), `phone` (a narrow rounded screen with a notch), `browser` (dots and an address pill), `dialog` (a raised box with a ✕), `handheld` (a game handheld: a direction pad at the left, two round keys at the right and the parts on its screen; no title), `note` (a yellow sticky note) or `plain` (a dashed frame only). |
-| `window_title` | Optional text in the bar: the window title, the phone's screen title, the browser's address or the dialog's title. Not with `note` or `plain`. |
-| `theme` | Optional `light` or `dark`, fixing the mock's own colours instead of following the page; `auto` is the same as leaving it out. Not with `note`, whose colours are fixed. |
+| `chrome` | `window` (default: a title bar with three decorative dots), `phone` (a narrow rounded screen with a notch), `browser` (dots and an address pill), `dialog` (a raised box with a ✕), `handheld` (a game handheld: a direction pad at the left, two round keys at the right and the parts on its screen; no title), `note` (a yellow sticky note), `watch` (a small round-cornered face), `tv` (a wide set with a thick bezel, for a screen on a wall or a departure board), `paper` (a torn-edged sheet, for a receipt or a ticket), `panel` (a machine's front with a name plate, for a kiosk or an appliance) or `plain` (a dashed frame only). |
+| `window_title` | Optional text in the bar: the window title, the phone's screen title, the browser's address, the dialog's title or the panel's name plate. Not with the other frames. |
+| `theme` | Optional `light` or `dark`, fixing the mock's own colours instead of following the page; `auto` is the same as leaving it out. Not with `note` or `paper`, whose colours are fixed. |
 | `parts` | 1 to 10 parts, drawn top to bottom. |
 
 Each part has a `kind` and the fields of that kind:
 
 | `kind` | Fields |
 | --- | --- |
-| `text` | `text`. Optional `look`: `muted` (small and faint, for a caption) or `heading` (larger and bold). |
+| `text` | `text`. Optional `look`: `muted` (small and faint, for a caption) or `heading` (larger and bold) or `display` (a very large number in the middle: a clock, a price, a queue number, a score). |
 | `statusbar` | `time`, with up to 4 optional `icons` (1 or 2 characters each). |
 | `appbar` | `title`, with optional `leading`, `avatar` and up to 3 `actions`; each symbol is 1 or 2 characters. |
 | `bubble` | `text` and `side` (`left`, the default, or `right`). Optional `tone` fills the bubble; optional `reaction` (1 or 2 characters) sits as a badge at its lower corner. |
@@ -107,7 +116,7 @@ Each part has a `kind` and the fields of that kind:
 | `menu` | `items`: 1 to 6 strings, shown as an open drop-down. `selected` is an item number from 1; that item is bold with a bar and a ✓ and also heads the menu. |
 | `checklist` | `items`: 1 to 6 of `{text, checked}` (☑ or ☐). |
 | `lines` | `count` 1 to 6 grey lines that stand in for text. |
-| `image` | An image placeholder box (nothing is loaded). `broken: true` shows ✕ in a dashed box. Optional `text` under it. Optional `art`: 1 to 4 characters shown instead of 🖼, such as 웃웃웃 for three figures. Or line art from coordinates: `lines` (1 to 16 polylines, each a flat list of x,y pairs for 2 to 16 points) and `dots` (1 to 8 circles as x,y,radius), in any unit with y upward; they are scaled to fit and drawn in the text colour as one inline SVG, so the joints a simulation returns can be pasted as they are. `faces` (1 to 8, also x,y,radius) mark a head: here a plain circle inside `<g class="aa-mock-face">` with unit radius, where a host that owns a face drawing (PySaiyanWeBoo's round face) puts its own. `face_colors` names up to 8 parts of that host's face with a `#RRGGBB` each (PySaiyanWeBoo: `head`, `cheeks`, `eyes`, `mouth`); they reach the host as `--face-<part>` on the group, and the host says which names exist. `face_wear` names 1 to 4 things the faces have on (PySaiyanWeBoo: `glasses`, `sunglasses`, `brows`, `mustache`, `beard`, `hat`, `cap`, `crown`, `ribbon`; a name may carry the host's placement after a hyphen, as `hat-left` or `hat-eyes`); they reach the host as `data-wear`, and a worn item takes a `face_colors` entry too. In a terminal a face is 😃 on the cell of its centre, or the nearest emoji for what it wears (🤓 😎 🥸 🧔 🤠 🤴). One of `art`, line art or `broken`. |
+| `image` | An image placeholder box (nothing is loaded). `broken: true` shows ✕ in a dashed box. Optional `text` under it. Optional `art`: 1 to 4 characters shown instead of 🖼, such as 웃웃웃 for three figures. Or line art from coordinates: `lines` (1 to 16 polylines, each a flat list of x,y pairs for 2 to 16 points) and `dots` (1 to 8 circles as x,y,radius), in any unit with y upward; they are scaled to fit and drawn in the text colour as one inline SVG, so the joints a simulation returns can be pasted as they are. `faces` (1 to 8, also x,y,radius) mark a head: here a plain circle inside `<g class="aa-mock-face">` with unit radius, where a host that owns a face drawing (PySaiyanWeBoo's round face) puts its own. `face_colors` names up to 8 parts of that host's face with a `#RRGGBB` each (PySaiyanWeBoo: `head`, `cheeks`, `eyes`, `mouth`); they reach the host as `--face-<part>` on the group, and the host says which names exist. `face_wear` names 1 to 4 things the faces have on (PySaiyanWeBoo: `glasses`, `sunglasses`, `brows`, `mustache`, `beard`, `hat`, `cap`, `crown`, `ribbon`; a name may carry the host's placement after a hyphen, as `hat-left` or `hat-eyes`); they reach the host as `data-wear`, and a worn item takes a `face_colors` entry too. In a terminal a face is 😃 on the cell of its centre, or the nearest emoji for what it wears (🤓 😎 🥸 🧔 🤠 🤴). `labels` (1 to 16 of `{x,y,text}`, at most 12 characters) writes words on line art, centred on their point: a place on a map, a room on a plan, a number on a dial. One of `art`, line art or `broken`. |
 | `chip` | `text` in a small pill, such as ↺ 戻す. Chips written one after another flow in one row and wrap. |
 
 ### Screen patterns
@@ -129,8 +138,8 @@ from 1.
 | `rating` | `value` 0 to 5 as ★ and ☆. Optional `text` after the stars. |
 | `toast` | `text` in a notice with a bar in its `tone` (default `neutral`) and an optional `icon` (1 or 2 characters). |
 | `field` | `label` above a field box with optional `text`, and an optional `note` under it. `invalid: true` makes the box dashed and puts ⚠ before the note. |
-| `rows` | `items`: 1 to 5 of `{text, icon, note}`: a round icon (1 or 2 characters; an empty circle without one), the text, a small note at the right and ›. |
-| `table` | `rows`: 2 to 6 rows of the same 2 to 4 cells; the first row is the header. |
+| `rows` | `items`: 1 to 8 of `{text, icon, note}`: a round icon (1 or 2 characters; an empty circle without one), the text, a small note at the right and ›. |
+| `table` | `rows`: 2 to 8 rows of the same 2 to 5 cells; the first row is the header. |
 | `stats` | `items`: 1 to 4 of `{label, value}` as number tiles. |
 | `nav` | `items`: 2 to 5 of `{label, icon}` as a bottom navigation; either field may stand alone, so an icon-only bar is fine. `selected` (default 1) is bold with a bar above it. |
 | `accordion` | `items`: 1 to 5 of `{text, open}`. An open item shows ▾ and two grey lines; a closed one ▸. |
@@ -141,6 +150,12 @@ from 1.
 | `fab` | `icon`, with optional `label` and `tone`: a floating action button at the lower right. |
 | `canvas` | `lines`: 1 to 8 strings of at most 48 characters, drawn as monospace art (a chart, a tank, a node graph), with optional caption `text` and `tone`. |
 | `gallery` | `items`: 1 to 8 cards of `{title, note, art, tone}` in `columns` (1 to 4, default 2). Each card has a thumbnail showing `art` (default 🖼) with a border in its `tone`; `thumb: handheld` draws the thumbnail as a small handheld. |
+| `cells` | `rows`: 1 to 10 rows of the same 1 to 12 cells (12 characters each; a whole number may stay unquoted; an empty cell is a gap): seats, a month, a timetable, a keypad, an inventory, a board. `header: true` makes the first row headings. `chosen` and `off` list cells by what they say (every such cell) or by place (`r2c3` is row 2, column 3); a chosen cell has a thick border and is bold, one that is off is dashed and struck through. `tones`: 1 to 24 of `{cell,tone}` tint cells named the same way. `look`: `keys` (large buttons) or `grid` (one ruled sheet). |
+| `pairs` | `items`: 1 to 8 of `{label, value, look}`: a name, dots and a value at the right, as on a receipt. `look`: `total` (a rule above, larger and bold), `muted` or `strike` (the price before). |
+| `timeline` | `items`: 1 to 8 of `{text, time, note, state}` from top to bottom: a parcel, a trip, an incident. `state` is `done` (✓), `now` (◉, bold) or `todo` (○). |
+| `bars` | `items`: 1 to 8 of `{label, value, from, note, tone}`: a bar from `from` (default 0) that is `value` long, both whole numbers in a scale of 100, so it is a share, a level or a stretch of a plan. `note` is the real figure at the right (the percentage when left out). |
+| `barcode` | A mark that stands for a code, with 見本 across it; no reader can read it. `look`: `bar` (default) or `qr`. Optional `text` under it. |
+| `columns` | `items`: 2 to 4 of `{title, wide, parts}`, each with 1 to 6 parts of its own (not `columns`): a sidebar and its page, a board of lanes. They wrap when there is no room. |
 
 A preview with its controls, and a grid of cards to check:
 
@@ -3136,7 +3151,7 @@ ui-mock:
 ~~~
 
 Every text is at most 120 characters and is HTML-escaped. More than 10 parts, 3
-buttons, 6 menu items, 6 checklist items or 6 lines, an unknown `kind`, a `selected`
+buttons, 6 menu items, 6 checklist items or 6 lines (and the limits in the tables above), an unknown `kind`, a `selected`
 number outside the list, an unknown `chrome` and unknown fields raise `ValueError`.
 An empty TOON cell means the field is not set, so a button row with an empty
 `mark` cell is fine. Meaning never rests on colour alone: the pressed button has an
@@ -3144,7 +3159,7 @@ outline and ▶, the selected menu item has a bar and ✓, checked items have �
 current tab, step, page and navigation item are bold with a bar or a thick border, a
 switch says オン or オフ, and a wrong field is dashed with ⚠.
 The note uses fixed dark text on yellow (`#3b3000` on `#fff3b0`, measured in the tests)
-in both themes; the window and the plain frame follow the page theme.
+in both themes, and paper dark ink on cream; the window and the plain frame follow the page theme.
 
 ## Inside a card board or still frames
 
@@ -3212,13 +3227,15 @@ colour, with its reaction after it), an input `[ leading text trailing ]`, butto
 tone with `▶` before the one under the cursor, a menu its head with `▾` and then every
 item (`✓` before the selected one), checklist items `☑` or `☐`, lines faint rules, an
 image `[▨]` (`[✕]` when broken) and a chip `(text)`; chips next to each other share one line (wrapped at the box's width, at least 32 cells), as they share one wrapping row in HTML. `phone` and `browser` use the window's box, a `dialog` a
-double-lined one and a `handheld` a heavy-lined one with no title bar. An image with `art` is `[웃웃웃]`, one with line art is the same drawing in eight rows of braille cells, muted text is
+double-lined one, a `handheld`, a `tv` and a `panel` a heavy-lined one, a `watch` the window's without a bar and a `paper` a dashed one. An image with `art` is `[웃웃웃]`, one with line art is the same drawing in eight rows of braille cells, muted text is
 faint, segments are `[a] | b`, a select `label [value ▾]` and gallery cards `[art] title — note`. The screen patterns are one line each unless they are lists: tabs and a navigation put the
 current one in `[ ]`, radio items are `◉`/`○`, a stepper is `(✓) a ─ [2] b ─ (3) c`, pagination `‹ 1 [2] 3 ›`, a
 switch `[オン ●]` or `[○ オフ]`, a slider `├────●──────┤ 40`, progress `[██████░░░░] 60%`, a rating `★★★★☆`, a toast
 `▌ text` with the bar in its tone, a field its label, `[ text ]` and its note (`⚠` when wrong), rows
 `(icon) text — note ›`, a table aligned columns with a rule under the header, number tiles `value  label`, an
-accordion `▾`/`▸` and a divider a faint rule. Inside a card board, a frame, a bento card or a
+accordion `▾`/`▸` and a divider a faint rule. Cells are aligned columns with `[ ]` round a chosen one and `×` before one that is off, pairs `label ···· value`
+with a rule above a total and `~value~` for a struck one, a timeline `✓ 09:10 text`, bars `label ▕░░████░░▏ note`, a barcode a few stripes round 見本, and columns stand side by side with `│` between
+them (one after another when they need more than 96 cells). A label on line art takes the place of the dots under it. Inside a card board, a frame, a bento card or a
 hub centre the mock draws the same way, without repeating its title.
 The box is measured in terminal cells, so an emoji such as 🖼 counts as two cells and the right
 edge stays straight in a terminal that draws emoji wide.

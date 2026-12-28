@@ -248,12 +248,25 @@ PANELS = [
     {"kind": "fab", "icon": "＋", "label": "投稿", "tone": "accent"},
 ]
 
+SHAPES = [
+    {"kind": "text", "text": "128", "look": "display"},
+    {"kind": "cells", "header": True, "rows": [["", "A", "B"], [1, "空", "空"], [2, "済", "空"]], "chosen": ["r2c3"], "off": ["済"],
+     "tones": [{"cell": "r2c2", "tone": "success"}]},
+    {"kind": "pairs", "items": [{"label": "通常", "value": "900 円", "look": "strike"}, {"label": "合計", "value": "800 円", "look": "total"}]},
+    {"kind": "timeline", "items": [{"time": "9:10", "text": "受付", "state": "done"}, {"time": "12:40", "text": "配達中", "note": "東", "state": "now"},
+                                   {"text": "到着", "state": "todo"}]},
+    {"kind": "bars", "items": [{"label": "設計", "value": 40, "tone": "info"}, {"label": "実装", "from": 50, "value": 50, "note": "5日"}]},
+    {"kind": "barcode", "look": "qr", "text": "読めません"},
+    {"kind": "columns", "items": [{"title": "左", "parts": [{"kind": "chip", "text": "急ぎ"}]},
+                                  {"title": "右", "wide": True, "parts": [{"kind": "text", "text": "本文"}, {"kind": "divider"}]}]},
+]
+
 
 class UiMockPatternTests(unittest.TestCase):
     """The parts that draw a common screen pattern, and the phone, browser and dialog chromes."""
 
     def test_every_part_kind_is_covered_by_a_test_list(self):
-        self.assertEqual({part["kind"] for part in EVERY_PART + PATTERNS + MORE_PATTERNS + PANELS},
+        self.assertEqual({part["kind"] for part in EVERY_PART + PATTERNS + MORE_PATTERNS + PANELS + SHAPES},
                          set(aa._MOCK_PART_FIELDS))
 
     def test_patterns_draw_their_state_without_a_real_control(self):
@@ -521,12 +534,12 @@ class UiMockPatternTests(unittest.TestCase):
             "toast icon": {"kind": "toast", "text": "t", "icon": "abc"},
             "field label": {"kind": "field", "text": "t"},
             "field invalid": {"kind": "field", "label": "l", "invalid": 1},
-            "6 rows": {"kind": "rows", "items": [{"text": "a"}] * 6},
+            "9 rows": {"kind": "rows", "items": [{"text": "a"}] * 9},
             "row extra": {"kind": "rows", "items": [{"text": "a", "href": "https://a.example"}]},
             "row icon": {"kind": "rows", "items": [{"text": "a", "icon": "abc"}]},
             "table 1 row": {"kind": "table", "rows": [["a", "b"]]},
             "table ragged": {"kind": "table", "rows": [["a", "b"], ["c"]]},
-            "table 5 cells": {"kind": "table", "rows": [["a"] * 5, ["a"] * 5]},
+            "table 6 cells": {"kind": "table", "rows": [["a"] * 6, ["a"] * 6]}, "table 9 rows": {"kind": "table", "rows": [["a", "b"]] * 9},
             "table cell": {"kind": "table", "rows": [["a", 1], ["c", "d"]]},
             "5 stats": {"kind": "stats", "items": [{"label": "l", "value": "1"}] * 5},
             "stat value": {"kind": "stats", "items": [{"label": "l"}]},
@@ -534,16 +547,78 @@ class UiMockPatternTests(unittest.TestCase):
             "nav selected": {"kind": "nav", "items": [{"label": "a"}, {"label": "b"}], "selected": 3},
             "fold open": {"kind": "accordion", "items": [{"text": "a", "open": "yes"}]},
             "divider extra": {"kind": "divider", "count": 2},
+            "cells ragged": {"kind": "cells", "rows": [["a", "b"], ["c"]]}, "cells 13": {"kind": "cells", "rows": [["a"] * 13]},
+            "cell 13 letters": {"kind": "cells", "rows": [["a" * 13]]}, "cells look": {"kind": "cells", "rows": [["a"]], "look": "round"},
+            "cells chosen": {"kind": "cells", "rows": [["a"]], "chosen": ["b"]}, "cells place": {"kind": "cells", "rows": [["a", ""]], "off": ["r1c2"]},
+            "cells both": {"kind": "cells", "rows": [["a", "b"]], "chosen": ["a"], "off": ["r1c1"]},
+            "cells tone": {"kind": "cells", "rows": [["a"]], "tones": [{"cell": "a", "tone": "pink"}]},
+            "pairs look": {"kind": "pairs", "items": [{"label": "a", "value": "b", "look": "big"}]}, "pairs value": {"kind": "pairs", "items": [{"label": "a"}]},
+            "timeline state": {"kind": "timeline", "items": [{"text": "a", "state": "late"}]},
+            "bars over 100": {"kind": "bars", "items": [{"label": "a", "from": 60, "value": 41}]}, "bars text": {"kind": "bars", "items": [{"label": "a", "value": "3"}]},
+            "barcode look": {"kind": "barcode", "look": "aztec"}, "1 column": {"kind": "columns", "items": [{"parts": [{"kind": "divider"}]}]},
+            "columns in columns": {"kind": "columns", "items": [{"parts": [{"kind": "columns", "items": []}]}] * 2},
+            "labels alone": {"kind": "image", "labels": [{"x": 0, "y": 0, "text": "a"}]},
+            "label 13 letters": {"kind": "image", "dots": [[0, 0, 1]], "labels": [{"x": 0, "y": 0, "text": "a" * 13}]},
         }
         for name, part in cases.items():
             with self.subTest(case=name):
                 with self.assertRaises(ValueError):
                     aa.validate_figure(mock([part]))
-        for chrome in ("note", "plain"):
+        for chrome in ("note", "plain", "watch", "tv", "paper"):
             with self.assertRaises(ValueError):
                 aa.validate_figure(mock(chrome=chrome, window_title="t"))
         with self.assertRaises(ValueError):
+            aa.validate_figure(mock(chrome="paper", theme="dark"))
+        with self.assertRaises(ValueError):
             aa.validate_figure(mock(chrome="tablet"))
+
+    def test_shapes_draw_the_same_words_in_html_and_in_a_terminal(self):
+        fragment = aa.figure_html(mock(SHAPES, chrome="panel", window_title="受付機"))
+        self.assertIn('aria-label="模型／受付機／128／ます目：A、B；1、空、空（選択中）；2、済（不可）、空／明細：通常 900 円（取り消し線）、合計 800 円'
+                      '／経過：9:10 受付（済）、12:40 配達中（いま）（東）、到着（これから）／棒：設計 40%、実装 5日／QRコードの見本：読めません'
+                      '／列：左／急ぎ／列：右／本文"', fragment)
+        for piece in ('<div class="aa-mock-bar">受付機</div>', '<p class="aa-mock-display">128</p>',
+                      '<div class="aa-mock-cells" style="--n:3"><i></i><b>A</b><b>B</b><span>1</span>'
+                      f'<span data-mock-tone style="--aa-c:{aa._BOARD_SOLID["success"]}">空</span><span data-mock-chosen>空</span>'
+                      '<span>2</span><span data-mock-off>済</span><span>空</span></div>',
+                      '<li data-mock-look="total"><span>合計</span><i></i><b>800 円</b></li>',
+                      '<li data-mock-now><b>◉</b><span>配達中</span><em>12:40</em><small>東</small></li>',
+                      ';--f:50;--v:50"></i><small>5日</small>', '<i><b>見本</b></i><span>読めません</span>',
+                      '<div data-mock-wide><h6>右</h6><p>本文</p><div class="aa-mock-rule"><i></i></div></div>'):
+            self.assertIn(piece, fragment)
+        self.assertIsNone(CONTROLS.search(fragment))
+        self.assertIsNone(MOTION.search(fragment))
+        rows = aa.figure_text(mock(SHAPES, chrome="panel", window_title="受付機")).splitlines()
+        self.assertEqual({aa._cell_width(row) for row in rows[1:]}, {aa._cell_width(rows[1])})
+        drawn = "\n".join(row.strip("┃ ") for row in rows)
+        for piece in ("1   空 [空]", "2  ×済  空", "通常 ·· ~900 円~\n────────────────\n合計 ···· 800 円", "◉ 12:40 配達中\n│       東",
+                      "実装 ▕░░░░░░░░░░██████████▏ 5日", "左     │ 右", "(急ぎ) │ 本文"):
+            self.assertIn(piece, drawn)
+        spec = mock(SHAPES)
+        self.assertEqual(aa.validate_figure(aa.validate_figure(spec)), aa.validate_figure(spec))
+        self.assertGreaterEqual(contrast("#22211d", "#fffdf6"), 4.5)   # paper: its own ink in both themes
+
+    def test_line_art_carries_its_labels(self):
+        spec = mock([{"kind": "image", "text": "道", "lines": [[0, 0, 10, 0]], "labels": [{"x": 1, "y": 1, "text": "<駅>"}, {"x": 9, "y": 0, "text": 2}]}])
+        fragment = aa.figure_html(spec)
+        self.assertIn('画像（線画）：道（&lt;駅&gt;、2）', fragment)
+        self.assertRegex(fragment, r'<text x="1" y="-1" font-size="[\d.]+">&lt;駅&gt;</text>')
+        self.assertIn("<駅>", aa.figure_text(spec))
+
+    def test_every_documented_mock_is_drawn_straight_and_named_once(self):
+        titles = []
+        for name in ("ui-mocks.md", "ui-mock-screens.md"):
+            source = (ROOT / "docs" / name).read_text(encoding="utf-8")
+            for fence in re.findall(r"^~~~toon\n(ui-mock:\n.*?)^~~~$", source, re.M | re.S):
+                spec = aa.parse_figure(fence.encode(), input_format="toon")
+                title = spec["data"]["title"]
+                with self.subTest(screen=title):
+                    self.assertIsNone(CONTROLS.search(aa.figure_html(spec)))
+                    widths = {aa._cell_width(row) for row in aa.figure_text(spec).splitlines()[1:]}
+                    self.assertEqual(len(widths), 1)
+                    self.assertLessEqual(max(widths), 100)
+                titles.append(title)
+        self.assertEqual(sorted(titles), sorted(set(titles)))
 
 
 if __name__ == "__main__":

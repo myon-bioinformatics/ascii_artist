@@ -5,7 +5,7 @@ The shared CSS is embedded from the pinned PySaiyanWeBoo dependency, so no asset
 """
 from __future__ import annotations
 
-import argparse, hashlib, html, json, os, shutil, sys
+import argparse, hashlib, html, json, os, re, shutil, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1687,7 +1687,19 @@ def assert_ui_mock(page):
             {"kind": "nav", "items": [{"label": long, "icon": "🏠"}] * 5, "selected": 5},
             {"kind": "accordion", "items": [{"text": long * 2, "open": True}, {"text": long}]},
             {"kind": "divider", "text": long * 2}]
+    shapes = [{"kind": "text", "text": "1,234,567,890", "look": "display"},
+              {"kind": "cells", "header": True, "rows": [[long[:12]] * 12, ["W" * 12] * 12, [1] * 12], "chosen": ["W" * 12], "off": ["r3c1"],
+               "tones": [{"cell": "r3c2", "tone": "danger"}]},
+              {"kind": "cells", "look": "keys", "rows": [[1, 2, 3], [4, "", 6]]}, {"kind": "cells", "look": "grid", "rows": [["W" * 12] * 12]},
+              {"kind": "pairs", "items": [{"label": long * 2, "value": "1,234,567,890 円", "look": look} for look in ("strike", "muted", "total")]},
+              {"kind": "timeline", "items": [{"time": "10:05", "text": long * 2, "note": long * 2, "state": state} for state in ("done", "now", "todo")]},
+              {"kind": "bars", "items": [{"label": long, "from": 60, "value": 40, "note": long, "tone": "accent"}, {"label": "a", "value": 100}]},
+              {"kind": "barcode", "text": long * 2}, {"kind": "barcode", "look": "qr"},
+              {"kind": "columns", "items": [{"title": long, "wide": wide, "parts": [{"kind": "card", "title": long, "text": "x" * 100}, {"kind": "table", "rows": [[long] * 5] * 8}]}
+                                            for wide in (False, True, False)]}]
     fragment = (art.figure_html(_figure("permission-check-ui-mock.toon"))
+                + "".join(art.figure_html(art.make_figure("ui-mock", title="形" + chrome, chrome=chrome, parts=shapes))
+                          for chrome in ("watch", "tv", "paper", "panel", "window"))
                 + art.figure_html(art.make_figure("ui-mock", title="全部", window_title="w" * 120, parts=every))
                 + art.figure_html(art.make_figure("ui-mock", title="型", chrome="phone", window_title="w" * 120, parts=patterns))
                 + art.figure_html(art.make_figure("ui-mock", title="型2", chrome="dialog", window_title="w" * 120, parts=more))
@@ -1828,6 +1840,51 @@ def assert_ui_mock(page):
             assert rbox["x"] + rbox["width"] > lbox["x"] + lbox["width"], (width, lbox, rbox)
 
     assert_static_fits(page, fragment, check)
+
+
+def assert_mock_screens(page, results: Path) -> None:
+    """🖼 Every screen of docs/ui-mock-screens.md stays inside its own frame at phone and desktop widths in both themes: nothing
+    is cut off, sticks out or lies over the part before it. One picture per genre is kept beside the capture evidence."""
+    genres, name = {}, ""
+    for heading, fence in re.findall(r"^## (.+)$|^~~~toon\n(.*?)^~~~$", (ROOT / "docs/ui-mock-screens.md").read_text(encoding="utf-8"), re.M | re.S):
+        if heading:
+            name = heading
+        else:
+            genres.setdefault(name, []).append(art.figure_html(art.parse_figure(fence.encode(), input_format="toon"), css="none"))
+    body = "".join(f'<section data-genre="{number}"><h2>{html.escape(name)}</h2><div>{"".join(drawn)}</div></section>'
+                   for number, (name, drawn) in enumerate(genres.items(), 1))
+    sheet = ('<style>' + art.figure_css("ui-mock") + 'section>div{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}'
+             'section figure{flex:0 1 20rem;margin:0}section figure:has(.aa-mock-columns),.aa-mock-tv{flex-basis:40rem}</style>')
+    shots, problems = results / "mock-screens", []
+    shots.mkdir(parents=True, exist_ok=True)
+    for theme in ("github-like", "modern"):
+        for width in (320, 360, 600, 1280):
+            page.set_viewport_size({"width": width, "height": 900})
+            _show(page, theme, sheet + body)
+            problems += [(theme, width, *found) for found in page.evaluate("""() => { const out = [];
+              for (const mock of document.querySelectorAll('.aa-mock')) {
+                const say = what => out.push([mock.getAttribute('aria-label').split('／')[0], what]), M = mock.getBoundingClientRect();
+                if (M.right > innerWidth + 1) say('wider than the page');
+                for (const el of mock.querySelectorAll('*')) {
+                  const css = getComputedStyle(el), r = el.getBoundingClientRect(), what = `${el.localName}.${el.getAttribute('class')} ${el.textContent.slice(0, 24)}`;
+                  if (el.ownerSVGElement) { if (el.localName === 'text' && (r.left < M.left || r.right > M.right)) say('label outside: ' + what); continue; }
+                  if (r.right > M.right + 1 || r.left < M.left - 1) say('outside: ' + what);
+                  if (css.display !== 'inline' && el.clientWidth && el.scrollWidth > el.clientWidth + 2) say(`cut by ${el.scrollWidth - el.clientWidth}px: ` + what);
+                }
+                for (const box of mock.querySelectorAll('.aa-mock-body, .aa-mock-columns > div')) for (let i = 1; i < box.children.length; i++) {
+                  const a = box.children[i - 1].getBoundingClientRect(), b = box.children[i].getBoundingClientRect();
+                  if (b.top < a.bottom - 1 && b.left < a.right - 1 && a.left < b.right - 1) say('lies over the part before: ' + box.children[i].textContent.slice(0, 24));
+                } }
+              return out; }""")]
+            if width in (360, 1280):
+                for number in range(1, len(genres) + 1):
+                    page.locator(f'[data-genre="{number}"]').screenshot(path=shots / f"{number:02}-{theme}-{width}.png", animations="disabled")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    seen = {}
+    for theme, width, title, what in problems:
+        seen.setdefault((title, what), []).append(f"{theme} {width}")
+    (shots / "problems.txt").write_text("".join(f"{title} | {what} | {', '.join(where)}\n" for (title, what), where in seen.items()), encoding="utf-8")
+    assert not seen, f"{len(seen)} problems in the mock screens: {list(seen)[:8]}"
 
 
 def assert_bento_grid(page):
@@ -2285,6 +2342,7 @@ def capture(site: Path, results: Path, expected_sha: str, lane: str | None = Non
                     assert_algorithm_frame(page)
                     assert_card_board_groups(page)
                     assert_ui_mock(page)
+                    assert_mock_screens(page, results)
                     assert_bento_grid(page)
                     assert_bento_hub(page)
                     assert_bento_hosts(page)
