@@ -87,6 +87,7 @@ instead: a real control in native HTML and CSS, from the same TOON, in HTML and 
 | chrome `dialog` | `dialog`: a button that opens it |
 | `text`, `image`, `canvas` | `text`, `image`, `output` |
 | `cells` with something to choose, `pairs` with a total | `tally`: choose or count, and the number chosen and the total follow |
+| `quantity` | `tally` with `most`: a count per row, and the total follows |
 | `cells` as a table, `pairs` | `table`, `kv` |
 | `timeline` | `stepper` with `look: timeline` |
 | `bars` | `progress` per bar, or a DRAgoWing graph |
@@ -117,7 +118,7 @@ Each part has a `kind` and the fields of that kind:
 | `checklist` | `items`: 1 to 6 of `{text, checked}` (☑ or ☐). |
 | `lines` | `count` 1 to 6 grey lines that stand in for text. |
 | `image` | An image placeholder box (nothing is loaded). `broken: true` shows ✕ in a dashed box. Optional `text` under it. Optional `art`: 1 to 4 characters shown instead of 🖼, such as 웃웃웃 for three figures. Or line art from coordinates: `lines` (1 to 16 polylines, each a flat list of x,y pairs for 2 to 16 points) and `dots` (1 to 8 circles as x,y,radius), in any unit with y upward; they are scaled to fit and drawn in the text colour as one inline SVG, so the joints a simulation returns can be pasted as they are. `faces` (1 to 8, also x,y,radius) mark a head: here a plain circle inside `<g class="aa-mock-face">` with unit radius, where a host that owns a face drawing (PySaiyanWeBoo's round face) puts its own. `face_colors` names up to 8 parts of that host's face with a `#RRGGBB` each (PySaiyanWeBoo: `head`, `cheeks`, `eyes`, `mouth`); they reach the host as `--face-<part>` on the group, and the host says which names exist. `face_wear` names 1 to 4 things the faces have on (PySaiyanWeBoo: `glasses`, `sunglasses`, `brows`, `mustache`, `beard`, `hat`, `cap`, `crown`, `ribbon`; a name may carry the host's placement after a hyphen, as `hat-left` or `hat-eyes`); they reach the host as `data-wear`, and a worn item takes a `face_colors` entry too. In a terminal a face is 😃 on the cell of its centre, or the nearest emoji for what it wears (🤓 😎 🥸 🧔 🤠 🤴). `labels` (1 to 16 of `{x,y,text}`, at most 12 characters) writes words on line art, centred on their point: a place on a map, a room on a plan, a number on a dial. One of `art`, line art or `broken`. |
-| `chip` | `text` in a small pill, such as ↺ 戻す. Chips written one after another flow in one row and wrap. |
+| `chip` | `text` in a small pill, such as ↺ 戻す. Chips written one after another flow in one row and wrap. `on: true` marks the chosen one (✓, a thick underlined pill); `tone` tints its edge (a LIVE or 解決済み label). |
 
 ### Screen patterns
 
@@ -133,6 +134,7 @@ from 1.
 | `stepper` | `items`: 2 to 5 step names in numbered circles. Steps before `selected` (default 1) show ✓; the selected one is bold with a thick ring. |
 | `pagination` | `count` 2 to 9 pages between ‹ and ›. `selected` (default 1) has a thick border. |
 | `toggle` | `text` and `on` (default false). The switch says オン with a filled knob at the right, or オフ with a hollow knob at the left in a dashed pill. |
+| `quantity` | `text` and a whole `value` 0 to 999 between − and ＋: how many of a thing (items in a basket, tickets, copies). Optional `note` after the text, such as the unit price. |
 | `slider` | `value` 0 to 100 on a track with a knob, the number at the right. Optional `text` above. |
 | `progress` | `value` 0 to 100 as a filled bar with the percentage at the right. Optional `text` above. |
 | `rating` | `value` 0 to 5 as ★ and ☆. Optional `text` after the stars. |

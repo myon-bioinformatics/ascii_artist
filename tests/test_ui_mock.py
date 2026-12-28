@@ -262,11 +262,16 @@ SHAPES = [
 ]
 
 
+COUNTS = [{"kind": "chip", "text": "すべて", "on": True}, {"kind": "chip", "text": "LIVE", "tone": "danger"},
+          {"kind": "chip", "text": "ふつう"}, {"kind": "quantity", "text": "靴下", "value": 2, "note": "¥980"},
+          {"kind": "quantity", "text": "大人", "value": 0}]   # 🏷 a chosen and a toned chip, − 2 ＋
+
+
 class UiMockPatternTests(unittest.TestCase):
     """The parts that draw a common screen pattern, and the phone, browser and dialog chromes."""
 
     def test_every_part_kind_is_covered_by_a_test_list(self):
-        self.assertEqual({part["kind"] for part in EVERY_PART + PATTERNS + MORE_PATTERNS + PANELS + SHAPES},
+        self.assertEqual({part["kind"] for part in EVERY_PART + PATTERNS + MORE_PATTERNS + PANELS + SHAPES + COUNTS},
                          set(aa._MOCK_PART_FIELDS))
 
     def test_patterns_draw_their_state_without_a_real_control(self):
@@ -516,6 +521,30 @@ class UiMockPatternTests(unittest.TestCase):
             with self.subTest(case=name):
                 with self.assertRaises(ValueError):
                     aa.validate_figure(mock([{"kind": "image", **bad}]))
+
+    def test_a_chip_says_it_is_chosen_and_a_quantity_shows_its_count(self):
+        """🏷 A chosen chip has ✓ and a thick underlined pill, never colour alone; − 2 ＋ is a picture of a count."""
+        parts = COUNTS
+        fragment = aa.figure_html(mock(parts))
+        self.assertIn('aria-label="模型／すべて（選択中）／LIVE／ふつう／靴下：数量 2（¥980）／大人：数量 0"', fragment)
+        for piece in ('<div class="aa-mock-chips"><span class="aa-mock-chip" data-mock-selected>✓ すべて</span>'
+                      f'<span class="aa-mock-chip" style="--aa-c:{aa._BOARD_SOLID["danger"]}">LIVE</span>'
+                      '<span class="aa-mock-chip">ふつう</span></div>',
+                      '<div class="aa-mock-quantity"><span>靴下<small>¥980</small></span><b><i>−</i><em>2</em><i>＋</i></b></div>',
+                      '<div class="aa-mock-quantity"><span>大人</span><b><i>−</i><em>0</em><i>＋</i></b></div>'):
+            self.assertIn(piece, fragment)
+        self.assertIsNone(CONTROLS.search(fragment))
+        drawn = aa.figure_text(mock(parts))
+        for piece in ("(✓ すべて) (LIVE) (ふつう)", "靴下 ¥980 [− 2 ＋]", "大人 [− 0 ＋]"):
+            self.assertIn(piece, drawn)
+        self.assertEqual(aa.validate_figure(mock(parts))["data"]["parts"][2], {"kind": "chip", "text": "ふつう", "on": False})
+        for bad in ({"kind": "chip", "text": "a", "on": "yes"}, {"kind": "chip", "text": "a", "tone": "pink"},
+                    {"kind": "chip", "text": "a", "selected": 1}, {"kind": "quantity", "text": "a"},
+                    {"kind": "quantity", "value": 1}, {"kind": "quantity", "text": "a", "value": 1000},
+                    {"kind": "quantity", "text": "a", "value": -1}, {"kind": "quantity", "text": "a", "value": "2"},
+                    {"kind": "quantity", "text": "a", "value": True}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                aa.validate_figure(mock([bad]))
 
     def test_invalid_patterns_are_rejected(self):
         cases = {
