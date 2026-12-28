@@ -630,7 +630,7 @@ class UiMockPatternTests(unittest.TestCase):
             self.skipTest("pysaiyanweboo is not installed")
         source = (ROOT / "docs" / "ui-mock-screens.md").read_text(encoding="utf-8")
         fences = re.findall(r"^~~~toon\nblocks(\[.*?)^~~~$", source, re.M | re.S)
-        self.assertEqual(len(fences), source.count("\n### 👆 "))
+        self.assertEqual(len(fences), source.count("\n**👆 "))
         ids = [name for fence in fences for name in re.findall(r"^\s*id: (\S+)", fence, re.M)]
         self.assertEqual(sorted(ids), sorted(set(ids)))   # they can stand on one page
         for fence in fences:
