@@ -4783,7 +4783,7 @@ _MOCK_PART_FIELDS = {
     "segments": (("items",), ("selected",)),
     "select": (("items",), ("text",)),
     "gallery": (("items",), ("columns", "thumb")),
-    "card": (("title",), ("text", "note", "action", "tone")),
+    "card": ((), ("title", "text", "note", "action", "tone", "parts", "close")),
     "fab": (("icon",), ("label", "tone")),
     "canvas": (("lines",), ("text", "tone")),
     "cells": (("rows",), ("header", "chosen", "off", "tones", "look")),
@@ -4792,7 +4792,6 @@ _MOCK_PART_FIELDS = {
     "bars": (("items",), ()),
     "barcode": ((), ("text", "look")),
     "columns": (("items",), ()),
-    "sheet": (("parts",), ("title", "close")),
 }
 _MOCK_STRINGS = {"menu": (1, 6), "tabs": (2, 5), "radio": (2, 5), "breadcrumb": (2, 5), "stepper": (2, 5),
                  "segments": (2, 4), "select": (1, 3)}  # items are strings
@@ -5305,16 +5304,19 @@ def _validate_mock_part(raw):
                 raise ValueError("a ui-mock column has 1..6 parts, none of them columns")
             part["items"].append({"title": _mock_optional_label(item, "title"), "wide": _mock_flag(item, "wide"),
                                   "parts": [_validate_mock_part(held) for held in inside]})
-    elif kind == "sheet":                              # a card laid in the flow (in a chat, say), with a ✕ when it can be put away
+    elif kind == "card" and not _strip_unset(raw, "parts"):
+        # 🗂 a card that holds parts: a card laid in the flow (in a chat, say), with a ✕ when it can be put away
         inside = raw["parts"]
-        if type(inside) is not list or not 1 <= len(inside) <= 6 or any(
-                type(held) is dict and held.get("kind") == "sheet" for held in inside):
-            raise ValueError("a ui-mock sheet has 1..6 parts, none of them a sheet")
+        if any(not _strip_unset(raw, key) for key in ("text", "note", "action", "tone")):
+            raise ValueError("a ui-mock card with parts takes title and close, not text, note, action or tone")
+        holds = lambda held: type(held) is dict and held.get("kind") == "card" and "parts" in held   # noqa: E731
+        if type(inside) is not list or not 1 <= len(inside) <= 6 or any(holds(held) for held in inside):
+            raise ValueError("a ui-mock card has 1..6 parts, none of them a card with parts")
         part["close"] = _mock_flag(raw, "close")
         part["parts"] = [_validate_mock_part(held) for held in inside]
-        if any(deep["kind"] == "sheet" for held in part["parts"] if held["kind"] == "columns"
-               for item in held["items"] for deep in item["parts"]):
-            raise ValueError("a ui-mock sheet has 1..6 parts, none of them a sheet")   # not through its columns either
+        if any("parts" in deep for held in part["parts"] if held["kind"] == "columns"
+               for item in held["items"] for deep in item["parts"] if deep["kind"] == "card"):
+            raise ValueError("a ui-mock card has 1..6 parts, none of them a card with parts")   # not through its columns either
     elif kind in _MOCK_VALUES:
         if type(raw["value"]) is not int or not 0 <= raw["value"] <= _MOCK_VALUES[kind]:
             raise ValueError(f"ui-mock {kind} value must be an integer in 0..{_MOCK_VALUES[kind]}")
@@ -5372,6 +5374,8 @@ def _validate_mock_part(raw):
                                   "note": _mock_optional_label(item, "note"),
                                   "art": _mock_art(item), "tone": _mock_tone(item, kind)})
     elif kind in ("card", "fab", "canvas"):
+        if kind == "card" and ("title" not in part or not _strip_unset(raw, "close")):
+            raise ValueError("ui-mock card needs title" if "title" not in part else "ui-mock card close needs parts")
         part["tone"] = _mock_tone(raw, kind)
         if kind == "canvas":
             lines = _mock_items(raw, 8, 1, "lines")
@@ -5484,6 +5488,9 @@ def _mock_words(parts):
         elif kind == "accordion":
             words.append("折りたたみ：" + "、".join(item["text"] + ("（開）" if item["open"] else "（閉）")
                                               for item in part["items"]))
+        elif kind == "card" and "parts" in part:
+            words += ["カード" + ("：" + part["title"] if "title" in part else "") + ("（閉じられる）" if part["close"] else "")] \
+                     + _mock_words(part["parts"])
         elif kind == "card":
             words.append("カード：" + part["title"]
                          + ("、" + part["text"] if "text" in part else "")
@@ -5512,9 +5519,6 @@ def _mock_words(parts):
         elif kind == "columns":
             for item in part["items"]:
                 words += ["列：" + item["title"] if item["title"] else "列"] + _mock_words(item["parts"])
-        elif kind == "sheet":
-            words += ["カード" + ("：" + part["title"] if "title" in part else "") + ("（閉じられる）" if part["close"] else "")] \
-                     + _mock_words(part["parts"])
         elif kind == "divider" and "text" in part:
             words.append(part["text"])
     return words
@@ -5633,10 +5637,6 @@ def _mock_pattern_markup(part):
         return '<div class="aa-mock-columns">' + "".join(
             '<div' + (' data-mock-wide' if item["wide"] else '') + '>' + (f'<h6>{esc(item["title"])}</h6>' if item["title"] else '')
             + _mock_parts_markup(item["parts"]) + '</div>' for item in part["items"]) + '</div>'
-    if kind == "sheet":
-        bar = ('<div class="aa-mock-sheet-bar"><b>' + esc(part.get("title", "")) + '</b>' + ('<span>✕</span>' if part["close"] else '')
-               + '</div>') if "title" in part or part["close"] else ''
-        return '<div class="aa-mock-sheet">' + bar + _mock_parts_markup(part["parts"]) + '</div>'
     return '<div class="aa-mock-rule"><i></i>' + (text + '<i></i>' if text else '') + '</div>'
 
 
@@ -5700,6 +5700,10 @@ def _mock_parts_markup(held):
                          + (_mock_tone_style(part["tone"]) if "tone" in part else '')
                          + (' data-mock-selected>✓ ' if part["on"] else '>')
                          + esc(part["text"]) + '</span>' + ('' if chip_after else '</div>'))
+        elif kind == "card" and "parts" in part:
+            bar = ('<div class="aa-mock-sheet-bar"><b>' + esc(part.get("title", "")) + '</b>' + ('<span>✕</span>' if part["close"] else '')
+                   + '</div>') if "title" in part or part["close"] else ''
+            parts.append('<div class="aa-mock-sheet">' + bar + _mock_parts_markup(part["parts"]) + '</div>')
         elif kind == "card":
             parts.append('<div class="aa-mock-card"' + _mock_tone_style(part["tone"]) + '><b>'
                          + esc(part["title"]) + '</b>'
@@ -7064,6 +7068,11 @@ def _mock_text_rows(parts, literal, styled, dim, least):
                 add("")
                 chips[len(rows) - 1] = []
             chips[len(rows) - 1].append(("(✓ " if part["on"] else "(") + literal(part["text"]) + ")")
+        elif kind == "card" and "parts" in part:       # its bar, then its parts behind a rule at the left
+            head = ("▛ " + literal(part.get("title", "")) + (" ✕" if part["close"] else "")).rstrip()
+            add(head, _cell_width(head))
+            for text, shown, _ in _mock_text_rows(part["parts"], literal, styled, dim, 16):
+                add("▏ " + text, shown + 2)
         elif kind == "card":
             add(styled("▌ " + literal(part["title"]), part["tone"]), 2 + _cell_width(literal(part["title"])))
             if "text" in part:
@@ -7205,11 +7214,6 @@ def _mock_text_rows(parts, literal, styled, dim, least):
                         gap = " " * (width - shown)
                         line.append(gap + text if right else text + gap)
                     add(" │ ".join(line), sum(widths) + 3 * (len(held) - 1))
-        elif kind == "sheet":                          # a card: its bar, then its parts behind a rule at the left
-            head = ("▛ " + literal(part.get("title", "")) + (" ✕" if part["close"] else "")).rstrip()
-            add(head, _cell_width(head))
-            for text, shown, _ in _mock_text_rows(part["parts"], literal, styled, dim, 16):
-                add("▏ " + text, shown + 2)
         else:
             rule = "── " + literal(part["text"]) + " ──" if "text" in part else "─" * 12
             add(dim(rule), _cell_width(rule))

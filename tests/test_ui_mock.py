@@ -266,9 +266,9 @@ COUNTS = [{"kind": "chip", "text": "すべて", "on": True}, {"kind": "chip", "t
           {"kind": "chip", "text": "ふつう"}, {"kind": "quantity", "text": "靴下", "value": 2, "note": "¥980"},
           {"kind": "quantity", "text": "大人", "value": 0}]   # 🏷 a chosen and a toned chip, − 2 ＋
 SHEETS = [{"kind": "bubble", "text": "2枚ください", "side": "right"},
-          {"kind": "sheet", "title": "枚数", "close": True, "parts": [{"kind": "quantity", "text": "一般", "value": 2},
+          {"kind": "card", "title": "枚数", "close": True, "parts": [{"kind": "quantity", "text": "一般", "value": 2},
                                                                      {"kind": "chip", "text": "決定", "on": True}]},
-          {"kind": "sheet", "parts": [{"kind": "text", "text": "枠だけ"}]}]   # 🗂 a card in the flow, with and without its bar
+          {"kind": "card", "parts": [{"kind": "text", "text": "枠だけ"}]}]   # 🗂 a card in the flow, with and without its bar
 
 
 class UiMockPatternTests(unittest.TestCase):
@@ -550,7 +550,7 @@ class UiMockPatternTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 aa.validate_figure(mock([bad]))
 
-    def test_a_sheet_is_a_card_in_the_flow_and_shows_that_it_can_be_put_away(self):
+    def test_a_card_with_parts_is_a_card_in_the_flow_and_shows_that_it_can_be_put_away(self):
         """🗂 The card's edge says where it ends; ✕ is drawn, not a control (the working one is a blocks screen with close)."""
         fragment = aa.figure_html(mock(SHEETS, chrome="phone"))
         self.assertIn('aria-label="模型／2枚ください／カード：枚数（閉じられる）／一般：数量 2／決定（選択中）／カード／枠だけ"', fragment)
@@ -563,14 +563,16 @@ class UiMockPatternTests(unittest.TestCase):
         drawn = "\n".join(row.strip("│ ") for row in rows)
         self.assertIn("▛ 枚数 ✕\n▏ 一般 [− 2 ＋]\n▏ (✓ 決定)\n▛\n▏ 枠だけ", drawn)
         text = {"kind": "text", "text": "t"}
-        for bad in ({"kind": "sheet"}, {"kind": "sheet", "parts": []}, {"kind": "sheet", "parts": [text] * 7},
-                    {"kind": "sheet", "parts": [text], "close": "yes"}, {"kind": "sheet", "parts": [{"kind": "sheet", "parts": [text]}]},
-                    {"kind": "sheet", "parts": [{"kind": "columns", "items": [{"parts": [SHEETS[2]]}, {"parts": [text]}]}]}):
+        for bad in ({"kind": "card"}, {"kind": "card", "parts": []}, {"kind": "card", "parts": [text] * 7},
+                    {"kind": "card", "parts": [text], "close": "yes"}, {"kind": "card", "parts": [{"kind": "card", "parts": [text]}]},
+                    {"kind": "card", "parts": [text], "text": "t"}, {"kind": "card", "parts": [text], "tone": "info"},
+                    {"kind": "card", "title": "t", "close": True},
+                    {"kind": "card", "parts": [{"kind": "columns", "items": [{"parts": [SHEETS[2]]}, {"parts": [text]}]}]}):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 aa.validate_figure(mock([bad]))
         inside = {"kind": "columns", "items": [{"parts": [SHEETS[2]]}, {"parts": [text]}]}       # a column may hold a card
         self.assertIn('<div class="aa-mock-sheet">', aa.figure_html(mock([inside])))
-        lanes = {"kind": "sheet", "title": "前と後", "parts": [{"kind": "columns", "items": [{"title": "いま", "parts": [text]},
+        lanes = {"kind": "card", "title": "前と後", "parts": [{"kind": "columns", "items": [{"title": "いま", "parts": [text]},
                                                                                         {"title": "新しい", "parts": [text]}]}]}
         self.assertIn('<div class="aa-mock-sheet-bar"><b>前と後</b></div><div class="aa-mock-columns">', aa.figure_html(mock([lanes])))
         self.assertIn("▛ 前と後\n▏ いま │ 新しい\n▏ t    │ t", "\n".join(row.strip("│ ") for row in aa.figure_text(mock([lanes])).splitlines()))
@@ -745,10 +747,10 @@ class UiMockPatternTests(unittest.TestCase):
         self.assertEqual([item["label"] for item in nav["items"]], ["人", "端末", "持ち物", "自分"])
         self.assertEqual(nav["selected"], 2)
         self.assertTrue(any(part["kind"] == "fab" for part in location["parts"]))
-        wifi_card = next(part for part in wifi["parts"] if part["kind"] == "sheet")
+        wifi_card = next(part for part in wifi["parts"] if part["kind"] == "card" and "parts" in part)
         self.assertTrue(next(part for part in wifi_card["parts"] if part["kind"] == "toggle")["on"])
         self.assertEqual(next(part for part in wifi_card["parts"] if part["kind"] == "rows")["items"][0]["text"], "デモ端末A")
-        self.assertEqual(sum(part["kind"] == "sheet" for part in settings["parts"]), 2)
+        self.assertEqual(sum(part["kind"] == "card" and "parts" in part for part in settings["parts"]), 2)
         search = next(part for part in settings["parts"] if part["kind"] == "input")
         self.assertEqual((search["text"], search["leading"], search["trailing"]), ("検索", "🔍", "🎙"))
         self.assertEqual(puzzle["chrome"], "tv")

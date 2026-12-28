@@ -82,6 +82,7 @@ instead: a real control in native HTML and CSS, from the same TOON, in HTML and 
 | `field`, `slider` | `params` (`fields`, `controls`): real inputs that need a page script to act on them |
 | `rows` | `list` with an `href` per row |
 | `gallery`, `card` | `gallery` (scrolls sideways; `look: wide` for cards that hold `blocks`), `card` with `action` and `href` |
+| `card` with `parts` | `screen` with `close: true` (✕ takes it off the page) or `close: fold` (one line, ↩ brings it back); no script |
 | `bubble`, `toast`, `rating`, `stepper`, `progress`, `stats`, `table`, `divider` | `bubbles`, `notice`, `rating`, `stepper`, `progress`, `stats`, `table`, `divider` (shown, not pressed) |
 | chrome `window`, `phone`, `browser` | `screen` with the same `chrome`, around real parts |
 | chrome `dialog` | `dialog`: a button that opens it |
@@ -92,7 +93,6 @@ instead: a real control in native HTML and CSS, from the same TOON, in HTML and 
 | `timeline` | `stepper` with `look: timeline` |
 | `bars` | `progress` per bar, or a DRAgoWing graph |
 | `columns` | `gallery` with `look: wide`: cards that hold `blocks`, side by side |
-| `sheet` | `screen` with `close: true` (✕ takes it off the page) or `close: fold` (one line, ↩ brings it back); no script |
 | `statusbar`, `appbar`, `fab`, `lines`, `barcode`; chrome `note`, `handheld`, `watch`, `tv`, `paper`, `panel`, `plain` | none: keep the picture (`barcode` is drawn so that no reader can read it) |
 
 ## Fields
@@ -150,7 +150,7 @@ from 1.
 | `divider` | A rule, with optional `text` in its middle. |
 | `segments` | `items`: 2 to 4 strings as a segmented control. `selected` (default 1) is bold in a bordered pill. |
 | `select` | `items`: 1 to 3 strings, each a closed drop-down showing that value and ▾, after an optional `text` label. |
-| `card` | `title`, with optional `text`, `note`, `action` and `tone`. |
+| `card` | `title`, with optional `text`, `note`, `action` and `tone`. Or a card that holds parts: `parts`, 1 to 6 parts of its own inside one bordered card (`columns` may stand in it; a card with parts may not, nor in its columns), as a card laid in a conversation, with an optional `title` in its bar and `close: true` drawing ✕ at the right of the bar: the card can be put away. A card with `parts` takes no `text`, `note`, `action` or `tone`. |
 | `fab` | `icon`, with optional `label` and `tone`: a floating action button at the lower right. |
 | `canvas` | `lines`: 1 to 8 strings of at most 48 characters, drawn as monospace art (a chart, a tank, a node graph), with optional caption `text` and `tone`. |
 | `gallery` | `items`: 1 to 8 cards of `{title, note, art, tone}` in `columns` (1 to 4, default 2). Each card has a thumbnail showing `art` (default 🖼) with a border in its `tone`; `thumb: handheld` draws the thumbnail as a small handheld. |
@@ -160,7 +160,6 @@ from 1.
 | `bars` | `items`: 1 to 8 of `{label, value, from, note, tone}`: a bar from `from` (default 0) that is `value` long, both whole numbers in a scale of 100, so it is a share, a level or a stretch of a plan. `note` is the real figure at the right (the percentage when left out). |
 | `barcode` | A mark that stands for a code, with 見本 across it; no reader can read it. `look`: `bar` (default) or `qr`. Optional `text` under it. |
 | `columns` | `items`: 2 to 4 of `{title, wide, parts}`, each with 1 to 6 parts of its own (not `columns`): a sidebar and its page, a board of lanes. They wrap when there is no room. |
-| `sheet` | `parts`: 1 to 6 parts of its own (`columns` may stand in it; another `sheet` may not, nor in its columns) inside one bordered card, as a card laid in a conversation. Optional `title` in its bar; `close: true` draws ✕ at the right of the bar: the card can be put away. |
 
 A preview with its controls, and a grid of cards to check:
 
