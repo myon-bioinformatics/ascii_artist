@@ -726,6 +726,37 @@ class UiMockPatternTests(unittest.TestCase):
         self.assertTrue(next(part for part in letter if part["kind"] == "checklist")["items"][0]["checked"])
         self.assertEqual(next(part for part in letter if part["kind"] == "buttons")["items"][0]["label"], "プレビュー")
 
+    def test_location_settings_and_puzzle_screen_mock_designs(self):
+        source = (ROOT / "docs" / "ui-mock-screens.md").read_text(encoding="utf-8")
+        names = ("端末を探す地図と浮かぶ操作", "Wi-Fiの接続設定カード",
+                 "設定のグループ一覧と下部検索", "カードパズルのクリア結果")
+        screens = {}
+        for fence in re.findall(r"^~~~toon\n(ui-mock:\n.*?)^~~~$", source, re.M | re.S):
+            spec = aa.parse_figure(fence.encode(), input_format="toon")
+            data = spec["data"]
+            if data["title"] in names:
+                screens[data["title"]] = data
+                self.assertIsNone(CONTROLS.search(aa.figure_html(spec)))
+                self.assertEqual(aa.validate_figure(spec), spec)
+        self.assertEqual(set(screens), set(names))
+        location, wifi, settings, puzzle = (screens[name] for name in names)
+        self.assertEqual(location["chrome"], "phone")
+        nav = next(part for part in location["parts"] if part["kind"] == "nav")
+        self.assertEqual([item["label"] for item in nav["items"]], ["人", "端末", "持ち物", "自分"])
+        self.assertEqual(nav["selected"], 2)
+        self.assertTrue(any(part["kind"] == "fab" for part in location["parts"]))
+        wifi_card = next(part for part in wifi["parts"] if part["kind"] == "sheet")
+        self.assertTrue(next(part for part in wifi_card["parts"] if part["kind"] == "toggle")["on"])
+        self.assertEqual(next(part for part in wifi_card["parts"] if part["kind"] == "rows")["items"][0]["text"], "デモ端末A")
+        self.assertEqual(sum(part["kind"] == "sheet" for part in settings["parts"]), 2)
+        search = next(part for part in settings["parts"] if part["kind"] == "input")
+        self.assertEqual((search["text"], search["leading"], search["trailing"]), ("検索", "🔍", "🎙"))
+        self.assertEqual(puzzle["chrome"], "tv")
+        cards = next(part for part in puzzle["parts"] if part["kind"] == "cells")
+        self.assertEqual(cards["rows"][1], ["★", "★", "◆", "★", "★"])
+        self.assertEqual(len(cards["chosen"]), 4)
+        self.assertEqual(next(part for part in puzzle["parts"] if part.get("look") == "display")["text"], "1200 点")
+
     def test_every_documented_working_screen_is_drawn_on_the_page_and_in_a_terminal(self):
         try:
             import pysaiyanweboo as ui   # its blocks are the working parts; the library itself does not need it
