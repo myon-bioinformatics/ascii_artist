@@ -16534,7 +16534,7 @@ ui-mock:
       leading: ‹
       title: Wi-Fi
       actions[1]: ✎
-    - kind: sheet
+    - kind: card
       title: 📶 Wi-Fi
       parts[4]:
         - kind: text
@@ -16547,13 +16547,13 @@ ui-mock:
         - kind: rows
           items[1]{text,icon,note}:
             デモ端末A,✓,🔒 ⓘ
-    - kind: sheet
+    - kind: card
       title: インターネット共有
       parts[1]:
         - kind: rows
           items[1]{text,icon,note}:
             デモ端末B,↗,4G ▰
-    - kind: sheet
+    - kind: card
       title: ネットワーク
       parts[1]:
         - kind: rows
@@ -21567,7 +21567,7 @@ ui-mock:
   parts[5]:
     - kind: appbar
       title: 設定
-    - kind: sheet
+    - kind: card
       parts[2]:
         - kind: rows
           items[8]{text,icon,note}:
@@ -21583,7 +21583,7 @@ ui-mock:
           items[2]{text,icon,note}:
             検索,🔍,
             壁紙,✿,
-    - kind: sheet
+    - kind: card
       parts[1]:
         - kind: rows
           items[3]{text,icon,note}:
@@ -21603,7 +21603,7 @@ ui-mock:
 
 ## 💬 会話の中の画面
 
-ポップアップを重ねる代わりに、会話の流れの中にカードを出して、その場で選ぶ・数える・印を付ける形です。カードは `sheet`（枠と題、`close: true` で ✕）で描き、返事の候補は `chip`（選んだものは `on: true`）、数は `quantity` で描いています。どの画面にも 👆 の動く版があり、カードは `blocks` の `screen` に `close: true`（✕ で消す）か `close: fold`（1行にしまう）を付けています（PySaiyanWeBoo）。
+ポップアップを重ねる代わりに、会話の流れの中にカードを出して、その場で選ぶ・数える・印を付ける形です。カードは `parts` を持つ `card`（枠と題、`close: true` で ✕）で描き、返事の候補は `chip`（選んだものは `on: true`）、数は `quantity` で描いています。どの画面にも 👆 の動く版があり、カードは `blocks` の `screen` に `close: true`（✕ で消す）か `close: fold`（1行にしまう）を付けています（PySaiyanWeBoo）。
 
 - 👆 出前の注文（会話）・在庫の問い合わせ（会話）・返品の受付（会話）・クーポンの適用（会話）・再配達の依頼（会話）・定期便の変更（会話）・ギフトの包装（会話）・名入れタオルの見積もり（会話）・割り勘（会話）・ポイント交換（会話）・予約注文（会話）・領収書の発行（会話）・映画の座席えらび（会話）・特急の列車変更（会話）・宿の部屋と泊数（会話）・美容院の空き時間（会話）・食事の席の予約（会話）・タクシーの手配（会話）・乗り換えの相談（会話）・宅配の日時変更（会話）・粗大ごみの申込（会話）・図書館の本の予約（会話）・施設の空きの確認（会話）・催しの申込（会話）・忘れ物の問い合わせ（会話）・障害の一次対応（会話）・デプロイの承認（会話）・プルリクの確認（会話）・日程調整（会話）・経費の承認（会話）・休暇の申請（会話）・議事録の要点（会話）・タスクの振り分け（会話）・当番の交代（会話）・リリース前のチェック（会話）・問い合わせの振り分け（会話）・アンケートの集計（会話）・パスワード再設定の案内（会話）・プランの変更（会話）・解約の手続き（会話）・住所変更の確認（会話）・故障の切り分けと訪問日（会話）・初期設定の手伝い（会話）・通知の設定（会話）・請求の内訳の説明（会話）・保証の確認（会話）・アカウントの引き継ぎ（会話）・アクセス権の依頼（会話）・利用状況の確認（会話）・対応の評価アンケート（会話）・単語の小テスト（会話）・宿題の進み具合（会話）・献立と買い物の分担（会話）・旅行の持ち物（会話）・家事の当番（会話）・お花見の出欠（会話）・合宿費の集金（会話）・プレゼント選びの投票（会話）・引っ越しの段取り（会話）・ペットの世話の引き継ぎ（会話）・読書会の予定（会話）・練習メニューの記録（会話）・調べものの出典カード（会話）・比較表のカード（会話）・手順のチェックリスト（会話）・下書きの確認（会話）・計画の候補（会話）・画像の候補から選ぶ（会話）・ファイルの変更の確認（会話）・実行の許可（会話）・進み具合のカード（会話）・まとめのカード（会話）・次にすることの提案（会話）・設定の切り替え（会話）
 - 🖼 出前の注文（会話）・在庫の問い合わせ（会話）・返品の受付（会話）・クーポンの適用（会話）・再配達の依頼（会話）・定期便の変更（会話）・ギフトの包装（会話）・名入れタオルの見積もり（会話）・割り勘（会話）・ポイント交換（会話）・予約注文（会話）・領収書の発行（会話）・映画の座席えらび（会話）・特急の列車変更（会話）・宿の部屋と泊数（会話）・美容院の空き時間（会話）・食事の席の予約（会話）・タクシーの手配（会話）・乗り換えの相談（会話）・宅配の日時変更（会話）・粗大ごみの申込（会話）・図書館の本の予約（会話）・施設の空きの確認（会話）・催しの申込（会話）・忘れ物の問い合わせ（会話）・障害の一次対応（会話）・デプロイの承認（会話）・プルリクの確認（会話）・日程調整（会話）・経費の承認（会話）・休暇の申請（会話）・議事録の要点（会話）・タスクの振り分け（会話）・当番の交代（会話）・リリース前のチェック（会話）・問い合わせの振り分け（会話）・アンケートの集計（会話）・パスワード再設定の案内（会話）・プランの変更（会話）・解約の手続き（会話）・住所変更の確認（会話）・故障の切り分けと訪問日（会話）・初期設定の手伝い（会話）・通知の設定（会話）・請求の内訳の説明（会話）・保証の確認（会話）・アカウントの引き継ぎ（会話）・アクセス権の依頼（会話）・利用状況の確認（会話）・対応の評価アンケート（会話）・単語の小テスト（会話）・宿題の進み具合（会話）・献立と買い物の分担（会話）・旅行の持ち物（会話）・家事の当番（会話）・お花見の出欠（会話）・合宿費の集金（会話）・プレゼント選びの投票（会話）・引っ越しの段取り（会話）・ペットの世話の引き継ぎ（会話）・読書会の予定（会話）・練習メニューの記録（会話）・調べものの出典カード（会話）・比較表のカード（会話）・手順のチェックリスト（会話）・下書きの確認（会話）・計画の候補（会話）・画像の候補から選ぶ（会話）・ファイルの変更の確認（会話）・実行の許可（会話）・進み具合のカード（会話）・まとめのカード（会話）・次にすることの提案（会話）・設定の切り替え（会話）
@@ -21622,7 +21622,7 @@ ui-mock:
   parts[6]:
     - kind: bubble
       text: ご注文をどうぞ。数はここで選べます
-    - kind: sheet
+    - kind: card
       title: 📋 お品書き
       close: true
       parts[5]:
@@ -21650,7 +21650,7 @@ ui-mock:
     - kind: bubble
       text: 承りました。30分ほどで届きます
       reaction: 🙏
-    - kind: sheet
+    - kind: card
       title: 🛵 届くまで
       close: true
       parts[2]:
@@ -21746,7 +21746,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: お調べしました。いまの在庫です
-    - kind: sheet
+    - kind: card
       title: 📦 いまの在庫
       close: true
       parts[4]:
@@ -21774,7 +21774,7 @@ ui-mock:
           text: 入荷を知らせて
     - kind: bubble
       text: 12月30日まで青葉台店でお取り置きします
-    - kind: sheet
+    - kind: card
       title: 🏷 取り置き
       close: true
       parts[2]:
@@ -21863,7 +21863,7 @@ ui-mock:
     - kind: bubble
       text: 届いた靴が小さかったので返品したいです
       side: right
-    - kind: sheet
+    - kind: card
       title: ☑ 返品できるか
       close: true
       parts[2]:
@@ -21875,7 +21875,7 @@ ui-mock:
             室内で試しただけ,true
             箱と値札がそろっている,true
             交換でなく返金を希望,false
-    - kind: sheet
+    - kind: card
       title: 📮 返し方と戻る金額
       close: true
       parts[4]:
@@ -21977,7 +21977,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 1枚あります。かごの中身に使えます
-    - kind: sheet
+    - kind: card
       title: 🎫 クーポン
       close: true
       parts[4]:
@@ -22066,7 +22066,7 @@ ui-mock:
   parts[6]:
     - kind: bubble
       text: ご不在でしたので持ち帰りました
-    - kind: sheet
+    - kind: card
       title: 📦 荷物のようす
       close: true
       parts[1]:
@@ -22075,7 +22075,7 @@ ui-mock:
             "09:10",営業所を出発,,done
             "14:22",ご不在,不在票を入れました,done
             あす,再配達,日時を選んでください,now
-    - kind: sheet
+    - kind: card
       title: 🗓 再配達の日時
       close: true
       parts[4]:
@@ -22181,7 +22181,7 @@ ui-mock:
     - kind: bubble
       text: コーヒー豆が余ってきました。間隔を変えたいです
       side: right
-    - kind: sheet
+    - kind: card
       title: 🔁 定期便の変更
       close: true
       parts[5]:
@@ -22295,7 +22295,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: はい。包み方をお選びください
-    - kind: sheet
+    - kind: card
       title: 🎁 包み方
       close: true
       parts[5]:
@@ -22385,7 +22385,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: ありがとうございます。枚数で単価が変わります
-    - kind: sheet
+    - kind: card
       title: 📊 枚数と単価
       close: true
       parts[1]:
@@ -22395,7 +22395,7 @@ ui-mock:
             - [3]: 30枚〜,290円,"3,300円"
             - [3]: 50枚〜,260円,"3,300円"
             - [3]: 100枚〜,230円,0円
-    - kind: sheet
+    - kind: card
       title: 🧮 見積もり
       close: true
       parts[4]:
@@ -22484,7 +22484,7 @@ ui-mock:
   parts[4]:
     - kind: bubble
       text: きのうの分、まとめて払っておいたよ
-    - kind: sheet
+    - kind: card
       title: 🧾 きのうの割り勘
       close: true
       parts[6]:
@@ -22590,7 +22590,7 @@ ui-mock:
     - kind: bubble
       text: たまったポイントを交換したいです
       side: right
-    - kind: sheet
+    - kind: card
       title: 🪙 いまのポイント
       close: true
       parts[2]:
@@ -22600,7 +22600,7 @@ ui-mock:
         - kind: progress
           text: うち 300pt は1月31日で切れます
           value: 24
-    - kind: sheet
+    - kind: card
       title: 🎁 交換できる品
       close: true
       parts[4]:
@@ -22689,7 +22689,7 @@ ui-mock:
     - kind: bubble
       text: 来月出る「海べの図鑑」を予約できますか
       side: right
-    - kind: sheet
+    - kind: card
       title: 📘 海べの図鑑の予約
       close: true
       parts[6]:
@@ -22795,7 +22795,7 @@ ui-mock:
     - kind: bubble
       text: 12月の注文の領収書をお願いします
       side: right
-    - kind: sheet
+    - kind: card
       title: 🗂 12月の注文
       close: true
       parts[1]:
@@ -22803,7 +22803,7 @@ ui-mock:
           items[2]{text,checked}:
             "12月27日 日用品 3,610円",true
             "12月19日 くつ 6,480円",false
-    - kind: sheet
+    - kind: card
       title: 🧾 領収書の内容
       close: true
       parts[5]:
@@ -22913,7 +22913,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: スクリーン3の空きです。席を押してください
-    - kind: sheet
+    - kind: card
       title: 💺 スクリーン3 土曜 14:20
       close: true
       parts[3]:
@@ -22938,7 +22938,7 @@ ui-mock:
       text: 別の回を見る
     - kind: bubble
       text: G3・G4 を10分間おさえました
-    - kind: sheet
+    - kind: card
       title: 🍿 売店の事前注文
       close: true
       parts[3]:
@@ -23040,7 +23040,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 手数料なしで替えられる列車です
-    - kind: sheet
+    - kind: card
       title: 🚄 替える列車
       close: true
       parts[4]:
@@ -23061,7 +23061,7 @@ ui-mock:
     - kind: bubble
       text: 替えました。きっぷは新しい番号で出ます
       reaction: 👍
-    - kind: sheet
+    - kind: card
       title: 🎫 新しいきっぷ
       close: true
       parts[1]:
@@ -23148,7 +23148,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 空いています。泊数と人数を教えてください
-    - kind: sheet
+    - kind: card
       title: 🛏 海側の部屋 3月20日から
       close: true
       parts[5]:
@@ -23230,7 +23230,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 土曜の空きです。× は埋まっています
-    - kind: sheet
+    - kind: card
       title: ✂ 土曜の空きと担当
       close: true
       parts[3]:
@@ -23321,7 +23321,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 人数と時刻を選んでください
-    - kind: sheet
+    - kind: card
       title: 🍽 金曜の人数と時刻
       close: true
       parts[4]:
@@ -23343,7 +23343,7 @@ ui-mock:
           on: true
     - kind: chip
       text: 電話で相談
-    - kind: sheet
+    - kind: card
       title: 🧾 予約の控え
       close: true
       parts[1]:
@@ -23426,7 +23426,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 手配しました。車のようすです
-    - kind: sheet
+    - kind: card
       title: 🚕 車のようす
       close: true
       parts[4]:
@@ -23521,7 +23521,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 早い順に3つあります
-    - kind: sheet
+    - kind: card
       title: 🧭 市民ホールへの行き方
       close: true
       parts[4]:
@@ -23631,7 +23631,7 @@ ui-mock:
   parts[6]:
     - kind: bubble
       text: 不在でした。受け取る日時を選んでください
-    - kind: sheet
+    - kind: card
       title: 📦 受け取る日時
       close: true
       parts[3]:
@@ -23751,7 +23751,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 品と数を入れてください。シール代が出ます
-    - kind: sheet
+    - kind: card
       title: ♻️ 出す品とシール代
       close: true
       parts[6]:
@@ -23844,7 +23844,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 3冊見つかりました。待っている人の数です
-    - kind: sheet
+    - kind: card
       title: 📚 見つかった本
       close: true
       parts[3]:
@@ -23861,7 +23861,7 @@ ui-mock:
           on: true
     - kind: chip
       text: 3冊とも予約
-    - kind: sheet
+    - kind: card
       title: 🔖 取り置き
       close: true
       parts[1]:
@@ -23931,7 +23931,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 10日の空きです。使う時間を押してください
-    - kind: sheet
+    - kind: card
       title: 🏛 1月10日の空き
       close: true
       parts[4]:
@@ -24031,7 +24031,7 @@ ui-mock:
     - kind: bubble
       text: 星を見る会に申し込みたいです
       side: right
-    - kind: sheet
+    - kind: card
       title: 🎪 星を見る会の申込
       close: true
       parts[6]:
@@ -24058,7 +24058,7 @@ ui-mock:
           on: true
     - kind: bubble
       text: 受け付けました。当日はこの券を見せてください
-    - kind: sheet
+    - kind: card
       title: 🎟 入場券
       close: true
       parts[1]:
@@ -24140,7 +24140,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 似た届け物が2件あります
-    - kind: sheet
+    - kind: card
       title: 🧳 届け物をさがす
       close: true
       parts[4]:
@@ -24155,7 +24155,7 @@ ui-mock:
           items[2]{text,icon,note}:
             青い長傘・木の持ち手,☂,みなと駅 18:40
             紺の折りたたみ傘,☂,みさき駅 19:05
-    - kind: sheet
+    - kind: card
       title: ☂ 青い長傘・木の持ち手
       close: true
       parts[2]:
@@ -24241,7 +24241,7 @@ ui-mock:
   parts[8]:
     - kind: bubble
       text: 注文APIの応答が遅くなっています。経過を出します
-    - kind: sheet
+    - kind: card
       title: 🕑 経過
       close: true
       parts[2]:
@@ -24256,7 +24256,7 @@ ui-mock:
             応答,3.2秒
             失敗の割合,4%
             影響,注文だけ
-    - kind: sheet
+    - kind: card
       title: ☑️ 最初の5分
       close: true
       parts[1]:
@@ -24357,7 +24357,7 @@ ui-mock:
   parts[4]:
     - kind: bubble
       text: 会計画面 v2.8.0 を本番へ出します。承認をお願いします
-    - kind: sheet
+    - kind: card
       title: 📦 v2.8.0 の承認
       close: true
       parts[5]:
@@ -24457,7 +24457,7 @@ ui-mock:
   parts[7]:
     - kind: bubble
       text: 検索の絞り込みを直しました。見てもらえますか
-    - kind: sheet
+    - kind: card
       title: "🔀 #128 絞り込みの条件が消える不具合"
       close: true
       parts[3]:
@@ -24560,7 +24560,7 @@ ui-mock:
   parts[5]:
     - kind: bubble
       text: 設計の相談（30分・4人）の空きを出しました
-    - kind: sheet
+    - kind: card
       title: 🗓 来週の空き
       close: true
       parts[4]:
@@ -24661,7 +24661,7 @@ ui-mock:
   parts[5]:
     - kind: bubble
       text: 林さんから出張の精算が届きました
-    - kind: sheet
+    - kind: card
       title: 🧾 林さんの精算
       close: true
       parts[4]:
@@ -24744,7 +24744,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 2月の表です。印の日はチームのだれかが休みです
-    - kind: sheet
+    - kind: card
       title: 🗓 2月の休み
       close: true
       parts[5]:
@@ -24855,7 +24855,7 @@ ui-mock:
   parts[6]:
     - kind: bubble
       text: 今日の定例（45分）をまとめました
-    - kind: sheet
+    - kind: card
       title: 📝 定例の要点
       close: true
       parts[3]:
@@ -24941,7 +24941,7 @@ ui-mock:
   parts[6]:
     - kind: bubble
       text: 今週の8件を3人に分けてみました
-    - kind: sheet
+    - kind: card
       title: 🗂 今週の振り分け
       close: true
       parts[2]:
@@ -25045,7 +25045,7 @@ ui-mock:
   parts[6]:
     - kind: bubble
       text: 木曜の夜の当番、代わってもらえませんか
-    - kind: sheet
+    - kind: card
       title: 📟 今週の当番
       close: true
       parts[4]:
@@ -25148,7 +25148,7 @@ ui-mock:
   parts[7]:
     - kind: bubble
       text: v2.8.0 の出す前の確認です。いま3段目です
-    - kind: sheet
+    - kind: card
       title: 🧭 どこまで来たか
       close: true
       parts[2]:
@@ -25158,7 +25158,7 @@ ui-mock:
         - kind: progress
           text: 確認
           value: 75
-    - kind: sheet
+    - kind: card
       title: ☑️ 確認の4つ
       close: true
       parts[1]:
@@ -25245,7 +25245,7 @@ ui-mock:
   parts[7]:
     - kind: bubble
       text: 朝までに届いた問い合わせは 14件です
-    - kind: sheet
+    - kind: card
       title: 📥 待っている問い合わせ
       close: true
       parts[3]:
@@ -25335,7 +25335,7 @@ ui-mock:
   parts[6]:
     - kind: bubble
       text: 新しい検索のアンケートを締め切りました（回答 40人）
-    - kind: sheet
+    - kind: card
       title: 📊 使いやすさ
       close: true
       parts[4]:
@@ -25463,7 +25463,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 再設定の流れはこの4つです。いまは2番です
-    - kind: sheet
+    - kind: card
       title: 🔑 再設定の流れ
       close: true
       parts[3]:
@@ -25554,7 +25554,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 3つのプランです。太い枠がおすすめです
-    - kind: sheet
+    - kind: card
       title: 📶 プランをくらべる
       close: true
       parts[6]:
@@ -25663,7 +25663,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 承知しました。引き止めはしません。内容だけご確認ください
-    - kind: sheet
+    - kind: card
       title: 🚪 解約の内容
       close: true
       parts[5]:
@@ -25756,7 +25756,7 @@ ui-mock:
     - kind: bubble
       text: 引っ越すので住所を変えたいです
       side: right
-    - kind: sheet
+    - kind: card
       title: 🏠 住所の変更
       close: true
       parts[5]:
@@ -25845,7 +25845,7 @@ ui-mock:
     - kind: bubble
       text: 朝からネットにつながりません
       side: right
-    - kind: sheet
+    - kind: card
       title: 🔍 切り分け
       close: true
       parts[2]:
@@ -25861,7 +25861,7 @@ ui-mock:
           text: 回線ランプが赤：機器の交換が必要そうです
     - kind: bubble
       text: 訪問できる時間です。× は埋まっています
-    - kind: sheet
+    - kind: card
       title: 📅 訪問の枠
       close: true
       parts[2]:
@@ -25958,7 +25958,7 @@ ui-mock:
     - kind: bubble
       text: 箱から出しました。次は？
       side: right
-    - kind: sheet
+    - kind: card
       title: 🧰 初期設定
       close: true
       parts[3]:
@@ -26049,7 +26049,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: ここで切り替えられます。大事な2つだけ残す形にしました
-    - kind: sheet
+    - kind: card
       title: 🔔 通知
       close: true
       parts[6]:
@@ -26141,7 +26141,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 12月分の内訳です。使った量が先月より 6㎥ 多めでした
-    - kind: sheet
+    - kind: card
       title: 🧾 請求の内訳
       close: true
       parts[2]:
@@ -26232,7 +26232,7 @@ ui-mock:
     - kind: bubble
       text: 炊飯器、まだ保証ききますか？
       side: right
-    - kind: sheet
+    - kind: card
       title: 🛡 保証書
       close: true
       parts[4]:
@@ -26319,7 +26319,7 @@ ui-mock:
     - kind: bubble
       text: 機種変更します。データを移したい
       side: right
-    - kind: sheet
+    - kind: card
       title: 📦 移るもの
       close: true
       parts[1]:
@@ -26331,7 +26331,7 @@ ui-mock:
             - [2]: 端末に保存した写真,✕ 移らない
     - kind: bubble
       text: 新しい端末でこの番号を入れてください
-    - kind: sheet
+    - kind: card
       title: 🔢 引き継ぎの番号
       close: true
       parts[3]:
@@ -26409,7 +26409,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 権限がありません。どの権限を頼みますか？
-    - kind: sheet
+    - kind: card
       title: 🔐 権限の依頼
       close: true
       parts[4]:
@@ -26489,7 +26489,7 @@ ui-mock:
     - kind: bubble
       text: 容量、あとどれくらい？
       side: right
-    - kind: sheet
+    - kind: card
       title: 📊 今月の利用
       close: true
       parts[3]:
@@ -26586,7 +26586,7 @@ ui-mock:
       text: 大丈夫です。助かりました
       side: right
       reaction: 👍
-    - kind: sheet
+    - kind: card
       title: 📝 30秒のアンケート（任意）
       close: true
       parts[4]:
@@ -26668,7 +26668,7 @@ ui-mock:
   parts[6]:
     - kind: bubble
       text: 明日の小テスト、5問だけ出すね
-    - kind: sheet
+    - kind: card
       title: 📝 第3回 くだもの編
       close: true
       parts[4]:
@@ -26760,7 +26760,7 @@ ui-mock:
   parts[6]:
     - kind: bubble
       text: 冬休みの宿題、どこまで進んだ？
-    - kind: sheet
+    - kind: card
       title: 📚 宿題の進み具合
       close: true
       parts[4]:
@@ -26851,7 +26851,7 @@ ui-mock:
   parts[7]:
     - kind: bubble
       text: 今週の夜ごはん、これでどう？
-    - kind: sheet
+    - kind: card
       title: 🗓 夜ごはん
       close: true
       parts[1]:
@@ -26862,7 +26862,7 @@ ui-mock:
             - [5]: 月,火,水,木,金
             - [5]: カレー,焼き魚,うどん,残りカレー,鍋
           chosen[1]: 鍋
-    - kind: sheet
+    - kind: card
       title: 🛒 買い物の分担
       close: true
       parts[2]:
@@ -26951,7 +26951,7 @@ ui-mock:
   parts[4]:
     - kind: bubble
       text: 2泊の持ち物、数を合わせよう
-    - kind: sheet
+    - kind: card
       title: 🎒 1人分の持ち物
       close: true
       parts[6]:
@@ -27040,7 +27040,7 @@ ui-mock:
   parts[7]:
     - kind: bubble
       text: 今週の当番表を貼るね
-    - kind: sheet
+    - kind: card
       title: 🗓 今週の当番
       close: true
       parts[1]:
@@ -27129,7 +27129,7 @@ ui-mock:
   parts[5]:
     - kind: bubble
       text: 4月3日（土）11時、来られる？
-    - kind: sheet
+    - kind: card
       title: 🙋 出欠
       close: true
       parts[6]:
@@ -27220,7 +27220,7 @@ ui-mock:
   parts[6]:
     - kind: bubble
       text: 夏合宿の集金です。1人分はこちら
-    - kind: sheet
+    - kind: card
       title: 💰 夏合宿の集金
       close: true
       parts[4]:
@@ -27310,7 +27310,7 @@ ui-mock:
   parts[7]:
     - kind: bubble
       text: 候補は3つ。どれがいい？
-    - kind: sheet
+    - kind: card
       title: 🗳 いまの票
       close: true
       parts[3]:
@@ -27325,7 +27325,7 @@ ui-mock:
         - kind: text
           text: 12人中 12人が投票
           look: muted
-    - kind: sheet
+    - kind: card
       title: 🔎 候補を予算で見る
       close: true
       parts[3]:
@@ -27415,7 +27415,7 @@ ui-mock:
   parts[7]:
     - kind: bubble
       text: 土曜の流れ、こんな感じで
-    - kind: sheet
+    - kind: card
       title: 🗓 土曜の流れ
       close: true
       parts[1]:
@@ -27426,7 +27426,7 @@ ui-mock:
             積みこみ,"09:30",大きい家具から,todo
             新居で荷おろし,"13:00",,todo
             段ボールをたたむ,"16:00",,todo
-    - kind: sheet
+    - kind: card
       title: ✅ トラックが来る前に
       close: true
       parts[1]:
@@ -27507,7 +27507,7 @@ ui-mock:
     - kind: bubble
       text: 土日、むぎのお世話をお願いします
       side: right
-    - kind: sheet
+    - kind: card
       title: 🐾 むぎのお世話メモ
       close: true
       parts[4]:
@@ -27599,7 +27599,7 @@ ui-mock:
   parts[4]:
     - kind: bubble
       text: 次の回、5月はいつにしましょう
-    - kind: sheet
+    - kind: card
       title: 📅 次の回を決める
       close: true
       parts[4]:
@@ -27705,7 +27705,7 @@ ui-mock:
   parts[4]:
     - kind: bubble
       text: 今日のメニューです。やった分を記録してね
-    - kind: sheet
+    - kind: card
       title: 📒 今日の練習
       close: true
       parts[5]:
@@ -27794,7 +27794,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 冷蔵庫の野菜室が向いています。読んだ先は下の4件です
-    - kind: sheet
+    - kind: card
       title: 📚 読んだ先 4件
       close: true
       parts[5]:
@@ -27871,7 +27871,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 明るさ・値段・置きやすさで並べました。太い枠がおすすめです
-    - kind: sheet
+    - kind: card
       title: ⚖️ 机のあかり 3つ
       close: true
       parts[4]:
@@ -27967,7 +27967,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 5つの手順にしました。済んだら印を付けてください
-    - kind: sheet
+    - kind: card
       title: 🚲 空気を入れる
       close: true
       parts[2]:
@@ -28039,7 +28039,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 下書きです。まだどこにも送っていません
-    - kind: sheet
+    - kind: card
       title: ✍️ お知らせの下書き
       close: true
       parts[5]:
@@ -28137,7 +28137,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 2つの案を作りました
-    - kind: sheet
+    - kind: card
       title: 🗓 片づけの案
       close: true
       parts[4]:
@@ -28230,7 +28230,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 4枚かきました。使うものを選んでください
-    - kind: sheet
+    - kind: card
       title: 🖼 絵の候補
       close: true
       parts[3]:
@@ -28306,7 +28306,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 3つのファイルを直したいです。まだ何も書き換えていません
-    - kind: sheet
+    - kind: card
       title: 📝 変更の確認
       close: true
       parts[4]:
@@ -28409,7 +28409,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 次の命令を動かしてよいですか？
-    - kind: sheet
+    - kind: card
       title: 🔐 実行の許可
       close: true
       parts[5]:
@@ -28501,7 +28501,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 始めました。途中のようすはこのカードで見られます
-    - kind: sheet
+    - kind: card
       title: ⏳ 進み具合
       close: true
       parts[4]:
@@ -28580,7 +28580,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 決めたこと4つと、まだのこと2つです
-    - kind: sheet
+    - kind: card
       title: 🧾 引っ越しの相談のまとめ
       close: true
       parts[5]:
@@ -28678,7 +28678,7 @@ ui-mock:
     - kind: bubble
       text: ありがとう。次は何をするといい？
       side: right
-    - kind: sheet
+    - kind: card
       title: 💡 次にできること
       close: true
       parts[3]:
@@ -28760,7 +28760,7 @@ ui-mock:
       side: right
     - kind: bubble
       text: 話し方の設定を出しました。ここで変えられます
-    - kind: sheet
+    - kind: card
       title: ⚙️ 話し方の設定
       close: true
       parts[4]:
