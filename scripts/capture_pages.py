@@ -1896,7 +1896,7 @@ def assert_live_screens(page, results: Path) -> None:
     shots, problems, errors = results / "live-screens", [], []
     shots.mkdir(parents=True, exist_ok=True)
     page.on("pageerror", lambda error: errors.append(str(error)))
-    fences = re.findall(r"^### (👆 [^\n]+)$.*?^~~~toon\nblocks(\[.*?)^~~~$", (ROOT / "docs/ui-mock-screens.md").read_text(encoding="utf-8"), re.M | re.S)
+    fences = re.findall(r"^\*\*(👆 [^\n]+)\*\*$.*?^~~~toon\nblocks(\[.*?)^~~~$", (ROOT / "docs/ui-mock-screens.md").read_text(encoding="utf-8"), re.M | re.S)
     wide = "() => document.documentElement.scrollWidth - innerWidth"
     for number, (name, fence) in enumerate(fences, 1):
         fragment = ui.page_fence_html(fence)
