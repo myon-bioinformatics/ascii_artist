@@ -652,6 +652,28 @@ class UiMockPatternTests(unittest.TestCase):
                 titles.append(title)
             self.assertEqual(sorted(titles), sorted(set(titles)))
 
+    def test_account_and_support_mock_designs_preserve_static_patterns(self):
+        source = (ROOT / "docs" / "ui-mock-screens.md").read_text(encoding="utf-8")
+        screens = {}
+        names = {"定期契約の詳細と次回請求", "クリエイターの支援会員カード", "応援メッセージの記入とプレビュー"}
+        for fence in re.findall(r"^~~~toon\n(ui-mock:\n.*?)^~~~$", source, re.M | re.S):
+            spec = aa.parse_figure(fence.encode(), input_format="toon")
+            data = spec["data"]
+            if data["title"] in names:
+                screens[data["title"]] = data["parts"]
+                self.assertIsNone(CONTROLS.search(aa.figure_html(spec)))
+        self.assertEqual(set(screens), names)
+        account, support, letter = (
+            screens[title] for title in ("定期契約の詳細と次回請求", "クリエイターの支援会員カード", "応援メッセージの記入とプレビュー")
+        )
+        self.assertEqual(next(part for part in account if part["kind"] == "pairs")["items"][0]["value"],
+                         "テストカード（見本）")
+        self.assertEqual(next(part for part in support if part["kind"] == "gallery")["items"][0]["art"], "✦")
+        field = next(part for part in letter if part["kind"] == "field")
+        self.assertEqual(field["label"], f"{len(field['text'])}/50 文字")
+        self.assertTrue(next(part for part in letter if part["kind"] == "checklist")["items"][0]["checked"])
+        self.assertEqual(next(part for part in letter if part["kind"] == "buttons")["items"][0]["label"], "プレビュー")
+
     def test_every_documented_working_screen_is_drawn_on_the_page_and_in_a_terminal(self):
         try:
             import pysaiyanweboo as ui   # its blocks are the working parts; the library itself does not need it
