@@ -431,8 +431,10 @@ def test_capture_server_start_failure_cannot_reuse_complete_receipt(tmp_path, mo
 
 
 def test_minimal_diagnostics_reuses_renderers_and_preserves_source_data():
-    import pysaiyanweboo as ui
     from pswlib import page as pagelib
+    from pswlib.forms import stat_tiles
+    from pswlib.parts import table
+    from pswlib.theme import core_css
 
     sample = capture_pages.composition_sample()
     mutations = sample["mutations"]
@@ -460,14 +462,14 @@ def test_minimal_diagnostics_reuses_renderers_and_preserves_source_data():
     for figure in figures.values():
         assert capture_pages.art.figure_html(figure) in fragment
         assert capture_pages.art.parse_figure_json(json.dumps(figure)) == figure
-    assert ui.table(mutations["headers"], mutations["rows"],
+    assert table(mutations["headers"], mutations["rows"],
                     row_headers=True, caption=mutations["caption"]) in fragment
-    assert ui.stat_tiles(mutations["stats"]) in fragment
+    assert stat_tiles(mutations["stats"]) in fragment
     for theme in ("github-like", "modern"):
         document = capture_pages.composition_document(sample, theme)
         assert document == pagelib.render_document(
             title=sample["title"], theme=theme, trusted_html=fragment,
-            css=ui.core_css(theme=theme) + pagelib.page_fragment_css(fragment))
+            css=core_css(theme=theme) + pagelib.page_fragment_css(fragment))
         assert '<script' not in document and '<link ' not in document
         assert sample["provenance"]["note"] in document
     assert json.dumps(sample, ensure_ascii=False) == original
