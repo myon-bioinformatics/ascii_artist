@@ -8,7 +8,7 @@ and the [screen patterns](#screen-patterns): tabs, radio buttons, a breadcrumb, 
 stepper, pagination, a switch, a slider, a progress bar, a rating, a toast, a labelled
 field, list rows, a table, number tiles, a bottom navigation, an accordion, a divider, a card, a floating action button, a canvas, cells, priced lines, a timeline, bars, a sample barcode and columns). Nothing in it is a real
 control: buttons and fields are `<span>`/`<div>`, never `<button>` or `<input>`, so a
-screen reader never announces a control that cannot be used. The whole mock is one
+screen reader never announces a control that cannot be used. The one exception is by choice: `close: true` adds a working ✕ that takes the mock off the page (see [Fields](#fields)). The whole mock is one
 image (`role="img"`) whose label is the title followed by every visible text in
 reading order. The title is not shown on screen. Nothing blinks or types, and there
 is no script, animation or transition. Like every kind in `FIGURE_KINDS`, it works as
@@ -103,6 +103,7 @@ instead: a real control in native HTML and CSS, from the same TOON, in HTML and 
 | `chrome` | `window` (default: a title bar with three decorative dots), `phone` (a narrow rounded screen with a notch), `browser` (dots and an address pill), `dialog` (a raised box with a ✕), `handheld` (a game handheld: a direction pad at the left, two round keys at the right and the parts on its screen; no title), `note` (a yellow sticky note), `watch` (a small round-cornered face), `tv` (a wide set with a thick bezel, for a screen on a wall or a departure board), `paper` (a torn-edged sheet, for a receipt or a ticket), `panel` (a machine's front with a name plate, for a kiosk or an appliance) or `plain` (a dashed frame only). |
 | `window_title` | Optional text in the bar: the window title, the phone's screen title, the browser's address, the dialog's title or the panel's name plate. Not with the other frames. |
 | `theme` | Optional `light` or `dark`, fixing the mock's own colours instead of following the page; `auto` is the same as leaving it out. Not with `note` or `paper`, whose colours are fixed. |
+| `close` | Optional `true`: a working ✕ at the mock's upper right. Pressing it takes the whole mock off the page (a checkbox and CSS `:has()`, no script; reloading brings it back). It is the one real control a mock may have, and only when asked for: the mock is then a group holding the ✕ and the picture, and the picture keeps its label. A `dialog`'s drawn ✕ gives way to it. In a terminal the title is followed by ✕. |
 | `parts` | 1 to 10 parts, drawn top to bottom. |
 
 Each part has a `kind` and the fields of that kind:

@@ -4848,6 +4848,12 @@ _MOCK_CSS = """
 .aa-mock-image{display:grid;place-items:center;aspect-ratio:16/9;max-height:7rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.35rem;background:var(--ui-panel,transparent);font-size:1.4em}
 .aa-mock-image[data-mock-broken]{border-style:dashed;font-weight:800}
 .aa-mock-image+p{font-size:.85em}
+.aa-mock:has(>.aa-mock-close){position:relative}
+.aa-mock-shot{display:contents}
+.aa-mock-close{position:absolute;z-index:1;top:.2rem;right:.3rem;display:grid;place-items:center;min-width:1.5rem;min-height:1.5rem;border:1px solid currentColor;border-radius:.4rem;background:var(--ui-bg,Canvas);font-weight:700;line-height:1;cursor:pointer}
+.aa-mock-close>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.aa-mock-close:has(>input:focus-visible){outline:2px solid currentColor;outline-offset:2px}
+.aa-mock:has(>.aa-mock-close>input:checked){display:none}
 .aa-mock-chips{display:flex;flex-wrap:wrap;gap:.35rem}
 .aa-mock-chip{padding:0 .6em;border:1px solid currentColor;border-radius:999px;font-weight:700}
 .aa-mock-chip[style]{border-color:var(--aa-c);box-shadow:inset .35em 0 0 var(--aa-c);padding-left:.8em}
@@ -5004,7 +5010,7 @@ _MOCK_CSS = """
 
 
 def _validate_ui_mock(spec):
-    _figure_fields(spec, ("title", "parts"), ("chrome", "window_title", "theme"))
+    _figure_fields(spec, ("title", "parts"), ("chrome", "window_title", "theme", "close"))
     result = {"title": _flow_label(spec["title"], length=120),
               "chrome": "window" if _strip_unset(spec, "chrome") else _axis_choice(
                   spec["chrome"], _MOCK_CHROMES, "ui-mock chrome")}
@@ -5020,6 +5026,8 @@ def _validate_ui_mock(spec):
     if type(parts) is not list or not 1 <= len(parts) <= 10:
         raise ValueError("ui-mock needs 1..10 parts")
     result["parts"] = [_validate_mock_part(raw) for raw in parts]
+    if _mock_flag(spec, "close"):                      # ✕ the one working control a mock may have: it takes the mock off the page
+        result["close"] = True
     return result
 
 
@@ -5713,19 +5721,29 @@ def _ui_mock_markup(data):
     """The mock without its style element, so a board or frames can share one copy of _MOCK_CSS."""
     esc = html.escape
     theme = " aa-mock-" + data["theme"] if data.get("theme", "auto") != "auto" else ""   # auto: the page's own --ui-*
-    parts = [f'<figure class="aa-mock aa-mock-{data["chrome"]}{theme}" role="img" aria-label="'
-             + esc(_mock_label(data), quote=True) + '">']
+    close = data.get("close", False)
+    if close:
+        # The picture keeps its one label (role="img" on a display:contents wrapper); the ✕ beside it is a real checkbox,
+        # and CSS :has() takes the whole mock away when it is ticked. No script, nothing opens over the page.
+        title = esc(data["title"], quote=True)
+        parts = [f'<figure class="aa-mock aa-mock-{data["chrome"]}{theme}" role="group" aria-label="{title}">'
+                 f'<label class="aa-mock-close"><input type="checkbox" autocomplete="off" aria-label="{title} を閉じる">'
+                 '<span aria-hidden="true">✕</span></label><div class="aa-mock-shot" role="img" aria-label="'
+                 + esc(_mock_label(data), quote=True) + '">']
+    else:
+        parts = [f'<figure class="aa-mock aa-mock-{data["chrome"]}{theme}" role="img" aria-label="'
+                 + esc(_mock_label(data), quote=True) + '">']
     bar, dots = esc(data.get("window_title", "")), '<span class="aa-mock-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
     if data["chrome"] in _MOCK_TITLED:
         parts.append('<div class="aa-mock-bar">' + {
             "window": dots + bar, "browser": dots + '<span class="aa-mock-url">' + bar + '</span>',
             "phone": '<i class="aa-mock-notch" aria-hidden="true"></i>' + bar,
-            "dialog": '<span>' + bar + '</span><b aria-hidden="true">✕</b>', "panel": bar}[data["chrome"]] + '</div>')
+            "dialog": '<span>' + bar + '</span>' + ('' if close else '<b aria-hidden="true">✕</b>'), "panel": bar}[data["chrome"]] + '</div>')
     if data["chrome"] == "handheld":
         parts.append('<div class="aa-mock-pad" aria-hidden="true">✚</div>')
     parts.append('<div class="aa-mock-body">' + _mock_parts_markup(data["parts"]))
     parts.append('</div>' + ('<div class="aa-mock-keys" aria-hidden="true"><i></i><i></i></div>'
-                             if data["chrome"] == "handheld" else '') + '</figure>')
+                             if data["chrome"] == "handheld" else '') + ('</div>' if close else '') + '</figure>')
     return "".join(parts)
 
 
@@ -6977,7 +6995,7 @@ def _ui_mock_text(data, literal, styled, dim):
         gap = " " * (inner - shown)
         return v + " " + (gap + text if right else text + gap) + " " + v
 
-    lines = [literal(data["title"]), tl + h * (inner + 2) + tr]
+    lines = [literal(data["title"]) + (" ✕" if data.get("close") else ""), tl + h * (inner + 2) + tr]
     if titled:
         lines += [line(bar, _cell_width(bar)), left + h * (inner + 2) + right]
     lines += [line(text, shown, right) for text, shown, right in rows]
