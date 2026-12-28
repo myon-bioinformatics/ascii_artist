@@ -1,6 +1,6 @@
 # 📱 UIモックの画面集
 
-街やアプリでよく見る画面の型を TOON だけで書いた、絵 420枚と動く版 33枚です。店・人・町・作品の名前はどれも架空で、券・明細・役所や病院の画面は見本です。使えるものとしては作っていません。
+街やアプリでよく見る画面の型を TOON だけで書いた、絵 415枚と動く版 33枚です。店・人・町・作品の名前はどれも架空で、券・明細・役所や病院の画面は見本です。使えるものとしては作っていません。
 
 - ✏️ **使い方:** 近い画面のフェンスを写して、文字と数を書き換えます。部品と枠の書き方は [ui-mocks.md](https://github.com/myon-bioinformatics/ascii_artist/blob/main/docs/ui-mocks.md) の表にあります。
 - 👆 **動く版:** 見出しが 👆 の画面は `blocks` で書いてあり、押す・選ぶ・数えるがその場で働きます。JavaScript は使いません。絵を動く版に替えるときは、[動く部品の表](https://github.com/myon-bioinformatics/ascii_artist/blob/main/docs/ui-mocks.md#when-a-part-must-work)を見てください。
@@ -12,12 +12,12 @@
 | [🚃 移動・旅・荷物](#-移動旅荷物) | 28 | 3 |
 | [🏥 医療・美容・からだ・ペット](#-医療美容からだペット) | 25 | 3 |
 | [🏛 役所・防災・地域の暮らし](#-役所防災地域の暮らし) | 24 | 3 |
-| [💼 仕事・業務](#-仕事業務) | 35 | 3 |
+| [💼 仕事・業務](#-仕事業務) | 34 | 3 |
 | [💻 開発・運用](#-開発運用) | 26 | 3 |
 | [🎒 学ぶ・調べる](#-学ぶ調べる) | 25 | 3 |
 | [🎮 ゲーム・スポーツ・娯楽](#-ゲームスポーツ娯楽) | 33 | 3 |
-| [🔌 家電・機械・車](#-家電機械車) | 34 | 3 |
-| [👥 人・お金・住まい・読みもの・写真](#-人お金住まい読みもの写真) | 56 | 3 |
+| [🔌 家電・機械・車](#-家電機械車) | 33 | 3 |
+| [👥 人・お金・住まい・読みもの・写真](#-人お金住まい読みもの写真) | 53 | 3 |
 | [🫙 どのアプリにもある画面](#-どのアプリにもある画面) | 32 | 3 |
 | [💬 会話の中の画面](#-会話の中の画面) | 74 | 0 |
 
@@ -5994,10 +5994,10 @@ ui-mock:
 ## 💼 仕事・業務
 
 - 👆 見積書の数量・展示会準備のかんばん・稟議の経過と資料
-- 🖼 打刻・シフト表・経費精算・稟議の回覧・請求書・給与明細・在庫と発注点・倉庫の棚の位置・問い合わせ票・タスクのかんばん・工程表（ガントチャート）・表計算・会議室の入口の表示・組織図・工場のライン監視・名刺・メールソフトの3列表示・スライド編集・議事録・電子署名の依頼・顧客の一覧・レジ（POS）・メンバーと権限・メモ帳・クラウドストレージ・管理画面のユーザー一覧・権限設定・勤怠の打刻・経費の承認待ち・顧客管理の顧客詳細・社内Wikiの記事・チャットのスレッド・AIチャット・ファイル管理・求人検索
+- 🖼 打刻・シフト表・経費精算・稟議の回覧・請求書・給与明細・在庫と発注点・倉庫の棚の位置・問い合わせ票・タスクのかんばん・工程表（ガントチャート）・表計算・会議室の入口の表示・組織図・工場のライン監視・名刺・メールソフトの3列表示・スライド編集・議事録・電子署名の依頼・顧客の一覧・レジ（POS）・メンバーと権限・メモ帳・クラウドストレージ・権限設定・勤怠の打刻・経費の承認待ち・顧客管理の顧客詳細・社内Wikiの記事・チャットのスレッド・AIチャット・ファイル管理・求人検索
 
-::::details 💼 仕事・業務（絵 35・動く版 3）
-:::samples 💼 仕事・業務（絵 35・動く版 3）
+::::details 💼 仕事・業務（絵 34・動く版 3）
+:::samples 💼 仕事・業務（絵 34・動く版 3）
 **👆 見積書の数量**
 
 作業の数を選ぶと、件数と税別の合計がその場で変わる
@@ -7181,34 +7181,47 @@ ui-mock:
 
 **👥 メンバーと権限**
 
-役割と最終ログインの表、招待する人の役割、2 段階認証を必須にする切り替え
+人数、検索、状態の絞り込み、役割と状態の表、行ごとの操作、招く人の役割、2 段階認証を必須にする切り替え、ページ送り
 
 ~~~toon
 ui-mock:
   title: メンバーと権限
   chrome: browser
   window_title: app.example/settings/members
-  parts[6]:
+  parts[10]:
     - kind: breadcrumb
       items[2]: 設定,メンバー
+    - kind: text
+      text: ユーザー 24人
+      look: heading
     - kind: input
       text: 名前やメールで探す
       leading: ⌕
+    - kind: segments
+      items[4]: すべて,有効,招待中,停止
+      selected: 1
     - kind: table
-      rows[4]:
-        - [3]: 名前,役割,最終ログイン
-        - [3]: みょん,管理者,今日
-        - [3]: さとう,編集,昨日
-        - [3]: たなか,閲覧,3 日前
+      rows[5]:
+        - [4]: 名前,役割,状態,""
+        - [4]: 田中 a@example.com,管理者,🟢 有効,⋯
+        - [4]: 鈴木 b@example.com,編集者,🟢 有効,⋯
+        - [4]: 佐藤 c@example.com,閲覧者,✉ 招待中,⋯
+        - [4]: 高橋 d@example.com,編集者,⏸ 停止,⋯
+    - kind: menu
+      items[4]: 役割を変える,招待を送り直す,停止する,削除する
     - kind: select
       text: 新しいメンバーの役割
       items[1]: 編集
     - kind: toggle
       text: 2 段階認証を全員に必須にする
       on: true
+    - kind: pagination
+      count: 3
+      selected: 1
     - kind: buttons
-      items[1]{label,tone,mark}:
-        招待リンクを作る,accent,""
+      items[2]{label,tone,mark}:
+        ＋ 招待する,accent,cursor
+        CSVで出す,neutral,""
 ~~~
 
 ---
@@ -7294,49 +7307,6 @@ ui-mock:
 
 ---
 
-**🧑‍💼 管理画面のユーザー一覧**
-
-検索、状態の絞り込み、行ごとの操作
-
-~~~toon
-ui-mock:
-  title: 管理画面のユーザー一覧
-  chrome: browser
-  window_title: admin.example.com/users
-  theme: light
-  parts[8]:
-    - kind: text
-      text: ユーザー 24人
-      look: heading
-    - kind: input
-      leading: 🔍
-      text: 名前かメールで探す
-      trailing: ⏎
-    - kind: segments
-      selected: 1
-      items[4]: すべて,有効,招待中,停止
-    - kind: table
-      rows[5]:
-        - [4]: 名前,役割,状態,""
-        - [4]: 田中 a@example.com,管理者,🟢 有効,⋯
-        - [4]: 鈴木 b@example.com,編集者,🟢 有効,⋯
-        - [4]: 佐藤 c@example.com,閲覧者,✉ 招待中,⋯
-        - [4]: 高橋 d@example.com,編集者,⏸ 停止,⋯
-    - kind: menu
-      items[4]: 役割を変える,招待を送り直す,停止する,削除する
-    - kind: pagination
-      count: 3
-      selected: 1
-    - kind: buttons
-      items[2]{label,tone,mark}:
-        ＋ 招待する,accent,cursor
-        CSVで出す,neutral,
-    - kind: toast
-      icon: ✓
-      tone: success
-      text: 佐藤さんに招待を送りました
-~~~
----
 **🛡 権限設定**
 
 役割を選び、その権限を入り切りする
@@ -12171,10 +12141,10 @@ ui-mock:
 ## 🔌 家電・機械・車
 
 - 👆 同時に使う家電の電力・部屋ごとのつけっぱなし・警告灯の意味
-- 🖼 エアコンのリモコン・テレビのリモコン・電子レンジ・洗濯機・給湯器のリモコン・冷蔵庫の中身・家の機器の一覧・電気の使用量・掃除ロボットの地図・世界時計・腕時計の文字盤・エレベーター・飲み物の自動販売機・ATMの取引選択（見本）・コインロッカー・給油機・車のメーター・デジタルカメラの撮影画面・監視カメラの4画面・ポモドーロタイマー・EV充電スタンド・ATMの引き出し・カメラの撮影画面・音声アシスタント・ロック画面・ホーム画面のアプリ一覧・電卓・時計とアラーム・アプリストアの詳細・スマートウォッチ・スマートホーム・テレビのホーム・ストレージの使用量・雨雲レーダー
+- 🖼 エアコンのリモコン・テレビのリモコン・電子レンジ・洗濯機・給湯器のリモコン・冷蔵庫の中身・家の機器の一覧・電気の使用量・掃除ロボットの地図・世界時計・腕時計の文字盤・エレベーター・飲み物の自動販売機・ATMの取引選択（見本）・コインロッカー・給油機・車のメーター・デジタルカメラの撮影画面・監視カメラの4画面・ポモドーロタイマー・EV充電スタンド・ATMの引き出し・カメラの撮影画面・音声アシスタント・ロック画面・ホーム画面のアプリ一覧・電卓・時計とアラーム・アプリストアの詳細・スマートホーム・テレビのホーム・ストレージの使用量・雨雲レーダー
 
-::::details 🔌 家電・機械・車（絵 34・動く版 3）
-:::samples 🔌 家電・機械・車（絵 34・動く版 3）
+::::details 🔌 家電・機械・車（絵 33・動く版 3）
+:::samples 🔌 家電・機械・車（絵 33・動く版 3）
 **👆 同時に使う家電の電力**
 
 使う家電を選ぶと、点数と合計のワット数が変わる
@@ -12946,15 +12916,17 @@ ui-mock:
 ---
 
 **⌚ 腕時計の文字盤**
-針の文字盤と、日付・天気・歩数の小さな札、次の予定を1行
+
+針の文字盤、日付・天気・歩数の小さな印、活動の3本の棒、次の予定
 
 ~~~toon
 ui-mock:
   title: 腕時計の文字盤
   chrome: watch
   theme: dark
-  parts[5]:
+  parts[6]:
     - kind: image
+      broken: false
       lines[10]:
         - [4]: 4.2,7.27,4.7,8.14
         - [4]: 7.27,4.2,8.14,4.7
@@ -12976,10 +12948,18 @@ ui-mock:
         -8,0,"9"
     - kind: chip
       text: 月 28
+      on: false
     - kind: chip
       text: ☀ 6℃
+      on: false
     - kind: chip
       text: 👟 2418
+      on: false
+    - kind: bars
+      items[3]{label,note,from,value,tone}:
+        🔥 ムーブ,410kcal,0,82,danger
+        🏃 運動,18分,0,60,success
+        🧍 立つ,9時間,0,75,info
     - kind: text
       text: "9:00 朝会 · あと 36 分"
       look: muted
@@ -13929,42 +13909,6 @@ ui-mock:
         検索,🔍
 ~~~
 ---
-**⌚ スマートウォッチ**
-
-時刻、活動の輪、ひと目で分かるタイル
-
-~~~toon
-ui-mock:
-  title: スマートウォッチ
-  chrome: watch
-  theme: dark
-  parts[6]:
-    - kind: text
-      text: "10:09"
-      look: display
-    - kind: text
-      text: 月 28 ・ ☁ 6℃
-      look: muted
-    - kind: bars
-      items[3]{label,value,note,tone}:
-        🔥 ムーブ,82,410kcal,danger
-        🏃 運動,60,18分,success
-        🧍 立つ,75,9時間,info
-    - kind: stats
-      items[3]{label,value}:
-        ♥ 心拍,"72"
-        👣 歩数,"6,480"
-        🔋,"68%"
-    - kind: toast
-      icon: 💬
-      tone: info
-      text: 佐藤さん「着きました」
-    - kind: buttons
-      items[2]{label,tone,mark}:
-        ✕,neutral,
-        ↩ 返信,accent,cursor
-~~~
----
 **🏠 スマートホーム**
 
 部屋、機器ごとの切り替え、明るさのスライダー、場面のボタン
@@ -14149,10 +14093,10 @@ ui-mock:
 ## 👥 人・お金・住まい・読みもの・写真
 
 - 👆 貯金のますを塗る・ちがう所だけくらべる・内見で見る所
-- 🖼 掲示板のスレッド・イベントの募集ページ・出欠の調整表・ビデオ会議・腕時計の着信・留守番電話・翻訳・投票の結果・満足度の調査・家計簿の月まとめ・割り勘・塗りつぶし貯金シート・不動産の検索結果・間取り図・物件の比較・初期費用の見積書・新聞の一面・ポッドキャスト・漫画の読み方向・写真の月別一覧・写真の編集・年賀状の宛名・家系図・寄せ書き・株価ウォッチ・送金する・電子マネーのチャージ・メッセージの一覧・連絡先の詳細・短文投稿のタイムライン・動画配信のホーム・家事の分担表・サブスクの管理・定期契約の詳細と次回請求・クリエイターの支援会員カード・応援メッセージの記入とプレビュー・日程調整の候補投票・ニュースの一覧・電子書籍の本棚・ポッドキャストの番組ページ・写真ギャラリー・ストーリーの閲覧・ライブ配信・投票のダイアログ・翻訳画面・画像生成の作成画面・動画編集のタイムライン・コメント欄・イベント告知ページ・日記の入力・植物の水やり・株価ボード（架空の銘柄）・為替レートの換算・保険の契約一覧・寄付の申し込み・子どもの見守り
+- 🖼 掲示板のスレッド・イベントの募集ページ・出欠の調整表・ビデオ会議・腕時計の着信・留守番電話・翻訳・投票の結果・満足度の調査・家計簿の月まとめ・割り勘・塗りつぶし貯金シート・不動産の検索結果・間取り図・物件の比較・初期費用の見積書・新聞の一面・ポッドキャスト・漫画の読み方向・写真の編集・年賀状の宛名・家系図・寄せ書き・送金する・電子マネーのチャージ・メッセージの一覧・連絡先の詳細・短文投稿のタイムライン・動画配信のホーム・家事の分担表・サブスクの管理・定期契約の詳細と次回請求・クリエイターの支援会員カード・応援メッセージの記入とプレビュー・ニュースの一覧・電子書籍の本棚・ポッドキャストの番組ページ・写真の一覧・ストーリーの閲覧・ライブ配信・投票のダイアログ・翻訳画面・画像生成の作成画面・動画編集のタイムライン・コメント欄・イベント告知ページ・日記の入力・植物の水やり・株価ボード（架空の銘柄）・為替レートの換算・保険の契約一覧・寄付の申し込み・子どもの見守り
 
-::::details 👥 人・お金・住まい・読みもの・写真（絵 56・動く版 3）
-:::samples 👥 人・お金・住まい・読みもの・写真（絵 56・動く版 3）
+::::details 👥 人・お金・住まい・読みもの・写真（絵 53・動く版 3）
+:::samples 👥 人・お金・住まい・読みもの・写真（絵 53・動く版 3）
 **👆 貯金のますを塗る**
 
 入れた額のますを押すと色がつき、塗った数とたまった金額が出る（1ます ＝ 数字 × 100 円）
@@ -14385,15 +14329,16 @@ ui-mock:
 
 ---
 
-**🗓️ 出欠の調整表**
-人が行、候補日が列。◯△✕のます目の最後の行で◯を数え、いちばん多い日が浮き上がる。
+**🗳 出欠の調整表**
+
+題としめきり、名前と候補日の升目、いちばん合う日の知らせ、ひとこと、自分の答え、日を決めるボタン
 
 ~~~toon
 ui-mock:
   title: 出欠の調整表
   chrome: browser
   window_title: 日程あわせ（見本）
-  parts[6]:
+  parts[8]:
     - kind: text
       text: 新年会の日程
       look: heading
@@ -14401,8 +14346,6 @@ ui-mock:
       text: 幹事 石田・回答 5 人・しめきり 1/8（金）
       look: muted
     - kind: cells
-      look: grid
-      header: true
       rows[7]:
         - [5]: 名前,1/23 土,1/24 日,1/30 土,1/31 日
         - [5]: 青木,◯,✕,◯,△
@@ -14411,21 +14354,33 @@ ui-mock:
         - [5]: 江口,✕,△,◯,◯
         - [5]: 大原,◯,✕,△,◯
         - [5]: ◯の数,"3","2","4","3"
+      header: true
       chosen[1]: r7c4
+      off: []
       tones[4]{cell,tone}:
         ◯,success
         △,warning
         ✕,danger
         r7c4,success
+      look: grid
+    - kind: toast
+      text: いちばん合うのは 1/30（土）です
+      icon: ✨
+      tone: success
     - kind: bubble
       text: 大原：1/30 は 19 時からなら行けます
+      side: left
     - kind: radio
       items[3]: ◯ 行ける,△ 未定,✕ 行けない
       selected: 1
+    - kind: field
+      text: 19 時からなら行けます
+      label: ひとこと
+      invalid: false
     - kind: buttons
       items[2]{label,tone,mark}:
         1/30（土）に決める,accent,cursor
-        催促する,neutral,
+        催促する,neutral,""
 ~~~
 
 ---
@@ -15232,49 +15187,6 @@ ui-mock:
 
 ---
 
-**🖼️ 写真の月別一覧**
-月の区切りごとに写真のますを敷きつめ、選んだ枚数が上に、まとめてする操作が下に出る。
-
-~~~toon
-ui-mock:
-  title: 写真の月別一覧
-  chrome: phone
-  theme: light
-  window_title: 写真
-  parts[8]:
-    - kind: appbar
-      leading: ✕
-      title: 3 枚を選択中
-      actions[1]: ☑
-    - kind: divider
-      text: 2026年12月（12 枚）
-    - kind: cells
-      rows[3]:
-        - [4]: 🎄,🍰,⛄,🎂
-        - [4]: 🐈,🌃,🍜,🎁
-        - [4]: 🌅,🚉,🧣,☕
-      chosen[2]: 🎄,🍰
-    - kind: divider
-      text: 2026年11月（8 枚）
-    - kind: cells
-      rows[2]:
-        - [4]: 🍁,🍂,🏯,🍡
-        - [4]: 🚲,🌾,🦆,▶ 0:14
-      chosen[1]: 🍁
-    - kind: segments
-      items[3]: 日,月,年
-      selected: 2
-    - kind: divider
-    - kind: nav
-      items[4]{label,icon}:
-        共有,⇪
-        アルバム,＋
-        お気に入り,♡
-        削除,✕
-~~~
-
----
-
 **🎚️ 写真の編集**
 広い面に絵と補助線、横に効き具合のつまみ。元に戻すと、くらべるを下に置く。
 
@@ -15485,45 +15397,6 @@ ui-mock:
       items[2]{label,tone,mark}:
         ✎ ことばを書く,accent,cursor
         🎁 色紙にする,neutral,
-~~~
-
----
-
-**💹 株価ウォッチ**
-
-期間の切り替え、値動きの線、銘柄の表。銘柄も数字も架空です
-
-~~~toon
-ui-mock:
-  title: 株価ウォッチ
-  chrome: phone
-  theme: dark
-  window_title: 株価（見本）
-  parts[6]:
-    - kind: statusbar
-      time: "9:41"
-      icons[3]: 📶,🛜,🔋
-    - kind: appbar
-      title: ウォッチリスト
-      leading: ☰
-      actions[2]: ⌕,＋
-    - kind: segments
-      items[4]: 1 日,1 週,1 月,1 年
-      selected: 2
-    - kind: canvas
-      text: 総合指数 +1.2%
-      tone: success
-      lines[4]: "        ╭─╮      ╭──","   ╭─╮ ╭╯ ╰╮  ╭──╯",╭──╯ ╰─╯    ╰──╯,┴────┴────┴────┴────┴
-    - kind: table
-      rows[4]:
-        - [3]: 銘柄,現在値,前日比
-        - [3]: みなと電機,"2,415",+1.8%
-        - [3]: あおい食品,"1,092",−0.4%
-        - [3]: なごや鉄道,"3,300",+0.2%
-    - kind: toast
-      text: 表示は 20 分遅れの見本です
-      icon: ℹ
-      tone: neutral
 ~~~
 
 ---
@@ -15969,62 +15842,6 @@ ui-mock:
         プレビュー,accent,
 ~~~
 ---
-**🗳 日程調整の候補投票**
-
-候補の日時、みんなの答え、自分の選択
-
-~~~toon
-ui-mock:
-  title: 日程調整の候補投票
-  chrome: browser
-  window_title: chosei.example.com/p/kickoff
-  theme: light
-  parts[8]:
-    - kind: text
-      text: キックオフの日程
-      look: heading
-    - kind: text
-      text: 1時間 · オンライン · 回答 3 / 4人
-      look: muted
-    - kind: cells
-      look: grid
-      header: true
-      rows[5]:
-        - [4]: 候補,田中,鈴木,佐藤
-        - [4]: "1/6(水)10:00",○,△,○
-        - [4]: "1/7(木)14:00",○,○,○
-        - [4]: "1/8(金)16:00",×,○,△
-        - [4]: "1/12(火)10:00",△,×,○
-      chosen[1]: "1/7(木)14:00"
-      tones[3]{cell,tone}:
-        ○,success
-        △,warning
-        ×,danger
-    - kind: toast
-      icon: ★
-      tone: success
-      text: "いちばん合うのは 1/7 (木) 14:00"
-    - kind: field
-      label: 名前
-      text: 高橋
-    - kind: cells
-      look: keys
-      header: true
-      rows[2]:
-        - [4]: 1/6,1/7,1/8,1/12
-        - [4]: △,○,×,○
-      tones[3]{cell,tone}:
-        ○,success
-        △,warning
-        ×,danger
-    - kind: field
-      label: ひとこと
-      text: 金曜は15時以降なら可
-    - kind: buttons
-      items[1]{label,tone,mark}:
-        回答する,accent,cursor
-~~~
----
 **🗞 ニュースの一覧**
 
 分野のタブ、大きな記事、見出しの並び、ページ送り
@@ -16171,56 +15988,59 @@ ui-mock:
         1.2倍,neutral,
 ~~~
 ---
-**🖼 写真ギャラリー**
+**🖼 写真の一覧**
 
-日付ごとの写真の並び、アルバムの切り替え、選んだ数の知らせ
+日・月・年の切り替え、日付と場所ごとの写真の並び、月ごとの小さな升目、バックアップの知らせ
 
 ~~~toon
 ui-mock:
-  title: 写真ギャラリー
+  title: 写真の一覧
   chrome: phone
-  window_title: 写真
   theme: light
+  window_title: 写真
   parts[8]:
     - kind: appbar
       title: 写真
       actions[2]: 🔍,☑
     - kind: segments
-      selected: 1
       items[3]: 日,月,年
+      selected: 1
     - kind: divider
       text: 12月27日・みなと公園
     - kind: gallery
       columns: 4
+      thumb: image
       items[8]{title,note,art,tone}:
-        波,,🌊,neutral
-        ヨット,,⛵,neutral
-        かもめ,,🐦,neutral
+        波,"",🌊,neutral
+        ヨット,"",⛵,neutral
+        かもめ,"",🐦,neutral
         夕焼け,☆,🌅,accent
-        おにぎり,,🍙,neutral
-        散歩,,🐕,neutral
-        動画,▶ 0:12,🎞,info
-        月,,🌙,neutral
+        おにぎり,"",🍙,neutral
+        散歩,"",🐕,neutral
+        動画,"▶ 0:12",🎞,info
+        月,"",🌙,neutral
     - kind: divider
-      text: 12月24日・自宅
-    - kind: gallery
-      columns: 4
-      items[4]{title,note,art,tone}:
-        ツリー,,🎄,neutral
-        ケーキ,,🍰,neutral
-        キャンドル,,🕯,neutral
-        プレゼント,,🎁,neutral
+      text: 2026年12月（12 枚）
+    - kind: cells
+      rows[3]:
+        - [4]: 🎄,🍰,⛄,🎂
+        - [4]: 🐈,🌃,🍜,🎁
+        - [4]: 🌅,🚉,🧣,☕
+      header: false
+      chosen[2]: 🎄,🍰
+      off: []
+      tones: []
     - kind: toast
+      text: 12枚をバックアップしました
       icon: ☁
       tone: info
-      text: 12枚をバックアップしました
     - kind: nav
-      selected: 1
       items[4]{label,icon}:
         写真,🖼
         アルバム,▦
         思い出,✦
         検索,🔍
+      selected: 1
 ~~~
 ---
 **⏳ ストーリーの閲覧**
@@ -16670,50 +16490,45 @@ ui-mock:
 ---
 **📈 株価ボード（架空の銘柄）**
 
-タブ、値段の表、その日の値動きの線、指数のタイル。銘柄は架空
+お気に入りなどのタブ、指数のタイル、銘柄の表、その日の値動きの線、期間の切り替え。銘柄も数字も架空
 
 ~~~toon
 ui-mock:
   title: 株価ボード（架空の銘柄）
   chrome: window
-  window_title: かぶ板 — お気に入り
   theme: dark
+  window_title: かぶ板 — お気に入り
   parts[6]:
     - kind: tabs
-      selected: 1
       items[4]: お気に入り,値上がり,値下がり,出来高
+      selected: 1
     - kind: stats
       items[3]{label,value}:
         みかん平均,"28,410"
         前日比,+0.42%
         出来高,12.6億株
     - kind: cells
-      look: grid
-      header: true
       rows[5]:
         - [4]: 銘柄,現在値,前日比,出来高
         - [4]: 9901 みかん電機,"1,248",▲ 12,82万
         - [4]: 9902 あおぞら食品,"3,015",▼ 40,31万
         - [4]: 9903 こもれび運輸,"862",▲ 3,120万
         - [4]: 9904 ひだまり薬局,"2,430",— 0,18万
+      header: true
       chosen[1]: 9901 みかん電機
+      off: []
       tones[3]{cell,tone}:
         ▲ 12,success
         ▲ 3,success
         ▼ 40,danger
+      look: grid
     - kind: canvas
       text: 9901 みかん電機（きょうの動き）
       tone: info
-      lines[6]:
-        - "1260 |            ╭─╮"
-        - "1250 |      ╭─╮  ╭╯ ╰╮       ╭──"
-        - "1240 |  ╭───╯ ╰──╯    ╰─╮  ╭─╯"
-        - "1230 |──╯                ╰──╯"
-        - "     +------+------+------+-----"
-        - "     9:00   11:30  12:30  15:00"
+      lines[6]: 1260 |            ╭─╮,1250 |      ╭─╮  ╭╯ ╰╮       ╭──,1240 |  ╭───╯ ╰──╯    ╰─╮  ╭─╯,1230 |──╯                ╰──╯,"     +------+------+------+-----","     9:00   11:30  12:30  15:00"
     - kind: segments
-      selected: 1
       items[4]: 1日,1週,1か月,1年
+      selected: 1
     - kind: text
       text: 表示はすべて架空の見本です。20分おくれの値として描いています。
       look: muted
@@ -17962,14 +17777,14 @@ ui-mock:
 
 **🖨 印刷の設定**
 
-見え方と設定の2列、印刷するページのまとめ、PDF で保存する切り替え、やめる・印刷する
+見え方と設定の2列、ページの範囲と両面、使う紙の数、やめる・PDF に保存・印刷する
 
 ~~~toon
 ui-mock:
   title: 印刷の設定
   chrome: window
   window_title: 印刷 — 町内だより.pdf
-  parts[4]:
+  parts[2]:
     - kind: columns
       items[2]:
         - title: 見え方
@@ -18024,14 +17839,6 @@ ui-mock:
                 6面 ÷ 両面,3枚,muted
                 部数,2部,""
                 使う紙,6枚,total
-    - kind: pairs
-      items[3]{label,value,look}:
-        印刷するページ,4ページ,""
-        1部の紙（両面）,2枚,""
-        使う紙 2部,4枚,total
-    - kind: toggle
-      text: PDFとして保存
-      on: false
     - kind: buttons
       items[3]{label,tone,mark}:
         やめる,neutral,""
