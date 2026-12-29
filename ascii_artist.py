@@ -3759,8 +3759,10 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
                          f'{geometry} fill="{color}">'
                          + '<title>' + esc(label) + '</title></rect>')
             if value is None or data.get("show_values") or show_labels:
-                rgb = bytes.fromhex(color[1:])
-                ink = "#ffffff" if 299*rgb[0]+587*rgb[1]+114*rgb[2] < 140000 else "#111111"
+                # White or black, whichever contrasts more (WCAG 2): always at least 4.5:1.
+                light = sum(k * (v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4)
+                            for k, v in zip((.2126, .7152, .0722), (b / 255 for b in bytes.fromhex(color[1:]))))
+                ink = "#ffffff" if (light + .05) ** 2 < 1.05 * .05 else "#000000"
             if value is None:
                 # Fixed, inset hatch segments: no SVG pattern IDs or shared state.
                 # Missing is distinct even when its palette color equals numeric zero.
