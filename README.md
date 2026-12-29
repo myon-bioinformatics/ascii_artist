@@ -559,7 +559,7 @@ Fixture `PASS` labels, failure states and counts are illustrative. Actual browse
 geometry is recorded separately in `axis-layout.json` and `composition-layout.json`.
 CI captures in three independent lanes on separate runners (`--lane figures`, `--lane axis`, `--lane status-grid`),
 each validating its own receipt and captures; without `--lane` one browser runs everything.
-BrowserTestKit is pinned to `468244538ea7438fbd5f8e6652e3c88a88ae29e0`; its
+The active BrowserTestKit revision is pinned in [the Pages workflow](.github/workflows/pages.yml); its
 `btk.py check-capture-evidence` requires all 18 images and verifies PNG structure,
 bytes/hashes, canonical identity and current run. Application assertions stay here;
 no dependency is added to the stdlib single-file runtime. Failure/partial receipts
