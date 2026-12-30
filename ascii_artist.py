@@ -4410,18 +4410,21 @@ def _validate_text_art(spec):
     return result
 
 
-def _cell_text_html(text: str) -> str:
+def _cell_text_html(text: str, *, measure=_cell_width, box_rows=False) -> str:
     """Preserve literal, selectable text on terminal-sized browser cells, independent of fallback glyph advances.
 
-    The caller chooses this font mode explicitly. ASCII runs share a span; each non-ASCII cluster uses the
-    existing terminal cell calculation. Keep newlines as literal text, never insert layout-only characters.
+    ASCII runs share a span; each non-ASCII cluster uses the generator's existing cell calculation.
+    A text box uses display_width (the width generate_box used), not the emoji-capable table measure.
+    Fix box rows to one em so fallback-font baselines cannot move adjoining border cells vertically.
+    Keep newlines as literal text, never insert layout-only characters.
     """
     def line_html(line):
         out = []
         ascii_run = []
         def emit(cluster):
-            width = _cell_width(cluster)
-            out.append(f'<span style="display:inline-block;width:{width}ch;text-align:center">{html.escape(cluster)}</span>')
+            width = measure(cluster)
+            row = ";height:1em;vertical-align:top" if box_rows else ""
+            out.append(f'<span style="display:inline-block;width:{width}ch;text-align:center{row}">{html.escape(cluster)}</span>')
         for cluster in _cell_clusters(line):
             if cluster.isascii() and len(cluster) == 1 and 32 <= ord(cluster) <= 126:
                 ascii_run.append(cluster)
@@ -4441,13 +4444,22 @@ def _text_art_html(spec):
     data = _validate_text_art(spec)
     esc = html.escape
     text = "\n".join(_text_art_lines(data))
-    fixed = data.get("font") == "cell-mono"
+    # Without an explicit font, align a box with non-ASCII content just as the
+    # existing terminal generator aligns its rows. ASCII-only boxes and all
+    # explicit mono projections keep their previous rendering.
+    box = data["art"] == "box"
+    mixed = box and any(not data.get(key, "").isascii() for key in ("text", "box_title"))
+    fixed = data.get("font", "cell-mono" if mixed else "mono") == "cell-mono"
+    box_rows = fixed and box
     style = (";font-family:var(--ui-font-mono,monospace);font-kerning:none;font-variant-ligatures:none"
              if fixed else "")
-    body = _cell_text_html(text) if fixed else esc(text)
+    if box_rows:
+        style += ";white-space:pre;overflow-wrap:normal;word-break:normal;letter-spacing:0;-webkit-text-size-adjust:100%;text-size-adjust:100%"
+    body = _cell_text_html(text, measure=display_width if box else _cell_width, box_rows=box_rows) if fixed else esc(text)
+    height = "1" if box_rows else "1.2"
     return ('<figure class="aa-text-art" style="min-width:0;max-width:100%;margin:1rem 0">'
             + ('<figcaption style="font-weight:700">' + esc(data["title"]) + '</figcaption>' if data.get("title") else "")
-            + '<pre style="overflow-x:auto;line-height:1.2;margin:.5rem 0' + style + '">' + body + '</pre>'
+            + '<pre style="overflow-x:auto;line-height:' + height + ';margin:.5rem 0' + style + '">' + body + '</pre>'
             + ('<p>' + esc(data["caption"]) + '</p>' if data.get("caption") else "") + '</figure>')
 
 
