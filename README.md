@@ -711,8 +711,19 @@ A grid of cards of different sizes, placed by column and row spans only (no
 in the centre with numbered cards around it.
 
 The plain-text generators are figures too: the `text-art` kind names one with `art` (`banner`, `box`, `table`, `square`,
-`triangle`, `diamond`, `json-tree`, `branch`) and takes that generator's own arguments (a box's title is `box_title`, since
-`title` is the figure's), so a document can place a banner or a bordered table and get the same text in HTML (one
+`triangle`, `diamond`, `json-tree`, `branch`) and takes that generator's arguments (a box's title is `box_title`, since
+`title` is the figure's). For `json-tree`, the figure's `data` is a decoded JSON value written directly as TOON, not an escaped JSON string:
+
+```toon
+text-art:
+  art: json-tree
+  data:
+    名前: りんご
+    色[2]: 赤,緑
+  charset: ascii
+```
+
+The same figure accepts nested objects, arrays, numbers, booleans and null. A document can place a banner or a bordered table and get the same text in HTML (one
 preformatted block) and in the terminal. Optional `font: cell-mono` uses the existing terminal cell-width logic to align Japanese, Latin characters and emoji in the browser, even when fallback fonts have different advances. Omit `font` or set `font: mono` for the unchanged projection. All text-art generators share the option; the plain text stays selectable and no script or font download is added. Numbers are bounded (0..80) and the drawing at 200 lines. `branch` places its connectors by display width (a wide CJK character is two columns), so wide labels line up. The `diagram-diff` kind
 takes two card diagrams (`before`, `after`) and draws `compare_diagram_figures`' comparison as one card diagram (default title 図の比較, sides 変更前 / 変更後; "配置の変更あり" in the caption only when nodes that both diagrams hold changed places).
 

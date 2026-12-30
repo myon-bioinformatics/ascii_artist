@@ -2106,14 +2106,33 @@ def json_tree(source: str | bytes, *, charset: str = "unicode",
         raise TypeError("validator must be callable")
     input_format = _axis_choice(input_format, FIGURE_INPUT_FORMATS, "tree input format")
     value = _strict_json(source, name="tree", input_format=input_format)
-    seen = 0
+    preview = _json_tree_value(value, charset=charset)
+    if validator is not None:
+        validator(value)
+    return preview
+
+
+def _json_tree_value(value, *, charset="unicode", max_literal_bytes=None):
+    """Draw one decoded JSON value without serializing and rereading structured TOON."""
+    _charset(charset)
+    seen = literal_bytes = 0
 
     def literal(item):
+        nonlocal literal_bytes
+        if item is not None and type(item) not in (str, int, float, bool):
+            raise ValueError("JSON tree data must contain JSON values")
+        if max_literal_bytes is not None and type(item) is str and len(item) > max_literal_bytes:
+            raise ValueError("JSON tree data exceeds 256KiB")
         if isinstance(item, str) and any(0xD800 <= ord(c) <= 0xDFFF for c in item):
             raise ValueError("unpaired surrogate in JSON preview")
         if type(item) is float and not math.isfinite(item):
             raise ValueError("non-finite JSON number in preview")
         text = json.dumps(item, ensure_ascii=False, allow_nan=False)
+        # Decoded figure values may also arrive through the Python API; bound them as the text reader does.
+        if max_literal_bytes is not None:
+            literal_bytes += len(text.encode("utf-8"))
+            if literal_bytes > max_literal_bytes:
+                raise ValueError("JSON tree data exceeds 256KiB")
         # Keep line art single-line and do not emit terminal or bidi controls.
         return "".join(
             json.dumps(c, ensure_ascii=True)[1:-1]
@@ -2134,6 +2153,8 @@ def json_tree(source: str | bytes, *, charset: str = "unicode",
         children = {}
         entries = item.items() if obj else enumerate(item)
         for i, (key, child) in enumerate(entries):
+            if obj and type(key) is not str:
+                raise ValueError("JSON tree object keys must be strings")
             name = literal(key) if obj else f"[{key}]"
             body, annotation, descendants = describe(child, depth + 1)
             comma = "," if i + 1 < len(item) else ""
@@ -2141,10 +2162,7 @@ def json_tree(source: str | bytes, *, charset: str = "unicode",
         return glyph, f" ({kind}: {len(item)})", children
 
     root, annotation, children = describe(value, 0)
-    preview = tree("JSON " + root + annotation, children, charset=charset)
-    if validator is not None:
-        validator(value)
-    return preview
+    return tree("JSON " + root + annotation, children, charset=charset)
 
 
 def _figure_fields(value, required, optional=()):
@@ -4342,7 +4360,7 @@ _TEXT_ART = {"banner": (lambda **a: banner(**a), ("text",), ("char", "spacing", 
              "square": (lambda **a: generate_square(**a), ("size",), ("char",)),
              "triangle": (lambda **a: generate_triangle(**a), ("height",), ("char",)),
              "diamond": (lambda **a: generate_diamond(**a), ("half_height",), ("char",)),
-             "json-tree": (lambda **a: json_tree(**a), ("source",), ("charset",)),
+             "json-tree": (lambda data, **a: _json_tree_value(data, max_literal_bytes=AXIS_MAX_INPUT, **a), ("data",), ("charset",)),
              "branch": (lambda **a: branch(**a), ("root", "branches"), ("target", "charset"))}
 _TEXT_ART_MAX = (200, 16000)                           # lines, characters: a figure, not a file
 
@@ -4378,6 +4396,8 @@ def _validate_text_art(spec):
         elif key in ("rows", "headers", "branches", "align") and type(value) is list:
             if len(value) > 64 or any(type(row) is list and len(row) > 16 for row in value):
                 raise ValueError(f"text-art {key} is too long")
+        elif key == "data":
+            pass  # JSON-tree's decoded value is checked by its own bounded renderer below.
         elif type(value) is not str or len(value) > 4000:
             raise ValueError(f"text-art {key} must be text of at most 4000 characters")
         result[key] = value
