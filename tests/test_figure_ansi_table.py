@@ -39,7 +39,7 @@ def test_text_art_is_each_generators_own_text_and_diagram_diff_is_the_comparison
              "table": (dict(rows=[["a", "1"]], headers=["k", "v"]), aa.render_table([["a", "1"]], headers=["k", "v"])),
              "square": (dict(size=2), aa.generate_square(2)), "triangle": (dict(height=2), aa.generate_triangle(2)),
              "diamond": (dict(half_height=2), aa.generate_diamond(2)),
-             "json-tree": (dict(source='{"a": [1]}'), aa.json_tree('{"a": [1]}')),
+             "json-tree": (dict(data={"a": [1]}), aa.json_tree('{"a": [1]}')),
              "branch": (dict(root="r", branches=["x", "y"], target="e"), aa.branch("r", ["x", "y"], "e"))}
     assert set(drawn) == set(aa._TEXT_ART)
     for art, (args, expected) in drawn.items():
@@ -53,7 +53,7 @@ def test_text_art_is_each_generators_own_text_and_diagram_diff_is_the_comparison
         assert aa.parse_figure(aa.figure_markdown(figure).split("\n", 1)[1].rsplit("```", 1)[0]) == figure
     assert aa.parse_figure("text-art:\n  art: banner\n  text: OK\n", input_format="toon")["data"] == {"art": "banner", "text": "OK"}
     for bad in (dict(art="square", size=10**5), dict(art="nope"), dict(art="banner"), dict(art="banner", text="A", size=3),
-                dict(art="box", text=5), dict(art="json-tree", source="{"), dict(art="table", rows=[["a"]] * 65)):
+                dict(art="box", text=5), dict(art="json-tree", source='{"a":[1]}'), dict(art="json-tree", data=(1, 2)), dict(art="table", rows=[["a"]] * 65)):
         with pytest.raises(ValueError):
             aa.make_figure("text-art", **bad)
     before = {"title": "B", "layout": "cards", "nodes": [{"id": "a", "label": "A"}], "edges": []}

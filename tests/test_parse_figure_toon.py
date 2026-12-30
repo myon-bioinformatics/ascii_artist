@@ -313,3 +313,49 @@ def test_json_tree_reads_toon_like_the_same_json():
         aa.json_tree(toon, input_format="yaml")
     with pytest.raises(ValueError, match="uplicate"):
         aa.json_tree("a: 1\na: 2\n", input_format="toon")
+
+def test_json_tree_figure_uses_nested_toon_without_json_source():
+    samples = [
+        ("""text-art:
+  art: json-tree
+  data:
+    名前: りんご
+    色[2]: 赤,緑
+  charset: ascii
+""", {"名前": "りんご", "色": ["赤", "緑"]}, "ascii"),
+        ("""text-art:
+  art: json-tree
+  data:
+    本:
+      題: 星の地図
+      ページ: 240
+      貸出中: false
+      返却日: null
+    棚[2]: A-3,B-1
+""", {"本": {"題": "星の地図", "ページ": 240, "貸出中": False, "返却日": None},
+       "棚": ["A-3", "B-1"]}, "unicode"),
+    ]
+    import html
+    for text, data, charset in samples:
+        figure = aa.parse_figure(text, input_format="toon")
+        actual = figure["data"]["data"]
+        assert json.dumps(actual, ensure_ascii=False) == json.dumps(data, ensure_ascii=False)
+        expected = aa.json_tree(json.dumps(data, ensure_ascii=False), charset=charset)
+        assert aa.figure_text(figure) == expected
+        assert html.escape(expected) in aa.figure_html(figure)
+        assert aa.figure_fence_html(text) == aa.figure_html(figure)
+        rewritten = aa.figure_toon(figure)
+        assert "source:" not in rewritten
+        assert aa.parse_figure(rewritten, input_format="toon") == figure
+    for data in (None, False, 7, 0.125, "true", [], {}, [1, True, None, "1", 0.5]):
+        figure = aa.make_figure("text-art", art="json-tree", data=data)
+        assert aa.figure_text(figure) == aa.json_tree(json.dumps(data))
+        assert aa.parse_figure(aa.figure_toon(figure), input_format="toon") == figure
+    for args in ({"source": '{"a":1}'}, {"data": 1, "source": "1"}, {"data": {1: "a"}},
+                 {"data": (1, 2)}, {"data": float("nan")}, {"data": float("inf")},
+                 {"data": "\ud800"}, {"data": "x" * 262145}, {"data": [0] * 4097},
+                 {"data": [0] * 201}):
+        with pytest.raises(ValueError):
+            aa.make_figure("text-art", art="json-tree", **args)
+    with pytest.raises(ValueError, match="uplicate"):
+        aa.parse_figure("text-art:\n  art: json-tree\n  data:\n    a: 1\n    a: 2\n", input_format="toon")

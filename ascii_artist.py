@@ -2106,14 +2106,33 @@ def json_tree(source: str | bytes, *, charset: str = "unicode",
         raise TypeError("validator must be callable")
     input_format = _axis_choice(input_format, FIGURE_INPUT_FORMATS, "tree input format")
     value = _strict_json(source, name="tree", input_format=input_format)
-    seen = 0
+    preview = _json_tree_value(value, charset=charset)
+    if validator is not None:
+        validator(value)
+    return preview
+
+
+def _json_tree_value(value, *, charset="unicode", max_literal_bytes=None):
+    """Draw one decoded JSON value without serializing and rereading structured TOON."""
+    _charset(charset)
+    seen = literal_bytes = 0
 
     def literal(item):
+        nonlocal literal_bytes
+        if item is not None and type(item) not in (str, int, float, bool):
+            raise ValueError("JSON tree data must contain JSON values")
+        if max_literal_bytes is not None and type(item) is str and len(item) > max_literal_bytes:
+            raise ValueError("JSON tree data exceeds 256KiB")
         if isinstance(item, str) and any(0xD800 <= ord(c) <= 0xDFFF for c in item):
             raise ValueError("unpaired surrogate in JSON preview")
         if type(item) is float and not math.isfinite(item):
             raise ValueError("non-finite JSON number in preview")
         text = json.dumps(item, ensure_ascii=False, allow_nan=False)
+        # Decoded figure values may also arrive through the Python API; bound them as the text reader does.
+        if max_literal_bytes is not None:
+            literal_bytes += len(text.encode("utf-8"))
+            if literal_bytes > max_literal_bytes:
+                raise ValueError("JSON tree data exceeds 256KiB")
         # Keep line art single-line and do not emit terminal or bidi controls.
         return "".join(
             json.dumps(c, ensure_ascii=True)[1:-1]
@@ -2134,6 +2153,8 @@ def json_tree(source: str | bytes, *, charset: str = "unicode",
         children = {}
         entries = item.items() if obj else enumerate(item)
         for i, (key, child) in enumerate(entries):
+            if obj and type(key) is not str:
+                raise ValueError("JSON tree object keys must be strings")
             name = literal(key) if obj else f"[{key}]"
             body, annotation, descendants = describe(child, depth + 1)
             comma = "," if i + 1 < len(item) else ""
@@ -2141,10 +2162,7 @@ def json_tree(source: str | bytes, *, charset: str = "unicode",
         return glyph, f" ({kind}: {len(item)})", children
 
     root, annotation, children = describe(value, 0)
-    preview = tree("JSON " + root + annotation, children, charset=charset)
-    if validator is not None:
-        validator(value)
-    return preview
+    return tree("JSON " + root + annotation, children, charset=charset)
 
 
 def _figure_fields(value, required, optional=()):
@@ -4342,7 +4360,7 @@ _TEXT_ART = {"banner": (lambda **a: banner(**a), ("text",), ("char", "spacing", 
              "square": (lambda **a: generate_square(**a), ("size",), ("char",)),
              "triangle": (lambda **a: generate_triangle(**a), ("height",), ("char",)),
              "diamond": (lambda **a: generate_diamond(**a), ("half_height",), ("char",)),
-             "json-tree": (lambda **a: json_tree(**a), ("source",), ("charset",)),
+             "json-tree": (lambda data, **a: _json_tree_value(data, max_literal_bytes=AXIS_MAX_INPUT, **a), ("data",), ("charset",)),
              "branch": (lambda **a: branch(**a), ("root", "branches"), ("target", "charset"))}
 _TEXT_ART_MAX = (200, 16000)                           # lines, characters: a figure, not a file
 
@@ -4378,6 +4396,8 @@ def _validate_text_art(spec):
         elif key in ("rows", "headers", "branches", "align") and type(value) is list:
             if len(value) > 64 or any(type(row) is list and len(row) > 16 for row in value):
                 raise ValueError(f"text-art {key} is too long")
+        elif key == "data":
+            pass  # JSON-tree's decoded value is checked by its own bounded renderer below.
         elif type(value) is not str or len(value) > 4000:
             raise ValueError(f"text-art {key} must be text of at most 4000 characters")
         result[key] = value
@@ -4390,18 +4410,21 @@ def _validate_text_art(spec):
     return result
 
 
-def _cell_text_html(text: str) -> str:
+def _cell_text_html(text: str, *, measure=_cell_width, box_rows=False) -> str:
     """Preserve literal, selectable text on terminal-sized browser cells, independent of fallback glyph advances.
 
-    The caller chooses this font mode explicitly. ASCII runs share a span; each non-ASCII cluster uses the
-    existing terminal cell calculation. Keep newlines as literal text, never insert layout-only characters.
+    ASCII runs share a span; each non-ASCII cluster uses the generator's existing cell calculation.
+    A text box uses display_width (the width generate_box used), not the emoji-capable table measure.
+    Fix box rows to one em so fallback-font baselines cannot move adjoining border cells vertically.
+    Keep newlines as literal text, never insert layout-only characters.
     """
     def line_html(line):
         out = []
         ascii_run = []
         def emit(cluster):
-            width = _cell_width(cluster)
-            out.append(f'<span style="display:inline-block;width:{width}ch;text-align:center">{html.escape(cluster)}</span>')
+            width = measure(cluster)
+            row = ";height:1em;vertical-align:top" if box_rows else ""
+            out.append(f'<span style="display:inline-block;width:{width}ch;text-align:center{row}">{html.escape(cluster)}</span>')
         for cluster in _cell_clusters(line):
             if cluster.isascii() and len(cluster) == 1 and 32 <= ord(cluster) <= 126:
                 ascii_run.append(cluster)
@@ -4421,13 +4444,22 @@ def _text_art_html(spec):
     data = _validate_text_art(spec)
     esc = html.escape
     text = "\n".join(_text_art_lines(data))
-    fixed = data.get("font") == "cell-mono"
+    # Without an explicit font, align a box with non-ASCII content just as the
+    # existing terminal generator aligns its rows. ASCII-only boxes and all
+    # explicit mono projections keep their previous rendering.
+    box = data["art"] == "box"
+    mixed = box and any(not data.get(key, "").isascii() for key in ("text", "box_title"))
+    fixed = data.get("font", "cell-mono" if mixed else "mono") == "cell-mono"
+    box_rows = fixed and box
     style = (";font-family:var(--ui-font-mono,monospace);font-kerning:none;font-variant-ligatures:none"
              if fixed else "")
-    body = _cell_text_html(text) if fixed else esc(text)
+    if box_rows:
+        style += ";white-space:pre;overflow-wrap:normal;word-break:normal;letter-spacing:0;-webkit-text-size-adjust:100%;text-size-adjust:100%"
+    body = _cell_text_html(text, measure=display_width if box else _cell_width, box_rows=box_rows) if fixed else esc(text)
+    height = "1" if box_rows else "1.2"
     return ('<figure class="aa-text-art" style="min-width:0;max-width:100%;margin:1rem 0">'
             + ('<figcaption style="font-weight:700">' + esc(data["title"]) + '</figcaption>' if data.get("title") else "")
-            + '<pre style="overflow-x:auto;line-height:1.2;margin:.5rem 0' + style + '">' + body + '</pre>'
+            + '<pre style="overflow-x:auto;line-height:' + height + ';margin:.5rem 0' + style + '">' + body + '</pre>'
             + ('<p>' + esc(data["caption"]) + '</p>' if data.get("caption") else "") + '</figure>')
 
 
