@@ -85,11 +85,11 @@
     {
       "repository": "myon-bioinformatics/myon-bioinformatics",
       "ref": "main",
-      "commit": "f15c69404dd9c2a4463ee6a73190fb6d27c40486",
+      "commit": "7e54e4706820ea51c261e76d0cf33007533d257f",
       "source": "templates/agents/ascii_artist.md",
       "destination": "AGENTS.md",
-      "blob_sha": "2a0bbef4c61faad7df1709d8da702e9cf8480198",
-      "sha256": "835ef5ea9a995bebcf5eea062efd94df320b2e9ed1b04a30ad04039a452f0088"
+      "blob_sha": "e964a1224c0e63523a8e7f876db954f6aacfdf42",
+      "sha256": "f4d04535af3ce9220399810e597ad5d701f69598617ba29186c2aa40f9c6bf40"
     },
     {
       "repository": "myon-bioinformatics/SakAnalytics",
