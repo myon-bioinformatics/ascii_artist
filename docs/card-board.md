@@ -128,22 +128,23 @@ card-board:
       ids[1]: radare2
 ~~~
 
-~~~json
-{
-  "schema": "ascii-artist-figure/1",
-  "kind": "card-board",
-  "data": {
-    "title": "区分付きの目録",
-    "cards": [
-      {"id": "a", "title": "一枚目", "lines": [{"text": "区分2に入る"}]},
-      {"id": "b", "title": "二枚目", "lines": [{"text": "区分1に入る"}]}
-    ],
-    "groups": [
-      {"label": "区分1", "ids": ["b"]},
-      {"label": "区分2", "ids": ["a"]}
-    ]
-  }
-}
+~~~toon
+card-board:
+  title: 区分付きの目録
+  cards[2]:
+    - id: a
+      title: 一枚目
+      lines[1]{text}:
+        区分2に入る
+    - id: b
+      title: 二枚目
+      lines[1]{text}:
+        区分1に入る
+  groups[2]:
+    - label: 区分1
+      ids[1]: b
+    - label: 区分2
+      ids[1]: a
 ~~~
 
 ## Terminal projection

@@ -37,28 +37,6 @@ ui-mock:
       icon: 🖼
 ~~~
 
-The same figure as a JSON envelope (the [fixture](../tests/fixtures/permission-check-ui-mock.toon) keeps it in TOON):
-
-~~~json
-{
-  "schema": "ascii-artist-figure/1",
-  "kind": "ui-mock",
-  "data": {
-    "title": "許可の前に中身を確かめる（投稿の模型を再構成）",
-    "chrome": "window",
-    "window_title": "確認",
-    "parts": [
-      {"kind": "text", "text": "ファイルを書きかえます"},
-      {"kind": "lines", "count": 3},
-      {"kind": "buttons", "items": [
-        {"label": "やめる", "tone": "neutral"},
-        {"label": "許可", "tone": "accent", "mark": "cursor"}]},
-      {"kind": "input", "text": "見本.png を添付", "icon": "🖼"}
-    ]
-  }
-}
-~~~
-
 ## When a part must work
 
 A mock only draws. When the reader has to press, choose or fill it in, write the
@@ -3194,20 +3172,19 @@ card-board:
             text: わからない点は先に質問して
 ~~~
 
-~~~json
-{
-  "schema": "ascii-artist-figure/1",
-  "kind": "frames",
-  "data": {
-    "title": "入力の途中と送ったあと",
-    "frames": [
-      {"label": "入力の途中", "ui-mock": {"parts": [{"kind": "input", "text": "見やすく直して"}]}},
-      {"label": "送ったあと", "ui-mock": {"parts": [
-        {"kind": "bubble", "text": "見やすく直して", "side": "right"},
-        {"kind": "bubble", "text": "この順で進めます"}]}}
-    ]
-  }
-}
+~~~toon
+frames:
+  title: 入力の途中と送ったあと
+  frames[2]:
+    - label: 入力の途中
+      ui-mock:
+        parts[1]{kind,text}:
+          input,見やすく直して
+    - label: 送ったあと
+      ui-mock:
+        parts[2]{kind,text,side}:
+          bubble,見やすく直して,right
+          bubble,この順で進めます,
 ~~~
 
 The Pages capture lane checks [the fixture](../tests/fixtures/permission-check-ui-mock.toon),
