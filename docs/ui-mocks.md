@@ -3827,6 +3827,285 @@ ui-mock:
       look: muted
 ~~~
 
+
+Coarse hand work and precise text work share one state. Tossing the object
+off-view stashes it — it is not deleted — and the text command 「戻ってきて」
+(or the button) recalls the same object with the same shape. The shape lives
+in object-local coordinates; position, rotation and scale are a separate
+transform, so a stash, a recall and a save/reload all keep the contour.
+
+~~~toon
+ui-mock:
+  title: ARワークスペースの退避と呼び戻し（stash／recall）
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      leading: ☰
+      title: 3D工房 AR
+      actions[2]: ＝,⋮
+    - kind: chip
+      text: 📦 退避中 1件（削除ではない）
+      on: true
+    - kind: image
+      lines[3]:
+        - [12]: 5,5,35,5,45,25,30,40,10,35,5,5
+        - [4]: 45,25,85,25
+        - [10]: 85,10,105,10,105,40,85,40,85,10
+      labels[3]{x,y,text}:
+        22,50,元の輪郭
+        65,18,視界外へ放る
+        95,50,退避トレイ
+      text: 放ると視界外へ退避し、形はそのまま残る
+    - kind: rows
+      items[2]{text,icon,note}:
+        五角形オブジェクト,◎,退避中・形状保持
+        保存して再読込,▣,退避状態も保つ
+    - kind: input
+      leading: ＋
+      text: 戻ってきて
+      trailing: 🎙
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        戻ってきて,accent,cursor
+        ここに置く,neutral,
+    - kind: toast
+      text: 同じオブジェクトが同じ形で戻る
+      icon: ↩
+    - kind: text
+      text: つかむ・動かす・置く・離すは指やマウスで大づかみに
+      look: muted
+~~~
+
+The rotary dial is the reusable sensory part for coarse rotation; the text
+panel beside it writes the same transform precisely. Turning the dial
+updates the angle in the panel, and typing an angle, a position or an equal
+spacing turns the dial — one state, two hands.
+
+~~~toon
+ui-mock:
+  title: 回転ダイヤルと精密テキスト指定（同じ状態）
+  chrome: window
+  window_title: 変換（位置・回転・拡縮）
+  theme: light
+  parts[7]:
+    - kind: image
+      lines[3]:
+        - [20]: 50,5,72,12,88,28,92,50,84,72,66,88,44,92,24,82,10,62,8,38
+        - [4]: 50,50,72,28
+        - [4]: 50,50,50,10
+      dots[1]:
+        - [3]: 50,50,3
+      labels[3]{x,y,text}:
+        50,100,回転ダイヤル
+        80,22,30°
+        50,2,0°
+      text: ダイヤルを回すと角度が変わる（再利用部品）
+    - kind: slider
+      text: 角度
+      value: 30
+    - kind: table
+      rows[5]:
+        - [3]: 量,現在値,指定方法
+        - [3]: 位置,"x=120, y=40",テキスト
+        - [3]: 角度,30°,ダイヤル／テキスト
+        - [3]: 拡縮,"1.0",指／テキスト
+        - [3]: 等間隔,"25",テキスト
+    - kind: field
+      label: 精密指定
+      text: "x=120 y=40 角度=30° 等間隔=25"
+      note: 感覚操作と同じ状態を読み書きする
+    - kind: checklist
+      items[3]{text,checked}:
+        形状はオブジェクト局所座標で不変,true
+        位置・回転・拡縮は変換として分離,true
+        ダイヤルとテキストが相互に反映,true
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        元に戻す,neutral,
+        適用,accent,cursor
+    - kind: text
+      text: 数値は見本。実測ではない
+      look: muted
+~~~
+
+Voice is a later, explicit layer. First the recognised words become text
+and wait for a send confirmation; only an explicitly switched-on voice mode
+may send automatically after recognition, and unsupported operations are
+never run directly by voice. The microphone starts only on an explicit tap
+and nothing is recorded or sent off the device by the backdrop itself.
+
+~~~toon
+ui-mock:
+  title: 音声「戻ってきて」の送信前確認（音声モードOFF）
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: 3D工房 AR
+      actions[2]: ＝,⋮
+    - kind: toggle
+      text: 音声モード（自動送信）
+      on: false
+    - kind: bubble
+      side: right
+      tone: info
+      text: 戻ってきて
+    - kind: chip
+      text: 🎙 認識結果はテキスト化済み・未送信
+      on: true
+    - kind: rows
+      items[2]{text,icon,note}:
+        退避中のオブジェクトを呼び戻す,↩,送信後に実行
+        未対応の操作,⚠,音声では直接実行しない
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        やめる,neutral,
+        送信,accent,cursor
+    - kind: text
+      text: マイクは明示タップでのみ起動し、記録・送信しない
+      look: muted
+~~~
+
+A text command is not a second editor: it reads and writes the same
+transform the hand and the dial use. The recognised command is shown as a
+parse preview first — verb, object and slots — and only applying it changes
+the state; an ambiguous or unsupported command asks or refuses instead of
+guessing, and every applied command can be undone.
+
+~~~toon
+ui-mock:
+  title: テキストコマンドと感覚操作（同じ状態）
+  chrome: window
+  window_title: コマンド（テキスト精密指定）
+  theme: light
+  parts[7]:
+    - kind: input
+      leading: ⌘
+      text: 五角形を x=120 y=40 角度=30° に置く
+      trailing: ⏎
+    - kind: table
+      rows[5]:
+        - [3]: 要素,解釈,状態への反映
+        - [3]: 動詞,置く,変換を書き換える
+        - [3]: 対象,五角形オブジェクト,選択中と同じ
+        - [3]: 位置・角度,"x=120, y=40, 30°",ダイヤル・数値欄と共通
+        - [3]: 形状,変更なし,局所座標のまま
+    - kind: chip
+      text: 適用前プレビュー（まだ状態は変わっていない）
+      on: true
+    - kind: rows
+      items[2]{text,icon,note}:
+        曖昧な指定（対象が複数）,?,聞き返して実行しない
+        未対応の操作,⚠,テキストでも直接実行しない
+    - kind: checklist
+      items[3]{text,checked}:
+        手・ダイヤル・テキストが同じ変換を読み書き,true
+        適用後は元に戻すで取り消せる,true
+        戻ってきて／置く／回す／等間隔に並べるが最小動詞,true
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        やめる,neutral,
+        適用,accent,cursor
+    - kind: text
+      text: 数値は見本。コマンド文法は最小集合から始める
+      look: muted
+~~~
+
+Switching voice mode on is an explicit, separate act — never the default.
+Only then may a recognised, supported command send automatically; an
+unsupported or ambiguous one still falls back to the confirmation screen,
+and stopping is always one tap. Turning the mode off returns to
+recognise-then-confirm.
+
+~~~toon
+ui-mock:
+  title: 音声モードON（明示切替・自動送信）
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      leading: ☰
+      title: 3D工房 AR
+      actions[2]: ＝,⋮
+    - kind: toggle
+      text: 音声モード（自動送信）
+      on: true
+    - kind: chip
+      text: 🎙 明示的にONにした間だけ自動送信
+      on: true
+    - kind: bubble
+      side: right
+      tone: info
+      text: 戻ってきて
+    - kind: rows
+      items[3]{text,icon,note}:
+        対応コマンド,↩,認識後に自動送信
+        未対応・曖昧な発話,⚠,確認画面へ戻る
+        音声モードを切る,■,いつでも1タップで停止
+    - kind: toast
+      text: 同じオブジェクトが同じ形で戻った
+      icon: ↩
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        停止,neutral,cursor
+        元に戻す,neutral,
+    - kind: text
+      text: 既定はOFF。マイクは明示タップでのみ起動する
+      look: muted
+~~~
+
+Precise arranging is the text side of placing several objects at once:
+equal spacing and alignment are numbers, not hand steadiness. The hand
+still grabs and roughly places each object; the arrange command only
+rewrites their transforms, never their shapes.
+
+~~~toon
+ui-mock:
+  title: 精密配置（等間隔・整列）
+  chrome: window
+  window_title: 配置（等間隔・整列）
+  theme: light
+  parts[7]:
+    - kind: image
+      lines[4]:
+        - [10]: 5,15,25,15,25,35,5,35,5,15
+        - [10]: 45,15,65,15,65,35,45,35,45,15
+        - [10]: 85,15,105,15,105,35,85,35,85,15
+        - [4]: 5,45,105,45
+      labels[3]{x,y,text}:
+        25,55,間隔25
+        65,55,間隔25
+        55,8,上端を整列
+      text: 3個を等間隔に並べ、上端をそろえる
+    - kind: field
+      label: 配置指定
+      text: "等間隔=25 整列=上端 基準=左端"
+      note: 感覚操作で置いた位置を精密に整える
+    - kind: table
+      rows[4]:
+        - [3]: 量,現在値,指定方法
+        - [3]: 間隔,"25",テキスト
+        - [3]: 整列,上端,テキスト
+        - [3]: 各形状,変更なし,局所座標のまま
+    - kind: slider
+      text: 間隔
+      value: 25
+    - kind: checklist
+      items[3]{text,checked}:
+        並べ替えは変換だけを書き換える,true
+        手で動かすと等間隔は外れてよい,true
+        再指定すればいつでも等間隔に戻る,true
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        元に戻す,neutral,
+        適用,accent,cursor
+    - kind: text
+      text: 数値は見本。実測ではない
+      look: muted
+~~~
+
 ## Inside a card board or still frames
 
 A [card board](card-board.md) card can hold a `ui-mock` instead of a strip `diagram`
