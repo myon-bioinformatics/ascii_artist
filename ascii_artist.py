@@ -4809,7 +4809,12 @@ _MOCK_PART_FIELDS = {
     "toast": (("text",), ("tone", "icon")),
     "field": (("label",), ("text", "note", "invalid")),
     "rows": (("items",), ()),
-    "table": (("rows",), ()),
+    "table": (("rows",), ("tones", "foot")),
+    "chart": (("series",), ("text", "x_label", "y_label", "look", "threshold", "cursor", "band", "diagonal", "marks")),
+    "formula": (("text",), ("items", "note")),
+    "code": (("lines",), ("text", "tone")),
+    "flow": (("items",), ("text",)),
+    "box": (("items",), ("text",)),
     "stats": (("items",), ()),
     "nav": (("items",), ("selected",)),
     "accordion": (("items",), ()),
@@ -5038,6 +5043,31 @@ _MOCK_CSS = """
 .aa-mock-paper{--ui-fg:#22211d;--ui-border:#8a8574;--ui-panel:#f3efe2;--ui-bg:#fffdf6;max-width:min(100%,20rem);border-width:4px 1px;border-style:dashed solid;border-color:#8a8574;border-radius:0;background:#fffdf6;color:#22211d}
 .aa-mock-panel{max-width:min(100%,24rem);border:6px double var(--ui-fg,currentColor);border-radius:.9rem}
 .aa-mock-panel>.aa-mock-bar{justify-content:center;font-weight:800}
+.aa-mock-table>[data-mock-foot]{border-top:2px solid currentColor;font-weight:800}
+.aa-mock-table>[data-mock-tone]{background:color-mix(in srgb,var(--aa-c) 28%,transparent)}
+.aa-mock-chart{border:1px solid var(--ui-border,#c9ced6);border-radius:.45rem;padding:.35rem .45rem}
+.aa-mock-chart>b{display:block;font-size:.9em}
+.aa-mock-chart svg{display:block;width:100%;height:auto}
+.aa-mock-chart svg text{fill:currentColor;font-size:9px}
+.aa-mock-legend{display:flex;flex-wrap:wrap;gap:.2rem .8rem;margin:.15rem 0 0;padding:0;list-style:none;font-size:.85em}
+.aa-mock-legend i{display:inline-block;width:1.1em;height:.35em;margin-right:.35em;border-radius:999px;background:var(--aa-c);vertical-align:middle}
+.aa-mock-formula{border:1px solid var(--ui-border,#c9ced6);border-radius:.45rem;padding:.45rem .6rem;text-align:center}
+.aa-mock-formula>b{font-size:1.15em;overflow-wrap:anywhere}
+.aa-mock-formula ul{margin:.35rem 0 0;padding:0;list-style:none;text-align:left;font-size:.88em}
+.aa-mock-formula small{display:block;margin-top:.3rem;opacity:.75;text-align:left}
+.aa-mock-source{border:1px solid var(--ui-border,#c9ced6);border-left:4px solid var(--aa-c);border-radius:.45rem;padding:.4rem .6rem;background:var(--ui-panel,transparent)}
+.aa-mock-source>b{display:block;font-size:.85em;opacity:.75}
+.aa-mock-source pre{margin:0;font:400 .88em/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.aa-mock-flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:.35rem;margin:0;padding:0;list-style:none}
+.aa-mock-flow li{display:flex;flex:1 1 6rem;flex-direction:column;gap:.1rem;min-width:0;padding:.35rem .5rem;border:2px solid var(--aa-c);border-radius:.55rem}
+.aa-mock-flow li+li{position:relative;margin-left:1rem}
+.aa-mock-flow li+li::before{content:"→";position:absolute;left:-1.15rem;top:50%;translate:0 -50%;font-weight:800}
+.aa-mock-flow small{opacity:.75}
+.aa-mock-boxes{display:flex;flex-direction:column;gap:.45rem}
+.aa-mock-boxes figure{margin:0}
+.aa-mock-boxes figcaption{font-size:.88em}
+.aa-mock-boxes i{display:block;min-width:2px;border:2px solid var(--aa-c);border-radius:.25rem;background:color-mix(in srgb,var(--aa-c) 18%,transparent)}
+.aa-mock-boxes i[data-mock-empty]{border-style:dashed;background:transparent}
 """
 
 
@@ -5417,11 +5447,105 @@ def _validate_mock_part(raw):
             if any(type(line) is not str or not line or len(line) > 48 for line in lines):
                 raise ValueError("ui-mock canvas lines must be 1..8 strings of at most 48 characters")
             part["lines"] = [_flow_label(line, length=48) for line in lines]
+    elif kind == "chart":
+        part["look"] = "line" if _strip_unset(raw, "look") else _axis_choice(raw["look"], ("line", "scatter"), "ui-mock chart look")
+        part["diagonal"] = _mock_flag(raw, "diagonal")
+        for key in ("x_label", "y_label"):
+            if not _strip_unset(raw, key):
+                part[key] = _flow_label(raw[key], length=24)
+        part["series"] = []
+        for number, item in enumerate(_mock_items(raw, 6, 1, "series")):
+            _figure_fields(item, ("label", "points"), ("tone", "note"))
+            points = item["points"]
+            if type(points) is not list or len(points) % 2 or not (2 if part["look"] == "scatter" else 4) <= len(points) <= 64:
+                raise ValueError("ui-mock chart points are x,y pairs (1..32 points, a line needs 2)")
+            entry = {"label": _flow_label(item["label"], length=120),
+                     "tone": ("accent", "info", "success", "warning", "danger", "neutral")[number]
+                     if _strip_unset(item, "tone") else _mock_tone(item, kind),
+                     "points": [_axis_number(value, "ui-mock chart points") for value in points]}
+            if max(map(abs, entry["points"])) > 1e6:
+                raise ValueError("ui-mock chart points are within ±1e6")
+            if not _strip_unset(item, "note"):
+                entry["note"] = _flow_label(item["note"], length=120)
+            part["series"].append(entry)
+        for key in ("threshold", "cursor"):            # a dashed line across (threshold, at a y) or down (cursor, at an x)
+            if _strip_unset(raw, key):
+                continue
+            _figure_fields(raw[key], ("value",), ("label",))
+            part[key] = {"value": _axis_number(raw[key]["value"], f"ui-mock chart {key}")}
+            if abs(part[key]["value"]) > 1e6:
+                raise ValueError(f"ui-mock chart {key} is within ±1e6")
+            if not _strip_unset(raw[key], "label"):
+                part[key]["label"] = _flow_label(raw[key]["label"], length=12)
+        if not _strip_unset(raw, "band"):              # a shaded horizontal band: the range that fails, say
+            _figure_fields(raw["band"], ("from", "to"), ("label", "tone"))
+            band = {"from": _axis_number(raw["band"]["from"], "ui-mock chart band"),
+                    "to": _axis_number(raw["band"]["to"], "ui-mock chart band"), "tone": _mock_tone(raw["band"], kind)}
+            if not band["from"] < band["to"] or max(abs(band["from"]), abs(band["to"])) > 1e6:
+                raise ValueError("ui-mock chart band goes from a smaller y to a larger one, within ±1e6")
+            if not _strip_unset(raw["band"], "label"):
+                band["label"] = _flow_label(raw["band"]["label"], length=12)
+            part["band"] = band
+        if not _strip_unset(raw, "marks"):             # named points on the drawing, as image labels are
+            part["marks"] = []
+            for item in _mock_items(raw, 8, 1, "marks"):
+                _figure_fields(item, ("x", "y", "text"), ())
+                mark = {"x": _axis_number(item["x"], "ui-mock chart marks"), "y": _axis_number(item["y"], "ui-mock chart marks"),
+                        "text": _flow_label(str(item["text"]) if type(item["text"]) is int else item["text"], length=12)}
+                if max(abs(mark["x"]), abs(mark["y"])) > 1e6:
+                    raise ValueError("ui-mock chart marks are within ±1e6")
+                part["marks"].append(mark)
+    elif kind == "formula":
+        part["items"] = []
+        for item in () if _strip_unset(raw, "items") or raw["items"] == [] else _mock_items(raw, 8):
+            _figure_fields(item, ("label", "value"), ())
+            part["items"].append({"label": _flow_label(item["label"], length=120),
+                                  "value": _flow_label(item["value"], length=120)})
+    elif kind == "code":
+        part["tone"] = _mock_tone(raw, kind)
+        lines = _mock_items(raw, 8, 1, "lines")
+        if any(type(line) is not str or not line or len(line) > 72 for line in lines):
+            raise ValueError("ui-mock code lines must be 1..8 strings of at most 72 characters")
+        part["lines"] = [_flow_label(line, length=72) for line in lines]
+    elif kind == "flow":
+        part["items"] = []
+        for item in _mock_items(raw, 6, 2):
+            _figure_fields(item, ("text",), ("note", "tone", "mark"))
+            entry = {"text": _flow_label(item["text"], length=120), "tone": _mock_tone(item, kind)}
+            if not _strip_unset(item, "note"):
+                entry["note"] = _flow_label(item["note"], length=120)
+            if not _strip_unset(item, "mark"):
+                entry["mark"] = _flow_label(item["mark"], length=120)
+                if len(_clusters(entry["mark"])) > 2:
+                    raise ValueError("ui-mock flow mark must be 1 or 2 characters")
+            part["items"].append(entry)
+    elif kind == "box":
+        part["items"] = []
+        for item in _mock_items(raw, 4):
+            _figure_fields(item, ("label", "width", "height"), ("note", "tone"))
+            entry = {"label": _flow_label(item["label"], length=120), "tone": _mock_tone(item, kind),
+                     "width": _axis_number(item["width"], "ui-mock box width"),
+                     "height": _axis_number(item["height"], "ui-mock box height")}
+            if not 0 <= entry["width"] <= 1e6 or not 0 <= entry["height"] <= 1e6 or not entry["width"] + entry["height"]:
+                raise ValueError("ui-mock box width and height are 0..1e6 and not both 0")
+            if not _strip_unset(item, "note"):
+                entry["note"] = _flow_label(item["note"], length=120)
+            part["items"].append(entry)
     elif kind == "table":
         rows = _mock_items(raw, 8, 2, "rows")
         if any(type(row) is not list or not 2 <= len(row) <= 5 or len(row) != len(rows[0]) for row in rows):
             raise ValueError("ui-mock table rows need the same 2..5 cells each")
         part["rows"] = [[_flow_label(cell, required=False, length=120) for cell in row] for row in rows]
+        part["tones"] = []                             # tinted cells, named as a cells part names them
+        for item in () if _strip_unset(raw, "tones") or raw["tones"] == [] else _mock_items(raw, 24, 1, "tones"):
+            _figure_fields(item, ("cell", "tone"), ())
+            part["tones"].append({"cell": _flow_label(item["cell"], required=False, length=120), "tone": _mock_tone(item, kind)})
+            _mock_places(part, part["tones"][-1]["cell"])
+        if not _strip_unset(raw, "foot"):              # a total row under a rule, as wide as the table
+            foot = raw["foot"]
+            if type(foot) is not list or len(foot) != len(rows[0]):
+                raise ValueError("ui-mock table foot is one row as wide as the table")
+            part["foot"] = [_flow_label(cell, required=False, length=120) for cell in foot]
     if "selected" in optional:
         total = part["count"] if kind == "pagination" else len(part["items"])
         if not _strip_unset(raw, "selected"):
@@ -5517,7 +5641,36 @@ def _mock_words(parts):
             words.append("一覧：" + "、".join(item["text"] + ("（" + item["note"] + "）" if item["note"] else "")
                                            for item in part["items"]))
         elif kind == "table":
-            words.append("表：" + "；".join("、".join(row) for row in part["rows"]))
+            words.append("表：" + "；".join("、".join(row) for row in part["rows"]
+                                           + ([part["foot"]] if "foot" in part else [])))
+        elif kind == "chart":
+            xmin, ymin, xmax, ymax = _mock_chart_box(part)
+            extra = [part.get("text", ""), "、".join(item["label"] + ("（" + item["note"] + "）" if "note" in item else "")
+                                                    for item in part["series"]),
+                     (part.get("x_label", "x") + " " + _mock_num(xmin) + ".." + _mock_num(xmax)),
+                     (part.get("y_label", "y") + " " + _mock_num(ymin) + ".." + _mock_num(ymax))]
+            extra += [name + "：" + part[key].get("label", "") + " " + _mock_num(part[key]["value"])
+                      for key, name in (("threshold", "しきい値"), ("cursor", "カーソル")) if key in part]
+            if "band" in part:
+                extra.append("帯：" + part["band"].get("label", "") + " " + _mock_num(part["band"]["from"])
+                             + ".." + _mock_num(part["band"]["to"]))
+            if part["diagonal"]:
+                extra.append("対角線")
+            if "marks" in part:
+                extra.append("印：" + "、".join(item["text"] for item in part["marks"]))
+            words.append("グラフ：" + "／".join(filter(None, extra)))
+        elif kind == "formula":
+            words.append("式：" + part["text"]
+                         + ("；" + "、".join(item["label"] + " " + item["value"] for item in part["items"]) if part["items"] else "")
+                         + ("（" + part["note"] + "）" if "note" in part else ""))
+        elif kind == "code":
+            words.append("コード" + ("（" + part["text"] + "）" if "text" in part else "") + "：" + "／".join(part["lines"]))
+        elif kind == "flow":
+            words.append("流れ：" + " → ".join(item.get("mark", "") + item["text"]
+                                               + ("（" + item["note"] + "）" if "note" in item else "") for item in part["items"]))
+        elif kind == "box":
+            words.append("箱：" + "、".join(item["label"] + " " + _mock_num(item["width"]) + "×" + _mock_num(item["height"])
+                                           + ("（" + item["note"] + "）" if "note" in item else "") for item in part["items"]))
         elif kind == "stats":
             words.append("数値：" + "、".join(item["label"] + " " + item["value"] for item in part["items"]))
         elif kind == "accordion":
@@ -5565,6 +5718,76 @@ def _mock_tone_style(tone):
 
 def _mock_optional_tag(part, key, tag):
     return f"<{tag}>" + html.escape(part[key]) + f"</{tag}>" if key in part else ""
+
+
+def _mock_num(value):
+    return f"{value + 0.0:.6g}".replace("-0", "0", 1 if abs(value) < 5e-7 else 0)
+
+
+def _mock_chart_box(part):
+    """The chart's (xmin, ymin, xmax, ymax): every point, mark, line and band inside, padded a little."""
+    xs = [v for item in part["series"] for v in item["points"][::2]] + [m["x"] for m in part.get("marks", ())]
+    ys = [v for item in part["series"] for v in item["points"][1::2]] + [m["y"] for m in part.get("marks", ())]
+    if "cursor" in part:
+        xs.append(part["cursor"]["value"])
+    if "threshold" in part:
+        ys.append(part["threshold"]["value"])
+    if "band" in part:
+        ys += [part["band"]["from"], part["band"]["to"]]
+    xmin, xmax, ymin, ymax = min(xs), max(xs), min(ys), max(ys)
+    pad_x, pad_y = (xmax - xmin) * .04 or .5, (ymax - ymin) * .06 or .5
+    return xmin - pad_x, ymin - pad_y, xmax + pad_x, ymax + pad_y
+
+
+def _mock_chart_svg(part):
+    """Axes with the range at their ends, series in their tones, dashed threshold/cursor/diagonal, a shaded band.
+    The values are drawn as given; nothing is fitted or judged here."""
+    esc = html.escape
+    xmin, ymin, xmax, ymax = _mock_chart_box(part)
+    left, right, top, bottom = 36, 274, 10, 124
+    px = lambda x: left + (x - xmin) / (xmax - xmin) * (right - left)   # noqa: E731
+    py = lambda y: bottom - (y - ymin) / (ymax - ymin) * (bottom - top)   # noqa: E731
+    n = lambda v: f"{v:.1f}".rstrip("0").rstrip(".")   # noqa: E731
+    drawn = [f'<line x1="{left}" y1="{bottom}" x2="{right}" y2="{bottom}"/><line x1="{left}" y1="{top}" x2="{left}" y2="{bottom}"/>',
+             f'<text x="{left}" y="136">{_mock_num(xmin)}</text><text x="{right}" y="136" text-anchor="end">{_mock_num(xmax)}</text>',
+             f'<text x="34" y="{bottom}" text-anchor="end">{_mock_num(ymin)}</text>'
+             f'<text x="34" y="{top + 8}" text-anchor="end">{_mock_num(ymax)}</text>']
+    if "x_label" in part:
+        drawn.append(f'<text x="{(left + right) // 2}" y="148" text-anchor="middle">{esc(part["x_label"])}</text>')
+    if "y_label" in part:
+        drawn.append(f'<text x="{left}" y="8">{esc(part["y_label"])}</text>')
+    if "band" in part:
+        band = part["band"]
+        drawn.append(f'<rect x="{left}" y="{n(py(band["to"]))}" width="{right - left}" height="{n(py(band["from"]) - py(band["to"]))}" '
+                     f'fill="{_BOARD_SOLID[band["tone"]]}" fill-opacity=".2" stroke="none"/>'
+                     + (f'<text x="{right - 2}" y="{n(py(band["to"]) + 10)}" text-anchor="end">{esc(band["label"])}</text>'
+                        if "label" in band else ""))
+    if part["diagonal"] and max(xmin, ymin) < min(xmax, ymax):
+        lo, hi = max(xmin, ymin), min(xmax, ymax)
+        drawn.append(f'<line x1="{n(px(lo))}" y1="{n(py(lo))}" x2="{n(px(hi))}" y2="{n(py(hi))}" stroke-dasharray="4 3"/>')
+    if "threshold" in part:
+        at = part["threshold"]
+        drawn.append(f'<line x1="{left}" y1="{n(py(at["value"]))}" x2="{right}" y2="{n(py(at["value"]))}" stroke-dasharray="5 3"/>'
+                     + (f'<text x="{right - 2}" y="{n(py(at["value"]) - 3)}" text-anchor="end">{esc(at["label"])}</text>'
+                        if "label" in at else ""))
+    if "cursor" in part:
+        at = part["cursor"]
+        drawn.append(f'<line x1="{n(px(at["value"]))}" y1="{top}" x2="{n(px(at["value"]))}" y2="{bottom}" stroke-dasharray="3 3"/>'
+                     + (f'<text x="{n(px(at["value"]) + 3)}" y="{top + 8}">{esc(at["label"])}</text>' if "label" in at else ""))
+    for item in part["series"]:
+        colour = _BOARD_SOLID[item["tone"]]
+        points = list(zip(item["points"][::2], item["points"][1::2]))
+        if part["look"] == "scatter":
+            drawn.append("".join(f'<circle cx="{n(px(x))}" cy="{n(py(y))}" r="3" fill="{colour}" stroke="none"/>'
+                                 for x, y in points))
+        else:
+            drawn.append(f'<polyline points="{" ".join(n(px(x)) + "," + n(py(y)) for x, y in points)}" '
+                         f'stroke="{colour}" stroke-width="2"/>')
+    for mark in part.get("marks", ()):
+        drawn.append(f'<circle cx="{n(px(mark["x"]))}" cy="{n(py(mark["y"]))}" r="3.5"/>'
+                     f'<text x="{n(px(mark["x"]))}" y="{n(py(mark["y"]) - 6)}" text-anchor="middle">{esc(mark["text"])}</text>')
+    return ('<svg viewBox="0 0 280 152" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1">'
+            + "".join(drawn) + "</svg>")
 
 
 def _mock_pattern_markup(part):
@@ -5627,9 +5850,41 @@ def _mock_pattern_markup(part):
             + ('<small>' + esc(item["note"]) + '</small>' if item["note"] else '') + '<i>›</i></li>'
             for item in part["items"]) + '</ul>'
     if kind == "table":
+        tones = {place: item["tone"] for item in part["tones"] for place in _mock_places(part, item["cell"])}
+        cell = lambda y, x, text, tag: (f'<{tag}' + (' data-mock-tone' + _mock_tone_style(tones[y, x]) if (y, x) in tones else '')
+                                        + f'>{esc(text)}</{tag}>')   # noqa: E731
         return f'<div class="aa-mock-table" style="--n:{len(part["rows"][0])}">' + "".join(
-            '<b>' + esc(cell) + '</b>' for cell in part["rows"][0]) + "".join(
-            '<span>' + esc(cell) + '</span>' for row in part["rows"][1:] for cell in row) + '</div>'
+            cell(0, x, text, "b") for x, text in enumerate(part["rows"][0])) + "".join(
+            cell(y, x, text, "span") for y, row in enumerate(part["rows"][1:], 1) for x, text in enumerate(row)) + (
+            "".join('<b data-mock-foot>' + esc(text) + '</b>' for text in part["foot"]) if "foot" in part else "") + '</div>'
+    if kind == "chart":
+        return ('<div class="aa-mock-chart">' + (f'<b>{esc(part["text"])}</b>' if "text" in part else "")
+                + _mock_chart_svg(part) + '<ul class="aa-mock-legend">' + "".join(
+                    '<li><i' + _mock_tone_style(item["tone"]) + '></i>' + esc(item["label"])
+                    + (' ' + esc(item["note"]) if "note" in item else "") + '</li>' for item in part["series"]) + '</ul></div>')
+    if kind == "formula":
+        return ('<div class="aa-mock-formula"><b>' + esc(part["text"]) + '</b>'
+                + ('<ul>' + "".join('<li>' + esc(item["label"]) + '：' + esc(item["value"]) + '</li>'
+                                    for item in part["items"]) + '</ul>' if part["items"] else "")
+                + _mock_optional_tag(part, "note", "small") + '</div>')
+    if kind == "code":
+        return ('<div class="aa-mock-source"' + _mock_tone_style(part["tone"]) + '>'
+                + _mock_optional_tag(part, "text", "b") + '<pre>' + esc("\n".join(part["lines"])) + '</pre></div>')
+    if kind == "flow":
+        return '<ol class="aa-mock-flow">' + "".join(
+            '<li' + _mock_tone_style(item["tone"]) + '><b>' + esc(item.get("mark", "") + item["text"]) + '</b>'
+            + ('<small>' + esc(item["note"]) + '</small>' if "note" in item else "") + '</li>'
+            for item in part["items"]) + '</ol>'
+    if kind == "box":
+        widest = max(item["width"] for item in part["items"]) or 1
+        tallest = max(item["height"] for item in part["items"]) or 1
+        return '<div class="aa-mock-boxes">' + "".join(
+            '<figure><figcaption>' + esc(item["label"]) + ' ' + _mock_num(item["width"]) + '×' + _mock_num(item["height"])
+            + ('（' + esc(item["note"]) + '）' if "note" in item else "") + '</figcaption><i'
+            + (' data-mock-empty' if not item["width"] or not item["height"] else '')
+            + f' style="--aa-c:{_BOARD_SOLID[item["tone"]]};width:{max(item["width"] / widest * 100, 1):.1f}%;'
+              f'height:{max(item["height"] / tallest * 4, .08):.2f}rem"></i></figure>'
+            for item in part["items"]) + '</div>'
     if kind == "stats":
         return '<div class="aa-mock-stats">' + "".join(
             '<span><b>' + esc(item["value"]) + '</b>' + esc(item["label"]) + '</span>' for item in part["items"]) + '</div>'
@@ -7172,9 +7427,13 @@ def _mock_text_rows(parts, literal, styled, dim, least):
                 add("(" + (literal(item["icon"]) or " ") + ") " + literal(item["text"])
                     + (" — " + literal(item["note"]) if item["note"] else "") + " ›")
         elif kind == "table":
-            cells = [[literal(cell) for cell in row] for row in part["rows"]]
+            cells = [[literal(cell) for cell in row] for row in part["rows"]
+                     + ([part["foot"]] if "foot" in part else [])]
             widths = [max(_cell_width(row[col]) for row in cells) for col in range(len(cells[0]))]
             for number, row in enumerate(cells):
+                if "foot" in part and number == len(cells) - 1:
+                    rule = "─┼─".join("─" * width for width in widths)
+                    add(dim(rule), _cell_width(rule))
                 add(" │ ".join(cell + " " * (width - _cell_width(cell)) for cell, width in zip(row, widths)))
                 if not number:
                     rule = "─┼─".join("─" * width for width in widths)
@@ -7229,6 +7488,63 @@ def _mock_text_rows(parts, literal, styled, dim, least):
                 add(drawn)
             if "text" in part:
                 add(literal(part["text"]))
+        elif kind == "chart":
+            xmin, ymin, xmax, ymax = _mock_chart_box(part)
+            art = {"lines": [], "dots": [], "labels": part.get("marks", [])}
+            for item in part["series"]:
+                if part["look"] == "scatter":
+                    art["dots"] += [[x, y, (xmax - xmin) / 60] for x, y in zip(item["points"][::2], item["points"][1::2])]
+                else:
+                    art["lines"].append(item["points"])
+            if part["diagonal"] and max(xmin, ymin) < min(xmax, ymax):
+                art["lines"].append([max(xmin, ymin), max(xmin, ymin), min(xmax, ymax), min(xmax, ymax)])
+            if "threshold" in part:
+                art["lines"].append([xmin, part["threshold"]["value"], xmax, part["threshold"]["value"]])
+            if "cursor" in part:
+                art["lines"].append([part["cursor"]["value"], ymin, part["cursor"]["value"], ymax])
+            if "band" in part:
+                art["lines"] += [[xmin, part["band"]["from"], xmax, part["band"]["from"]],
+                                 [xmin, part["band"]["to"], xmax, part["band"]["to"]]]
+            if "text" in part:
+                add(literal(part["text"]))
+            for row in _mock_line_braille(art):
+                add(row)
+            add(literal(part.get("x_label", "x")) + " " + _mock_num(xmin) + ".." + _mock_num(xmax) + " / "
+                + literal(part.get("y_label", "y")) + " " + _mock_num(ymin) + ".." + _mock_num(ymax))
+            for item in part["series"]:
+                text = "─ " + literal(item["label"]) + spaced(item, "note")
+                add(styled(text, item["tone"]), _cell_width(text))
+            for key, name in (("threshold", "しきい値"), ("cursor", "カーソル")):
+                if key in part:
+                    add(name + " " + literal(part[key].get("label", "")) + " " + _mock_num(part[key]["value"]))
+            if "band" in part:
+                add("帯 " + literal(part["band"].get("label", "")) + " " + _mock_num(part["band"]["from"])
+                    + ".." + _mock_num(part["band"]["to"]))
+        elif kind == "formula":
+            add(literal(part["text"]))
+            for item in part["items"]:
+                add("  " + literal(item["label"]) + "：" + literal(item["value"]))
+            if "note" in part:
+                add(dim(literal(part["note"])), _cell_width(literal(part["note"])))
+        elif kind == "code":
+            if "text" in part:
+                add(dim(literal(part["text"])), _cell_width(literal(part["text"])))
+            for line in part["lines"]:
+                text = "│ " + literal(line)
+                add(styled(text, part["tone"]), _cell_width(text))
+        elif kind == "flow":
+            for number, item in enumerate(part["items"]):
+                if number:
+                    add("  ↓")
+                text = "[" + literal(item.get("mark", "") + item["text"]) + "]" + spaced(item, "note")
+                add(styled(text, item["tone"]), _cell_width(text))
+        elif kind == "box":
+            widest = max(item["width"] for item in part["items"]) or 1
+            for item in part["items"]:
+                add(literal(item["label"]) + " " + _mock_num(item["width"]) + "×" + _mock_num(item["height"])
+                    + spaced(item, "note"))
+                bar = "█" * max(1, round(item["width"] / widest * 20)) if item["height"] else "─" * 20 + "（高さ0）"
+                add(styled(bar, item["tone"]), _cell_width(bar))
         elif kind == "columns":
             held = []
             for item in part["items"]:

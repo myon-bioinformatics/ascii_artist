@@ -270,12 +270,19 @@ SHEETS = [{"kind": "bubble", "text": "2枚ください", "side": "right"},
                                                                      {"kind": "chip", "text": "決定", "on": True}]},
           {"kind": "card", "parts": [{"kind": "text", "text": "枠だけ"}]}]   # 🗂 a card in the flow, with and without its bar
 
+SCIENCE = [  # 📈 the workshop figures: chart, formula, code, flow and scaled boxes
+    {"kind": "chart", "series": [{"label": "R=0.9", "points": [-0.5, 0.02, 0, 1, 0.5, 0.02]}]},
+    {"kind": "formula", "text": "E = S^γ / (S^γ + L^γ)"},
+    {"kind": "code", "lines": ["failed.push('empty_scrollport');"]},
+    {"kind": "flow", "items": [{"text": "過去"}, {"text": "候補"}]},
+    {"kind": "box", "items": [{"label": "正常", "width": 160, "height": 80}]},
+]
 
 class UiMockPatternTests(unittest.TestCase):
     """The parts that draw a common screen pattern, and the phone, browser and dialog chromes."""
 
     def test_every_part_kind_is_covered_by_a_test_list(self):
-        self.assertEqual({part["kind"] for part in EVERY_PART + PATTERNS + MORE_PATTERNS + PANELS + SHAPES + COUNTS + SHEETS},
+        self.assertEqual({part["kind"] for part in EVERY_PART + PATTERNS + MORE_PATTERNS + PANELS + SHAPES + COUNTS + SHEETS + SCIENCE},
                          set(aa._MOCK_PART_FIELDS))
 
     def test_patterns_draw_their_state_without_a_real_control(self):
@@ -691,6 +698,55 @@ class UiMockPatternTests(unittest.TestCase):
         edge = mock([{"kind": "image", "text": "道", "lines": [[0, 0, 10, 0]], "labels": [{"x": 10, "y": 0, "text": "とても長い名前の駅"}]}])
         x, _, width, _ = map(float, re.search(r'viewBox="([^"]+)"', aa.figure_html(edge))[1].split())
         self.assertGreater(x + width, 11.5)   # the drawing widens for a name at its edge
+
+    def test_chart_formula_code_flow_box_and_table_foot(self):
+        parts = [
+            {"kind": "chart", "text": "透過率", "x_label": "FSR比", "y_label": "透過率",
+             "threshold": {"value": 0.5, "label": "半値"}, "cursor": {"value": -0.2, "label": "-0.2"},
+             "band": {"from": 0.8, "to": 1, "label": "fail", "tone": "danger"},
+             "series": [{"label": "R=0.1", "note": "0.46", "points": [-0.5, 0.35, 0, 0.85, 0.5, 0.35]},
+                        {"label": "R=0.9", "note": "0.05", "points": [-0.5, 0.02, 0, 1, 0.5, 0.02]}],
+             "marks": [{"x": 0, "y": 1, "text": "頂点"}]},
+            {"kind": "chart", "look": "scatter", "diagonal": True,
+             "series": [{"label": "実測", "points": [10, 18, 40, 55, 85, 78]}]},
+            {"kind": "formula", "text": "E = S^γ / (S^γ + L^γ)",
+             "items": [{"label": "S", "value": "強さ"}], "note": "残差は対角線からのずれ"},
+            {"kind": "code", "text": "JavaScript", "tone": "danger",
+             "lines": ["if (width <= 0 || height <= 0)", "  failed.push('empty_scrollport');"]},
+            {"kind": "flow", "items": [{"text": "過去"}, {"text": "採用中", "mark": "✓", "tone": "success"},
+                                       {"text": "候補", "note": "新しいpin"}]},
+            {"kind": "box", "items": [{"label": "正常", "width": 160, "height": 80},
+                                      {"label": "変異", "width": 160, "height": 0, "note": "外側だけ", "tone": "danger"}]},
+            {"kind": "table", "rows": [["対象", "English"], ["P9", "×→✓"]], "foot": ["合計", "6/12→12/12"],
+             "tones": [{"cell": "×→✓", "tone": "success"}]},
+        ]
+        spec = mock(parts, chrome="plain")
+        fragment = aa.figure_html(spec)
+        for piece in ('class="aa-mock-chart"', "<polyline", 'stroke-dasharray="5 3"', "半値", "R=0.9 0.05",
+                      'class="aa-mock-formula"', "E = S^γ", 'class="aa-mock-source"',
+                      "empty_scrollport", 'class="aa-mock-flow"', "✓採用中",
+                      'class="aa-mock-boxes"', "160×0", "data-mock-empty",
+                      'data-mock-foot>合計<', 'data-mock-tone'):
+            self.assertIn(piece, fragment)
+        self.assertIsNone(CONTROLS.search(fragment))
+        self.assertIsNone(MOTION.search(fragment))
+        text = aa.figure_text(spec)
+        for piece in ("FSR比", "─ R=0.1 0.46", "しきい値 半値 0.5", "カーソル -0.2 -0.2", "帯 fail 0.8..1",
+                      "E = S^γ", "│ if (width", "[過去]", "↓", "変異 160×0", "（高さ0）", "合計", "6/12→12/12"):
+            self.assertIn(piece, text)
+        self.assertEqual(aa.validate_figure(aa.validate_figure(spec)), aa.validate_figure(spec))
+        for bad in ({"kind": "chart", "series": [{"label": "x", "points": [0, 1]}]},
+                    {"kind": "chart", "series": [{"label": "x", "points": [0, 1, 2]}]},
+                    {"kind": "chart", "band": {"from": 2, "to": 1},
+                     "series": [{"label": "x", "points": [0, 0, 1, 1]}]},
+                    {"kind": "code", "lines": ["x" * 73]},
+                    {"kind": "flow", "items": [{"text": "一つだけ"}]},
+                    {"kind": "box", "items": [{"label": "空", "width": 0, "height": 0}]},
+                    {"kind": "table", "rows": [["a", "b"], ["c", "d"]], "foot": ["合計"]},
+                    {"kind": "table", "rows": [["a", "b"], ["c", "d"]],
+                     "tones": [{"cell": "無い", "tone": "danger"}]}):
+            with self.assertRaises(ValueError):
+                aa.figure_html(mock([bad]))
 
     def test_every_documented_mock_is_drawn_straight_and_named_once(self):
         for name in ("ui-mocks.md", "ui-mock-screens.md"):
