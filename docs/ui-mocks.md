@@ -3968,6 +3968,144 @@ ui-mock:
       look: muted
 ~~~
 
+A text command is not a second editor: it reads and writes the same
+transform the hand and the dial use. The recognised command is shown as a
+parse preview first — verb, object and slots — and only applying it changes
+the state; an ambiguous or unsupported command asks or refuses instead of
+guessing, and every applied command can be undone.
+
+~~~toon
+ui-mock:
+  title: テキストコマンドと感覚操作（同じ状態）
+  chrome: window
+  window_title: コマンド（テキスト精密指定）
+  theme: light
+  parts[7]:
+    - kind: input
+      leading: ⌘
+      text: 五角形を x=120 y=40 角度=30° に置く
+      trailing: ⏎
+    - kind: table
+      rows[5]:
+        - [3]: 要素,解釈,状態への反映
+        - [3]: 動詞,置く,変換を書き換える
+        - [3]: 対象,五角形オブジェクト,選択中と同じ
+        - [3]: 位置・角度,"x=120, y=40, 30°",ダイヤル・数値欄と共通
+        - [3]: 形状,変更なし,局所座標のまま
+    - kind: chip
+      text: 適用前プレビュー（まだ状態は変わっていない）
+      on: true
+    - kind: rows
+      items[2]{text,icon,note}:
+        曖昧な指定（対象が複数）,?,聞き返して実行しない
+        未対応の操作,⚠,テキストでも直接実行しない
+    - kind: checklist
+      items[3]{text,checked}:
+        手・ダイヤル・テキストが同じ変換を読み書き,true
+        適用後は元に戻すで取り消せる,true
+        戻ってきて／置く／回す／等間隔に並べるが最小動詞,true
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        やめる,neutral,
+        適用,accent,cursor
+    - kind: text
+      text: 数値は見本。コマンド文法は最小集合から始める
+      look: muted
+~~~
+
+Switching voice mode on is an explicit, separate act — never the default.
+Only then may a recognised, supported command send automatically; an
+unsupported or ambiguous one still falls back to the confirmation screen,
+and stopping is always one tap. Turning the mode off returns to
+recognise-then-confirm.
+
+~~~toon
+ui-mock:
+  title: 音声モードON（明示切替・自動送信）
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      leading: ☰
+      title: 3D工房 AR
+      actions[2]: ＝,⋮
+    - kind: toggle
+      text: 音声モード（自動送信）
+      on: true
+    - kind: chip
+      text: 🎙 明示的にONにした間だけ自動送信
+      on: true
+    - kind: bubble
+      side: right
+      tone: info
+      text: 戻ってきて
+    - kind: rows
+      items[3]{text,icon,note}:
+        対応コマンド,↩,認識後に自動送信
+        未対応・曖昧な発話,⚠,確認画面へ戻る
+        音声モードを切る,■,いつでも1タップで停止
+    - kind: toast
+      text: 同じオブジェクトが同じ形で戻った
+      icon: ↩
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        停止,neutral,cursor
+        元に戻す,neutral,
+    - kind: text
+      text: 既定はOFF。マイクは明示タップでのみ起動する
+      look: muted
+~~~
+
+Precise arranging is the text side of placing several objects at once:
+equal spacing and alignment are numbers, not hand steadiness. The hand
+still grabs and roughly places each object; the arrange command only
+rewrites their transforms, never their shapes.
+
+~~~toon
+ui-mock:
+  title: 精密配置（等間隔・整列）
+  chrome: window
+  window_title: 配置（等間隔・整列）
+  theme: light
+  parts[7]:
+    - kind: image
+      lines[4]:
+        - [10]: 5,15,25,15,25,35,5,35,5,15
+        - [10]: 45,15,65,15,65,35,45,35,45,15
+        - [10]: 85,15,105,15,105,35,85,35,85,15
+        - [4]: 5,45,105,45
+      labels[3]{x,y,text}:
+        25,55,間隔25
+        65,55,間隔25
+        55,8,上端を整列
+      text: 3個を等間隔に並べ、上端をそろえる
+    - kind: field
+      label: 配置指定
+      text: "等間隔=25 整列=上端 基準=左端"
+      note: 感覚操作で置いた位置を精密に整える
+    - kind: table
+      rows[4]:
+        - [3]: 量,現在値,指定方法
+        - [3]: 間隔,"25",テキスト
+        - [3]: 整列,上端,テキスト
+        - [3]: 各形状,変更なし,局所座標のまま
+    - kind: slider
+      text: 間隔
+      value: 25
+    - kind: checklist
+      items[3]{text,checked}:
+        並べ替えは変換だけを書き換える,true
+        手で動かすと等間隔は外れてよい,true
+        再指定すればいつでも等間隔に戻る,true
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        元に戻す,neutral,
+        適用,accent,cursor
+    - kind: text
+      text: 数値は見本。実測ではない
+      look: muted
+~~~
+
 ## Inside a card board or still frames
 
 A [card board](card-board.md) card can hold a `ui-mock` instead of a strip `diagram`
