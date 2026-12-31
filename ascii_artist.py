@@ -5057,7 +5057,7 @@ _MOCK_CSS = """
 .aa-mock-formula small{display:block;margin-top:.3rem;opacity:.75;text-align:left}
 .aa-mock-source{border:1px solid var(--ui-border,#c9ced6);border-left:4px solid var(--aa-c);border-radius:.45rem;padding:.4rem .6rem;background:var(--ui-panel,transparent)}
 .aa-mock-source>b{display:block;font-size:.85em;opacity:.75}
-.aa-mock-source pre{margin:0;overflow-x:auto;font:400 .88em/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
+.aa-mock-source pre{margin:0;font:400 .88em/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .aa-mock-flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:.35rem;margin:0;padding:0;list-style:none}
 .aa-mock-flow li{display:flex;flex:1 1 6rem;flex-direction:column;gap:.1rem;min-width:0;padding:.35rem .5rem;border:2px solid var(--aa-c);border-radius:.55rem}
 .aa-mock-flow li+li{position:relative;margin-left:1rem}
