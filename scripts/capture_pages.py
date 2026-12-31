@@ -1705,8 +1705,8 @@ def assert_ui_mock(page):
               {"kind": "columns", "items": [{"title": long, "wide": wide, "parts": [{"kind": "card", "title": long, "text": "x" * 100}, {"kind": "table", "rows": [[long] * 5] * 8}]}
                                             for wide in (False, True, False)]}]
     science = [
-              {"kind": "chart", "text": long, "x_label": long, "y_label": "y", "threshold": {"value": 0.5, "label": long},
-               "cursor": {"value": -0.2, "label": "-0.2"}, "band": {"from": 0.8, "to": 1, "label": long, "tone": "danger"},
+              {"kind": "chart", "text": long, "x_label": "FSR比", "y_label": "透過率", "threshold": {"value": 0.5, "label": "半値"},
+               "cursor": {"value": -0.2, "label": "-0.2"}, "band": {"from": 0.8, "to": 1, "label": "fail帯", "tone": "danger"},
                "series": [{"label": long, "note": "0.05", "points": [-0.5, 0, 0, 1, 0.5, 0]},
                           {"label": "R=0.9", "points": [-0.5, 0.1, 0, 0.9, 0.5, 0.1]}],
                "marks": [{"x": 0, "y": 1, "text": "頂点"}]},

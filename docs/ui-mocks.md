@@ -99,7 +99,7 @@ from 1.
 | `field` | `label` above a field box with optional `text`, and an optional `note` under it. `invalid: true` makes the box dashed and puts ⚠ before the note. |
 | `rows` | `items`: 1 to 8 of `{text, icon, note}`: a round icon (1 or 2 characters; an empty circle without one), the text, a small note at the right and ›. |
 | `table` | `rows`: 2 to 8 rows of the same 2 to 5 cells; the first row is the header. Optional `foot`: one total row as wide as the table, under a rule. Optional `tones`: 1 to 24 of `{cell,tone}` tinting cells named by what they say or by place (`r2c3`), as in `cells`. A check, a cross or a before→after change is written in the cell itself (`✓→✓`, `6/12→12/12`). |
-| `chart` | `series`: 1 to 6 of `{label, points}` with optional `tone` (a different one each by default) and `note` (the value under the cursor, say); `points` is a flat list of x,y pairs, 2 to 32 points. Optional `text` heading, `x_label` and `y_label`; the axis ends are the data range. `look: scatter` draws points instead of lines (1 point is enough). Optional `threshold: {value, label}` (a dashed line across at that y), `cursor: {value, label}` (a dashed line down at that x), `band: {from, to, label, tone}` (a shaded horizontal range, such as where a check fails), `diagonal: true` (the dashed y=x line) and `marks`: 1 to 8 of `{x,y,text}` naming points on the drawing. Values are drawn as given; nothing is fitted or judged. |
+| `chart` | `series`: 1 to 6 of `{label, points}` with optional `tone` (a different one each by default) and `note` (the value under the cursor, say); `points` is a flat list of x,y pairs, 2 to 32 points. Optional `text` heading, `x_label` and `y_label`; the axis ends are the data range. `look: scatter` draws points instead of lines (1 point is enough). Optional `threshold: {value, label}` (a dashed line across at that y), `cursor: {value, label}` (a dashed line down at that x), `band: {from, to, label, tone}` (a shaded horizontal range, such as where a check fails), `diagonal: true` (the dashed y=x line) and `marks`: 1 to 8 of `{x,y,text}` naming points on the drawing. Axis labels are at most 24 characters and line, band and mark labels at most 12, so they stay inside the drawing. Values are drawn as given; nothing is fitted or judged. |
 | `formula` | `text`: the formula in plain Unicode (`U(r) = Kq1q2/r + 4ε[(σ/r)^12 − (σ/r)^6]`). Optional `items`: 1 to 8 of `{label, value}` defining its symbols, and an optional `note`. |
 | `code` | `lines`: 1 to 8 strings of at most 72 characters, drawn as monospace source. Optional `text` heading (the language or the file) and `tone`. |
 | `flow` | `items`: 2 to 6 of `{text}` with optional `note`, `tone` and a 1-or-2-character `mark` (✓, ×), joined by arrows: a declared route, its evidence, the propositions made from it; or a past, adopted and candidate ancestor. |
@@ -3244,7 +3244,7 @@ ui-mock:
               band:
                 from: 2.5
                 to: 3
-                label: vertical_clipping
+                label: clipping失敗
                 tone: danger
               series[1]:
                 - label: 正常
@@ -3258,7 +3258,7 @@ ui-mock:
               band:
                 from: 2.5
                 to: 3
-                label: vertical_clipping
+                label: clipping失敗
                 tone: danger
               series[1]:
                 - label: 変異

@@ -5452,7 +5452,7 @@ def _validate_mock_part(raw):
         part["diagonal"] = _mock_flag(raw, "diagonal")
         for key in ("x_label", "y_label"):
             if not _strip_unset(raw, key):
-                part[key] = _flow_label(raw[key], length=120)
+                part[key] = _flow_label(raw[key], length=24)
         part["series"] = []
         for number, item in enumerate(_mock_items(raw, 6, 1, "series")):
             _figure_fields(item, ("label", "points"), ("tone", "note"))
@@ -5476,7 +5476,7 @@ def _validate_mock_part(raw):
             if abs(part[key]["value"]) > 1e6:
                 raise ValueError(f"ui-mock chart {key} is within ±1e6")
             if not _strip_unset(raw[key], "label"):
-                part[key]["label"] = _flow_label(raw[key]["label"], length=120)
+                part[key]["label"] = _flow_label(raw[key]["label"], length=12)
         if not _strip_unset(raw, "band"):              # a shaded horizontal band: the range that fails, say
             _figure_fields(raw["band"], ("from", "to"), ("label", "tone"))
             band = {"from": _axis_number(raw["band"]["from"], "ui-mock chart band"),
@@ -5484,7 +5484,7 @@ def _validate_mock_part(raw):
             if not band["from"] < band["to"] or max(abs(band["from"]), abs(band["to"])) > 1e6:
                 raise ValueError("ui-mock chart band goes from a smaller y to a larger one, within ±1e6")
             if not _strip_unset(raw["band"], "label"):
-                band["label"] = _flow_label(raw["band"]["label"], length=120)
+                band["label"] = _flow_label(raw["band"]["label"], length=12)
             part["band"] = band
         if not _strip_unset(raw, "marks"):             # named points on the drawing, as image labels are
             part["marks"] = []
