@@ -4160,6 +4160,149 @@ a window with every part kind and long text, and a note, at 320, 360, 600 and
 1280 px in both themes, for horizontal overflow, for the absence of real controls
 and for the note's text contrast.
 
+## A browser alarm with a GIF popup
+
+A timer set in the browser ("in ten minutes") and the popup that fires
+when it runs out. The GIF is chosen and compressed ahead of time and
+restored losslessly at fire time, so the popup shows it at once; the
+mock only draws that plan. An animated GIF itself is not a part: the
+`image` placeholder stands for it (nothing in a mock animates), and
+the real timing, sound and notification permission belong to the real
+part, not the picture. No new part is needed for these four states;
+if a moving preview were ever wanted, the smallest extension would be
+an `image` variant naming a still frame, still without animation.
+
+Setting it: presets, a custom length, and which GIF pops up.
+
+~~~toon
+ui-mock:
+  title: ブラウザアラームの設定（10分後）
+  chrome: browser
+  window_title: アラーム
+  theme: light
+  parts[8]:
+    - kind: text
+      text: 何分後に知らせる？
+      look: heading
+    - kind: chip
+      text: 5分
+    - kind: chip
+      text: 10分
+      on: true
+    - kind: chip
+      text: 15分
+    - kind: chip
+      text: 30分
+    - kind: field
+      label: カスタム（分）
+      text: "10"
+      note: 1〜180分。時刻指定もできる
+    - kind: gallery
+      columns: 3
+      items[3]{title,note,art,tone}:
+        お祝い,圧縮済み,🎉,accent
+        猫,圧縮済み,🐱,neutral
+        なし,音だけ,🔔,neutral
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        やめる,neutral,
+        10分後にセット,accent,cursor
+~~~
+
+Running: what is left, when it fires, and the way out.
+
+~~~toon
+ui-mock:
+  title: アラームのカウントダウン中
+  chrome: browser
+  window_title: アラーム
+  theme: light
+  parts[6]:
+    - kind: text
+      text: "09:59"
+      look: display
+    - kind: progress
+      text: 10分タイマー
+      value: 2
+    - kind: pairs
+      items[3]{label,value,look}:
+        発火時刻,セットから10分後,
+        ポップアップ,GIF（圧縮済み・可逆返却）,
+        音,オン,
+    - kind: toast
+      icon: ⏰
+      tone: info
+      text: このタブを開いたままにすると確実です
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        キャンセル,neutral,cursor
+        ＋5分,neutral,
+    - kind: text
+      text: 残り時間は見本。実測ではない
+      look: muted
+~~~
+
+Firing: the GIF popup itself, with snooze and dismiss.
+
+~~~toon
+ui-mock:
+  title: 発火時のGIFポップアップ
+  chrome: dialog
+  window_title: ⏰ 時間です
+  theme: light
+  parts[5]:
+    - kind: image
+      art: 🎉
+      text: 事前に圧縮したGIFを可逆で戻して表示（見本）
+    - kind: text
+      text: 10分たちました
+      look: heading
+    - kind: text
+      text: セットした時刻から10分後です
+      look: muted
+    - kind: buttons
+      items[3]{label,tone,mark}:
+        5分スヌーズ,neutral,
+        10分スヌーズ,neutral,
+        閉じる,accent,cursor
+    - kind: chip
+      text: 音を止める
+~~~
+
+The limits, said before they bite: a closed tab or a refused
+notification permission means the popup may never appear.
+
+~~~toon
+ui-mock:
+  title: タブを閉じた・通知が許可されていない場合
+  chrome: browser
+  window_title: アラーム
+  theme: light
+  parts[6]:
+    - kind: toast
+      icon: ⚠
+      tone: warning
+      text: このままでは発火時に表示できないかもしれません
+    - kind: checklist
+      items[3]{text,checked}:
+        このタブを開いたままにする,false
+        通知を許可する,false
+        音を鳴らす,true
+    - kind: toggle
+      text: 通知（ブラウザの許可）
+      on: false
+    - kind: text
+      text: タブを閉じるとタイマーは止まります。通知がオフだと、別のタブを見ている間は気づけません
+      look: muted
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        このままセット,neutral,
+        通知を許可してセット,accent,cursor
+    - kind: text
+      text: 制限の文言は見本。ブラウザごとに異なる
+      look: muted
+~~~
+
 ## Terminal (text and ANSI)
 
 `figure_text(spec)` writes the title, then the mock as one box sized to its widest
