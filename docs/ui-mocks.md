@@ -3558,6 +3558,148 @@ ui-mock:
       tone: danger
 ~~~
 
+## Common menu roles in a studio
+
+Three symbols keep three separate jobs in every studio, so a screen never
+needs a legend of its own: ☰ (three lines) opens the global destinations,
+＝ (two lines) opens this studio's own sidebar, and ⋮ (vertical dots) opens
+the common operations. The history operations live in ⋮ — one or two steps
+back, one or two steps forward, and holding the current state aside — and an
+item that cannot run keeps its place and says 無効, whether the studio does
+not support history or there is no history yet. The mocks below draw that
+disabled state in the row's note, as the parts have no disabled state of
+their own. Names and counts are illustrative.
+
+~~~toon
+ui-mock:
+  title: 工房の共通クローム（☰・＝・⋮の役割）
+  chrome: phone
+  theme: light
+  parts[4]:
+    - kind: appbar
+      leading: ☰
+      title: ○○工房
+      actions[2]: ＝,⋮
+    - kind: rows
+      items[3]{text,icon,note}:
+        全体の行き先,☰,三本線
+        この工房のサイドバー,＝,二本線
+        共通操作（履歴など）,⋮,縦の三点
+    - kind: image
+      art: ▢
+      text: 工房の作業面
+    - kind: text
+      text: 記号の役割は工房が替わっても同じ
+      look: muted
+~~~
+
+The ⋮ menu open in the middle of a history: steps that exist can run, a step
+that does not says 無効 in place.
+
+~~~toon
+ui-mock:
+  title: 共通操作メニュー（履歴の途中）
+  chrome: phone
+  theme: light
+  parts[4]:
+    - kind: appbar
+      leading: ☰
+      title: ○○工房
+      actions[2]: ＝,⋮
+    - kind: text
+      text: 共通操作
+      look: heading
+    - kind: rows
+      items[5]{text,icon,note}:
+        1つ戻す,↩,
+        2つ戻す,↩,
+        1つ進む,↪,
+        2つ進む,↪,無効
+        一時保持,▣,
+    - kind: text
+      text: 進めるのは1つ先まで
+      look: muted
+~~~
+
+The same menu where history cannot run at all — the studio does not support
+it, or nothing has happened yet. Every item stays, disabled, so the menu's
+shape does not change between studios.
+
+~~~toon
+ui-mock:
+  title: 共通操作メニュー（履歴なし・未対応）
+  chrome: phone
+  theme: light
+  parts[4]:
+    - kind: appbar
+      leading: ☰
+      title: ○○工房
+      actions[2]: ＝,⋮
+    - kind: text
+      text: 共通操作
+      look: heading
+    - kind: rows
+      items[5]{text,icon,note}:
+        1つ戻す,↩,無効
+        2つ戻す,↩,無効
+        1つ進む,↪,無効
+        2つ進む,↪,無効
+        一時保持,▣,無効
+    - kind: text
+      text: 履歴に未対応、または履歴がまだ無い
+      look: muted
+~~~
+
+And the other two symbols opened: ＝ shows only this studio's sidebar, ☰
+shows the destinations of the whole site.
+
+~~~toon
+ui-mock:
+  title: 工房のサイドバー（＝で開く）
+  chrome: phone
+  theme: light
+  parts[5]:
+    - kind: appbar
+      leading: ☰
+      title: ○○工房
+      actions[2]: ＝,⋮
+    - kind: text
+      text: この工房のサイドバー
+      look: heading
+    - kind: rows
+      items[4]{text,icon,note}:
+        素材,▢,
+        設定,⚙,
+        書き出し,⇥,
+        使い方,？,
+    - kind: divider
+    - kind: text
+      text: ＝で閉じる・☰は全体の行き先のまま
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: 全体の行き先（☰で開く）
+  chrome: phone
+  theme: light
+  parts[4]:
+    - kind: appbar
+      leading: ☰
+      title: 全体の行き先
+      actions[1]: ⋮
+    - kind: rows
+      items[4]{text,icon,note}:
+        ホーム,⌂,
+        工房一覧,▦,
+        ライブラリ,▤,
+        設定,⚙,
+    - kind: divider
+    - kind: text
+      text: 工房ごとの項目は＝のサイドバーへ
+      look: muted
+~~~
+
 ## Inside a card board or still frames
 
 A [card board](card-board.md) card can hold a `ui-mock` instead of a strip `diagram`
