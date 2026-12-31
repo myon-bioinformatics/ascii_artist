@@ -3377,6 +3377,187 @@ ui-mock:
       look: muted
 ~~~
 
+## A GitHub overview space
+
+A phone overview of many repositories: a failure banner and number tiles, tabs
+for repositories, pull requests and CI runs, filter chips, a repository picker,
+status rows, an expanded repository card and the space's own menu sheet. Counts
+and names below are illustrative.
+
+~~~toon
+ui-mock:
+  title: GitHub連携スペース・リポジトリ一覧
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      leading: ☰
+      avatar: ◯
+      title: GitHub連携
+      actions[1]: …
+    - kind: text
+      text: github.com/example
+      look: muted
+    - kind: toast
+      text: CI失敗 1 件（追跡中ワークフロー 32 件）
+      tone: danger
+      icon: ●
+    - kind: stats
+      items[3]{label,value}:
+        リポジトリ,"49"
+        オープン PR,"4"
+        オープン Issue,"7"
+    - kind: tabs
+      selected: 1
+      items[3]: リポジトリ 49,PR 4,CI 96
+    - kind: input
+      leading: 🔍
+      text: 名前・説明で絞り込み
+    - kind: rows
+      items[4]{text,icon,note}:
+        BlueProbe（Python ★1）,●,成功
+        OneLaunchNumerousModules（Python ★1）,●,実行中
+        nvd_nist_known_vulns（Python ★1）,,CI —
+        ONTO（Python ★1）,●,成功
+    - kind: text
+      text: PR 数と Issue 数は分離して数える
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: GitHub連携スペース・PR一覧
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      avatar: ◯
+      title: GitHub連携
+      actions[1]: …
+    - kind: text
+      text: 追跡中ワークフロー 36 件の最新状態
+      look: muted
+    - kind: stats
+      items[3]{label,value}:
+        リポジトリ,"49"
+        オープン PR,"3"
+        オープン Issue,"7"
+    - kind: tabs
+      selected: 2
+      items[3]: リポジトリ 49,PR 3,CI 96
+    - kind: rows
+      items[3]{text,icon,note}:
+        Sync canonical workshop figures（MAKIMONO #496）,,更新 1分前
+        Display saved round-face preferences（github.io #1133）,,更新 3分前
+        Sync Markdown heading anchors（Aoi #737）,,更新 8分前
+    - kind: text
+      text: head と branch、コメント数を各行に添える
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: GitHub連携スペース・CI一覧
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      avatar: ◯
+      title: GitHub連携
+      actions[1]: …
+    - kind: tabs
+      selected: 3
+      items[3]: リポジトリ 49,PR 3,CI 96
+    - kind: chip
+      text: すべて
+      on: true
+    - kind: chip
+      text: 失敗
+    - kind: chip
+      text: 実行中
+    - kind: chip
+      text: 成功
+    - kind: select
+      items[1]: 全リポジトリ
+~~~
+
+The CI rows under those filters, and one repository opened up:
+
+~~~toon
+ui-mock:
+  title: GitHub連携スペース・CI実行中
+  chrome: phone
+  theme: light
+  parts[3]:
+    - kind: rows
+      items[4]{text,icon,note}:
+        Shared tool lock（Aoi・schedule）,●,実行中
+        CI（MAKIMONO・PR #496）,●,実行中
+        LibreChat Docker smoke（MAKIMONO）,●,実行中
+        Pages（MAKIMONO・PR #496）,●,実行中
+    - kind: text
+      text: sha・branch・開始時刻を各行に添える
+      look: muted
+    - kind: chip
+      text: ● 実行中
+      tone: info
+~~~
+
+~~~toon
+ui-mock:
+  title: GitHub連携スペース・リポジトリ詳細
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: rows
+      items[2]{text,icon,note}:
+        markdown（Python ★1）,●,待機中
+        MAKIMONO（Python ★1）,●,失敗
+    - kind: text
+      text: Cross-runtime capability integration. Summon the tools you need.
+    - kind: pairs
+      items[4]{label,value}:
+        最終 push,12/31 14:40
+        Fork 数,"0"
+        オープン（PR+Issue 合算）,1 件
+        最新 CI,CI・f1cbf1f
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        GitHub で開く,neutral,
+        最新 run を開く,neutral,
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        CI監視に追加,accent,cursor
+    - kind: rows
+      items[2]{text,icon,note}:
+        SakAnalytics（Python ★1）,,CI —
+        myon-bioinformatics（Python ★2）,●,成功
+~~~
+
+~~~toon
+ui-mock:
+  title: GitHub連携スペース・メニューシート
+  chrome: phone
+  theme: light
+  parts[4]:
+    - kind: image
+      art: 📖
+    - kind: text
+      text: GitHub連携スペース
+      look: heading
+    - kind: rows
+      items[4]{text,icon,note}:
+        共同投稿者を招待,👥,
+        名前を変更,✎,
+        アイコンを変更,▢,
+        ライブラリに移動,⇥,
+    - kind: chip
+      text: 🗑 削除
+      tone: danger
+~~~
+
 ## Inside a card board or still frames
 
 A [card board](card-board.md) card can hold a `ui-mock` instead of a strip `diagram`
