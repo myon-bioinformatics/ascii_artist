@@ -3700,6 +3700,133 @@ ui-mock:
       look: muted
 ~~~
 
+## Keeping one object's contour and moving it (AR)
+
+The first step toward an AR extension of a 3D studio is smaller than
+reconstruction: pick one specific object, keep its contour, and move that
+contour as one rigid piece over the camera background. The original outline
+stays behind as a ghost, so what moved — and what did not change — can be
+seen at once. The contour below is an invented pentagon; its numbers are
+illustrative, worked out from the coordinates drawn, not measured from any
+footage. Moving by a delta Δ = (+50, +10) is a translation only: every edge
+keeps its length, so the perimeter and the area are unchanged and the
+centroid shifts by exactly Δ. Rotation, scaling and reshaping are later
+steps, not part of this move.
+
+~~~toon
+ui-mock:
+  title: ARで輪郭を保持して移動（元の輪郭はゴースト）
+  chrome: phone
+  theme: light
+  parts[7]:
+    - kind: appbar
+      leading: ☰
+      title: 3D工房 AR
+      actions[2]: ＝,⋮
+    - kind: chip
+      text: 📷 カメラ背景 オン
+      on: true
+    - kind: chip
+      text: 対象の輪郭 選択中
+      on: true
+    - kind: image
+      lines[3]:
+        - [12]: 0,0,30,0,40,20,25,35,5,30,0,0
+        - [12]: 50,10,80,10,90,30,75,45,55,40,50,10
+        - [4]: 19,16,69,26
+      dots[2]:
+        - [3]: 19,16,2
+        - [3]: 69,26,2
+      labels[3]{x,y,text}:
+        20,42,元の輪郭
+        70,52,移動後
+        44,14,Δ
+      text: 左が元の輪郭（ゴースト）・右が移動後・丸は重心
+    - kind: slider
+      text: 移動 Δx
+      value: 50
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        元に戻す,neutral,
+        ここに置く,accent,cursor
+    - kind: text
+      text: 形は変えず、輪郭ごと平行移動する
+      look: muted
+~~~
+
+The same move checked as numbers: the invariant is stated, not assumed.
+Edge lengths, perimeter and area match before and after; only the centroid
+moved, by Δ. A studio that cannot show this table has not yet shown that
+the contour was kept.
+
+~~~toon
+ui-mock:
+  title: 輪郭移動の不変量チェック（辺・周長・面積・重心）
+  chrome: window
+  window_title: 輪郭の不変量
+  theme: light
+  parts[5]:
+    - kind: formula
+      text: "p' = p + Δ,  Δ = (+50, +10)"
+      items[2]{label,value}:
+        p,元の輪郭の頂点
+        "p'",移動後の頂点
+      note: 回転・拡大縮小・変形は含まない
+    - kind: table
+      rows[5]:
+        - [3]: 量,移動前,移動後
+        - [3]: 辺の長さ,"30・22.4・21.2・20.6・30.4","30・22.4・21.2・20.6・30.4"
+        - [3]: 周長,"124.6","124.6"
+        - [3]: 面積,"1037.5","1037.5"
+        - [3]: 重心,"(18.9, 15.9)","(68.9, 25.9)"
+    - kind: checklist
+      items[3]{text,checked}:
+        辺の長さ・周長・面積が同じ,true
+        重心の移動が Δ と同じ,true
+        元の輪郭がゴーストで残る,true
+    - kind: chip
+      text: ✓ 形は不変
+      on: true
+    - kind: text
+      text: 数値は描いた五角形の座標から計算した見本
+      look: muted
+~~~
+
+And the state before any of that can run: no camera permission yet, or no
+contour selected. The operations keep their places and say 無効, as in the
+common menu above, and the screen says what is missing instead of offering
+a move that would silently do nothing. Camera frames stay on the device:
+the background is a backdrop, not an upload.
+
+~~~toon
+ui-mock:
+  title: AR輪郭移動の未使用状態（カメラ・輪郭なし）
+  chrome: phone
+  theme: light
+  parts[6]:
+    - kind: appbar
+      leading: ☰
+      title: 3D工房 AR
+      actions[2]: ＝,⋮
+    - kind: toggle
+      text: カメラ背景
+      on: false
+    - kind: image
+      art: ▢
+      text: カメラ背景はまだ無い（映像は端末内のみ）
+    - kind: rows
+      items[3]{text,icon,note}:
+        対象の輪郭を選ぶ,◎,未選択
+        輪郭を移動する,⇥,無効
+        ここに置く,▣,無効
+    - kind: toast
+      text: まずカメラを許可し、対象の輪郭を選ぶ
+      icon: 📷
+    - kind: text
+      text: 選ぶまでは移動も配置もできない
+      look: muted
+~~~
+
 ## Inside a card board or still frames
 
 A [card board](card-board.md) card can hold a `ui-mock` instead of a strip `diagram`
