@@ -4604,6 +4604,134 @@ ui-mock:
 ~~~
 
 
+## A vertex mutation and an explore sheet
+
+Eight screenshots (2026-12-31) split three ways: the six GitHub
+overview-space screens are already drawn above under
+[A GitHub overview space](#a-github-overview-space), so these two are
+the rest. Names and values are generalised. The triangle is drawn with
+`image` line art in two `columns`; line art has no per-line tone, so
+the green and red live in the vertex labels. The explore sheet is a
+`card` over a video thumbnail, because there is no bottom-sheet part;
+timestamp ranges are `rows` notes, since there is no link part.
+
+A negative vertex index silently wrapping to the last vertex, beside
+the correct triangle, with the rejection table under it.
+
+~~~toon
+ui-mock:
+  title: 頂点番号の負数変異と拒否
+  chrome: phone
+  theme: dark
+  parts[6]:
+    - kind: appbar
+      leading: ＝
+      title: アシスタント
+      actions[1]: ⋯
+    - kind: text
+      text: 描画境界で不正な頂点番号を拒否するよう修正した
+    - kind: columns
+      items[2]:
+        - title: 正常な頂点指定
+          parts[2]:
+            - kind: image
+              lines[1]:
+                - [8]: 0,0,10,0,0,8,0,0
+              labels[4]{x,y,text}:
+                1,1,🟢0
+                11,1,🟢1
+                1,9,🟢2
+                9,11,⚪3
+              text: 頂点 (0, 1, 2)
+            - kind: chip
+              text: ✓ そのまま描く
+              tone: success
+        - title: 修正前の負数変異
+          parts[2]:
+            - kind: image
+              lines[2]:
+                - [8]: 8,10,10,0,0,8,8,10
+                - [6]: 0,0,10,0,0,8
+              labels[4]{x,y,text}:
+                1,1,⚪0
+                11,1,🔴1
+                1,9,🔴2
+                9,11,🔴3
+              text: 頂点 (-1, 1, 2)
+            - kind: chip
+              text: ✕ 末尾の頂点を参照
+              tone: danger
+    - kind: text
+      text: 負数指定が末尾の頂点を参照してしまう問題の模式図。修正後は ValueError として拒否する
+      look: muted
+    - kind: table
+      rows[5]:
+        - [3]: 変異条件,修正前,修正後
+        - [3]: 負数,別頂点を参照,拒否
+        - [3]: 真偽値,頂点番号として受理,拒否
+        - [3]: 範囲外,IndexError,ValueError
+        - [3]: 浮動小数点・文字列,TypeError,ValueError
+      tones[2]{cell,tone}:
+        r2c3,success
+        r3c3,success
+    - kind: input
+      leading: ＋
+      text: メッセージを送信
+      trailing: 🎙
+~~~
+
+An explore sheet over a vertical video: the question as a right
+bubble, a summary whose claims carry timestamp ranges, the three
+sites as rows, and the ask box pinned under the sheet.
+
+~~~toon
+ui-mock:
+  title: 動画の探索シート（時刻リンクと質問）
+  chrome: phone
+  theme: dark
+  parts[7]:
+    - kind: gallery
+      columns: 1
+      items[1]{title,note,art,tone}:
+        縦動画のサムネイル,▶ 0:41 ・ 字幕つき,🎬,neutral
+    - kind: card
+      title: Explore or ask anything
+      close: true
+      parts[4]:
+        - kind: bubble
+          side: right
+          text: サイトの情報と合わせて頼むわね
+        - kind: text
+          text: この動画では、便利な Web サイトが3つ紹介されています (0:00-0:03)
+        - kind: rows
+          items[3]{text,icon,note}:
+            site-a：効果音をダウンロードできる,▶,0:04-0:16
+            site-b：修理方法を解説する,▶,0:17-0:30
+            site-c：部位ごとの運動方法を確認できる,▶,0:31-0:41
+        - kind: text
+          text: AI can make mistakes, so double-check it
+          look: muted
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [3]: 👍,👎,🔊
+    - kind: input
+      text: Ask a question...
+      trailing: 🎙
+    - kind: chip
+      text: ✨ Ask AI
+      on: true
+    - kind: text
+      text: 時刻はタップでその場面へ戻る想定。シートは下へ引いて閉じる
+      look: muted
+    - kind: nav
+      items[3]{label,icon}:
+        ,⌂
+        ,💬
+        ,◯
+~~~
+
+
 ## Terminal (text and ANSI)
 
 `figure_text(spec)` writes the title, then the mock as one box sized to its widest
