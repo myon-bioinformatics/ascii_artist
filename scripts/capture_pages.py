@@ -1704,7 +1704,25 @@ def assert_ui_mock(page):
               {"kind": "barcode", "text": long * 2}, {"kind": "barcode", "look": "qr"},
               {"kind": "columns", "items": [{"title": long, "wide": wide, "parts": [{"kind": "card", "title": long, "text": "x" * 100}, {"kind": "table", "rows": [[long] * 5] * 8}]}
                                             for wide in (False, True, False)]}]
+    science = [
+              {"kind": "chart", "text": long, "x_label": long, "y_label": "y", "threshold": {"value": 0.5, "label": long},
+               "cursor": {"value": -0.2, "label": "-0.2"}, "band": {"from": 0.8, "to": 1, "label": long, "tone": "danger"},
+               "series": [{"label": long, "note": "0.05", "points": [-0.5, 0, 0, 1, 0.5, 0]},
+                          {"label": "R=0.9", "points": [-0.5, 0.1, 0, 0.9, 0.5, 0.1]}],
+               "marks": [{"x": 0, "y": 1, "text": "頂点"}]},
+              {"kind": "chart", "look": "scatter", "diagonal": True,
+               "series": [{"label": long, "points": [0, 10, 50, 60, 100, 90]}]},
+              {"kind": "formula", "text": "U(r) = Kq1q2/r + 4ε[(σ/r)^12 − (σ/r)^6]" + long,
+               "items": [{"label": "ε", "value": long}], "note": long},
+              {"kind": "code", "text": long, "lines": ["if (width <= 0 || height <= 0) failed.push('empty_scrollport');"]},
+              {"kind": "flow", "items": [{"text": long, "note": long, "mark": "✓"}, {"text": long, "mark": "×", "tone": "danger"}]},
+              {"kind": "box", "items": [{"label": long, "width": 160, "height": 80},
+                                        {"label": long, "width": 160, "height": 0, "note": long, "tone": "danger"}]},
+              {"kind": "table", "rows": [[long, "✓→✓"], ["合計", "6/12→12/12"]], "foot": [long, "27/27"],
+               "tones": [{"cell": "✓→✓", "tone": "success"}]}
+              ]
     fragment = (art.figure_html(_figure("permission-check-ui-mock.toon"))
+                + art.figure_html(art.make_figure("ui-mock", title="科学", chrome="window", parts=science))
                 + "".join(art.figure_html(art.make_figure("ui-mock", title="形" + chrome, chrome=chrome, parts=shapes))
                           for chrome in ("watch", "tv", "paper", "panel", "window"))
                 + art.figure_html(art.make_figure("ui-mock", title="全部", window_title="w" * 120, parts=every))

@@ -6,7 +6,7 @@ a sheet of paper, a machine's panel or a bare frame, holding up to ten drawn par
 buttons, a drop-down menu, a checklist, grey placeholder lines, an image box, a chip,
 and the [screen patterns](#screen-patterns): tabs, radio buttons, a breadcrumb, a
 stepper, pagination, a switch, a slider, a progress bar, a rating, a toast, a labelled
-field, list rows, a table, number tiles, a bottom navigation, an accordion, a divider, a card, a floating action button, a canvas, cells, priced lines, a timeline, bars, a sample barcode and columns). Nothing in it is a real
+field, list rows, a table, number tiles, a bottom navigation, an accordion, a divider, a card, a floating action button, a canvas, cells, priced lines, a timeline, bars, a sample barcode, columns, and the workshop figures: a chart, a formula, a code block, a flow and scaled boxes). Nothing in it is a real
 control: buttons and fields are `<span>`/`<div>`, never `<button>` or `<input>`, so a
 screen reader never announces a control that cannot be used. The one exception is by choice: `close: true` adds a working ✕ that takes the mock off the page (see [Fields](#fields)). The whole mock is one
 image (`role="img"`) whose label is the title followed by every visible text in
@@ -98,7 +98,12 @@ from 1.
 | `toast` | `text` in a notice with a bar in its `tone` (default `neutral`) and an optional `icon` (1 or 2 characters). |
 | `field` | `label` above a field box with optional `text`, and an optional `note` under it. `invalid: true` makes the box dashed and puts ⚠ before the note. |
 | `rows` | `items`: 1 to 8 of `{text, icon, note}`: a round icon (1 or 2 characters; an empty circle without one), the text, a small note at the right and ›. |
-| `table` | `rows`: 2 to 8 rows of the same 2 to 5 cells; the first row is the header. |
+| `table` | `rows`: 2 to 8 rows of the same 2 to 5 cells; the first row is the header. Optional `foot`: one total row as wide as the table, under a rule. Optional `tones`: 1 to 24 of `{cell,tone}` tinting cells named by what they say or by place (`r2c3`), as in `cells`. A check, a cross or a before→after change is written in the cell itself (`✓→✓`, `6/12→12/12`). |
+| `chart` | `series`: 1 to 6 of `{label, points}` with optional `tone` (a different one each by default) and `note` (the value under the cursor, say); `points` is a flat list of x,y pairs, 2 to 32 points. Optional `text` heading, `x_label` and `y_label`; the axis ends are the data range. `look: scatter` draws points instead of lines (1 point is enough). Optional `threshold: {value, label}` (a dashed line across at that y), `cursor: {value, label}` (a dashed line down at that x), `band: {from, to, label, tone}` (a shaded horizontal range, such as where a check fails), `diagonal: true` (the dashed y=x line) and `marks`: 1 to 8 of `{x,y,text}` naming points on the drawing. Values are drawn as given; nothing is fitted or judged. |
+| `formula` | `text`: the formula in plain Unicode (`U(r) = Kq1q2/r + 4ε[(σ/r)^12 − (σ/r)^6]`). Optional `items`: 1 to 8 of `{label, value}` defining its symbols, and an optional `note`. |
+| `code` | `lines`: 1 to 8 strings of at most 72 characters, drawn as monospace source. Optional `text` heading (the language or the file) and `tone`. |
+| `flow` | `items`: 2 to 6 of `{text}` with optional `note`, `tone` and a 1-or-2-character `mark` (✓, ×), joined by arrows: a declared route, its evidence, the propositions made from it; or a past, adopted and candidate ancestor. |
+| `box` | `items`: 1 to 4 of `{label, width, height}` with optional `note` and `tone`, drawn to scale against each other. A width or height of 0 is an empty dashed line, as in a 160×0 scrollport beside a 160×80 one. |
 | `stats` | `items`: 1 to 4 of `{label, value}` as number tiles. |
 | `nav` | `items`: 2 to 5 of `{label, icon}` as a bottom navigation; either field may stand alone, so an icon-only bar is fine. `selected` (default 1) is bold with a bar above it. |
 | `accordion` | `items`: 1 to 5 of `{text, open}`. An open item shows ▾ and two grey lines; a closed one ▸. |
@@ -3138,6 +3143,240 @@ switch says オン or オフ, and a wrong field is dashed with ⚠.
 The note uses fixed dark text on yellow (`#3b3000` on `#fff3b0`, measured in the tests)
 in both themes, and paper dark ink on cream; the window and the plain frame follow the page theme.
 
+## Charts, formulas, code and flows
+
+The parts above draw screens; these draw the figures a workshop page puts beside
+them — a multi-curve chart with its numeric table, a check table with totals, a
+formula with its curve, a normal/mutated pair, an empty box with the code that
+catches it, a proposition flow, a dashboard, an ancestor line and a scatter
+against the diagonal. Each is one `ui-mock` to copy; the numbers are the ones
+shown, the drawing is not a measurement.
+
+~~~toon
+ui-mock:
+  title: Airy透過率とフィネスの表
+  chrome: window
+  window_title: Airy transmittance
+  parts[2]:
+    - kind: chart
+      text: 透過率（半値線とカーソル -0.2）
+      x_label: FSR比
+      y_label: 透過率
+      threshold:
+        value: 0.5
+        label: 半値
+      cursor:
+        value: -0.2
+        label: "-0.2"
+      series[3]:
+        - label: R=0.1
+          note: "0.46"
+          points[10]: -0.5,0.35,-0.25,0.55,0,0.85,0.25,0.55,0.5,0.35
+        - label: R=0.2
+          note: "0.28"
+          points[10]: -0.5,0.18,-0.25,0.42,0,0.92,0.25,0.42,0.5,0.18
+        - label: R=0.9
+          note: "0.05"
+          points[14]: -0.5,0.02,-0.2,0.05,-0.05,0.35,0,1,0.05,0.35,0.2,0.05,0.5,0.02
+    - kind: table
+      rows[4]:
+        - [4]: R,フィネス厳密,フィネス近似,誤差%
+        - [4]: "0.1","1.10","1.05","-4.5"
+        - [4]: "0.2","1.76","1.57","-10.8"
+        - [4]: "0.9","29.8","31.4","+5.4"
+~~~
+
+~~~toon
+ui-mock:
+  title: 異常と正常の機械的比較
+  chrome: plain
+  parts[1]:
+    - kind: table
+      rows[5]:
+        - [4]: 対象,English,Japanese,空欄
+        - [4]: P9,✓→✓,✓→✓,×→✓
+        - [4]: Qxx,×→✓,✓→✓,×→✓
+        - [4]: P1x,✓→✓,×→✓,✓→✓
+        - [4]: 空欄,×→✓,×→✓,✓→✓
+      foot[4]: 合計,6/12→12/12,27/27,—
+      tones[2]{cell,tone}:
+        r2c4,success
+        r3c2,success
+~~~
+
+~~~toon
+ui-mock:
+  title: クーロンとレナード・ジョーンズのポテンシャル
+  chrome: window
+  window_title: U(r)
+  parts[2]:
+    - kind: formula
+      text: U(r) = Kq1q2/r + 4ε[(σ/r)^12 − (σ/r)^6]
+      items[3]{label,value}:
+        K,クーロン定数
+        ε,井戸の深さ
+        σ,ゼロ交差の距離
+    - kind: chart
+      x_label: r (nm)
+      y_label: U (kJ/mol)
+      series[1]:
+        - label: U(r)
+          points[14]: 0.25,8,0.3,1.5,0.35,-0.8,0.4,-1,0.5,-0.6,0.7,-0.2,1,0
+      marks[4]{x,y,text}:
+        0.3,1.5,"0.30"
+        0.35,-0.8,"0.35"
+        0.4,-1,"0.40"
+        1,0,"1.00"
+~~~
+
+~~~toon
+ui-mock:
+  title: 縦方向クリッピングの正常と変異
+  chrome: plain
+  parts[1]:
+    - kind: columns
+      items[2]:
+        - title: 正常
+          parts[1]:
+            - kind: chart
+              x_label: 段
+              y_label: 値
+              band:
+                from: 2.5
+                to: 3
+                label: vertical_clipping
+                tone: danger
+              series[1]:
+                - label: 正常
+                  tone: success
+                  points[8]: 0,0,1,1,2,2,3,3
+        - title: 変異
+          parts[1]:
+            - kind: chart
+              x_label: 段
+              y_label: 値
+              band:
+                from: 2.5
+                to: 3
+                label: vertical_clipping
+                tone: danger
+              series[1]:
+                - label: 変異
+                  tone: danger
+                  points[8]: 0,0,1,1.6,2,2.4,3,2.6
+~~~
+
+~~~toon
+ui-mock:
+  title: 空のスクロールポートと判定コード
+  chrome: window
+  window_title: empty_scrollport
+  parts[2]:
+    - kind: box
+      items[2]{label,width,height,note,tone}:
+        正常,160,80,内側も見える,success
+        変異,160,0,外側だけ,danger
+    - kind: code
+      text: JavaScript
+      tone: danger
+      lines[2]: "if (width <= 0 || height <= 0)","  failed.push('empty_scrollport');"
+~~~
+
+~~~toon
+ui-mock:
+  title: 宣言経路から命題生成まで
+  chrome: plain
+  parts[2]:
+    - kind: flow
+      items[3]{text,note,tone,mark}:
+        宣言経路,home→lantern→home,info,
+        証拠,BrowserTestKitの操作と観測,accent,
+        命題,PythDRagorasが生成,success,✓
+    - kind: cells
+      header: true
+      rows[3]:
+        - [2]: 命題,観点
+        - [2]: 到達性,往復
+        - [2]: 識別子の一意性,観測の完全性
+~~~
+
+~~~toon
+ui-mock:
+  title: 汎用ダッシュボード
+  chrome: window
+  window_title: Dashboard
+  parts[6]:
+    - kind: appbar
+      title: 観測ダッシュボード
+      actions[1]: ⚙
+    - kind: chip
+      text: 稼働中
+      tone: success
+      on: true
+    - kind: select
+      text: 対象
+      items[1]: すべて
+    - kind: stats
+      items[3]{label,value}:
+        対象,"12"
+        観測,"27"
+        証拠,"9"
+    - kind: table
+      rows[3]:
+        - [3]: 対象,観測,証拠
+        - [3]: home,到達,ログ
+        - [3]: lantern,往復,画面
+    - kind: buttons
+      items[2]{label,tone,mark}:
+        更新,accent,cursor
+        書き出し,neutral,
+~~~
+
+~~~toon
+ui-mock:
+  title: vendor祖先グラフと判定
+  chrome: plain
+  parts[2]:
+    - kind: flow
+      items[3]{text,note,tone,mark}:
+        過去,旧pin,neutral,
+        採用中,現在のpin,success,✓
+        候補,新しいpin,info,
+    - kind: checklist
+      items[3]{text,checked}:
+        回帰なし（×なら候補を捨てる）,true
+        正当な更新（✓なら採用）,true
+        分岐した履歴なし（×なら要調査）,true
+~~~
+
+~~~toon
+ui-mock:
+  title: ピタゴラス期待値と実測の散布
+  chrome: window
+  window_title: E = S^γ/(S^γ+L^γ)
+  parts[3]:
+    - kind: formula
+      text: E = S^γ / (S^γ + L^γ)
+      items[3]{label,value}:
+        S,強さ
+        L,負荷
+        γ,指数
+    - kind: chart
+      look: scatter
+      diagonal: true
+      x_label: 期待値 %
+      y_label: 実測 %
+      series[1]:
+        - label: 実測
+          points[12]: 10,18,25,22,40,55,55,48,70,82,85,78
+      marks[2]{x,y,text}:
+        40,55,対角線の上
+        55,48,対角線の下
+    - kind: text
+      text: 残差は対角線からの縦のずれ
+      look: muted
+~~~
+
 ## Inside a card board or still frames
 
 A [card board](card-board.md) card can hold a `ui-mock` instead of a strip `diagram`
@@ -3210,7 +3449,7 @@ switch `[オン ●]` or `[○ オフ]`, a slider `├────●───�
 `▌ text` with the bar in its tone, a field its label, `[ text ]` and its note (`⚠` when wrong), rows
 `(icon) text — note ›`, a table aligned columns with a rule under the header, number tiles `value  label`, an
 accordion `▾`/`▸` and a divider a faint rule. Cells are aligned columns with `[ ]` round a chosen one and `×` before one that is off, pairs `label ···· value`
-with a rule above a total and `~value~` for a struck one, a timeline `✓ 09:10 text`, bars `label ▕░░████░░▏ note`, a barcode a few stripes round 見本, and columns stand side by side with `│` between
+with a rule above a total and `~value~` for a struck one, a timeline `✓ 09:10 text`, bars `label ▕░░████░░▏ note`, a barcode a few stripes round 見本, a chart the same drawing in braille with its axis ranges and legend under it, a formula and its definitions, code behind `│`, a flow one box per line with `↓` between, boxes as bars (a height of 0 says so), and columns stand side by side with `│` between
 them (one after another when they need more than 96 cells). A label on line art takes the place of the dots under it. Inside a card board, a frame, a bento card or a
 hub centre the mock draws the same way, without repeating its title.
 The box is measured in terminal cells, so an emoji such as 🖼 counts as two cells and the right
