@@ -4303,6 +4303,307 @@ ui-mock:
       look: muted
 ~~~
 
+## A chat over a keyboard panel
+
+Ten screenshots (2026-12-31) split in two: the table, formula, chart,
+ancestor graph and empty-scrollport screens are already drawn above under
+[Charts, formulas, code and flows](#charts-formulas-code-and-flows), so
+these six are the rest — a chat with the keyboard panel open under it.
+Names and values are generalised; nothing here is a real keyboard, and
+the panel is assembled from existing parts (`gallery` cards, `cells`
+key rows, `tabs`), because there is no keyboard part. Page dots are
+muted text, and a seven-entry mode row is a key row because `nav`
+holds at most five.
+
+The clipboard panel: a heading, a hint label, and four hint cards.
+
+~~~toon
+ui-mock:
+  title: チャットとクリップボードのヒント
+  chrome: phone
+  theme: dark
+  parts[10]:
+    - kind: statusbar
+      time: "22:47"
+      icons[3]: 📶,🛜,🔋
+    - kind: appbar
+      leading: ＝
+      avatar: ◯
+      title: アシスタント
+      actions[1]: 📞
+    - kind: bubble
+      text: スカラー量は「差」の考え方、角度は巡回群の考え方が合います
+      reaction: 👍
+    - kind: bubble
+      side: right
+      tone: warning
+      text: 複数を並列にすること前提で、遠慮なくなるはやで頼むわ
+    - kind: input
+      leading: ＋
+      text: メッセージを送る
+      trailing: 🎙
+    - kind: divider
+      text: キーボード
+    - kind: appbar
+      leading: ←
+      title: クリップボード
+      actions[2]: ⏻,✏️
+    - kind: text
+      text: ヒント
+      look: muted
+    - kind: gallery
+      columns: 2
+      items[4]{title,note,art,tone}:
+        ようこそ,コピーしたテキストはここに保存されます,⏻,info
+        タップで貼り付け,クリップをタップすると貼り付けられます,📋,neutral
+        編集アイコン,クリップを編集できます,✏️,neutral
+        長押しで固定,クリップが固定されます,📌,neutral
+    - kind: text
+      text: ⌄
+      look: muted
+~~~
+
+The keyboard toolbar menu, first page: six entries in two columns,
+a chevron on the ones that open a sub-menu, dots for the page.
+
+~~~toon
+ui-mock:
+  title: キーボードのツールバーメニュー（1ページ目）
+  chrome: phone
+  theme: dark
+  parts[9]:
+    - kind: appbar
+      leading: ＝
+      avatar: ◯
+      title: アシスタント
+      actions[1]: 📞
+    - kind: bubble
+      side: right
+      tone: warning
+      text: 複数を並列にすること前提で頼むわ
+    - kind: input
+      leading: ＋
+      text: メッセージを送る
+      trailing: 🎙
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [6]: ✕,GIF,✨,📋,⚙,🎙
+    - kind: gallery
+      columns: 2
+      items[6]{title,note,art,tone}:
+        翻訳,,🌐,neutral
+        絵文字 ›,,😀,neutral
+        テーマ ›,,🎨,neutral
+        テキスト ›,,✏️,neutral
+        サイズ変更,,↔️,neutral
+        片手モード,,👆,neutral
+    - kind: text
+      text: ● ○ ○
+      look: muted
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [5]: あいう,😀,GIF,☆,⌫
+    - kind: text
+      text: 左右にスワイプでページ切り替え
+      look: muted
+    - kind: text
+      text: ⌄
+      look: muted
+~~~
+
+The same menu, second page.
+
+~~~toon
+ui-mock:
+  title: キーボードのツールバーメニュー（2ページ目）
+  chrome: phone
+  theme: dark
+  parts[9]:
+    - kind: appbar
+      leading: ＝
+      avatar: ◯
+      title: アシスタント
+      actions[1]: 📞
+    - kind: bubble
+      side: right
+      tone: warning
+      text: 複数を並列にすること前提で頼むわ
+    - kind: input
+      leading: ＋
+      text: メッセージを送る
+      trailing: 🎙
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [6]: ✕,GIF,✨,📋,⚙,🎙
+    - kind: gallery
+      columns: 2
+      items[6]{title,note,art,tone}:
+        フローティング,,⌨,neutral
+        キーボードを共有,,↗️,neutral
+        元に戻す,,↩️,neutral
+        自動入力,,🔑,neutral
+        顔文字 ›,,☆,neutral
+        記号 ›,,★,neutral
+    - kind: text
+      text: ○ ● ○
+      look: muted
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [5]: あいう,😀,GIF,☆,⌫
+    - kind: text
+      text: 左右にスワイプでページ切り替え
+      look: muted
+    - kind: text
+      text: ⌄
+      look: muted
+~~~
+
+The emoji picker: search, category tabs, a mixes row, a hand grid,
+and the mode row along the bottom.
+
+~~~toon
+ui-mock:
+  title: 絵文字ピッカー（絵文字ミックスと手の絵文字）
+  chrome: phone
+  theme: dark
+  parts[10]:
+    - kind: appbar
+      leading: ＝
+      avatar: ◯
+      title: アシスタント
+      actions[1]: 📞
+    - kind: bubble
+      side: right
+      tone: warning
+      text: 複数を並列にすること前提で頼むわ
+    - kind: input
+      leading: ＋
+      text: メッセージを送る
+      trailing: 🎙
+    - kind: input
+      leading: 🔍
+      text: 検索
+      trailing: 🕐
+    - kind: tabs
+      selected: 2
+      items[5]: 🕐,😀,🧍,✨,☕
+    - kind: text
+      text: 絵文字ミックス
+      look: muted
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [6]: 🍌,🤠,🩶,🍕,🥳,›
+    - kind: cells
+      look: keys
+      rows[3]:
+        - [8]: 🦷,🦴,👀,👁,👄,🫦,👅,👃
+        - [8]: 👂,🦻,🦶,🦵,🦿,🦾,💪,👏
+        - [8]: 👍,👎,🫶,🙌,👐,🤲,🤝,🙏
+    - kind: cells
+      look: keys
+      rows[1]:
+        - [7]: あいう,😀,GIF,🗨,☆,★,⌫
+    - kind: text
+      text: ⌄
+      look: muted
+~~~
+
+A bot thread: grouped messages, a reaction badge on each, and the
+group label and time as dividers (a bubble has no sender or time).
+
+~~~toon
+ui-mock:
+  title: ボットとのチャット（グループ表示とリアクション）
+  chrome: phone
+  theme: dark
+  parts[10]:
+    - kind: appbar
+      leading: ＝
+      avatar: ◯
+      title: ボット
+      actions[1]: 📞
+    - kind: bubble
+      text: 親のPRは検査で失敗しています。修正案をコメントに残しました
+      reaction: 👍
+    - kind: divider
+      text: 2件のメッセージ
+    - kind: bubble
+      text: 共通部品のPRはマージ待ちです。直してもらうようコメント済み
+      reaction: 👍
+    - kind: divider
+      text: 今日 16:34
+    - kind: bubble
+      text: 工房のPRは保存で失敗しました。再実行すれば通ると思います
+      reaction: 👍
+    - kind: bubble
+      side: right
+      tone: info
+      text: ありがとう、再実行を頼むわ
+    - kind: input
+      leading: ＋
+      text: ボットに聞く
+      trailing: 🎙
+    - kind: text
+      text: 既読
+      look: muted
+    - kind: nav
+      items[3]{label,icon}:
+        ,⌂
+        ,💬
+        ,◯
+~~~
+
+A tools list in a browser window, each row carrying its usage
+figures, with a vertical icon rail at the right edge.
+
+~~~toon
+ui-mock:
+  title: ツール一覧と右端のアイコンレール
+  chrome: browser
+  window_title: example.com/tools
+  theme: dark
+  parts[2]:
+    - kind: columns
+      items[2]:
+        - title: Tools
+          wide: true
+          parts[2]:
+            - kind: text
+              text: 🧰 Tools
+              look: heading
+            - kind: rows
+              items[8]{text,icon,note}:
+                文章生成工房,📄,回数 16・近接 0.604
+                PDF工房,📕,回数 3・近接 0.543
+                画像・スライド工房,🖼,回数 2・近接 0.528
+                表作成工房,📊,回数 2・近接 0.528
+                単位付き算出工房,🧮,回数 3・近接 0.543
+                地図・地理ピン工房,📍,回数 4・近接 0.589
+                単位・変換工房,🔁,回数 3・近接 0.559
+                3D工房,🧊,回数 4・近接 0.559
+        - title: レール
+          parts[1]:
+            - kind: cells
+              look: keys
+              chosen[1]: r5c1
+              rows[6]:
+                - [1]: ▦
+                - [1]: 💬
+                - [1]: 📁
+                - [1]: 🖼
+                - [1]: 💡
+                - [1]: ⋯
+    - kind: text
+      text: 数値は見本。右端の縦アイコンレールで切り替える
+      look: muted
+~~~
+
+
 ## Terminal (text and ANSI)
 
 `figure_text(spec)` writes the title, then the mock as one box sized to its widest
