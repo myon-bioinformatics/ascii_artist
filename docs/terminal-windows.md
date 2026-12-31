@@ -154,19 +154,14 @@ terminal:
   command: cat bento.css
 ~~~
 
-~~~json
-{
-  "schema": "ascii-artist-figure/1",
-  "kind": "terminal",
-  "data": {
-    "title": "端末の幅",
-    "tabs": [
-      {"label": "Mobile", "active": false},
-      {"label": "Tablet", "active": false},
-      {"label": "Laptop", "active": true},
-      {"label": "Desktop", "active": false}
-    ],
-    "log": [{"time": "10:00:00", "actor": "view", "text": "940px · 3 cols", "tone": "info"}]
-  }
-}
+~~~toon
+terminal:
+  title: 端末の幅
+  tabs[4]{label,active}:
+    Mobile,
+    Tablet,
+    Laptop,true
+    Desktop,
+  log[1]{time,actor,text,tone}:
+    "10:00:00",view,940px · 3 cols,info
 ~~~

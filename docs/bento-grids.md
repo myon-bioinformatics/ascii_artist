@@ -32,26 +32,43 @@ bento:
     columns: 2
 ~~~
 
-A card with a body, as an envelope:
+A card with a body:
 
-~~~json
-{
-  "schema": "ascii-artist-figure/1",
-  "kind": "bento",
-  "data": {
-    "title": "中身のあるカード",
-    "columns": 3,
-    "cards": [
-      {"id": "tasks", "label": "tasks", "row_span": 2, "body": {"checklist": {"sections": [
-        {"heading": "今日", "items": [
-          {"label": "見直す", "state": "done"}, {"label": "出す", "state": "todo"}]}]}}},
-      {"id": "feat", "label": "feat", "col_span": 2, "body": {"ui-mock": {"chrome": "plain",
-        "parts": [{"kind": "chip", "text": "ON"}]}}},
-      {"id": "mask", "label": "mask", "col_span": 2, "body": {"bits": {"rows": [
-        {"label": "mask", "cells": [{"text": "255"}, {"text": "255"}, {"text": "255"}, {"text": "0"}]}]}}}
-    ]
-  }
-}
+~~~toon
+bento:
+  title: 中身のあるカード
+  columns: 3
+  cards[3]:
+    - id: tasks
+      label: tasks
+      row_span: 2
+      body:
+        checklist:
+          sections[1]:
+            - heading: 今日
+              items[2]{label,state}:
+                見直す,done
+                出す,todo
+    - id: feat
+      label: feat
+      col_span: 2
+      body:
+        ui-mock:
+          chrome: plain
+          parts[1]{kind,text}:
+            chip,ON
+    - id: mask
+      label: mask
+      col_span: 2
+      body:
+        bits:
+          rows[1]:
+            - label: mask
+              cells[4]{text}:
+                "255"
+                "255"
+                "255"
+                "0"
 ~~~
 
 ## Fields
@@ -115,22 +132,22 @@ bento:
     angr,"12",angr,BINARY,neutral,false
 ~~~
 
-~~~json
-{
-  "schema": "ascii-artist-figure/1",
-  "kind": "bento",
-  "data": {
-    "title": "役割が図を囲む",
-    "layout": "hub",
-    "center": {"tree": {"nodes": [{"label": "まとめ役", "children": [{"label": "調べ役"}, {"label": "書き役"}]}]}},
-    "cards": [
-      {"id": "plan", "number": "1", "label": "計画", "tag": "PLAN", "done": true},
-      {"id": "search", "number": "2", "label": "調査", "tag": "SEARCH", "href": "https://example.com/search"},
-      {"id": "write", "number": "3", "label": "実装", "tag": "BUILD", "tone": "accent"},
-      {"id": "check", "number": "4", "label": "確認", "tag": "CHECK", "tone": "success"}
-    ]
-  }
-}
+~~~toon
+bento:
+  title: 役割が図を囲む
+  layout: hub
+  center:
+    tree:
+      nodes[1]:
+        - label: まとめ役
+          children[2]{label}:
+            調べ役
+            書き役
+  cards[4]{id,number,label,tag,tone,done,href}:
+    plan,"1",計画,PLAN,,true,
+    search,"2",調査,SEARCH,,,"https://example.com/search"
+    write,"3",実装,BUILD,accent,,
+    check,"4",確認,CHECK,success,,
 ~~~
 
 | Field | Meaning |

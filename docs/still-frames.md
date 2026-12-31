@@ -88,20 +88,24 @@ frames:
               hero が2列をまたぐ,done
 ~~~
 
-~~~json
-{
-  "schema": "ascii-artist-figure/1",
-  "kind": "frames",
-  "data": {
-    "title": "設定ごと",
-    "tabs": true,
-    "numbered": false,
-    "frames": [
-      {"label": "Light", "checklist": {"sections": [{"heading": "明るい", "items": [{"label": "白い背景", "state": "info"}]}]}},
-      {"label": "Dark", "checklist": {"sections": [{"heading": "暗い", "items": [{"label": "黒い背景", "state": "info"}]}]}}
-    ]
-  }
-}
+~~~toon
+frames:
+  title: 設定ごと
+  tabs: true
+  numbered: false
+  frames[2]:
+    - label: Light
+      checklist:
+        sections[1]:
+          - heading: 明るい
+            items[1]{label,state}:
+              白い背景,info
+    - label: Dark
+      checklist:
+        sections[1]:
+          - heading: 暗い
+            items[1]{label,state}:
+              黒い背景,info
 ~~~
 
 ## Step-by-step guide
@@ -116,22 +120,10 @@ guide with decorative tabs or nest the guide's form inside another form.
 frames:
   title: 原稿の変換
   guide: true
-  frames[3]:
-    - label: 選択
-      terminal:
-        command: document.md
-      note: 原稿を選択
-      reply: 日本語も可
-    - label: 実行
-      terminal:
-        command: convert
-      note: 変換を開始
-      reply: 元の原稿は保持
-    - label: 完了
-      terminal:
-        command: saved
-      note: 結果を確認
-      reply: 保存済み
+  frames[3]{label,terminal{command},note,reply}:
+    選択,document.md,原稿を選択,日本語も可
+    実行,convert,変換を開始,元の原稿は保持
+    完了,saved,結果を確認,保存済み
 ~~~
 
 ## Composing observations
