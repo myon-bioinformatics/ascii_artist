@@ -14,9 +14,13 @@ reading order. The title is not shown on screen. Nothing blinks or types, and th
 is no script, animation or transition. Like every kind in `FIGURE_KINDS`, it works as
 an `ascii-figure` envelope and as a `toon` fence named `ui-mock`.
 
-**Looking for a screen to start from?** [ui-mock-screens.md](ui-mock-screens.md) holds nearly 400 everyday screens in 11
-genres (food, travel, health, public services, work, development, study, games, appliances, people and money, and the
-states every app has), each one a TOON fence to copy.
+This file holds 129 copyable TOON examples, covering every part kind (including the workshop figures
+`chart`, `formula`, `code`, `flow` and `box`, and a `table` with `foot` and `tones`) and every chrome.
+
+**Looking for a screen to start from?** [ui-mock-screens.md](ui-mock-screens.md) holds 409 drawn screens and
+184 working `blocks` screens in 12 genres (food, travel, health, public services, work, development, study,
+games, appliances, people and money, the states every app has, and screens inside a conversation), each one a
+TOON fence to copy.
 
 ~~~toon
 ui-mock:
