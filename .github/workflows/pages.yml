@@ -139,7 +139,7 @@ jobs:
           ARTIFACT_URL: ${{ steps.evidence.outputs.artifact-url }}
           JOB_STATUS: ${{ job.status }}
         run: python scripts/ci_checks.py summarize-pages-evidence
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         # Both lanes build the same tree; one publishes it, and deploy still needs every lane.
         if: github.ref == 'refs/heads/main' && matrix.lane == 'figures'
         with:
