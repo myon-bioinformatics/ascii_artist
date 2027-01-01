@@ -915,6 +915,22 @@ def assert_status_grid(page, platform_adapter, results: Path) -> None:
                                                     minimum_contrast=minimum_contrast)
                         assert verdict["status"] == "unsupported", verdict
                         assert "inconsistent_line_labels" in verdict["unsupported"], verdict
+                    # A passing set of child runs must not validate a missing or
+                    # nonopaque parent background. Mutate only the retained
+                    # browser evidence; BTK owns the verdict, not this fixture.
+                    missing_background = dict(group)
+                    del missing_background["background"]
+                    case["group_background_faults"] = {}
+                    for name, altered in (
+                            ("missing", missing_background),
+                            ("translucent", dict(group, background="rgba(0, 0, 0, 0.5)"))):
+                        verdict = evaluate_svg_text(altered, minimum_css_px=minimum_css_px,
+                                                    minimum_contrast=minimum_contrast)
+                        case["group_background_faults"][name] = verdict
+                        record()
+                        assert verdict["status"] == "unsupported", verdict
+                        assert "opaque_srgb_background_required" in verdict["unsupported"], verdict
+                        assert all(map(readable, verdict["lines"])), verdict
                     assert json.dumps(case["labels"], sort_keys=True) == paint_receipt
 
                 def show(start, include_rows):
