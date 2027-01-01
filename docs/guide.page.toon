@@ -141,9 +141,10 @@ blocks[3]:
     title: 🔗 リンク
     blocks[1]:
       - type: links
-        items[5]{label,href}:
+        items[6]{label,href}:
           📦 リポジトリ,"https://github.com/myon-bioinformatics/ascii_artist"
           📖 README,"https://github.com/myon-bioinformatics/ascii_artist#readme"
           📄 ascii_artist.py,"https://github.com/myon-bioinformatics/ascii_artist/blob/main/ascii_artist.py"
           🖼 UI の絵 → 操作できる部品,"https://github.com/myon-bioinformatics/ascii_artist/blob/main/docs/ui-mocks.md#when-a-part-must-work"
+          📱 UIモックの画面集（絵409・動く版184）,"https://github.com/myon-bioinformatics/ascii_artist/blob/main/docs/ui-mock-screens.md"
           🩺 診断,./repository-diagnostics.html

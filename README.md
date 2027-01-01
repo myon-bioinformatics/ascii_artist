@@ -701,9 +701,12 @@ A terminal window that is light or dark with the page around it, or has a fixed 
 Numbered pseudocode with an input and output line, indents and highlighted lines is
 the `algorithm` kind; see [algorithm frames](docs/algorithm-frames.md).
 
-A small static screen mock (a window, a sticky note or a bare frame with text, bubbles,
-an input field, buttons, a menu, a checklist and placeholders, none of them real
-controls) is the `ui-mock` kind; see [UI mocks](docs/ui-mocks.md). When a part has to work, its
+A small static screen mock (a window, phone, browser, dialog, handheld, sticky note, watch, television,
+paper, machine panel or bare frame, holding drawn parts from text, bubbles, fields, buttons, menus and
+checklists to tables with a `foot` total row and cell `tones`, and the workshop figures `chart`, `formula`,
+`code`, `flow` and `box`; none of them real controls) is the `ui-mock` kind; see [UI mocks](docs/ui-mocks.md)
+for its 129 copyable TOON examples, and the [screen catalog](docs/ui-mock-screens.md) for 409 drawn screens
+and 184 working `blocks` screens in 12 genres. When a part has to work, its
 [section on real parts](docs/ui-mocks.md#when-a-part-must-work) points to the one table that names the PySaiyanWeBoo `blocks` part to write instead.
 
 A grid of cards of different sizes, placed by column and row spans only (no
