@@ -313,6 +313,43 @@ class CardDiagramTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertFalse(result.stdout)
 
+    def test_columns_empty_box_and_horizontal_lines(self):
+        spec = aa.validate_figure(load_example("comparison-columns.toon"))
+        fragment = aa.figure_html(spec)
+        # The column headings appear once, not once per row group.
+        self.assertEqual(fragment.count("data-diagram-columns="), 1)
+        self.assertEqual(fragment.count(">Node<"), 1)
+        self.assertEqual(fragment.count(">Browser<"), 1)
+        # The empty cell is a real dashed box, not a note.
+        self.assertEqual(fragment.count("data-diagram-empty="), 1)
+        self.assertIn("(empty)", fragment)
+        # Cross-cell edges draw one long horizontal line each; the
+        # within-cell edge (story -> button) keeps its local arrow.
+        self.assertEqual(fragment.count("data-diagram-hline-source="), 2)
+        self.assertIn('data-diagram-hline-source="removed-test" '
+                      'data-diagram-hline-target="removed-button"', fragment)
+        self.assertNotIn('data-diagram-hline-source="official-story"', fragment)
+        text = aa.figure_text(spec)
+        self.assertIn("Node | Browser", text)
+        self.assertIn("(empty)", text)
+
+    def test_columns_and_empty_validation(self):
+        base = {"title": "T", "layout": "cards", "rows": [["a"]],
+                "nodes": [{"id": "a", "label": "A"}], "edges": []}
+        for change in ({"columns": []}, {"columns": ["x"] * 9},
+                       {"columns": [""]}, {"columns": "Node"}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                aa.make_figure("diagram", **{**base, **change})
+        with self.assertRaises(ValueError):
+            aa.make_figure("diagram", **{**base, "nodes": [
+                {"id": "a", "label": "", "empty": True, "rows": [["a"]]}]})
+        with self.assertRaises(ValueError):
+            aa.make_figure("diagram", **{**base, "nodes": [
+                {"id": "a", "label": "A", "empty": "yes"}]})
+        # Without columns or empty, an unlabelled node is still rejected.
+        with self.assertRaises(ValueError):
+            aa.make_figure("diagram", **{**base, "nodes": [{"id": "a", "label": ""}]})
+
 
 if __name__ == "__main__":
     unittest.main()
