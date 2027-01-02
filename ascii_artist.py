@@ -15,6 +15,7 @@ __all__ = [
     "generate_box",
     "box_html",
     "get_template",
+    "ui_mock_catalog_bytes",
     "list_templates",
     "banner",
     "banner_charset",
@@ -8153,6 +8154,29 @@ def _toon_codec():
         sys.modules.pop(_TOON_MODULE, None)
         raise
     return module
+
+
+
+def ui_mock_catalog_bytes() -> bytes:
+    """Read the authored screen catalog explicitly from this checkout or installed package.
+
+    A source checkout (including editable installs) owns the adjacent manuscript.
+    A normal wheel carries that same file as package data. Neither path fetches data.
+    The standalone rendering module does not read the catalog at import time.
+    """
+    from pathlib import Path
+    import tomllib
+
+    root = Path(__file__).resolve().parent
+    project = root / "pyproject.toml"
+    if project.is_file():
+        with project.open("rb") as manifest:
+            name = tomllib.load(manifest).get("project", {}).get("name")
+        if name == "ascii-artist-dev":
+            return (root / "docs" / "ui-mock-screens.md").read_bytes()
+    # The installed module owns its adjacent wheel data. A global namespace
+    # lookup can combine another editable installation with this target.
+    return (root / "_ascii_artist_manuscripts" / "ui-mock-screens.md").read_bytes()
 
 
 def parse_figure(source, *, input_format="json", toon=None):

@@ -161,6 +161,8 @@ def built_toon_wheel(tmp_path_factory):
     for name in ("pyproject.toml", "ascii_artist.py", "README.md"):
         shutil.copy2(ROOT / name, source / name)
     shutil.copytree(ROOT / "vendor" / "toon_format", source / "vendor" / "toon_format")
+    (source / "docs").mkdir()
+    shutil.copy2(ROOT / "docs" / "ui-mock-screens.md", source / "docs" / "ui-mock-screens.md")
     # uv's test environment has no pip; a stdlib venv brings its own through ensurepip.
     builder = tmp_path / "builder"
     venv.EnvBuilder(with_pip=True).create(builder)
@@ -175,21 +177,26 @@ def test_an_installed_wheel_reads_toon(tmp_path, built_toon_wheel):
     python, wheel = built_toon_wheel
     with zipfile.ZipFile(wheel) as archive:
         names = set(archive.namelist())
+        assert archive.read("_ascii_artist_manuscripts/ui-mock-screens.md") == (ROOT / "docs" / "ui-mock-screens.md").read_bytes()
+        assert {name for name in names if name.startswith("_ascii_artist_manuscripts/")} == {
+            "_ascii_artist_manuscripts/ui-mock-screens.md"}
     for name in ("ascii_artist.py", "_ascii_artist_toon/__init__.py", "_ascii_artist_toon/_decoder.py",
                  "_ascii_artist_toon/LICENSE"):
         assert name in names, name
     target = tmp_path / "installed"
     install = run_pip(python, "install", "--no-deps", "--no-index", "--target", str(target), str(wheel), cwd=tmp_path)
     assert install.returncode == 0, install.stderr
-    script = ("import ascii_artist as aa, sys\n"
+    script = ("import ascii_artist as aa, sys, hashlib\n"
               "spec = aa.parse_figure(sys.argv[1], input_format='toon')\n"
               "print(spec['kind'], spec['data']['title'])\n"
-              "print(aa._toon_codec().__file__)\n")
+              "print(aa._toon_codec().__file__)\n"
+              "print(hashlib.sha256(aa.ui_mock_catalog_bytes()).hexdigest())\n")
     env = {**os.environ, "PYTHONPATH": str(target), "PYTHONDONTWRITEBYTECODE": "1"}
     run = subprocess.run([sys.executable, "-c", script, TREE], capture_output=True, text=True, cwd=tmp_path, env=env)
     assert run.returncode == 0, run.stderr
-    kind, provider = run.stdout.splitlines()
+    kind, provider, catalog_sha = run.stdout.splitlines()
     assert kind == "tree Plan"
+    assert catalog_sha == hashlib.sha256((ROOT / "docs" / "ui-mock-screens.md").read_bytes()).hexdigest()
     assert Path(provider).resolve() == (target / "_ascii_artist_toon" / "__init__.py").resolve()
 
 
