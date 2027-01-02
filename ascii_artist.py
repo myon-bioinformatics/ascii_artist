@@ -4945,6 +4945,10 @@ _MOCK_SELECTED_FIRST = ("tabs", "stepper", "pagination", "nav")   # with no sele
 _MOCK_COUNTS = {"lines": (1, 6), "pagination": (2, 9)}
 _MOCK_VALUES = {"slider": 100, "progress": 100, "rating": 5, "quantity": 999}
 _MOCK_NOTE_FG, _MOCK_NOTE_BG = "#3b3000", "#fff3b0"
+# Every part may be held by a contour drawn over its outline (frame) and may
+# carry a badge overlapping one corner; on an appbar both sit on the avatar.
+_MOCK_FRAME_FIELDS = ("frame", "frame_tone", "frame_offset", "badge", "badge_at")
+_MOCK_FRAMES = ("circle", "oval", "rounded", "pill")
 
 _MOCK_CSS = """
 .aa-mock{min-width:0;max-width:min(100%,30rem);margin:1rem 0;overflow:hidden;overflow-wrap:anywhere;border:1px solid var(--ui-border,#c9ced6);border-radius:.6rem;background:var(--ui-bg,transparent);font-size:.85em;line-height:1.45}
@@ -5358,7 +5362,7 @@ def _mock_cell(value):
 def _validate_mock_part(raw):
     kind = _axis_choice(raw.get("kind") if type(raw) is dict else None, tuple(_MOCK_PART_FIELDS), "ui-mock part kind")
     required, optional = _MOCK_PART_FIELDS[kind]
-    _figure_fields(raw, ("kind",) + required, optional)
+    _figure_fields(raw, ("kind",) + required, optional + _MOCK_FRAME_FIELDS)
     part = {"kind": kind}
     for key in ("text", "icon", "label", "note", "title", "time", "leading", "avatar", "trailing", "reaction", "action"):
         if not _strip_unset(raw, key):
@@ -5654,6 +5658,25 @@ def _validate_mock_part(raw):
             if type(foot) is not list or len(foot) != len(rows[0]):
                 raise ValueError("ui-mock table foot is one row as wide as the table")
             part["foot"] = [_flow_label(cell, required=False, length=120) for cell in foot]
+    if not _strip_unset(raw, "frame"):                # a contour over the part's own outline
+        part["frame"] = _axis_choice(raw["frame"], _MOCK_FRAMES, "ui-mock frame")
+        if not _strip_unset(raw, "frame_tone"):
+            part["frame_tone"] = _axis_choice(raw["frame_tone"], tuple(_BOARD_SOLID), "ui-mock frame_tone")
+        if not _strip_unset(raw, "frame_offset"):
+            if type(raw["frame_offset"]) is not int or not 0 <= raw["frame_offset"] <= 2:
+                raise ValueError("ui-mock frame_offset must be an integer in 0..2")
+            part["frame_offset"] = raw["frame_offset"]
+    elif not _strip_unset(raw, "frame_tone") or not _strip_unset(raw, "frame_offset"):
+        raise ValueError("ui-mock frame_tone and frame_offset need a frame")
+    if not _strip_unset(raw, "badge"):                # a mark overlapping one corner, over the contour
+        part["badge"] = _flow_label(raw["badge"], length=12)
+        if part["badge"] != "dot" and len(_clusters(part["badge"])) > 2:
+            raise ValueError("ui-mock badge must be dot or 1 or 2 characters")
+        if not _strip_unset(raw, "badge_at"):
+            part["badge_at"] = _axis_choice(
+                raw["badge_at"], ("top-left", "top-right", "bottom-right"), "ui-mock badge_at")
+    elif not _strip_unset(raw, "badge_at"):
+        raise ValueError("ui-mock badge_at needs a badge")
     if "selected" in optional:
         total = part["count"] if kind == "pagination" else len(part["items"])
         if not _strip_unset(raw, "selected"):
@@ -5817,6 +5840,8 @@ def _mock_words(parts):
                 words += ["列：" + item["title"] if item["title"] else "列"] + _mock_words(item["parts"])
         elif kind == "divider" and "text" in part:
             words.append(part["text"])
+        if "badge" in part:
+            words.append("バッジ：未読" if part["badge"] == "dot" else "バッジ：" + part["badge"])
     return words
 
 
@@ -6038,11 +6063,54 @@ def _mock_pattern_markup(part):
     return '<div class="aa-mock-rule"><i></i>' + (text + '<i></i>' if text else '') + '</div>'
 
 
+def _mock_badge_markup(part):
+    """The corner badge overlapping a part (or an appbar's avatar), over its contour."""
+    if "badge" not in part:
+        return ""
+    place = {"top-left": "top:-.3rem;left:-.3rem", "top-right": "top:-.3rem;right:-.3rem",
+             "bottom-right": "bottom:-.3rem;right:-.3rem"}[part.get("badge_at", "top-left")]
+    if part["badge"] == "dot":                         # the unread dot: colour and place, no letter
+        return (f'<span data-mock-badge="dot" style="position:absolute;{place};width:.55rem;height:.55rem;'
+                f'border:1px solid var(--ui-bg,Canvas);border-radius:50%;background:{_BOARD_SOLID["danger"]}"></span>')
+    return (f'<span data-mock-badge style="position:absolute;{place};padding:0 .3rem;'
+            'border:1px solid var(--ui-border,#c9ced6);border-radius:999px;'
+            'background:var(--ui-bg,Canvas);font-size:.85em;line-height:1.35">'
+            + html.escape(part["badge"]) + '</span>')
+
+
+def _mock_frame_style(part):
+    """Inline style for a part's contour: shape, tone and an outer ring held off by frame_offset steps."""
+    if "frame" not in part:
+        return "position:relative;min-width:0"
+    colour = _BOARD_SOLID[part["frame_tone"]] if "frame_tone" in part else "currentColor"
+    radius = {"circle": "50%", "oval": "50%", "rounded": ".8rem", "pill": "999px"}[part["frame"]]
+    offset = part.get("frame_offset", 0)
+    style = (f"position:relative;min-width:0;border:2px solid {colour};border-radius:{radius};"
+             f"padding:{.35 + .3 * offset:g}rem .6rem")
+    if offset:                                         # the second contour, held off the first
+        style += f";outline:1px solid {colour};outline-offset:{.35 * offset:g}rem;margin:{.35 * offset:g}rem"
+    return style
+
+
+def _mock_framed(part, markup):
+    """A part held by its contour, with its corner badge over it; unchanged without either."""
+    if "frame" not in part and "badge" not in part:
+        return markup
+    align = ""
+    if part["kind"] == "bubble":
+        align = ";align-self:flex-end;max-width:85%" if part["side"] == "right" else ";align-self:flex-start;max-width:85%"
+    elif part["kind"] == "fab":
+        align = ";align-self:flex-end"
+    frame = f' data-mock-frame="{part["frame"]}"' if "frame" in part else ""
+    return f'<div{frame} style="{_mock_frame_style(part)}{align}">' + markup + _mock_badge_markup(part) + '</div>'
+
+
 def _mock_parts_markup(held):
     """The drawn parts of a mock's body, or of one of its columns."""
     esc, parts = html.escape, []
     for number, part in enumerate(held):
         kind = part["kind"]
+        start = len(parts)
         chip_before, chip_after = (0 <= at < len(held) and held[at]["kind"] == "chip"
                                    for at in (number - 1, number + 1))
         if kind == "text":
@@ -6051,9 +6119,16 @@ def _mock_parts_markup(held):
             parts.append('<div class="aa-mock-statusbar"><b>' + esc(part["time"]) + '</b><span>'
                          + "".join(esc(item) for item in part.get("icons", [])) + '</span></div>')
         elif kind == "appbar":
+            avatar = ""
+            if "avatar" in part:                       # the contour and badge sit on the avatar itself
+                held_avatar = '<span class="aa-mock-avatar">' + esc(part["avatar"]) + '</span>'
+                avatar = ('<span' + (f' data-mock-frame="{part["frame"]}"' if "frame" in part else '')
+                          + ' style="' + _mock_frame_style(part) + ';display:inline-flex">'
+                          + held_avatar + _mock_badge_markup(part) + '</span>'
+                          if "frame" in part or "badge" in part else held_avatar)
             parts.append('<div class="aa-mock-appbar">'
                          + ('<span>' + esc(part["leading"]) + '</span>' if "leading" in part else '')
-                         + ('<span class="aa-mock-avatar">' + esc(part["avatar"]) + '</span>' if "avatar" in part else '')
+                         + avatar
                          + '<b>' + esc(part["title"]) + '</b>'
                          + ('<span class="aa-mock-actions">' + "".join(esc(item) for item in part["actions"]) + '</span>'
                             if "actions" in part else '') + '</div>')
@@ -6094,10 +6169,12 @@ def _mock_parts_markup(held):
                          + '</div>' + ('<p>' + esc(part["text"]) + '</p>' if "text" in part else ""))
         elif kind == "chip":
             # chips next to each other share one row that wraps
-            parts.append(('' if chip_before else '<div class="aa-mock-chips">') + '<span class="aa-mock-chip"'
-                         + (_mock_tone_style(part["tone"]) if "tone" in part else '')
-                         + (' data-mock-selected>✓ ' if part["on"] else '>')
-                         + esc(part["text"]) + '</span>' + ('' if chip_after else '</div>'))
+            chip = ('<span class="aa-mock-chip"'
+                    + (_mock_tone_style(part["tone"]) if "tone" in part else '')
+                    + (' data-mock-selected>✓ ' if part["on"] else '>')
+                    + esc(part["text"]) + '</span>')
+            parts.append(('' if chip_before else '<div class="aa-mock-chips">') + _mock_framed(part, chip)
+                         + ('' if chip_after else '</div>'))
         elif kind == "card" and "parts" in part:
             bar = ('<div class="aa-mock-sheet-bar"><b>' + esc(part.get("title", "")) + '</b>' + ('<span>✕</span>' if part["close"] else '')
                    + '</div>') if "title" in part or part["close"] else ''
@@ -6116,6 +6193,8 @@ def _mock_parts_markup(held):
                          + _mock_optional_tag(part, "text", "small") + '</div>')
         else:
             parts.append(_mock_pattern_markup(part))
+        if kind != "chip" and not (kind == "appbar" and "avatar" in part):
+            parts[start:] = [_mock_framed(part, "".join(parts[start:]))]
     return "".join(parts)
 
 
@@ -7391,6 +7470,18 @@ _MOCK_TEXT_BOX = {"window": "╭╮╰╯─│├┤", "note": "┌┐└┘─
                   "tv": "┏┓┗┛━┃┣┫", "paper": "┌┐└┘┄┆├┤", "panel": "┏┓┗┛━┃┣┫"}
 
 
+def _mock_frame_text(part, text):
+    """A part's contour in a terminal: bracket pairs, doubled when frame_offset holds a second ring off it,
+    with the corner badge as a trailing mark (• for the unread dot)."""
+    if "frame" in part:
+        left, right = {"circle": "()", "oval": "()", "rounded": "[]", "pill": "<>"}[part["frame"]]
+        layers = 2 if part.get("frame_offset") else 1
+        text = left * layers + text + right * layers
+    if "badge" in part:
+        text += " •" if part["badge"] == "dot" else " " + part["badge"]
+    return text
+
+
 def _ui_mock_text(data, literal, styled, dim):
     """The mock as a box sized to its widest part (no terminal width is needed): a window has its title bar above a
     rule, then each part on its own lines. A right bubble is right-aligned; buttons are [label] in their tone (▶ marks
@@ -7431,13 +7522,16 @@ def _mock_text_rows(parts, literal, styled, dim, least):
     previous = None
     for part in parts:
         kind = part["kind"]
+        start = len(rows)
         if kind == "text":
             add(dim(literal(part["text"])) if part.get("look") == "muted" else literal(part["text"]),
                 _cell_width(literal(part["text"])))
         elif kind == "statusbar":
             add(" ".join([literal(part["time"])] + [literal(item) for item in part.get("icons", [])]))
         elif kind == "appbar":
-            add(" ".join([literal(part[key]) for key in ("leading", "avatar") if key in part]
+            avatar = _mock_frame_text(part, literal(part["avatar"])) if "avatar" in part else ""
+            add(" ".join(([literal(part["leading"])] if "leading" in part else [])
+                         + ([avatar] if avatar else [])
                          + [literal(part["title"])] + [literal(item) for item in part.get("actions", [])]))
         elif kind == "bubble":
             text = "「" + literal(part["text"]) + "」" + spaced(part, "reaction")
@@ -7474,7 +7568,8 @@ def _mock_text_rows(parts, literal, styled, dim, least):
             if previous != "chip":
                 add("")
                 chips[len(rows) - 1] = []
-            chips[len(rows) - 1].append(("(✓ " if part["on"] else "(") + literal(part["text"]) + ")")
+            chips[len(rows) - 1].append(_mock_frame_text(
+                part, ("(✓ " if part["on"] else "(") + literal(part["text"]) + ")"))
         elif kind == "card" and "parts" in part:       # its bar, then its parts behind a rule at the left
             head = ("▛ " + literal(part.get("title", "")) + (" ✕" if part["close"] else "")).rstrip()
             add(head, _cell_width(head))
@@ -7685,6 +7780,19 @@ def _mock_text_rows(parts, literal, styled, dim, least):
         else:
             rule = "── " + literal(part["text"]) + " ──" if "text" in part else "─" * 12
             add(dim(rule), _cell_width(rule))
+        if kind not in ("chip",) and not (kind == "appbar" and "avatar" in part) \
+                and ("frame" in part or "badge" in part):
+            for at in range(start, len(rows)):
+                text, shown, right = rows[at]
+                if "frame" in part:
+                    left, right_bracket = {"circle": "()", "oval": "()", "rounded": "[]",
+                                           "pill": "<>"}[part["frame"]]
+                    layers = 2 if part.get("frame_offset") else 1
+                    text, shown = left * layers + text + right_bracket * layers, shown + 2 * layers
+                if at == start and "badge" in part:
+                    mark = " •" if part["badge"] == "dot" else " " + part["badge"]
+                    text, shown = text + mark, shown + _cell_width(mark)
+                rows[at] = (text, shown, right)
         previous = kind
     room = max([shown for _, shown, _ in rows] + [least])
     for at in sorted(chips, reverse=True):
