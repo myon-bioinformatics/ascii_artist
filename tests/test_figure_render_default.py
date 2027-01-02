@@ -1,9 +1,8 @@
 """figure_render(spec, "ansi") without color is what main wrote: 16-colour SGR whatever the environment.
 
-Only an explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the TTY. The pins in figure-text-sha256.json are
+Only an explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the TTY. The pins in the native figure-digests.toon text lane are
 main's figure_text(color=True) bytes, so the default must reproduce them."""
 import hashlib
-import json
 import subprocess
 import sys
 from pathlib import Path
@@ -14,9 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ascii_artist as aa  # noqa: E402
-from ascii_artist_cli_test_support import digest, figure_specs  # noqa: E402
+from ascii_artist_cli_test_support import digest, figure_specs, figure_pins  # noqa: E402
 
-PINS = json.loads((ROOT / "tests" / "fixtures" / "figure-text-sha256.json").read_text(encoding="utf-8"))
+PINS = figure_pins("text")
 
 
 class Stream:
