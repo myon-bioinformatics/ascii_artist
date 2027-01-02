@@ -4,7 +4,6 @@ The terminal work (colour levels, more kinds) must not move what figure_text and
 A kind without a text twin is pinned as "ValueError", so gaining one shows up here on purpose. Regenerate with
 python tests/test_figure_text_pins.py and review the diff."""
 import hashlib
-import json
 import sys
 from pathlib import Path
 
@@ -12,9 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ascii_artist as aa  # noqa: E402
-from ascii_artist_cli_test_support import figure_specs  # noqa: E402
+from ascii_artist_cli_test_support import figure_specs, FIGURE_PINS, figure_pins, write_figure_pins  # noqa: E402
 
-PINS = ROOT / "tests" / "fixtures" / "figure-text-sha256.json"
+PINS = FIGURE_PINS
 
 
 def digest(spec, color):
@@ -30,15 +29,15 @@ def current_pins():
 
 
 def test_figure_text_matches_the_pins():
-    assert current_pins() == json.loads(PINS.read_text(encoding="utf-8"))
+    assert current_pins() == figure_pins("text")
 
 
 def test_the_pins_cover_every_kind_and_some_real_output():
-    pinned = json.loads(PINS.read_text(encoding="utf-8"))
+    pinned = figure_pins("text")
     assert {key.split(":", 1)[1] for key in pinned if key.startswith("template:")} == set(aa.FIGURE_KINDS)
     assert sum(entry["ansi"] != "ValueError" for entry in pinned.values()) >= 10
 
 
 if __name__ == "__main__":
-    PINS.write_text(json.dumps(current_pins(), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_figure_pins("text", current_pins())
     print("wrote", PINS.relative_to(ROOT))

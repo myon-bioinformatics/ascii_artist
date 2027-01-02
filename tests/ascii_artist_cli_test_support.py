@@ -72,6 +72,65 @@ def figure_specs():
     return found
 
 
+FIGURE_PINS = ROOT / "tests" / "fixtures" / "figure-digests.toon"
+_PIN_SCHEMA = "ascii-artist-figure-digests/1"
+_PIN_FIELDS = {"id", "html", "text", "ansi", "semantic"}
+
+
+def _pin_maps(doc):
+    if (type(doc) is not dict or set(doc) != {"schema", "rows"} or doc["schema"] != _PIN_SCHEMA
+            or type(doc["rows"]) is not list or not doc["rows"]):
+        raise ValueError("invalid figure pins")
+    maps = {"html": {}, "text": {}, "semantic": {}}
+    prev = ""
+    for r in doc["rows"]:
+        if type(r) is not dict or set(r) != _PIN_FIELDS:
+            raise ValueError("invalid pin row")
+        key = r["id"]
+        if type(key) is not str or key <= prev or not key.startswith(("template:", "fixture:")) or not key.split(":", 1)[1]:
+            raise ValueError("invalid or duplicate pin identity")
+        prev = key
+        for lane in _PIN_FIELDS - {"id"}:
+            v = r[lane]
+            if v is not None and (type(v) is not str or
+                    not (re.fullmatch(r"[0-9a-f]{64}", v) or lane in ("text", "ansi") and v == "ValueError")):
+                raise ValueError("invalid digest")
+        if (r["text"] is None) != (r["ansi"] is None) or all(r[k] is None for k in _PIN_FIELDS - {"id"}):
+            raise ValueError("incomplete pin")
+        for lane in maps:
+            if r[lane] is not None:
+                maps[lane][key] = {k: r[k] for k in ("text", "ansi")} if lane == "text" else r[lane]
+    return maps
+
+
+def figure_pin_maps(path=FIGURE_PINS):
+    import ascii_artist as aa
+    return _pin_maps(aa._strict_json(path.read_bytes(), name="figure pins", input_format="toon"))
+
+
+def figure_pins(lane, path=FIGURE_PINS):
+    return figure_pin_maps(path)[lane]
+
+
+def write_figure_pins(lane, pins, path=FIGURE_PINS):
+    """Regenerate only the selected lane."""
+    import ascii_artist as aa
+    if lane not in ("html", "text", "semantic"):
+        raise ValueError("unknown figure pin lane")
+    maps = figure_pin_maps(path if path.is_file() else FIGURE_PINS)
+    maps[lane] = pins
+    keys = sorted(set().union(*(set(part) for part in maps.values())))
+    rows = [{"id": key, "html": maps["html"].get(key),
+             "text": maps["text"].get(key, {}).get("text"), "ansi": maps["text"].get(key, {}).get("ansi"),
+             "semantic": maps["semantic"].get(key)} for key in keys]
+    document = {"schema": _PIN_SCHEMA, "rows": rows}
+    encoded = aa._toon_codec().dumps(document).rstrip("\n") + "\n"
+    if _pin_maps(aa._strict_json(encoded, name="figure pins", input_format="toon")) != maps:
+        raise ValueError("figure pins changed during TOON serialization")
+    path.write_text(encoded, encoding="utf-8")
+    return path
+
+
 def assert_figure_round_trip(spec):
     """A figure's Markdown fence body parses back to it and renders its HTML; validating it again changes nothing."""
     import ascii_artist as aa
