@@ -705,7 +705,7 @@ A small static screen mock (a window, phone, browser, dialog, handheld, sticky n
 paper, machine panel or bare frame, holding drawn parts from text, bubbles, fields, buttons, menus and
 checklists to tables with a `foot` total row and cell `tones`, and the workshop figures `chart`, `formula`,
 `code`, `flow` and `box`; none of them real controls) is the `ui-mock` kind; see [UI mocks](docs/ui-mocks.md)
-for its 129 copyable TOON examples, and the [screen catalog](docs/ui-mock-screens.md) for 409 drawn screens
+for its 131 copyable TOON examples, and the [screen catalog](docs/ui-mock-screens.md) for 409 drawn screens
 and 184 working `blocks` screens in 12 genres. When a part has to work, its
 [section on real parts](docs/ui-mocks.md#when-a-part-must-work) points to the one table that names the PySaiyanWeBoo `blocks` part to write instead.
 

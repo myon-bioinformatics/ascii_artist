@@ -14,7 +14,7 @@ reading order. The title is not shown on screen. Nothing blinks or types, and th
 is no script, animation or transition. Like every kind in `FIGURE_KINDS`, it works as
 an `ascii-figure` envelope and as a `toon` fence named `ui-mock`.
 
-This file holds 129 copyable TOON examples, covering every part kind (including the workshop figures
+This file holds 131 copyable TOON examples, covering every part kind (including the workshop figures
 `chart`, `formula`, `code`, `flow` and `box`, and a `table` with `foot` and `tones`) and every chrome.
 
 **Looking for a screen to start from?** [ui-mock-screens.md](ui-mock-screens.md) holds 409 drawn screens and
@@ -4735,6 +4735,78 @@ ui-mock:
         ,◯
 ~~~
 
+
+## A personal dashboard, in cards and in TOON
+
+A dashboard that gathers everything an assistant is tracking for one person:
+what needs the person sits at the top in a warning banner, filter tabs carry
+their counts, and group cards hold the items with their status and date. The
+same data also has a TOON display: one toggle switches the card view to the
+structured text itself, which can be copied as it stands. Names, counts and
+dates below are illustrative.
+
+~~~toon
+ui-mock:
+  title: 個人ダッシュボード（カード表示）
+  chrome: phone
+  theme: light
+  parts[8]:
+    - kind: appbar
+      title: ○○のダッシュボード
+      actions[1]: ⚙
+    - kind: text
+      text: 1月2日（土）・追跡中 10 件
+      look: muted
+    - kind: toast
+      icon: !
+      tone: warning
+      text: あなた待ち 4 件（契約の切替・設定の選択・ほか2件）
+    - kind: tabs
+      items[5]: すべて 10,あなた待ち 4,進行中 2,見守り中 2,待機中 2
+    - kind: input
+      leading: 🔍
+      text: 追跡中のものを探す
+    - kind: card
+      title: 開発
+      text: オープンPRとIssueの削減を進めています
+      note: 進行中・1月2日
+      tone: info
+    - kind: card
+      title: 契約
+      text: Web払いへの切替日が近づいています
+      note: あなた待ち・1月31日
+      tone: warning
+    - kind: text
+      text: 毎朝7時に静かに更新します
+      look: muted
+~~~
+
+The TOON display of the same dashboard: the toggle stays in place, the data
+becomes copyable structured text, and nothing about the items changes.
+
+~~~toon
+ui-mock:
+  title: 個人ダッシュボード（TOON表示）
+  chrome: phone
+  theme: light
+  parts[5]:
+    - kind: appbar
+      title: ○○のダッシュボード
+      actions[1]: ⚙
+    - kind: tabs
+      look: segments
+      selected: 2
+      items[2]: カード表示,TOON表示
+    - kind: code
+      text: TOON
+      lines[5]: "dashboard:", "  updated: 1月2日 11:52", "  needs_you: 4", "  items[2]{title,status,date}:", "    契約の切替,あなた待ち,1月31日"
+    - kind: buttons
+      items[1]{label,tone,mark}:
+        TOONをコピー,accent,cursor
+    - kind: text
+      text: カード表示と同じ項目・状態・日付です
+      look: muted
+~~~
 
 ## Terminal (text and ANSI)
 
