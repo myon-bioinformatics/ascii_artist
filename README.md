@@ -28,6 +28,7 @@ Python utilities for ASCII art generation, conversion, layout, and text-based gr
 - `generate_box()`
 - `box_html()` returns an escaped, self-contained rounded HTML box for browser display.
 - `get_template()`
+- `ui_mock_catalog_bytes()` returns the owned screen catalog bytes explicitly from this checkout or installed wheel, without network access.
 - `list_templates()`
 - `banner()` / `banner_charset()`
 - `render_table()`

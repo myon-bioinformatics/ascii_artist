@@ -816,10 +816,14 @@ class UiMockPatternTests(unittest.TestCase):
             (checkout / "pyproject.toml").write_text('[project]\nname = "other-consumer"\n', encoding="utf-8")
             (checkout / "docs").mkdir()
             (checkout / "docs" / "ui-mock-screens.md").write_bytes(b"not the owner")
-            with patch.object(aa, "__file__", str(checkout / "ascii_artist.py")), \
-                    patch("importlib.resources.files", return_value=ROOT / "docs") as resource:
+            with patch.object(aa, "__file__", str(checkout / "ascii_artist.py")):
+                # Neither unrelated docs nor an ambient namespace is an owned package resource.
+                with self.assertRaises(FileNotFoundError):
+                    aa.ui_mock_catalog_bytes()
+                package = checkout / "_ascii_artist_manuscripts"
+                package.mkdir()
+                (package / "ui-mock-screens.md").write_bytes(authored)
                 self.assertEqual(aa.ui_mock_catalog_bytes(), authored)
-                resource.assert_called_once_with("_ascii_artist_manuscripts")
 
     def test_every_documented_mock_is_drawn_straight_and_named_once(self):
         for name in ("ui-mocks.md", "ui-mock-screens.md"):

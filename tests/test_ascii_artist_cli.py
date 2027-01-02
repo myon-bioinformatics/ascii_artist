@@ -171,7 +171,7 @@ def test_public_api_contract():
                  "flow_markdown", "flow_fence_html", "flow_fragment_css",
                  "import_flow_workspace", "validate_flow_workspace", "read_flow_workspace",
                  "flow_workspace_bytes", "patch_flow_workspace",
-                 "banner", "banner_charset", "render_table", "box_html",
+                 "banner", "banner_charset", "render_table", "box_html", "ui_mock_catalog_bytes",
                  "AXIS_SCHEMA", "validate_axis", "parse_axis_json", "axis_html",
                  "axis_markdown", "axis_fence_html",
                  "FIGURE_SCHEMA", "FIGURE_KINDS", "validate_checklist", "checklist_html",

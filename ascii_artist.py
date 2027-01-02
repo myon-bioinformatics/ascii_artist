@@ -8164,7 +8164,6 @@ def ui_mock_catalog_bytes() -> bytes:
     A normal wheel carries that same file as package data. Neither path fetches data.
     The standalone rendering module does not read the catalog at import time.
     """
-    from importlib.resources import files
     from pathlib import Path
     import tomllib
 
@@ -8175,7 +8174,9 @@ def ui_mock_catalog_bytes() -> bytes:
             name = tomllib.load(manifest).get("project", {}).get("name")
         if name == "ascii-artist-dev":
             return (root / "docs" / "ui-mock-screens.md").read_bytes()
-    return files("_ascii_artist_manuscripts").joinpath("ui-mock-screens.md").read_bytes()
+    # The installed module owns its adjacent wheel data. A global namespace
+    # lookup can combine another editable installation with this target.
+    return (root / "_ascii_artist_manuscripts" / "ui-mock-screens.md").read_bytes()
 
 
 def parse_figure(source, *, input_format="json", toon=None):
