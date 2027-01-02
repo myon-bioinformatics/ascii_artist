@@ -118,6 +118,27 @@ No change to the Markdown fence, CLI, dependency list or screenshot manifest.
 複数の辺が同じカードに入るラベル付き合流、交差、非隣接行、グループ間は
 既存の明示的なローカル矢印へフォールバックする。関係の推論や新しいグラフエンジンは追加しない。
 
+## Column headings, empty boxes and horizontal connectors
+
+Rows that share columns (a comparison matrix) state their headings once
+with `columns: ["Node", "Browser"]` (1–8 labels); the heading row is drawn
+above the root rows and as a `Node | Browser` line in the terminal
+projection. With `columns` present, a cell group may carry an empty
+`label` instead of repeating its column heading in every row.
+
+A leaf node with `empty: true` is a real empty box: dashed, at least one
+card tall, labelled only when the author gave it a label, and written as
+`(empty)` in the terminal projection. It takes no `rows`, `step` or
+`density`.
+
+With `connections: "lines"`, an explicit edge whose endpoints sit in the
+subtrees of two different cells of one row (2–4 cells) is also drawn as
+one long horizontal line across that row at wide container widths, with
+the named local arrow kept for narrow widths and the accessibility tree,
+exactly like the adjacent-row connectors. Within-cell, labelled fan-in
+and other relations keep the local arrows. See
+`tests/fixtures/comparison-columns.toon`.
+
 ## Terminal (text and ANSI)
 
 `figure_text(spec)` writes a card diagram as a nested list: the title, then the rows

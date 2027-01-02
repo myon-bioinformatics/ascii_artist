@@ -2315,13 +2315,20 @@ _CARD_DIAGRAM_TONES = {
 
 def _validate_card_diagram(spec):
     _figure_fields(spec, ("title", "nodes", "edges", "layout"),
-                   ("rows", "connections", "appearance", "caption"))
+                   ("rows", "connections", "appearance", "caption", "columns"))
     title = _flow_label(spec["title"], length=120)
     presentation = {}
     for key, choices in (("connections", ("local", "lines")),
                          ("appearance", ("cards", "tinted", "compact"))):
         if key in spec:
             presentation[key] = _axis_choice(spec[key], choices, "diagram " + key)
+    if "columns" in spec:
+        # Column headings are stated once for rows that share columns,
+        # instead of repeating the heading as every cell group's label.
+        raw_columns = spec["columns"]
+        if type(raw_columns) is not list or not 1 <= len(raw_columns) <= 8:
+            raise ValueError("diagram columns need 1..8 labels")
+        presentation["columns"] = [_flow_label(c, length=120) for c in raw_columns]
     if "caption" in spec:
         presentation["caption"] = _flow_label(spec["caption"], required=False)
     raw_nodes, raw_edges = spec["nodes"], spec["edges"]
@@ -2331,14 +2338,25 @@ def _validate_card_diagram(spec):
         raise ValueError("diagram allows at most 256 edges")
     nodes, edges, groups = [], [], {}
     for raw in raw_nodes:
-        _figure_fields(raw, ("id", "label"), ("note", "tone", "icon", "rows", "step", "density"))
+        _figure_fields(raw, ("id", "label"),
+                       ("note", "tone", "icon", "rows", "step", "density", "empty"))
+        empty = raw.get("empty", False)
+        if type(empty) is not bool:
+            raise ValueError("diagram empty must be a boolean")
+        if empty and ("rows" in raw or "step" in raw or "density" in raw):
+            raise ValueError("diagram empty node is a leaf without step or density")
         node = {
             "id": _flow_label(raw["id"], length=120),
-            "label": _flow_label(raw["label"], length=240),
+            # An empty box, and a cell under a shared column heading, may
+            # carry no label of its own; every other node keeps one.
+            "label": _flow_label(raw["label"], required=not empty and "columns" not in spec,
+                                 length=240),
             "note": _flow_label(raw.get("note", ""), required=False),
             "tone": _axis_choice(raw.get("tone", "neutral"), tuple(_CARD_DIAGRAM_TONES), "diagram tone"),
             "icon": _flow_label(raw.get("icon", ""), required=False, length=16),
         }
+        if empty:
+            node["empty"] = True
         if "step" in raw:
             if type(raw["step"]) is not int or not 1 <= raw["step"] <= 999:
                 raise ValueError("diagram step must be an integer in 1..999")
@@ -2368,7 +2386,9 @@ def _validate_card_diagram(spec):
         seen_edges.add(key)
         edges.append(edge)
     value = diagram(
-        [Node(n["id"], n["label"]) for n in nodes],
+        # The DAG check needs a label; an empty box or a cell under a
+        # shared column heading borrows its id for this check only.
+        [Node(n["id"], n["label"] or n["id"]) for n in nodes],
         [(e["source"], e["target"]) for e in edges],
     )
     # Groups must be placed explicitly; an ungrouped DAG can use the canonical
@@ -2516,11 +2536,78 @@ def _card_diagram_html(data):
         counts[n["label"]] = counts.get(n["label"], 0) + 1
 
     def name(n):
+        if not n["label"]:
+            return ""
         return n["label"] + (f' [{n["id"]}]' if counts[n["label"]] > 1 else "")
 
     incoming = {identity: [] for identity in nodes}
     for edge in data["edges"]:
         incoming[edge["target"]].append(edge)
+
+    # Horizontal connectors: an explicit edge whose endpoints sit in the
+    # subtrees of two different cells of one row is drawn as one long line
+    # across that row (the comparison-matrix case), instead of only a
+    # local arrow at the target. Containment still never creates an edge.
+    def subtree(identity):
+        found = {identity}
+        for child_row in nodes[identity].get("rows", []):
+            for child in child_row:
+                found |= subtree(child)
+        return found
+
+    subtrees = {identity: subtree(identity) for identity in nodes}
+    horizontal = {}  # tuple(row) -> [(edge, source_cell, target_cell)]
+    routed_all = set()
+
+    def collect(rows):
+        for row in rows:
+            if lines and 2 <= len(row) <= 4:
+                for edge in data["edges"]:
+                    cells = [i for i, cell in enumerate(row)
+                             if edge["source"] in subtrees[cell]]
+                    targets = [i for i, cell in enumerate(row)
+                               if edge["target"] in subtrees[cell]]
+                    # Only matrix cells (groups, or an empty box) earn the
+                    # long line; a row of plain cards keeps local arrows.
+                    matrix = all("rows" in nodes[row[i]] or nodes[row[i]].get("empty")
+                                 for i in (cells[0], targets[0])) if cells and targets else False
+                    if matrix and cells[0] != targets[0]:
+                        horizontal.setdefault(tuple(row), []).append(
+                            (edge, cells[0], targets[0]))
+                        routed_all.add((edge["source"], edge["target"], edge["label"]))
+            for identity in row:
+                if "rows" in nodes[identity]:
+                    collect(nodes[identity]["rows"])
+
+    if lines:
+        collect(data["rows"])
+
+    def horizontal_svg(row, found):
+        paths = []
+        for number, (edge, source_cell, target_cell) in enumerate(found):
+            start = (source_cell + .5) * 1000 / len(row)
+            end = (target_cell + .5) * 1000 / len(row)
+            end += -30 if end > start else 30
+            y = 58 + 8 * number
+            stroke = _CARD_DIAGRAM_TONES[edge.get("tone", "neutral")]
+            if edge.get("tone", "neutral") == "neutral":
+                stroke = "var(--ui-muted,currentColor)"
+            dash = ' stroke-dasharray="5 4"' if edge.get("style") == "dashed" else ""
+            head = -12 if end > start else 12
+            paths.append(
+                '<path data-diagram-hline-source="' + esc(edge["source"], quote=True)
+                + '" data-diagram-hline-target="' + esc(edge["target"], quote=True)
+                + f'" d="M{start:g} {y} H{end:g}" style="stroke:{stroke}"'
+                + dash + ' vector-effect="non-scaling-stroke"/>'
+                + f'<polyline points="{end + head:g},{y - 8} {end:g},{y} '
+                + f'{end + head:g},{y + 8}" style="stroke:{stroke}"'
+                + ' vector-effect="non-scaling-stroke"/>')
+        return ('<svg class="aa-diagram-line-gap aa-diagram-hline" aria-hidden="true" focusable="false" '
+                'viewBox="0 0 1000 100" preserveAspectRatio="none" '
+                'style="display:none;position:absolute;inset:0;width:100%;height:100%;'
+                'pointer-events:none;overflow:visible" '
+                'fill="none" stroke-width="1.7" stroke-linejoin="round">'
+                + "".join(paths) + "</svg>")
 
     def render_rows(rows, *, tiles=False):
         parts = []
@@ -2529,18 +2616,23 @@ def _card_diagram_html(data):
             # Tile groups use the existing named local arrows rather than forcing
             # wide connector tracks onto a responsive compact grid.
             routes = _card_diagram_routes(previous, row, incoming) if lines and not tiles else []
-            routed = {(e["source"], e["target"], e["label"]) for e in routes}
+            routed_all.update((e["source"], e["target"], e["label"]) for e in routes)
+            routed = routed_all
             if routes:
                 parts.append(_card_diagram_lines(previous, row, routes))
             attrs = ' class="aa-diagram-route-row"' if lines and not tiles and len(row) <= 4 else ""
             cols = f'--aa-diagram-columns:{len(row)};' if attrs else ""
             min_width, gap = ("3.5rem", ".3rem") if tiles else ("12rem", ".65rem")
             density = ' data-diagram-density="tiles"' if tiles else ""
+            found = horizontal.get(tuple(row), []) if not tiles else []
+            overlay = horizontal_svg(row, found) if found else ""
+            position = "position:relative;" if found else ""
             parts.append(
                 '<div data-diagram-row=""' + attrs + density + ' style="display:grid;min-width:0;'
-                + cols + f'grid-template-columns:repeat(auto-fit,minmax(min(100%,{min_width}),1fr));'
+                + position + cols + f'grid-template-columns:repeat(auto-fit,minmax(min(100%,{min_width}),1fr));'
                 + f'gap:{gap};align-items:stretch;margin-top:.65rem">'
-                + "".join(render_node(nodes[identity], routed, tiles=tiles) for identity in row) + "</div>"
+                + "".join(render_node(nodes[identity], routed, tiles=tiles) for identity in row)
+                + overlay + "</div>"
             )
             previous = row
         body = "".join(parts)
@@ -2611,6 +2703,15 @@ def _card_diagram_html(data):
         tone_color = _CARD_DIAGRAM_TONES[n["tone"]]
         border = "0" if compact else "1px solid " + tone_color
         background = ("transparent" if compact else "var(--ui-panel,transparent)")
+        empty_attr = ""
+        if n.get("empty"):
+            # A real empty box: dashed, at least one card tall, labelled
+            # only when the author gave it a label.
+            border = "1px dashed " + tone_color
+            empty_attr = ' data-diagram-empty=""'
+            card = ('<div style="display:grid;place-items:center;min-height:3.5rem;'
+                    'color:var(--ui-muted,inherit)">'
+                    + esc(n["label"] or "(empty)") + "</div>")
         if appearance == "tinted":
             background += ";background:color-mix(in srgb," + tone_color + " 12%,var(--ui-panel,transparent))"
         # All style fragments are constants or selected from the tone allowlist.
@@ -2619,7 +2720,7 @@ def _card_diagram_html(data):
             + "".join(arrows)
             + '<section data-diagram-node="' + esc(identity, quote=True)
             + '" data-diagram-kind="' + ("group" if group else "card")
-            + '" data-diagram-tone="' + n["tone"]
+            + '" data-diagram-tone="' + n["tone"] + empty_attr
             + '"' + step_attr + ' aria-label="' + esc(label, quote=True)
             + '" style="box-sizing:border-box;min-width:0;flex:1;'
             'overflow-wrap:anywhere;border:' + border
@@ -2632,12 +2733,19 @@ def _card_diagram_html(data):
 
     caption = ('<p style="color:var(--ui-muted,inherit);font-size:.85em">'
                + esc(data["caption"]) + "</p>" if data.get("caption") else "")
+    columns = ""
+    if data.get("columns"):
+        columns = ('<div data-diagram-columns="" style="display:grid;min-width:0;'
+                   f'grid-template-columns:repeat({len(data["columns"])},minmax(0,1fr));'
+                   'gap:.65rem;margin-top:.65rem;text-align:center;font-weight:700">'
+                   + "".join("<span>" + esc(c) + "</span>" for c in data["columns"])
+                   + "</div>")
     return ('<figure class="ascii-artist-card-diagram" style="min-width:0;'
             'max-width:100%;margin:1rem 0;overflow-wrap:anywhere">'
             + ('<style>' + _CARD_DIAGRAM_LINE_CSS + '</style>' if lines else "")
             + '<figcaption style="font-weight:700;text-align:center">'
             + esc(data["title"]) + "</figcaption>"
-            + render_rows(data["rows"]) + caption + "</figure>")
+            + columns + render_rows(data["rows"]) + caption + "</figure>")
 
 
 # A compact left-to-right strip is one more static view of explicit stages.
@@ -7155,7 +7263,10 @@ def _diagram_names(data):
     counts = {}
     for n in nodes.values():
         counts[n["label"]] = counts.get(n["label"], 0) + 1
-    return nodes, lambda identity: nodes[identity]["label"] + (f" [{identity}]" if counts[nodes[identity]["label"]] > 1 else "")
+    def name(identity):
+        label = nodes[identity]["label"]
+        return label + (f" [{identity}]" if label and counts[label] > 1 else "")
+    return nodes, name
 
 
 def _card_diagram_text(data, literal, styled):
@@ -7177,14 +7288,20 @@ def _card_diagram_text(data, literal, styled):
                     text = name(edge["source"]) + (" · " + edge["label"] if edge["label"] else "")
                     arrow = " ⇣" if edge.get("style") == "dashed" else " ↓"
                     lines.append(prefix + styled(literal(text) + arrow, edge.get("tone", "neutral")))
-                lines.append(prefix + (f'{node["step"]}. ' if "step" in node else "")
-                             + (literal(node["icon"]) + " " if node["icon"] else "")
-                             + styled(literal(name(identity)), node["tone"]))
+                # An unlabelled cell under a shared column heading adds no
+                # line of its own; only a real empty box is named.
+                label = name(identity) or ("(empty)" if node.get("empty") else "")
+                if label or "step" in node or node["icon"]:
+                    lines.append(prefix + (f'{node["step"]}. ' if "step" in node else "")
+                                 + (literal(node["icon"]) + " " if node["icon"] else "")
+                                 + styled(literal(label), node["tone"]))
                 lines += [prefix + "   " + literal(node["note"])] if node["note"] else []
                 lines += rows(node["rows"], prefix + "   ") if "rows" in node else []
         return lines
 
-    return [literal(data["title"])] + rows(data["rows"], "") + ([literal(data["caption"])] if data.get("caption") else [])
+    header = [" | ".join(literal(c) for c in data["columns"])] if data.get("columns") else []
+    return ([literal(data["title"])] + header + rows(data["rows"], "")
+            + ([literal(data["caption"])] if data.get("caption") else []))
 
 
 _STRIP_TEXT_SHAPES = {"decision": "◇ ", "barrier": "▧ "}

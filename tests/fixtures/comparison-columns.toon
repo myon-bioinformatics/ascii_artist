@@ -1,0 +1,75 @@
+schema: ascii-artist-figure/1
+kind: diagram
+data:
+  title: Where does the test run?
+  layout: cards
+  connections: lines
+  columns[2]: Node,Browser
+  nodes[16]:
+    - id: removed
+      label: Removed
+      note: ct packages
+      rows[1]:
+        - [2]: removed-node,removed-browser
+    - id: removed-node
+      label: ""
+      rows[1]:
+        - [1]: removed-test
+    - id: removed-test
+      label: test
+      tone: success
+    - id: removed-browser
+      label: ""
+      rows[1]:
+        - [1]: removed-button
+    - id: removed-button
+      label: button
+    - id: official
+      label: Official
+      note: stories
+      rows[1]:
+        - [2]: official-node,official-browser
+    - id: official-node
+      label: ""
+      rows[1]:
+        - [1]: official-test
+    - id: official-test
+      label: test
+      tone: success
+    - id: official-browser
+      label: ""
+      rows[1]:
+        - [2]: official-story,official-button
+    - id: official-story
+      label: story
+      tone: warning
+    - id: official-button
+      label: button
+    - id: new
+      label: New
+      note: library
+      tone: success
+      rows[1]:
+        - [2]: new-node,new-browser
+    - id: new-node
+      label: ""
+      empty: true
+    - id: new-browser
+      label: ""
+      tone: success
+      rows[1]:
+        - [2]: new-test,new-button
+    - id: new-test
+      label: test
+      tone: success
+    - id: new-button
+      label: button
+  edges[4]{source,target,label}:
+    removed-test,removed-button,""
+    official-test,official-story,""
+    official-story,official-button,""
+    new-test,new-button,""
+  rows[3]:
+    - [1]: removed
+    - [1]: official
+    - [1]: new
