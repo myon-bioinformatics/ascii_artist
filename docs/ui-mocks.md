@@ -14,7 +14,7 @@ reading order. The title is not shown on screen. Nothing blinks or types, and th
 is no script, animation or transition. Like every kind in `FIGURE_KINDS`, it works as
 an `ascii-figure` envelope and as a `toon` fence named `ui-mock`.
 
-This file holds 129 copyable TOON examples, covering every part kind (including the workshop figures
+This file holds 132 copyable TOON examples, covering every part kind (including the workshop figures
 `chart`, `formula`, `code`, `flow` and `box`, and a `table` with `foot` and `tones`) and every chrome.
 
 **Looking for a screen to start from?** [ui-mock-screens.md](ui-mock-screens.md) holds 409 drawn screens and
@@ -80,6 +80,89 @@ Each part has a `kind` and the fields of that kind:
 | `lines` | `count` 1 to 6 grey lines that stand in for text. |
 | `image` | An image placeholder box (nothing is loaded). `broken: true` shows ✕ in a dashed box. Optional `text` under it. Optional `art`: 1 to 4 characters shown instead of 🖼, such as 웃웃웃 for three figures. Or line art from coordinates: `lines` (1 to 16 polylines, each a flat list of x,y pairs for 2 to 16 points) and `dots` (1 to 8 circles as x,y,radius), in any unit with y upward; they are scaled to fit and drawn in the text colour as one inline SVG, so the joints a simulation returns can be pasted as they are. `faces` (1 to 8, also x,y,radius) mark a head: here a plain circle inside `<g class="aa-mock-face">` with unit radius, where a host that owns a face drawing (PySaiyanWeBoo's round face) puts its own. `face_colors` names up to 8 parts of that host's face with a `#RRGGBB` each (PySaiyanWeBoo: `head`, `cheeks`, `eyes`, `mouth`); they reach the host as `--face-<part>` on the group, and the host says which names exist. `face_wear` names 1 to 4 things the faces have on (PySaiyanWeBoo: `glasses`, `sunglasses`, `brows`, `mustache`, `beard`, `hat`, `cap`, `crown`, `ribbon`; a name may carry the host's placement after a hyphen, as `hat-left` or `hat-eyes`); they reach the host as `data-wear`, and a worn item takes a `face_colors` entry too. In a terminal a face is 😃 on the cell of its centre, or the nearest emoji for what it wears (🤓 😎 🥸 🧔 🤠 🤴). `labels` (1 to 16 of `{x,y,text}`, at most 12 characters) writes words on line art, centred on their point: a place on a map, a room on a plan, a number on a dial. One of `art`, line art or `broken`. |
 | `chip` | `text` in a small pill, such as ↺ 戻す. Chips written one after another flow in one row and wrap. `on: true` marks the chosen one (✓, a thick underlined pill); `tone` tints its edge (a LIVE or 解決済み label). |
+
+### Contour frames and corner badges
+
+Every part may also carry a contour drawn over its own outline and a badge
+overlapping one corner. `frame` is `circle`, `oval`, `rounded` or `pill`;
+optional `frame_tone` colours it with one of the six shared tones, and
+`frame_offset` (0 to 2) holds a second ring off the first, as a face drawn
+inside an oval contour is held by two rings. `badge` is `dot` (the unread
+dot) or 1 or 2 characters, at `badge_at` `top-left` (the default),
+`top-right` or `bottom-right`. On an `appbar` the frame and badge sit on the
+avatar itself, so a round avatar with an unread dot at its upper left is
+written on the appbar. A bubble's `reaction` stays as the lower-corner form
+it already was. In a terminal the contour is a bracket pair (`()` for
+circle and oval, `[]` for rounded, `<>` for pill, doubled when
+`frame_offset` holds the second ring off) and the badge is a trailing mark
+(`•` for the dot).
+
+~~~toon
+ui-mock:
+  title: 文字絵の顔を楕円の輪郭で括る
+  chrome: plain
+  theme: dark
+  parts[2]:
+    - kind: image
+      faces[1]:
+        - [3]: 0,0,10
+      frame: oval
+      frame_tone: accent
+      frame_offset: 2
+    - kind: text
+      text: 内側の顔と外側の輪郭の二重括り
+      look: muted
+~~~
+
+~~~toon
+ui-mock:
+  title: チャット画面の円形アバターと吹き出しバッジ
+  chrome: phone
+  window_title: チャット
+  parts[4]:
+    - kind: appbar
+      title: 相手
+      avatar: 🙂
+      frame: circle
+      badge: dot
+    - kind: bubble
+      text: 再確認の結果をご報告します。詳細は本文のとおりです。
+      side: left
+      reaction: 👍
+    - kind: input
+      text: メッセージ
+      frame: pill
+    - kind: chip
+      text: ホーム
+      on: true
+~~~
+
+~~~toon
+ui-mock:
+  title: お知らせ画面の未読ドットとピル型タブ
+  chrome: phone
+  window_title: お知らせ
+  theme: dark
+  parts[5]:
+    - kind: chip
+      text: あなたへのお知らせ
+      on: true
+    - kind: chip
+      text: 運営からのお知らせ
+    - kind: bubble
+      text: あなたのコメントが評価されました。
+      side: left
+      badge: dot
+      badge_at: top-left
+    - kind: bubble
+      text: 投稿者Aさんに、あなたの貢献が感謝されました。
+      side: left
+      badge: dot
+      badge_at: top-left
+    - kind: chip
+      text: ホーム
+      on: true
+~~~
 
 ### Screen patterns
 

@@ -748,6 +748,52 @@ class UiMockPatternTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 aa.figure_html(mock([bad]))
 
+    def test_contour_frame_and_corner_badge(self):
+        spec = mock([
+            {"kind": "image", "faces": [[0, 0, 10]], "frame": "oval",
+             "frame_tone": "accent", "frame_offset": 2},
+            {"kind": "appbar", "title": "相手", "avatar": "🙂", "frame": "circle", "badge": "dot"},
+            {"kind": "bubble", "text": "こんにちは", "badge": "dot"},
+            {"kind": "input", "text": "メッセージ", "frame": "pill"},
+            {"kind": "chip", "text": "ホーム", "on": True, "badge": "3", "badge_at": "top-right"},
+        ], chrome="phone", window_title="チャット", theme="dark")
+        fragment = aa.figure_html(spec)
+        # The oval contour, the avatar's circle and the pill input are drawn;
+        # the unread dots and the count badge overlap their corners.
+        self.assertEqual(fragment.count('data-mock-frame="oval"'), 1)
+        self.assertEqual(fragment.count('data-mock-frame="circle"'), 1)
+        self.assertEqual(fragment.count('data-mock-frame="pill"'), 1)
+        self.assertEqual(fragment.count('data-mock-badge="dot"'), 2)
+        self.assertIn("outline-offset:0.7rem", fragment)   # the second ring, held off by frame_offset 2
+        self.assertIn("バッジ：未読", fragment)
+        self.assertIn("バッジ：3", fragment)
+        self.assertIsNone(CONTROLS.search(fragment))
+        self.assertIsNone(MOTION.search(fragment))
+        text = aa.figure_text(spec)
+        self.assertIn("(🙂) • 相手", text)                  # contour and dot on the avatar itself
+        self.assertIn("「こんにちは」 •", text)
+        self.assertIn("<[ メッセージ ]>", text)
+        self.assertIn("(✓ ホーム) 3", text)
+        self.assertIn("((", text)                           # the doubled oval contour
+        widths = {aa._cell_width(row) for row in text.splitlines()[1:]}
+        self.assertEqual(len(widths), 1)
+        # A part without frame or badge is drawn exactly as before.
+        plain = aa.figure_html(mock([{"kind": "bubble", "text": "左"}]))
+        self.assertNotIn("data-mock-frame", plain)
+        self.assertNotIn("data-mock-badge", plain)
+
+    def test_contour_frame_and_badge_validation(self):
+        for bad in ({"kind": "text", "text": "x", "frame": "star"},
+                    {"kind": "text", "text": "x", "frame_tone": "accent"},
+                    {"kind": "text", "text": "x", "frame_offset": 1},
+                    {"kind": "text", "text": "x", "frame": "oval", "frame_offset": 3},
+                    {"kind": "text", "text": "x", "frame": "oval", "frame_tone": "pink"},
+                    {"kind": "text", "text": "x", "badge": "abc"},
+                    {"kind": "text", "text": "x", "badge_at": "top-left"},
+                    {"kind": "text", "text": "x", "badge": "dot", "badge_at": "middle"}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                aa.figure_html(mock([bad]))
+
     def test_every_documented_mock_is_drawn_straight_and_named_once(self):
         for name in ("ui-mocks.md", "ui-mock-screens.md"):
             titles = []
