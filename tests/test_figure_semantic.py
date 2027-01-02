@@ -1,5 +1,5 @@
 """figure_html(spec, variant="semantic") (spec §24.1): bits, sequence, compare and icon-array as standard elements.
-classic stays byte-identical (figure-html-sha256.json); semantic has its own pins. Regenerate those with
+classic stays byte-identical (figure-digests.toon / html lane); semantic has its own pins. Regenerate those with
 python tests/test_figure_semantic.py and review the diff."""
 import hashlib
 import json
@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ascii_artist as aa  # noqa: E402
-from ascii_artist_cli_test_support import figure_specs, main_result  # noqa: E402
+from ascii_artist_cli_test_support import figure_specs, main_result, FIGURE_PINS, figure_pins, write_figure_pins  # noqa: E402
 
-PINS = ROOT / "tests" / "fixtures" / "figure-semantic-sha256.json"
+PINS = FIGURE_PINS
 
 
 FIGURES = figure_specs()
@@ -33,7 +33,7 @@ def current_pins():
 
 
 def test_semantic_matches_its_pins_and_classic_is_the_default():
-    assert current_pins() == json.loads(PINS.read_text(encoding="utf-8"))
+    assert current_pins() == figure_pins("semantic")
     for spec in FIGURES.values():
         assert aa.figure_html(spec, variant="classic") == aa.figure_html(spec)
 
@@ -158,12 +158,11 @@ def test_bad_variant_and_the_cli(tmp_path, capsys):
 
 
 def write_pins(path=PINS):
-    path.write_text(json.dumps(current_pins(), ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    return path
+    return write_figure_pins("semantic", current_pins(), path)
 
 
 def test_the_pin_writer_writes_the_pinned_file(tmp_path):
-    assert write_pins(tmp_path / "pins.json").read_text(encoding="utf-8") == PINS.read_text(encoding="utf-8")
+    assert write_pins(tmp_path / "pins.toon").read_text(encoding="utf-8") == PINS.read_text(encoding="utf-8")
 
 
 if __name__ == "__main__": print("wrote", write_pins().relative_to(ROOT))  # noqa: E701
