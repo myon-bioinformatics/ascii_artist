@@ -9,3 +9,6 @@ vendor/gh_identity-LICENSE -text
 vendor/* -text
 AGENTS.md -text
 vendor/toon_format/* -text
+
+# Preserve the canonical catalog source bytes in source checkouts and wheels.
+docs/ui-mock-screens.md -text
