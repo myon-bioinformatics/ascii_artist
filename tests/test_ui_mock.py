@@ -794,6 +794,33 @@ class UiMockPatternTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 aa.figure_html(mock([bad]))
 
+    def test_the_catalog_provider_reads_the_one_authored_manuscript(self):
+        import tempfile, tomllib
+        from unittest.mock import patch
+
+        authored = (ROOT / "docs" / "ui-mock-screens.md").read_bytes()
+        self.assertEqual(aa.ui_mock_catalog_bytes(), authored)
+        source = authored.decode("utf-8")
+        self.assertEqual(len(re.findall(r"^~~~toon\n(ui-mock:\n.*?)^~~~$", source, re.M | re.S)), 409)
+        self.assertEqual(len(re.findall(r"^~~~toon\nblocks(\[.*?)^~~~$", source, re.M | re.S)), 184)
+        config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["setuptools"]
+        self.assertEqual(config["package-dir"]["_ascii_artist_manuscripts"], "docs")
+        self.assertEqual(config["package-data"]["_ascii_artist_manuscripts"], ["ui-mock-screens.md"])
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory)
+            (checkout / "pyproject.toml").write_text('[project]\nname = "ascii-artist-dev"\n', encoding="utf-8")
+            with patch.object(aa, "__file__", str(checkout / "ascii_artist.py")):
+                # An incomplete owner checkout must not silently read an installed stale copy.
+                with self.assertRaises(FileNotFoundError):
+                    aa.ui_mock_catalog_bytes()
+            (checkout / "pyproject.toml").write_text('[project]\nname = "other-consumer"\n', encoding="utf-8")
+            (checkout / "docs").mkdir()
+            (checkout / "docs" / "ui-mock-screens.md").write_bytes(b"not the owner")
+            with patch.object(aa, "__file__", str(checkout / "ascii_artist.py")), \
+                    patch("importlib.resources.files", return_value=ROOT / "docs") as resource:
+                self.assertEqual(aa.ui_mock_catalog_bytes(), authored)
+                resource.assert_called_once_with("_ascii_artist_manuscripts")
+
     def test_every_documented_mock_is_drawn_straight_and_named_once(self):
         for name in ("ui-mocks.md", "ui-mock-screens.md"):
             titles = []
